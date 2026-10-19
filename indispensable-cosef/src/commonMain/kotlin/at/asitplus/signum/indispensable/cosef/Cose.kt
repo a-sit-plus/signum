@@ -3,7 +3,7 @@ package at.asitplus.signum.indispensable.cosef
 import at.asitplus.KmmResult
 import at.asitplus.catching
 import at.asitplus.signum.indispensable.CryptoSignature
-import at.asitplus.signum.indispensable.cosef.io.ByteStringWrapperSerializer
+import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
@@ -121,12 +121,27 @@ internal data class CoseStructure(
     @ByteString val payload: ByteArray,
 )
 
-@OptIn(ExperimentalSerializationApi::class)
-internal fun <P> ByteArray.toTypedPayload(serializer: KSerializer<P>): P =
-    if (serializer == ByteArraySerializer()) {
-        @Suppress("UNCHECKED_CAST")
-        (this as P)
-    } else {
-        runCatching { coseCompliantSerializer.decodeFromByteArray(serializer, this) }
-            .getOrElse { coseCompliantSerializer.decodeFromByteArray(ByteStringWrapperSerializer(serializer), this).value }
+/**
+ * Decodes the content of the payload byte string deterministically:
+ * - [ByteArraySerializer]: the bytes as they are (they need not be CBOR at all),
+ * - [CborRaw.ByteStringSerializer]: the bytes as a [CborRaw] (the payload bytes are the CBOR data item, no further
+ *   byte string layer is expected),
+ * - any other serializer: an embedded CBOR data item (a byte string tagged with 24) is decoded from the content of
+ *   that byte string, everything else is decoded directly.
+ */
+internal fun <P> ByteArray.toTypedPayload(serializer: KSerializer<P>): P {
+    @Suppress("UNCHECKED_CAST")
+    return when (serializer) {
+        ByteArraySerializer() -> this as P
+        CborRaw.ByteStringSerializer -> CborRaw.deserialize(this) as P
+        else -> {
+            val raw = CborRaw.deserialize(this)
+            if (raw.tags == EMBEDDED_CBOR_TAGS && raw.type == CborRaw.Type.BYTE_STRING)
+                coseCompliantSerializer.decodeFromByteArray(serializer, raw.untagged.bytes())
+            else
+                coseCompliantSerializer.decodeFromByteArray(serializer, this)
+        }
     }
+}
+
+private val EMBEDDED_CBOR_TAGS = listOf(24uL)

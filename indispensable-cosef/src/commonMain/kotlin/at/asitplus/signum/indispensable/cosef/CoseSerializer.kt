@@ -107,32 +107,6 @@ private fun ByteArray.toSignature(
     else
         RsaSignature(this)
 
-/**
- * Decodes the content of the payload byte string deterministically:
- * - [ByteArraySerializer]: the bytes as they are (they need not be CBOR at all),
- * - [CborRaw.ByteStringSerializer]: the bytes as a [CborRaw] (the payload bytes are the CBOR data item, no further
- *   byte string layer is expected),
- * - any other serializer: an embedded CBOR data item (a byte string tagged with 24, as written by
- *   [CoseSigned.create]/[CoseMac.create]) is decoded from the content of that byte string, everything else is
- *   decoded directly.
- */
-private fun <P : Any?> ByteArray.toTypedPayload(serializer: KSerializer<P>): P {
-    @Suppress("UNCHECKED_CAST")
-    return when (serializer) {
-        ByteArraySerializer() -> this as P
-        CborRaw.ByteStringSerializer -> CborRaw.deserialize(this) as P
-        else -> {
-            val raw = CborRaw.deserialize(this)
-            if (raw.tags == EMBEDDED_CBOR_TAGS && raw.type == CborRaw.Type.BYTE_STRING)
-                coseCompliantSerializer.decodeFromByteArray(serializer, raw.untagged.bytes())
-            else
-                coseCompliantSerializer.decodeFromByteArray(serializer, this)
-        }
-    }
-}
-
-private val EMBEDDED_CBOR_TAGS = listOf(24uL)
-
 private fun CoseHeader.usesEC(): Boolean? = when (algorithm) {
     null -> certificateChain?.firstOrNull()
                 ?.let { Certificate.fromAsn1(it) }
