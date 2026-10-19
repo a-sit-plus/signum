@@ -2,6 +2,7 @@ package at.asitplus.signum.indispensable.cosef
 
 import at.asitplus.signum.indispensable.cosef.io.ByteStringWrapper
 import at.asitplus.signum.indispensable.cosef.io.ByteStringWrapperSerializer
+import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.signum.indispensable.io.TransformingSerializerTemplate
 import kotlinx.serialization.KSerializer
@@ -82,11 +83,12 @@ class CoseTypedSerializerTemplate<C : COSE, P>(
 )
 
 /**
- * Encodes [payload] the way the previous `CoseSigned.create` did: a [ByteArray] is used as-is, anything else is
- * serialized and wrapped in CBOR tag 24
+ * Encodes [payload] the way the previous `CoseSigned.create` did: a [ByteArray] is used as-is, a [CborRaw] is used
+ * verbatim via its [CborRaw.encoded] bytes (without tag 24), anything else is serialized and wrapped in CBOR tag 24
  */
 internal fun <P : Any> encodePayload(payload: P, payloadSerializer: KSerializer<P>): ByteArray = when (payload) {
     is ByteArray -> payload
+    is CborRaw -> payload.encoded
     is ByteStringWrapper<*> -> throw IllegalArgumentException("Payload must not be a ByteStringWrapper")
     else -> coseCompliantSerializer.encodeToByteArray(
         ByteStringWrapperSerializer(payloadSerializer), ByteStringWrapper(payload)

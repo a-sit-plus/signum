@@ -119,6 +119,13 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Remove `ECCurve.of(bits)`
     * Remove `ECCurve.jwkName`, `ECCurveSerializer` and `ECPointSerializer`; curves and points are no longer kotlinx-serializable. `indispensable-josef` serializes the JWK `crv` member itself
     * `BlockCipher.ModeOfOperation` no longer exposes enum-like API (`values()`, `valueOf()`, `ordinal`, `name`). Its `entries` are derived from `SymmetricEncryptionAlgorithm.entries`
+* Rework COSE support around explicit `COSE_Sign1` and `COSE_Mac0` structures
+    * Add sealed `COSE` base with dedicated `CoseSign1` and `CoseMac0`, which keep the protected header as transmitted (`plainProtectedHeader`)
+    * `Sig_structure` / `MAC_structure` are built from the received protected-header bytes instead of a re-encoded `CoseHeader`
+    * Add `CoseSign1.signatureInput` and `CoseMac0.macInput`, supporting external AAD and detached payloads
+    * Typed payloads remain supported via `CoseTyped` (`CoseSign1Typed`, `CoseMac0Typed`) and `CoseTypedSerializerTemplate`
+    * CBOR and JSON wire forms are unchanged, so values persisted with `CoseSigned` / `CoseMac` can be read with the new types and vice versa
+    * Deprecate `CoseSigned`, `CoseMac`, `CoseBytes` and `CoseInput`
 * Dependency Updates:
     * Kotlin 2.4.21
     * Bouncy Castle 1.87
@@ -142,7 +149,6 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Ktor 3.5.1
     * TestBalloon 1.0.1-K2.4.0
     * TestBalloon Addons 0.16.0
-    * KmmResult 2.0.0
 
 ## 3.25.0 (Supreme unaffected)
  * Add `challenge` to `JsonWebToken`, used in [OAuth 2.0 Attestation-Based Client Authentication](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-attestation-based-client-auth-10)
