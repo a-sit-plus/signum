@@ -219,12 +219,15 @@ Configure a signing provider such as Supreme first. The examples use the `AppHea
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-sign-minimal"
 ```
 
-1. `JwsSigner` takes the signers it may choose from. The header's algorithm selects the signer, so every signer needs a distinct JWS algorithm. `signer` is any _Signum_ `Signer`.
+1. `JwsSigner` takes the signers it may choose from. The header's algorithm and key ID select the signer. `signer` is any _Signum_ `Signer`.
 2. `AppHeader` is the application's own `JwsHeader` implementation, and `tenant` is a custom header member.
 3. `AppClaims` is the application's own `JwtPayload` implementation.
 4. `toString()` is the compact serialization: header, payload and signature, separated by dots.
 
-The supplied header's algorithm selects a registered signer whose algorithm must match. A supplied key ID must match
+The supplied header's algorithm and key ID select a registered signer. Multiple keys may use the same algorithm.
+An exact key ID match takes precedence over unlabelled keys. Without an exact match, a supplied key ID is allowed only
+for a sole compatible signer without a configured ID. Missing IDs with multiple compatible signers, duplicate matching
+IDs, and unknown IDs in a multi-key registration are rejected. Registration order never selects a key. A supplied key ID must match
 the signer's key ID when available, and an embedded JWK must match its public key. Missing registrations and mismatches
 fail before signing. Header members and placement are preserved without filling in optional members or mutating the
 supplied model. Header serializers must preserve the supplied algorithm, key ID, and public key.
@@ -253,7 +256,10 @@ Check the header's `alg` against the algorithm you expect before verifying!
     Your application must perform signature verification, trust validation, and any application-specific checks.
 
 Wire objects retain opaque headers and algorithms. Typed decoding supports EC and RSA signatures; it rejects other
-algorithms and leaves critical-extension handling to the application.
+algorithms. Header decoding checks that `crit` is protected, nonempty, unique, and references present protected parameters.
+Signing additionally requires `processCritical = { name -> ... }` to accept every critical parameter. After decoding,
+applications must process critical semantics before accepting a verified message. Signing validates serialized authentication
+fields without invoking the custom header serializer's `deserialize()` method.
 
 For complete workflows, see [Issue and Verify a JWT](examples.md#issue-and-verify-a-jwt) and
 [Multi-Signer JWS](examples.md#multi-signer-jws).
