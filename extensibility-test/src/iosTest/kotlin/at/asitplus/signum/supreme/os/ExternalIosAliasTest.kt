@@ -9,7 +9,7 @@ import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.*
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.sign.*
-import at.asitplus.signum.internals.CFDictionaryInitScope
+import at.asitplus.signum.internals.*
 import at.asitplus.signum.supreme.installSupreme
 import at.asitplus.signum.supreme.sign.SupremeCCVerifier
 import at.asitplus.signum.supreme.sign.SupremeCCVerifierProvider
@@ -17,16 +17,14 @@ import at.asitplus.signum.supreme.sign.InvalidSignature
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.memScoped
 import kotlinx.serialization.json.JsonPrimitive
-import platform.CoreFoundation.CFDictionaryRef
-import platform.CoreFoundation.CFRelease
-import platform.CoreFoundation.CFRetain
 import platform.CoreFoundation.CFStringRef
-import platform.Foundation.CFBridgingRelease
-import platform.Foundation.CFBridgingRetain
-import platform.Foundation.NSBundle
+import platform.Foundation.NSData
+import platform.LocalAuthentication.LAContext
 import platform.Security.*
 import kotlin.uuid.Uuid
 
@@ -104,27 +102,84 @@ private object ExternalSha224Provider :
     }
 }
 
-private fun retagAsLegacy(alias: String) {
-    fun CFStringRef?.string() = CFBridgingRelease(CFRetain(this)) as String
-    val bundleId = checkNotNull(NSBundle.mainBundle.bundleIdentifier)
-    for ((keyClass, tag) in listOf(
-        kSecAttrKeyClassPublic to "supreme.publickey",
-        kSecAttrKeyClassPrivate to "supreme.privatekey",
-    )) {
-        val query = CFBridgingRetain(mapOf(
-            kSecClass.string() to kSecClassKey.string(),
-            kSecAttrKeyClass.string() to keyClass.string(),
-            kSecAttrApplicationLabel.string() to alias,
-            kSecAttrApplicationTag.string() to tag,
-        )) as CFDictionaryRef
-        val update = CFBridgingRetain(mapOf(kSecAttrApplicationTag.string() to "$tag-$bundleId")) as CFDictionaryRef
-        try {
-            val status = SecItemUpdate(query, update)
-            check(status == errSecSuccess) { "Retagging the legacy alias fixture failed with status $status" }
-        } finally {
-            CFRelease(query)
-            CFRelease(update)
+/** Stand-in for a CryptoKit adapter: a software P-256 key whose only handle is an opaque byte blob. */
+private class OpaqueOptions : DSL.Data()
+
+private val PlatformSigningKeyConfigurationBase<*>.opaqueP256
+    get() = _algSpecific.option("external.opaque.p256", ::OpaqueOptions)
+
+private val opaqueAlgorithmMetadata = JsonPrimitive("external.opaque.p256")
+
+private fun privateKeyFromBlob(blob: ByteArray): OwnedCFValue<SecKeyRef> = memScoped {
+    OwnedCFValue(corecall {
+        SecKeyCreateWithData(blob.toNSData().giveToCF(), createCFDictionary {
+            kSecAttrKeyType mapsTo kSecAttrKeyTypeECSECPrimeRandom
+            kSecAttrKeyClass mapsTo kSecAttrKeyClassPrivate
+        }, error)
+    })
+}
+
+private class ExternalOpaqueSigner(
+    alias: String,
+    override val publicKey: EcdsaPublicKey,
+    metadata: IosKeyMetadata,
+    config: IosSignerConfiguration,
+) : IosSigner(alias, metadata, config) {
+    val seenContexts = mutableListOf<LAContext?>()
+    override val secKeyType: CFStringRef? get() = null
+    override val signatureAlgorithm = SignatureAlgorithm.ECDSAwithSHA256
+    override fun bytesToSignature(sigBytes: ByteArray) = signatureAlgorithm.parseSecKeySignature(sigBytes)
+
+    override suspend fun signNative(data: SignatureInput, signingConfig: IosSignerSigningConfiguration): ByteArray {
+        val plaintext = data.collapsed().data.single()
+        val blob = loadOpaqueKeyBlob()
+        return withUnlockContext(signingConfig) { ctx ->
+            seenContexts += ctx
+            val key = privateKeyFromBlob(blob)
+            memScoped {
+                check(SecKeyCopyPublicKey(key.value).adopt().value.toPublicKey() == publicKey) { "Stored key does not match $alias" }
+                corecall {
+                    SecKeyCreateSignature(key.value, kSecKeyAlgorithmECDSASignatureMessageX962SHA256,
+                        plaintext.toNSData().giveToCF(), error)
+                }.takeFromCF<NSData>().toByteArray()
+            }
         }
+    }
+}
+
+private object ExternalOpaqueProvider : IosKeychainOperationsProvider {
+    var lastAccessControl: SecAccessControlRef? = null
+
+    override fun getOperationsBundle(config: IosSigningKeyConfiguration) = null
+
+    override fun generateOpaqueKey(
+        alias: String, config: IosSigningKeyConfiguration, accessControl: SecAccessControlRef,
+    ): IosOpaqueKey? {
+        config.opaqueP256.v ?: return null
+        lastAccessControl = accessControl
+        return memScoped {
+            val key = OwnedCFValue(corecall {
+                SecKeyCreateRandomKey(createCFDictionary {
+                    kSecAttrKeyType mapsTo kSecAttrKeyTypeECSECPrimeRandom
+                    kSecAttrKeySizeInBits mapsTo 256
+                }, error)
+            })
+            val blob = corecall { SecKeyCopyExternalRepresentation(key.value, error) }.takeFromCF<NSData>().toByteArray()
+            IosOpaqueKey(
+                publicKey = SecKeyCopyPublicKey(key.value).adopt().value.toPublicKey(),
+                keyBlob = blob,
+                usedSecureEnclave = false,
+                algSpecific = opaqueAlgorithmMetadata,
+            )
+        }
+    }
+
+    override fun makeIosSigner(
+        alias: String, publicKey: PublicKey, metadata: IosKeyMetadata, config: IosSignerConfiguration,
+    ): IosSigner? {
+        if (metadata.algSpecific != opaqueAlgorithmMetadata || publicKey !is EcdsaPublicKey) return null
+        check(config.failExternalSigner.v == null) { "external signer setup failed" }
+        return ExternalOpaqueSigner(alias, publicKey, metadata, config)
     }
 }
 
@@ -133,6 +188,7 @@ val ExternalIosAliasTest by matrixSuite {
     ServiceLoader.register<IosKeychainOperationsProvider>(ExternalSha224Provider)
     ServiceLoader.register<IosMappingProvider>(ExternalSha224Provider)
     ServiceLoader.register<SignatureVerifierProvider>(ExternalSha224Provider)
+    ServiceLoader.register<IosKeychainOperationsProvider>(ExternalOpaqueProvider)
 
     "built-in aliases round trip through the platform signing provider" {
         val provider = PlatformSigningProvider
@@ -144,24 +200,6 @@ val ExternalIosAliasTest by matrixSuite {
             val data = byteArrayOf(1, 2, 3)
             val signature = loaded.sign(data).signature
             loaded.signatureAlgorithm.verifierFor(created.publicKey).verify(data, signature) shouldBe
-                SignatureVerifier.Success
-        } finally {
-            provider.deleteSigningKey(alias)
-        }
-        shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
-    }
-
-    "legacy bundle-tagged aliases still load, sign, and delete" {
-        val provider = PlatformSigningProvider
-        val alias = "external-ios-legacy-${Uuid.random()}"
-        try {
-            val original = provider.createSigningKey(alias)
-            retagAsLegacy(alias)
-            shouldThrow<NoSuchElementException> { provider.createSigningKey(alias) }
-            val loaded = provider.getSignerForKey(alias)
-            loaded.publicKey shouldBe original.publicKey
-            val data = byteArrayOf(1, 2, 3)
-            loaded.signatureAlgorithm.verifierFor(loaded.publicKey).verify(data, loaded.sign(data).signature) shouldBe
                 SignatureVerifier.Success
         } finally {
             provider.deleteSigningKey(alias)
@@ -219,6 +257,69 @@ val ExternalIosAliasTest by matrixSuite {
             }
             shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
             provider.createSigningKey(alias) { sha224 {} }.shouldBeInstanceOf<ExternalSha224Signer>()
+        } finally {
+            provider.deleteSigningKey(alias)
+        }
+    }
+
+    "external opaque keys reuse alias lifecycle, metadata, and the signing flow" {
+        val provider = PlatformSigningProvider
+        val alias = "external-ios-opaque-${Uuid.random()}"
+        val message = byteArrayOf(1, 2, 3)
+        try {
+            val created = provider.createSigningKey(alias) { opaqueP256 {} }.shouldBeInstanceOf<ExternalOpaqueSigner>()
+            ExternalOpaqueProvider.lastAccessControl shouldNotBe null
+            created.needsAuthentication shouldBe false
+            val verifier = created.signatureAlgorithm.verifierFor(created.publicKey)
+            verifier.verify(message, created.sign(message).signature) shouldBe SignatureVerifier.Success
+            created.seenContexts shouldBe listOf(null)
+
+            shouldThrow<NoSuchElementException> { provider.createSigningKey(alias) }
+            shouldThrow<NoSuchElementException> { provider.createSigningKey(alias) { opaqueP256 {} } }
+
+            val loaded = provider.getSignerForKey(alias).shouldBeInstanceOf<ExternalOpaqueSigner>()
+            (loaded === created) shouldBe false
+            loaded.publicKey shouldBe created.publicKey
+            verifier.verify(message, loaded.sign(message).signature) shouldBe SignatureVerifier.Success
+        } finally {
+            provider.deleteSigningKey(alias)
+        }
+        shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
+        provider.createSigningKey(alias) { opaqueP256 {} }
+        provider.deleteSigningKey(alias)
+    }
+
+    "opaque keys cannot shadow an existing SecKey alias" {
+        val provider = PlatformSigningProvider
+        val alias = "external-ios-opaque-shadow-${Uuid.random()}"
+        try {
+            val original = provider.createSigningKey(alias)
+            shouldThrow<NoSuchElementException> { provider.createSigningKey(alias) { opaqueP256 {} } }
+            provider.getSignerForKey(alias).publicKey shouldBe original.publicKey
+        } finally {
+            provider.deleteSigningKey(alias)
+        }
+    }
+
+    "opaque key creation rolls back when signer construction or required backing fails" {
+        val provider = PlatformSigningProvider
+        val alias = "external-ios-opaque-failure-${Uuid.random()}"
+        try {
+            shouldThrow<UnsupportedCryptoException> {
+                provider.createSigningKey(alias) {
+                    opaqueP256 {}
+                    signer { failExternalSigner {} }
+                }
+            }
+            shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
+            shouldThrow<UnsupportedCryptoException> {
+                provider.createSigningKey(alias) {
+                    opaqueP256 {}
+                    hardware { backing = REQUIRED }
+                }
+            }
+            shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
+            provider.createSigningKey(alias) { opaqueP256 {} }.shouldBeInstanceOf<ExternalOpaqueSigner>()
         } finally {
             provider.deleteSigningKey(alias)
         }

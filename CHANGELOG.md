@@ -8,6 +8,9 @@ at the cost of introducing breaking changes**
 * awesn1 instead of indispensable-asn1
 * publish javadoc redirect to save space
 * make all provider functions suspend
+* iOS Keychain:
+    * Drop the fallback lookup of legacy bundle-id-tagged keys (created before Supreme 0.14.0); such keys are no longer found, nor deleted by `deleteSigningKey` (**breaking**)
+    * External providers can supply keys the Keychain cannot hold as a `SecKey` (e.g. CryptoKit Secure Enclave ML-DSA) through `IosKeychainOperationsProvider.generateOpaqueKey`, reusing Supreme's alias lifecycle, access control, unlock prompts and reuse, and App Attest binding
 * Rework `indispensable-josef` (**breaking**):
     * Remove monolithic `JwsHeader` implementation; replaced by `JwsHeader` interface
     * Remove deprecated `JwsSigned` (use `JwsCompact`), `JsonWebToken`, and related JWT/attestation models

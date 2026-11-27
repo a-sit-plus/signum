@@ -306,8 +306,32 @@ Here `ExternalSha224` is the adapter's `SignatureAlgorithm`. Its `IosMappingProv
 The superclass handles private-key retrieval, authentication prompts and reuse, signing permission,
 native signing, and unlock errors. Register the operations and mapping providers after
 `Signum.installSupreme()` and use the existing `IosKeychainProvider` alias methods.
+
+#### Keys outside the Keychain (CryptoKit)
+
+Some native keys cannot be held as a `SecKey`, for example CryptoKit's Secure Enclave ML-DSA keys,
+which are restored from their `dataRepresentation`. For these, implement
+`IosKeychainOperationsProvider.generateOpaqueKey`. Supreme passes the `SecAccessControl` built from the
+requested protection; it includes `privateKeyUsage` unless `backing = DISCOURAGED`, so reject backings you
+cannot honor. Return an `IosOpaqueKey` holding the public key, the bytes that restore the native key,
+whether the Secure Enclave was used, and the algorithm metadata. Return `null` without side effects for
+configurations that are not yours.
+
+Supreme stores these bytes, the public key, and the key metadata in one Keychain record under the alias,
+with the requested availability and backup policy. It runs App Attest binding, rejects duplicate aliases,
+rolls back failed creations, and deletes the record even if the adapter is not installed.
+`makeIosSigner` selects the signer from the stored algorithm metadata as above.
+
+The signer overrides `signNative`. It reads its bytes with `loadOpaqueKeyBlob()` and performs the native
+operation inside `withUnlockContext`. That function supplies the `LAContext` the native key must use
+(`null` if no unlock is needed). It records the authentication for timed reuse only after the operation
+succeeds. The signer must check that the restored key matches `publicKey`, and it must throw
+`UnlockFailed` for cancelled or failed authentication. For keys with a reuse timeout, override
+`trySetupUninterruptedSigning` to perform an authenticated native operation the same way.
+
 The [external iOS testcase](https://github.com/a-sit-plus/signum/blob/feature/providerReuse/extensibility-test/src/iosTest/kotlin/at/asitplus/signum/supreme/os/ExternalIosAliasTest.kt)
-exercises creation, fresh signer lookup, signing, verification, and deletion.
+exercises creation, fresh signer lookup, signing, verification, and deletion for both kinds of adapter.
+It uses a software P-256 key as the stand-in for an opaque key.
 
 ### JVM and Android JKS
 
