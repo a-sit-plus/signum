@@ -658,13 +658,19 @@ Every cell is backed by source or tests (log evidence). Six tables, in this orde
    official docs, with an "as of <date>" line.
 
 **Spike result (2026-11-30, branch `spike/ck-provider` @ `c23456a3d`, not merged):** an unpublished JS module with a
-cryptography-kotlin 0.6.0 provider (74 code lines; 125 with imports and comments) implementing
+cryptography-kotlin 0.6.0 provider (74 code lines initially, 80 after the follow-up below) implementing
 `SignatureVerifierProvider` and `InMemoryKeysProvider` on top of WebCrypto. `jsNodeTest` (Node 25.9.0) passes:
 `Signer.Ephemeral()` → sign → `makeVerifier().verify` (tampered data rejected), `exportPrivateKey()` to a Signum
 `PrivateKey`, and `Certificate.fromAsn1(pem).verifier().verify(tbs, signature)`. A deliberately wrong-data probe
 failed with the provider's exception, which proves real execution. Findings that matter for docs and API:
-* Without Supreme there is no `ec { }` key-configuration DSL (`EphemeralEcdsaConfiguration` lives in Supreme), so
-  the spike signer is fixed to P-256/SHA-256.
+* ~~No key-configuration DSL without Supreme~~: **not a limitation** (follow-up commit `4186fa632`). A provider
+  supplies its own block on the public hook: a `CkEcdsaConfiguration : EphemeralSignerConfiguration.AlgorithmSpecific`
+  plus `val EphemeralSignerConfiguration.ec get() = _algSpecific.defaultOption("CK_ECDSA", ::CkEcdsaConfiguration)`,
+  read via `DSL.options(config.ec)`. `defaultOption` applies the defaults when nothing is configured and yields
+  `null` when another provider's option was chosen, so the provider declines correctly. Verified on `jsNodeTest`:
+  `Signer.Ephemeral { ec { curve = SECP_384_R_1 } }` gives P-384 with SHA-384. (Provider now 80 code lines.) Docs
+  point: `extensibility.md` documents this hook (the `ext-dsl` snippet). Design note, not a blocker: two providers
+  each defining their own `ec` block don't share configuration vocabulary.
 * `verifierFor` and `createSignerForKey` are non-suspend, while WebCrypto key import is async. The verifier works
   around this by decoding lazily inside `verify`; signer-for-existing-key was left out (a lazy approach looks possible).
 * The verification-failure type `InvalidSignature` lives in Supreme, so indispensable-only verifiers have no
