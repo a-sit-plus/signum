@@ -294,6 +294,18 @@ Test sources to sweep (plan §5.1, verbatim; `find` the rest):
    Done means: every fence replaced by includes plus annotations; stale claims fixed; the §5.3.1 section written in
    page order S1→S17 with only evidenced statements; JVM/Android tab from `core-jca-*`, iOS tab merged verbatim from
    `docs/migration-log/S-plat-sections.md`; A-asn1's removal requests for *ASN.1 Engine Addons* applied.
+> **ASN.1 serialization via source representations (user, 2026-11-30; supersedes the `asn1-seam-kxs` framing).**
+> Explain ASN.1 serialization through the source-representation model (§5.3.1): ASN.1 is the representation Signum
+> ships with, and other representations can be added (link `extensibility.md#representations-and-encoding`). The
+> seam example illustrates `fromAsn1(...)` taking **PEM, DER and awesn1 structured types** (the wire model, plus TLV),
+> and the encoders `.asn1.toDer()`, `.asn1.toPem()`, `.asn1.toTlv()` and `.asn1.toRepresentation()`. **Do not
+> overclaim PEM:** `toPem()` and `fromAsn1(pem)` exist only where the awesn1 wire type has a PEM label
+> (`Asn1Encoders.WithPEM` / `Asn1Decoders.WithPEM`, `X509Representations.kt:74-100,175-190`): e.g. public keys (SPKI),
+> private keys, certificates and CSRs, but **not** signatures, digests, algorithm identifiers or names. Show one
+> PEM-capable type and one without PEM, and say so in prose. kotlinx-serialization is mentioned as a property of the
+> awesn1 wire model returned by `toRepresentation()` (Signum's semantic types are not `@Serializable` to DER).
+> Keep `indispensable.md` (S-core) and the awesn1 page (A-asn1) consistent on this; S-core states it for its own types.
+
 10. **Reconcile with S-ext:** every fact that `extensibility.md#representations-and-encoding` also states must match
     **word for word**. Exchange the exact sentences through *Requests* and record the agreed wording in both logs.
     Done means: agreed text logged by both agents.
