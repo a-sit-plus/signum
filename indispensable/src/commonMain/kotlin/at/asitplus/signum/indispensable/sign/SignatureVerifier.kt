@@ -27,7 +27,7 @@ interface SignatureVerifier {
     /** Make it explicit that we only return on successful validation */
     data object Success
 
-    /** Verify the signature. Returns on success. Throws on failure. */
+    /** Verify the signature. Returns [Success] on success. Throws [InvalidSignature] if the signature does not verify. */
     @IgnorableReturnValue
     suspend fun verify(data: SignatureInput, sig: Signature): Success
 }

@@ -13,7 +13,7 @@ import at.asitplus.signum.internals.*
 import at.asitplus.signum.supreme.installSupreme
 import at.asitplus.signum.supreme.sign.SupremeCCVerifier
 import at.asitplus.signum.supreme.sign.SupremeCCVerifierProvider
-import at.asitplus.signum.supreme.sign.InvalidSignature
+import at.asitplus.signum.indispensable.sign.InvalidSignature
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
