@@ -368,7 +368,7 @@ The wire model returned by `toRepresentation()` is serializable with kotlinx.ser
 `.asn1.toPem()` and `fromAsn1(pem)` exist only for types whose ASN.1 wire model has a PEM label: public keys, private keys, certificates and CSRs.
 Signatures, digests, algorithm identifiers and names have no PEM form, so they offer the wire model, TLV and DER only.
 `fromAsn1.list(pem)` parses multiple PEM blocks.
-The examples above show both: the public key parses from and encodes to PEM, while the signature algorithm's identifier does not.
+The [awesn1 page](indispensable-asn1.md#where-signum-meets-awesn1) shows both: a public key parses from and encodes to PEM, while a signature algorithm's identifier does not.
 
 #### Low-Level Addons
 

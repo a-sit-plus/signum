@@ -107,11 +107,12 @@ nav:
       - Examples: examples.md
       - Extensibility: extensibility.md
       - Modules:
-          - Indispensable ASN.1: indispensable-asn1.md
           - Indispensable: indispensable.md
+          - Indispensable PKIX: indispensable-pkix.md
           - Indispensable Josef: indispensable-josef.md
           - Indispensable Cosef: indispensable-cosef.md
           - Signum Supreme: supreme.md
+          - ASN.1 (awesn1): indispensable-asn1.md
   - Feature Matrix: features.md
   - Showcase App: app.md
   - API Docs: dokka/index.html

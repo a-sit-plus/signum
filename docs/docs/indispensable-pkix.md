@@ -22,8 +22,8 @@ This library was built for [Kotlin Multiplatform](https://kotlinlang.org/docs/mu
 
 | What | Coordinates |
 |:--|:--|
-| PKIX types, extensions, names, trust anchors, validation interfaces | `at.asitplus.signum:indispensable-pkix:$version` |
-| Signing certificates and certification requests (used in the examples) | `at.asitplus.signum:supreme:$version` |
+| PKIX types, extensions, names, trust anchors, validation interfaces | `at.asitplus.signum:indispensable-pkix:4.0.0` |
+| Signing certificates and certification requests (used in the examples) | `at.asitplus.signum:supreme:1.0.0` |
 
 _Indispensable PKIX_ builds on _Indispensable_, which it uses as an API dependency.
 Signing is not part of this module: create certificates and CSRs by handing them to a `Signer`, for example one from [_Supreme_](supreme.md).
@@ -68,7 +68,7 @@ Otherwise they decode as generic values.
 
 Custom providers register afterwards. The built-in installation does not register any contextual serializers, because semantic classes need none.
 The same call is needed in a program that signs certificates with _Supreme_: call `Signum.installSupreme()` as well.
-See [Extensibility](extensibility.md#registration-and-der-configuration) for the registry and its startup order.
+See [Extensibility](extensibility.md#registration-and-ordering) for the registry and its startup order.
 
 ## Typed Extensions
 

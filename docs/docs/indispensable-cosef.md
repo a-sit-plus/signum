@@ -44,7 +44,7 @@ types of _Indispensable_.
 Decoding a COSE structure never populates the semantic source slot, and converting a `CoseKey` to a `PublicKey` retains nothing
 of the COSE_Key it came from. What _is_ retained are the received protected-header bytes, because signatures and MACs are computed over
 them; see [Protected-Header Retention](#protected-header-retention) below.
-How semantic types relate to their representations is explained in [Indispensable](indispensable.md#semantic-types-and-representations)
+How semantic types relate to their representations is explained in [Indispensable](indispensable.md#semantic-data-classes-vs-representations)
 and [Extensibility](extensibility.md#representations-and-encoding).
 
 ## COSE_Key
@@ -135,7 +135,7 @@ Verification does the reverse. The signature input is rebuilt from the **receive
 1. Per RFC 9360, the first certificate is the one holding the key that signed the structure.
 
 !!! warning
-    Decoding a header does **not** validate the chain. _Indispensable PKIX_ provides the interfaces to do that.
+    Decoding a header does **not** validate the chain. [_Indispensable PKIX_](indispensable-pkix.md#validation-interfaces) provides the interfaces to do that.
 
 ### x5t
 

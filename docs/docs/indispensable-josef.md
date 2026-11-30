@@ -35,7 +35,7 @@ Signing needs a signing provider such as [_Supreme_](supreme.md), which is not p
 
 _Indispensable Josef_ does not introduce JOSE-specific semantic types for keys or algorithms: a JWK is one *representation* of a Signum
 key, and a JWS algorithm identifier is one representation of a Signum algorithm. How Signum separates semantic data classes from their
-representations is explained in [Indispensable](indispensable.md#semantic-types-and-representations) and
+representations is explained in [Indispensable](indispensable.md#semantic-data-classes-vs-representations) and
 [Extensibility](extensibility.md#representations-and-encoding).
 
 | Semantic type | JOSE representation(s) | Retains its source? |

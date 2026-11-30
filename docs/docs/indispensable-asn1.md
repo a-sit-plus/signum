@@ -57,7 +57,7 @@ sources. Rows are grouped by the headings of the old page.
 | PEM | `core` | [PEM armor](https://a-sit-plus.github.io/awesn1/core/#pem-armor) | `improved` |
 | `KnownOIDs` and `describeAll()` | `oids` | [Working with known OIDs](https://a-sit-plus.github.io/awesn1/addons/#working-with-known-oids) | `renamed` |
 | Generated OID constants (2,759 values) | `oids` | [Working with known OIDs](https://a-sit-plus.github.io/awesn1/addons/#working-with-known-oids) | `same` (22 constants carry new names) |
-| `Enumerable` / `Enumeration<T>` | none (not ASN.1) | none | `moved to Signum` (reworked as `at.asitplus.signum.Enumeration`) |
+| `Enumerable` / `Enumeration<T>` | none (not ASN.1) | none | `moved to Signum`: the `Enumerable` marker is removed; `Enumeration<out T>` now lives in _Indispensable_ (`at.asitplus.signum`) and returns a `Set` (see the [changelog](CHANGELOG.md)) |
 
 New in awesn1:
 
@@ -114,7 +114,7 @@ representation only:
 1. `toTlv()` yields an `Asn1Element`, so a Signum object can be dropped straight into the awesn1 builder DSL.
 
 For everything else, refer to awesn1's own documentation. For the semantic-type model itself, see
-[_Indispensable_](indispensable.md).
+[_Indispensable_](indispensable.md#semantic-data-classes-vs-representations).
 
 ## Further Reading
 
