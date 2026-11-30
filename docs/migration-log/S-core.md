@@ -199,3 +199,21 @@ Used on page: not yet (Phase 3). `core-ios-*` belong to S-plat.
 ### Requests (Phase 2)
 - Orchestrator: add `indispensable/src/jvmTest/kotlin` to `pymdownx.snippets.base_path` for `core-jca-*` (commonTest root already present). Remove `InfraProbeExample.kt` at G2.
 - Note for S-plat/S-ext: shared fixtures are `CoreExampleFixtures` (internal, package `at.asitplus.signum.examples.core`).
+
+## Phase 3: page `indispensable.md` (2026-12-01)
+
+### Sections
+Overview, Using it in your Projects (coordinates inline, extensibility admonition), Semantic Data Classes vs. Representations (S1-S17, table with "retains its source?"), Structure and Class Overview (Package Organization; Keys, Signatures and Algorithm Identifiers, PKI-Related Data Structures incl. cert/CSR snippets, EC Math), Conversion from/to Platform Types (JVM/Android tab from `core-jca-*`, iOS tab = S-plat block B1 verbatim), ASN.1 Engine Addons (patterns, PEM only for labelled types, low-level addons), Notes on Object Identifiers, Examples.
+
+### Stale claims fixed
+Target list; `CryptoSignatre`/`Pcs10CertificateRequestAttributes`/`Pkcs10CertificateRequest` names; `MAC`->`MessageAuthenticationCode`; symmetric/Ciphertext type list; removed nonexistent iOS curve-length helpers and internal `Digest.jcaPSSParams`/`jcaName`; `Asn1Encodable`/`PemEncodable` pattern replaced by `.asn1`/`fromAsn1`; `indispensable-oids` module claim -> awesn1 OID addon; PKI bullets replaced by pointer to `indispensable-pkix.md` (S-pkix request); "WIP" on SelfAttestation dropped.
+
+### Wording changes beyond polish
+- Platform/class overview: package list reworded where names changed (see above); OID size note: dropped "a couple of megabytes" (no evidence).
+- New section text for Semantic Data Classes vs. Representations (brief-mandated). Shared sentences copied from S-ext's `extensibility.md#representations-and-encoding`.
+- Retention sentence: orchestrator says S-ext's "byte for byte, even if not canonical" overclaims; provisional S6 wording used here, to be matched word for word to S-ext's corrected text.
+
+### Reconciliation / requests
+- Anchors `examples.md#signature-format-interop`, `#bring-your-own-signature-scheme`, `extensibility.md#current-limitations` don't exist yet (INFO only): F-front / S-ext to provide.
+- Unused regions flagged by checker belong to A-asn1 (`asn1-seam-*`) and F-front (`core-e10-signature-interop` in examples.md).
+- Strict build: only A-asn1's two dokka links warn.
