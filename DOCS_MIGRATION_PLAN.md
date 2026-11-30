@@ -9,6 +9,11 @@ This plan brings the manual (`docs/docs/**`), `README.md`, KDoc, the feature mat
 CHANGELOG up to date with the current source. Every Kotlin code sample shown in the manual comes from test
 sources that compile and run, with the expected outcome asserted.
 
+**Scope (user, 2026-11-30; corrects an earlier misunderstanding recorded in orchestrator snapshot 023).** Upgrade
+instructions stay in scope as settled: the awesn1 page tells readers to swap coordinates and update imports (§5.3.2),
+and module pages keep their *Migration* sections accurate. The CHANGELOG keeps the maintainer's wording, including
+its migration hints. Only factual errors are corrected and missing entries added.
+
 **Ignore every other plan file in this repository.** That includes `docs/OVERHAUL_PLAN.md`, `mergeplan.md`,
 `PROVIDER_ENTRIES_PLAN.md`, `COSEF_IMPLEMENTATION_PLAN.md`, `EXTERNAL_CURVE_TEST_PLAN.md`, `docs/provider-opening/**`
 and `review/**`. They are not inputs, constraints or sources of truth. Agents must not read them for guidance, and
@@ -268,7 +273,7 @@ context carries over.
 | S-josef  | `indispensable-josef.md` | `indispensable-josef/src/*Test/kotlin/at/asitplus/signum/examples/josef/**` | test deps |
 | S-cosef  | `indispensable-cosef.md` | `indispensable-cosef/src/*Test/kotlin/at/asitplus/signum/examples/cosef/**` | `:supreme` test dep |
 | S-sup    | `supreme.md` (common + JVM parts, HPKE, symmetric, KDF, MAC, digest, asymmetric enc., key agreement) | `supreme/src/{commonTest,jvmTest}/kotlin/at/asitplus/signum/examples/supreme/**` | — |
-| S-plat   | `supreme.md` platform sections (Android KeyStore, iOS Keychain/Secure Enclave, biometrics, attestation *configuration*, provider init per platform); the iOS tab of the platform-conversion section in `indispensable.md` (delivered as a block to S-core, who writes the JVM/Android tab from `jvmTest`) | `supreme/src/{androidDeviceTest,iosTest}/…/examples/supreme/**`, `indispensable/src/iosTest/…/examples/core/**` | — |
+| S-plat   | `supreme.md` platform sections (Android KeyStore, iOS Keychain/Secure Enclave, biometrics, attestation *configuration*, mobile provider initialization in prose); the iOS tab of the platform-conversion section in `indispensable.md` (delivered as a block to S-core, who writes the JVM/Android tab from `jvmTest`) | `supreme/src/{androidDeviceTest,iosTest}/…/examples/supreme/**`, `indispensable/src/iosTest/…/examples/core/**` | — |
 | S-ext    | `extensibility.md` | `extensibility-test/src/*Test/kotlin/at/asitplus/signum/examples/ext/**` | — |
 | S-ext (E14) | — | test sources of the unpublished module `examples-cryptography-kotlin` (created and wired into `settings.gradle.kts` by the orchestrator on S-ext's request; `signumConventions { docsExampleTargets(DocsTarget.JS_NODE) }`), package `at.asitplus.signum.examples.ck` | the module's creation |
 | F-front  | `index.md`, `examples.md`, `features.md`, `README.md` | none; uses regions from the others | new regions (filed as requests) |
@@ -418,7 +423,7 @@ snippet stays minimal (decision G-2). Phase 1 confirms each API in the sources (
 | Asymmetric encryption | `supreme-rsa-enc` (`encryptorFor`/`decryptorFor`, RSA-OAEP) | common |
 | Key agreement **[tabs]** | `supreme-ecdh-ephemeral` (common), `supreme-ecdh-platform-{android,ios}`; keep the Android key-agreement bug warning | common, androidDevice, ios |
 | HPKE | `supreme-hpke-base`: **base mode only**; auth/PSK modes in prose (G-5) | common |
-| Attestation | `supreme-attestation-{android,ios}`: **request and read only**; verification links to Warden Supreme (G-3) | androidDevice, ios |
+| Attestation | `supreme-attestation-{android,ios}`: **request and read only**. On the iOS simulator the runnable test asserts attestation is unavailable. The prose describes device requirements and links to Warden Supreme for verification (G-3). | androidDevice, ios |
 | RFC 9380 hash-to-curve | prose only | — |
 
 **`indispensable.md`** (S-core; S-plat delivers the iOS tab)
@@ -575,9 +580,9 @@ Statements, in page order. Each one is written only if its evidence holds on the
 | S1 | Semantic classes (e.g. `PublicKey`, `PrivateKey`, `Signature`, `SignatureAlgorithm`, `Digest`, `MessageAuthenticationCode`, `Certificate`/`TbsCertificate`, `CertificationRequest`, `CertificateExtension`, `AttributeTypeAndValue`, `GeneralName`, `CsrAttribute`) implement `WithSourceRepresentation` | interface declarations in `indispensable`/`indispensable-pkix` `commonMain` | — |
 | S2 | Representations in this release: awesn1 wire models, TLV, DER, PEM | `X509Representations.kt` | `core-semantic-explicit-vs-provider-conversion` |
 | S3 | Public constructors take semantic values. Semantic classes need no contextual serializer registration | `extensibility.md` (current), constructors | same |
-| S4 | ASN.1 accessors `.asn1.toRepresentation()/toTlv()/toDer()/toPem()` and `fromAsn1(...)` overloads all use the single `Signum.Der` | `X509Representations.kt:67-98` | same |
+| S4 | ASN.1 conversion uses awesn1 wire models. Where an accessor or `fromAsn1(...)` overload parses or serializes the wire model, it uses the single `Signum.Der`. | `X509Representations.kt:67-98,191-224` | same |
 | S5 | JWK/COSE_Key and JCA/SecKey conversions exist but retain no source | `JcaExtensions.kt` (no `decodeFrom`), josef/cosef `SourceRepresentationIsolationTest` | — |
-| S6 | A decoded value retains its source, and encoding to the same type returns it as received (byte-exact, including non-canonical but accepted input) | `Encodable.kt` `encodeTo` | `core-semantic-decode-retains-source` |
+| S6 | A decoded value retains its source wire model, and encoding to the same model type returns it. Document byte-exact results for fixtures covered by tests. DER and PEM are serialized from the retained model. | `Encodable.kt` `encodeTo`; `X509Representations.kt:90-98,191-224` | `core-semantic-decode-retains-source` |
 | S7 | Encoding to another format is computed fresh, never cached, and doesn't replace the source | pkix test "A different source representation converts … without being replaced" | same |
 | S8 | Constructed values have no source, even after encoding; copies drop the source | pkix tests "Programmatic … retain no source …", "Copying a decoded extension encodes the new fields …" | `core-semantic-construct-no-source` |
 | S9 | `sourceFormat` reports the source type or `<no source>` | `Encodable.kt` | either snippet |
@@ -587,11 +592,12 @@ Statements, in page order. Each one is written only if its evidence holds on the
 | S13 | JOSE/COSE decoding does not write the semantic source slot | josef/cosef `SourceRepresentationIsolationTest` | — |
 | S14 | JOSE/COSE keep received bytes in their own wire models (`JwsRaw`/`.Raw`, `CoseBytes.rawProtectedHeader`) so signatures verify over what was received | josef `JwsVerifierTest`, cosef `CoseProtectedHeaderVerificationTest` | — |
 | S15 | Platform types are converted on demand and keep no source | `JcaExtensions.kt`, iOS conversions | — |
-| S16 | Because meaning isn't tied to an encoding, new representations plug in via providers without changing semantic classes. Rules for authors live in `extensibility.md#representations-and-encoding` (fresh instances from decoders, `ImplementationError` on reuse; sources out of equality; format tags on wire models) | `Encodable.kt` `decodeFrom` | E13 if feasible |
+| S16 | Because meaning isn't tied to an encoding, new representations plug in via providers without changing semantic classes. Rules for authors live in `extensibility.md#representations-and-encoding`. Decoders return fresh instances. The overwrite guard throws `ImplementationError` for a different source of the same runtime type. Equality omits sources, and wire models carry format tags. | `Encodable.kt` `decodeFrom` | E13 if feasible |
 | S17 | C509 is not implemented | `extensibility.md` (current) | — |
 
 * `index.md` summary (2–3 sentences, F-front): what a value *means* is separate from how it's *encoded*. Decoded
-  values round-trip byte-exact, and new encodings can be added without touching the semantic classes. Link here.
+  values retain their source wire models, and new encodings can be added without touching the semantic classes.
+  Link here.
 * Per-module table on each module page: semantic type → its representations in that module, plus a "retains
   source" column (yes only for `indispensable`/`indispensable-pkix` ASN.1 representations).
 * Not in the docs: the test-only `J509` JSON certificate format. It is too exhaustive. A reduced custom-representation
@@ -863,7 +869,9 @@ Resume reading list: <the minimal files to read to resume: plan sections, log, s
 * **Q-1 (first CI run):** the docs workflows have never run on GitHub. If the `pixelAVD` managed device can't run the
   filtered examples on the Linux/KVM runner (§3.5), escalate. Compile-only is not an acceptable fallback.
 * **Q-2 (G1):** every `not feasible` flag against the settled lists (§5.1, §5.1.1) is decided by the user.
-* **Q-3 (G1):** any awesn1 parity gap (`dropped` row).
+* **Q-3 (resolved 2026-11-30):** awesn1 covers the audited ASN.1 and OID capabilities. `Enumeration` lives in
+  Indispensable and exposes a `Set`, and the `Enumerable` marker was removed. Record these generic API changes
+  in the internal parity audit and changelog. The published comparison covers ASN.1 and OIDs only.
 * **Q-4 (X-log output, before G6):** any main-branch change found *missing* on this branch.
 * **Q-5 (G6):** accept or reject each entry in `STYLE_DEVIATIONS.md`.
 * **Q-11 (before touching publish workflows):** `actionlint` reports pre-existing findings in `publish-pages-only.yml`

@@ -1,0 +1,29 @@
+# S-josef Phase 1 — catalogue check
+
+Settled catalogue rows only; no additions or redesign.
+
+| Entry | API/behavior evidence | Existing test / target source set | Phase 1 verdict and Phase 2 constraint |
+|---|---|---|---|
+| E4 Issue and verify JWT | `JwsSigner.kt:23-24,33-59,128-150`; typed payload and custom header via `JwsHeader.kt:13-42`; verify stored `signatureInput` and `signature` | Signing precedent `jvmTest/JwsSignerTest.kt:45-72`; verification `jvmTest/JwsVerifierTest.kt:38-65`; both JVM only | **API feasible; three-target execution not established.** New common example needs Supreme signing provider. Existing module declares `:supreme` only in `jvmTest.dependencies` (`indispensable-josef/build.gradle.kts:27-32`). |
+| E5 Multi-signer JWS | Flattened/general signing `JwsSigner.kt:61-120`; protected bytes and typed behavior in `JwsRaw.kt:74-148`; general validation/ordering `JwsVerifierTest.kt:88-186` | `jvmTest/JwsVerifierTest.kt:38-65,88-186`; `jvmTest/JwsSignerTest.kt:91-123`; JVM only. Existing tests demonstrate flattened unprotected-header edit valid and protected/payload edits invalid; general verification across signers, payload tamper and unprotected edits. | **API feasible; three-target execution not established** for same dependency reason as E4. |
+| E6 JWKS and key rotation | `JsonWebKeySet.kt:11-15` (`keys: Collection<JsonWebKey>`); JWK mapping `JsonWebKey.kt:404-429`; thumbprint URI `JsonWebKey.kt:196-206`; `jwkId` mapping `JsonWebKey.kt:439-457`; signer `kid` enforcement `JwsSigner.kt:140-143` | No dedicated JWKS test found; thumbprint vector `commonTest/JsonWebKeyTest.kt:65-75` (common); key-ID signing only JVM `jvmTest/JwsSignerTest.kt:169-186` | **Model/API confirmed, exact behavior has gaps.** `JsonWebKeySet` has no selector; caller must select by `keyId` and reject missing. RFC 7638 value is wrapped in RFC 9278 URI, so extract URI suffix for `kid`. Unknown-key rejection must be asserted by example. Three-target execution not established due to dependency scope. |
+| `josef-jwk-from-key` | Public key to JWK `JsonWebKey.kt:404-429` | `jvmTest/JwkTest.kt`, `jvmTest/JsonWebKeyJvmTest.kt` (JVM); common thumbprint vector `JsonWebKeyTest.kt:29-84` | **API confirmed;** common pure-model snippet may be portable; exact emitted region can be tested in `commonTest`. |
+| `josef-jwk-to-key` | JWK to key `JsonWebKey.kt:297-323,439-457` | `jvmTest/JwkTest.kt`, `jvmTest/JsonWebKeyJvmTest.kt` | **API confirmed;** existing conversion coverage JVM only; common targets need example assertions. |
+| `josef-jwk-thumbprint` | `JsonWebKey.kt:196-206` | `commonTest/JsonWebKeyTest.kt:29-75` | **Verified**, common test source set. API returns RFC 9278 thumbprint URI, not bare RFC 7638 hash. |
+| `josef-jwk-symmetric` | `JsonWebKey.kt:365-399,432-436` | `jvmTest/JwkTest.kt`; inspect exact test before selecting | **API confirmed;** explicit `includedOps` overload sets `kty=oct`; avoid publishing secret key. |
+| `josef-alg-mapping` | `JwsAlgorithm.kt`, `JweAlgorithm.kt`, conversion extensions | `commonTest/JwsAlgorithmConversionsTest.kt:42-66`; `JweAlgorithmConversionsTest.kt:57-78` | **Verified**, common test source set. |
+| `josef-jws-raw-parse` | Raw parsing and shape dispatch `JwsRaw.kt:74-148`; compact raw `JwsCompact.kt:96-127` | `commonTest/JwsSerializationTest.kt`; serialization tests common | **Verified**, common test source set. |
+| `josef-jws-typed` | `.typed<H,P>()`, retain raw `JwsTyped.kt:6-18`, `JwsCompact.kt:132-156` | `commonTest/JwsCustomHeaderTest.kt`, `JwsTypedTest.kt` | **Verified**, common test source set. |
+| `josef-jws-convert` | conversions `JwsCompact.kt:160-182`, `JwsFlattened.kt:140-179`, `JwsGeneral.kt:175-...` | `commonTest/JwsSerializationTest.kt`, `JwsCustomHeaderTest.kt` | **Verified**, common test source set. |
+| `josef-jws-custom-header` | `JwsHeader.kt:13-42`; wrapper `JwsHeaderWrapped.kt:15-114` | `commonTest/JwsCustomHeaderTest.kt`, `JwsHeaderPartsTest.kt`, `JwsHeaderWrappedTest.kt` | **Verified**, common test source set. |
+| `josef-jws-sign-minimal` | `JwsSigner.kt:23-120` | `jvmTest/JwsSignerTest.kt:45-123` | **API verified; three-target prerequisite outstanding** (`:supreme` currently jvmTest-only). |
+| `josef-jwks-serialize` | `JsonWebKeySet.kt:11-28` | No dedicated test found | **API confirmed, behavior untested.** Phase 2 needs serialize and deserialize assertion for `keys`. |
+| `josef-jwe-parse` | `JweEncrypted.kt:16-90`; headers `JweHeader.kt:163-188`; algorithms `JweAlgorithm.kt:17-155` | `jvmTest/JweEncryptedTest.kt` | **Parse/model scope feasible**; no JWE encryption flow. E12 remains settled dropped. |
+
+### Dependency blocker for G1 decision
+
+`indispensable-josef/build.gradle.kts:27-32` places `implementation(project(":supreme"))` under `jvmTest.dependencies` only. The required E4/E5/E6 and `josef-jws-sign-minimal` examples use `Signer`/`JwsSigner` verification. As configured, these are not available to common tests and therefore are **not feasible on iOS simulator and Android device as currently wired**. Plan D-4 allows test-only dependency changes, but adding Supreme to `commonTest` would also reach every target declared by `indispensableTargets()` (`buildlogic/.../SignumConventionsPlugin.kt:294-329`), including JS/Wasm/native targets. The orchestrator must choose/approve viable shared test wiring or decide feasibility; no build was run in Phase 1.
+
+### JWE scope note
+
+The checked-in sources model JWE encryption identifiers and content-encryption parameters (`commonMain/JweEncryption.kt:20-76`, `commonMain/JweAlgorithm.kt:17-96`) as well as encrypted JWE wire parsing. These declarations alone do not provide an end-to-end JWE encryption operation. This is consistent with the settled brief's “no JWE encryption flow”; do not describe the identifier/parameter models as a shipped encryption workflow. No plan contradiction established.

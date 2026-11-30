@@ -10,8 +10,10 @@ at the cost of introducing breaking changes**
 * publish javadoc redirect to save space
 * make all provider functions suspend
 * iOS Keychain:
-    * Drop the fallback lookup of legacy bundle-id-tagged keys (created before Supreme 0.14.0); such keys are no longer found, nor deleted by `deleteSigningKey` (**breaking**)
+    * Continue looking up, detecting duplicates of, and deleting legacy bundle-id-tagged keys created before Supreme 0.14.0. New keys use bundle-id-free tags for sharing across app extensions.
     * External providers can supply keys the Keychain cannot hold as a `SecKey` (e.g. CryptoKit Secure Enclave ML-DSA) through `IosKeychainOperationsProvider.generateOpaqueKey`, reusing Supreme's alias lifecycle, access control, unlock prompts and reuse, and App Attest binding
+    * Opaque signers bypass the `SecKey` path and can use `preAuthenticateOpaque` for fallback authentication
+    * Roll back persisted Keychain items when key creation fails. Apps and extensions sharing a Keychain access group must coordinate concurrent creation of the same alias.
 * Rework `indispensable-josef` (**breaking**):
     * Remove monolithic `JwsHeader` implementation; replaced by `JwsHeader` interface
     * Remove deprecated `JwsSigned` (use `JwsCompact`), `JsonWebToken`, and related JWT/attestation models
@@ -40,6 +42,17 @@ at the cost of introducing breaking changes**
 * `EphemeralKey` has been retired. Use `Signer.Ephemeral` instead.
 * Remove `KmmResult` wrappers from key and algorithm conversions, JOSE and COSE codecs, and encryption and decryption. These APIs return values directly and throw on failure. Remove the corresponding `getOrThrow()` calls.
 * Change `Base64Strict` and `Base64UrlStrict` to no longer be lenient during de-/encoding.
+* Extend provider contracts for custom curves, ECDH and signature verification. Allow external symmetric and asymmetric encryption algorithm types with their own operations.
+* Add ordered provider dispatch for PKIX `OtherName` values and retain unrecognized ASN.1 values as generic DER data
+* Expose the iOS authentication timeout in the signing configuration
+* Rename public signing and verification types to remove redundant `Crypto` prefixes
+* Provider selection and algorithm extensibility:
+    * Route typed SPKI conversion for non-built-in EC curves through registered public-key codecs
+    * Select ECDH-capable provider results for ephemeral ECDH and private-key agreement. Fall back to the built-in NIST JCA mapping when registered providers decline.
+    * Let each `AESDefinition` enumerate its own instances and aggregate presets at the root. Skip providers that fail non-fatally while contributing `entries`.
+    * Compare ECDSA required curves by identity in equality, matching curve selection
+    * On Android, treat a throwing `initKeyGenSpec` as a provider decline, keep generation errors terminal, and roll back entries left by failed generation
+    * Provider registration must not race with provider lookups
 * Provider-backed `entries` (**breaking**):
     * Remove the `Enumerable` marker interface. `Enumeration<out T>` now means "currently known values" (built-ins plus registered providers' contributions, not exhaustive), returns `Set<T>`, and may be provider-backed
     * Add `SignatureAlgorithm.entries`, collected from the new defaulted `Asn1SignatureAlgorithmProvider.knownAlgorithms`. `EcdsaAlgorithm.entries` and `RsaAlgorithm.entries` are views of it
@@ -54,6 +67,24 @@ at the cost of introducing breaking changes**
     * kotlinx.serialization 1.13.0
     * kotlinx.io 0.9.3
     * bignum 0.4.0
+
+## 3.26.0 / 0.16.0
+* Fix StrongBox `PREFERRED` actually preferring strongbox, which is now the default for HW-backed keys on Android
+* Fix AndroidKeyStore not verifying security level
+* Dependency Updates:
+    * Kotlin 2.4.10
+    * AGP 9.1.1
+    * Gradle 9.6.1
+    * ASP Gradle Conventions 20260722
+    * Multibase 1.3.0
+    * Bouncy Castle 1.85
+    * kotlinx-datetime 0.8.0
+    * Ktor 3.5.1
+    * TestBalloon 1.0.1-K2.4.0
+    * TestBalloon Addons 0.16.0
+
+## 3.25.0 (Supreme unaffected)
+ * Add `challenge` to `JsonWebToken`, used in [OAuth 2.0 Attestation-Based Client Authentication](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-attestation-based-client-auth-10)
 
 ## 3.24.0 / Supreme 0.15.0
 * HPKE support

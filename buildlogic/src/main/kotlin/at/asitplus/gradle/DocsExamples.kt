@@ -4,6 +4,7 @@ import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.tasks.testing.AbstractTestTask
 import org.gradle.kotlin.dsl.extra
+import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 /*
  * Documentation examples wiring (see DOCS_MIGRATION_PLAN.md §3.3).
@@ -69,6 +70,22 @@ val Project.docsExampleTargets: Set<DocsTarget>
 fun Project.docsExampleTargets(vararg targets: DocsTarget) {
     require(targets.isNotEmpty()) { "At least one documentation example target is required" }
     extra[DOCS_TARGETS_KEY] = targets.toSet()
+}
+
+/** Makes Supreme available to shared examples on the data modules' JVM, Android and iOS targets. */
+fun KotlinMultiplatformExtension.useSupremeForDocsExamples() {
+    val examplesPackage = "at/asitplus/signum/examples"
+    val commonTest = sourceSets.getByName("commonTest")
+    // Keep snippet paths in commonTest while leaving the existing JS, Wasm and native test targets intact.
+    commonTest.kotlin.exclude("$examplesPackage/**")
+    val supremeExamplesTest = sourceSets.create("supremeExamplesTest") {
+        dependsOn(commonTest)
+        kotlin.srcDir("src/commonTest/kotlin/$examplesPackage")
+        dependencies { implementation(project(":supreme")) }
+    }
+    sourceSets.matching { it.name in setOf("jvmTest", "androidDeviceTest", "iosTest") }.configureEach {
+        dependsOn(supremeExamplesTest)
+    }
 }
 
 /**
