@@ -1,9 +1,10 @@
 # S-cosef: `indispensable-cosef.md` and COSE examples
 
 ## Status
-Phase 1 inventory and catalogue check complete; waiting for G1 review.
+Phase 2 complete: E7, E8 and all `cose-*` regions green on JVM, iOS simulator and pixelAVD. Phase 3 (page) not started.
 
 ## Files touched
+- `indispensable-cosef/src/commonTest/kotlin/at/asitplus/signum/examples/cosef/{CoseExamples,CwtSign1Example,CoseMac0Example,CoseFixtures}.kt` -> Phase 2 examples (`CoseFixtures.kt` is non-included scaffolding: self-signed certificate, foreign-ordered COSE encoder).
 - `docs/migration-log/S-cosef.md` → Phase 1 evidence and handoff.
 - `docs/migration-log/snapshots/S-cosef/001-phase-1-inventory.md`, `LATEST.md` → Phase 1 checkpoint (these handoff files were initially untracked; this commit records them).
 
@@ -12,6 +13,35 @@ Phase 1 inventory and catalogue check complete; waiting for G1 review.
 - Read `DOCS_MIGRATION_PLAN.md` §§2.1, 5.1, 5.1.1, 5.2, 5.3, 5.3.1; `docs/migration-log/STYLE_GUIDE.md`; assigned brief → PASS.
 - Read current `docs/docs/indispensable-cosef.md`, module API and catalogue tests → PASS.
 - No builds or tests run (Phase 1 only; no build requested).
+
+## Phase 2 commands (all with ANDROID_HOME set and flags `-Pkotlin.compiler.execution.strategy=in-process --max-workers=4 -Dorg.gradle.jvmargs=-Xmx6g`)
+- `./gradlew :indispensable-cosef:docsExamplesJvmTest` -> PASS, 11 tests (CoseExamples 7, CwtSign1Example 2, CoseMac0Example 2).
+- `./gradlew :indispensable-cosef:docsExamplesIosSimulatorArm64Test` (device lock held) -> PASS, 11 tests (`build/test-results/iosSimulatorArm64Test/TEST-iosSimulatorArm64Test.{CoseExamples,CoseMac0Example,CwtSign1Example}.xml`, 0 failures).
+- `./gradlew :indispensable-cosef:docsExamplesPixelAVDAndroidDeviceTest` (device lock held) -> PASS, "Finished 11 tests on pixelAVD".
+- `./gradlew :indispensable-cosef:jvmTest` (separate invocation) -> PASS, 48 suites / 478 tests, 0 failures.
+
+## Region inventory
+| id | file | source set | asserted outcome |
+|---|---|---|---|
+| cose-key-from-key | CoseExamples.kt | commonTest (examples) | key params present; round trip equals |
+| cose-key-to-key | CoseExamples.kt | commonTest | decoded CoseKey == original; `toPublicKey()` == original public key |
+| cose-key-symmetric | CoseExamples.kt | commonTest | algorithm HS256; encode/decode round trip equal |
+| cose-alg-mapping | CoseExamples.kt | commonTest | ES384 = -35, HS512, SHA256 mapping; reverse mapping stable |
+| cose-sign1-prepare | CoseExamples.kt | commonTest | context string `Signature1` |
+| cose-sign1-create | CoseExamples.kt | commonTest | payload retained |
+| cose-sign1-verify | CoseExamples.kt | commonTest | `SignatureVerifier.Success`; different payload under same signature throws `InvalidSignature` |
+| cose-header-x5chain | CoseExamples.kt | commonTest | x5chain round trips, DER equal |
+| cose-header-x5t | CoseExamples.kt | commonTest | thumbprint round trips; 32-byte SHA-256 |
+| cose-header-crit | CoseExamples.kt | commonTest | crit round trips; no unsupported labels; empty crit rejected |
+| cose-raw-protected-header | CoseExamples.kt | commonTest | foreign-ordered header: re-encoding differs from raw bytes, verification Success over raw bytes, re-encoded input fails `InvalidSignature`, forwarded bytes identical |
+| cose-cwt-payload | CwtSign1Example.kt | commonTest | used by E7 sign/verify |
+| cose-cwt-sign | CwtSign1Example.kt | commonTest | claims and x5chain in protected header |
+| cose-cwt-verify | CwtSign1Example.kt | commonTest | Success; claims, x5chain, payload; tampered claims/payload/other key throw `InvalidSignature`; expiry logic |
+| cose-cwt-foreign | CwtSign1Example.kt | commonTest | foreign-ordered claims/chain header verifies over received bytes; Signum-order input fails; bytes forwarded unchanged |
+| cose-mac0-create | CoseMac0Example.kt | commonTest | 32-byte tag; payload |
+| cose-mac0-verify | CoseMac0Example.kt | commonTest | tag matches; wrong key / forged payload do not; foreign-ordered Mac0 authenticates over received bytes |
+
+All regions are not yet used on a page (Phase 3). E7 regions: cose-cwt-*. E8: cose-mac0-*. Suggested `base_path`: `indispensable-cosef/src/commonTest/kotlin`.
 
 ## Capability inventory
 
@@ -88,7 +118,7 @@ COSE_Mac0 has no general-documentation snippet by settled plan; E8 covers it.
 | COSE algorithms are not extensible by providers; external curve mapping rejection is covered | `CoseAlgorithm.kt:26-29`; `extensibility-test/src/jvmTest/kotlin/at/asitplus/signum/supreme/sign/ExternalCurveInitializationTest.kt:235-249` |
 
 ## Defects found
-None.
+- Observation (no defect in behaviour): Signum has no public constant-time comparison for MAC tags; E8 compares with `contentEquals`. Suggest page prose mention of using a constant-time comparison from the platform where relevant.
 
 ## Requests
 
