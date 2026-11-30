@@ -433,7 +433,7 @@ fun PublicKey.toJsonWebKey(keyId: String? = this.jwkId): JsonWebKey =
  */
 @Throws(Throwable::class)
 fun SymmetricKey<*>.toJsonWebKey(keyId: String? = this.jwkId): JsonWebKey =
-    JsonWebKey(algorithm = algorithm.toJweKwAlgorithm(), keyId = keyId, k = jsonWebKeyBytes)
+    JsonWebKey(type = JwkType.SYM, algorithm = algorithm.toJweKwAlgorithm(), keyId = keyId, k = jsonWebKeyBytes)
 
 
 private const val JWK_ID = "jwkIdentifier"
