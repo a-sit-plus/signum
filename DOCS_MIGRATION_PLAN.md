@@ -507,11 +507,7 @@ Each page owner rewrites their page(s) in place:
 * `indispensable.md` (S-core) carries the main **"Semantic Data Classes vs. Representations"** section, written
   to the settled outline in §5.3.1. Each statement cites its evidence in the log. The section must agree with
   `extensibility.md` word for word on shared facts. S-core and S-ext reconcile this in their logs.
-* `indispensable-asn1.md` (A-asn1): the notice, the parity table, two or three compiled interop snippets at the
-  Signum/awesn1 seam (e.g. Signum semantic object → awesn1 TLV → DER and back, or using the awesn1 builder on a
-  Signum `CryptoPublicKey` encoding), and deep links to awesn1's builder, kotlinx.serialization and parsing docs.
-  The tone: awesn1 is hardened, has first-class kotlinx.serialization support, and far better docs and examples.
-  Say it plainly, once, with at most one wink. Don't oversell.
+* `indispensable-asn1.md` (A-asn1): written to the settled spec in §5.3.2.
 * `extensibility.md` (S-ext): replace every fence, align it with the current provider and registration API, and
   add the annotated cursory-scheme section that `examples.md` links to.
 * `indispensable-pkix.md` (S-pkix, new): module boundaries, installation and registry ordering, typed
@@ -524,6 +520,55 @@ Each page owner rewrites their page(s) in place:
   `CertificateValidator` from §5.1.1 (`pkix-validator-custom`). Only claims backed by sources and tests.
 * `app.md` (X-app): see §5.6.
 
+
+#### 5.3.2 awesn1 notice page (`indispensable-asn1.md`): settled spec (user, 2026-11-30)
+
+The URL stays the same. The nav label becomes **"ASN.1 (awesn1)"**. No code fences except the three seam includes.
+
+Facts (verified 2026-11-30; A-asn1 re-verifies):
+* 3.26.0 shipped `indispensable-asn1` (18 files: element model, `Asn1Encodable`/decoding/encoding helpers,
+  `ObjectIdentifier`, `Asn1Integer`, `Asn1Real`, `Asn1String`, `Asn1Time`, `Asn1BitString`, `BitSet`, `BERTags`,
+  builder DSL in `Encoding.kt`, PEM, `KnownOIDs`) and a separate `indispensable-oids`.
+* `indispensable` exposes awesn1 `crypto`, `oids` and `kxs-io` as `api` dependencies, so Signum users already have
+  awesn1 on the classpath.
+* There is no Maven relocation for the old artifacts. **The page tells readers to swap coordinates. Relocation is
+  out of scope** (user).
+* The comparison base is awesn1 **0.10.1** (the pinned catalog version): the source jars in
+  `~/.gradle/caches/modules-2/files-2.1/at.asitplus.awesn1/*/0.10.1/`. **Not** the local `../awesn1` checkout, which
+  is at 0.11.0-SNAPSHOT with 0.9.0 as its newest tag.
+
+Structure:
+1. Title and `!!! info` notice: "ASN.1 is now handled by _Awesome Syntax Notation 1_ (awesn1)". `indispensable-asn1`
+   and `indispensable-oids` are no longer published. Link to <https://a-sit-plus.github.io/awesn1/>.
+2. **What changes for you** (tables and inline code only): swap coordinates (`indispensable-asn1` →
+   `at.asitplus.awesn1:core`, plus `at.asitplus.awesn1:kxs` for serialization; `indispensable-oids` →
+   `at.asitplus.awesn1:oids`); package mapping (`at.asitplus.signum.indispensable.asn1(.encoding)` →
+   `at.asitplus.awesn1(.encoding)`); note that Indispensable already brings awesn1 in, so most users only update
+   imports. Versions are read from `gradle/libs.versions.toml` at G6, never typed from memory.
+3. **Why awesn1** (4 bullets): hardened against hostile input (link to awesn1's Hardening page; never "secure",
+   "unbreakable" or "best"); first-class kotlinx.serialization (`@Serializable` → DER); `kotlinx-io` integration;
+   far better documentation with interactive examples.
+4. **Feature comparison table** grouped by the old page's headings (decoding, encoding, custom tagging, OIDs,
+   integer, real, builder DSL, pretty-printing, PEM, known OIDs): 3.26.0 feature → awesn1 home → awesn1 docs anchor
+   (must exist in the published docs) → status (`same`, `renamed`, `improved`, `moved to Signum`, `dropped`). A second
+   block lists what's new in awesn1 (`kxs`, `io`/`kxs-io`, `crypto` models, hardening). **Any `dropped` row blocks G1.**
+   Method: list every public declaration at tag `3.26.0` (`git show 3.26.0:indispensable-asn1/…`,
+   `…:indispensable-oids/…`) and look each one up in the 0.10.1 source jars.
+5. **Where Signum meets awesn1**: `asn1-seam-tlv`, `asn1-seam-builder`, `asn1-seam-kxs` (§5.1.1) with annotations.
+   Prose covers the single `Signum.Der` configuration and `maxInputLength`, and links to §5.3.1's section in
+   `indispensable.md`.
+6. **Further reading**: awesn1 Overview, Serialization, Low-Level, Hardening, Crypto, Addons, API docs.
+
+Approved tone samples (one wink on the whole page: "than this page ever had"):
+> ASN.1 is now handled by _Awesome Syntax Notation 1_ ([awesn1](https://a-sit-plus.github.io/awesn1/)). Everything
+> the _Indispensable ASN.1_ engine could do, awesn1 does too, and then some.
+
+> awesn1 started out as Signum's ASN.1 engine and has since grown up: it is hardened against hostile input and
+> fuzzed, maps `@Serializable` Kotlin classes straight to DER, and comes with far better documentation than this
+> page ever had.
+
+> If you are using _Indispensable_, awesn1 is already on your classpath. In most cases, migrating means updating
+> imports.
 
 #### 5.3.1 "Semantic Data Classes vs. Representations": settled outline (user, 2026-11-30)
 
