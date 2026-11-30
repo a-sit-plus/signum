@@ -1,7 +1,7 @@
 # S-josef: `indispensable-josef.md` and JOSE examples
 
 ## Status
-Phase 1 delivered (G1 met). Phase 2 (examples) done: all regions green on JVM, iOS simulator and pixelAVD (2026-11-30). Phase 3 (page) not started.
+Phase 1 delivered (G1 met). Phase 2 (examples) done: all regions green on JVM, iOS simulator and pixelAVD (2026-11-30). Phase 3 (page `indispensable-josef.md`) done (snapshot 006); strict build and checker clean for the page.
 
 ## Files touched
 | Path | Why |
@@ -67,14 +67,33 @@ All files are in `indispensable-josef/src/commonTest/kotlin/at/asitplus/signum/e
 ## Stale claims / Catalogue
 See snapshots 002 and 004 (unchanged).
 
+## Phase 3: page
+Sections: overview bullets, Using it in your Projects (+ extensibility admonition), Semantic Types and Representations, Key Design Principles, JSON Web Keys (Thumbprints, Symmetric Keys), Algorithm Mapping, JWS Representations (Protected and Unprotected Headers, Serialization and Conversion Rules, Parsing/Typing/Converting), Serialization and Verification (Encoding and Decoding, Signing and Verification), Custom Headers and Typed Access, JWT Payloads, JSON Web Key Sets, JWE Scope, Migration.
+Fences replaced: Gradle dependency fence (now inline coordinate `at.asitplus.signum:indispensable-josef:4.0.0`), the `text` signing-input fence (now inline code), three `kotlin` signing/header/serializer fences (now includes). Includes: all 12 `JoseExamples.kt` regions plus `josef-jwt-claims`.
+Stale claims fixed: targets sentence (snapshot 002), `JwsHeaderMonolith`/`JwsHeaderBase` references, `JwsSigned` note (now Migration row), `JwsHeader.publicKey` (now `jsonWebKey`), `jws.signatureInput` (now `signatureInput`), `JwsSigner(mapOf(...))` (now `listOf`), `JwsCompact.parse` migration target.
+Migration section: kept, accurate to CHANGELOG NEXT and current API (rows added for `JwsSigned`, `JsonWebToken`, monolithic header, `JwsHeader.Part`; map-era row and `parse` row corrected).
+E4-E6 walkthrough anchors expected on `examples.md` (F-front): `#issue-and-verify-a-jwt`, `#multi-signer-jws`, `#jwks-and-key-rotation` (regions `josef-jwt-issue/-verify`, `josef-multisig-sign/-verify/-flattened`, `josef-jwks-publish-helpers/-publish/-sign/-verify/-rotate`). Assumed anchors also: `indispensable.md#semantic-types-and-representations`, `extensibility.md#current-limitations`. All are INFO-only in mkdocs until those pages land.
+
 ## Wording changes beyond polish
-None yet (Phase 3).
+| Page | Before | After | Reason |
+|---|---|---|---|
+| josef | no overview bullets | four `&rarr;` overview bullets | required page structure |
+| josef | Gradle fence + "all KMP targets except `watchosDeviceArm64`" | inline coordinate; target list from `indispensableTargets()` | D-2; stale claim, `SignumConventionsPlugin.kt:294-329` |
+| josef | (none) | extensibility admonition, `<what>` = "signature schemes, digests, and other primitives"; limitation line | D-8/D-18; generic wording, brief allows |
+| josef | (none) | new sections: Semantic Types and Representations, JSON Web Keys, Algorithm Mapping, JSON Web Key Sets, JWE Scope with prose/notes | plan section/snippet table |
+| josef | `JwsSigned` deprecation note, Migration under Custom Headers | `JwsSigned` is a Migration row; Migration moved to page end | accuracy, Migration is its own section |
+| josef | verification bullets `jws.signatureInput` / `JwsHeader.publicKey` | `signatureInput`, `signatureInputs`; `JwsHeader.jsonWebKey`; one sentence on `verifierFor`/`InvalidSignature` | facts |
+| josef | "Check the header alg" | added sentence "Check the header's `alg` ... before verifying!" | accepted-algorithm pinning, matches E4 |
+| josef | "-modeled" | "modelled" | Oxford spelling (polish) |
+
+## Defects found
+* RESOLVED in the library (merged): `SymmetricKey<*>.toJsonWebKey(keyId)` now sets `kty=oct`; example still uses the vararg overload, which is kept. Page does not mention the old bug.
 
 ## Defects found
 * `SymmetricKey<*>.toJsonWebKey(keyId)` (no `includedOps`) does not set `kty`: the resulting JWK has `type == null` (`JsonWebKey.kt:~420`, overload `toJsonWebKey(keyId: String? = jwkId)` builds `JsonWebKey(algorithm, keyId, k)`). The vararg overload `toJsonWebKey(keyId, vararg includedOps)` sets `JwkType.SYM`. Reproducer: `SymmetricEncryptionAlgorithm.AES_128.WRAP.RFC3394.randomKey().toJsonWebKey(keyId = "x").type` is `null`. The example uses the vararg overload with `"wrapKey", "unwrapKey"`.
 
 ## Requests
-* Orchestrator, `docs/mkdocs.yml` `pymdownx.snippets.base_path`: add `../indispensable-josef/src/commonTest/kotlin` (Phase 3 includes use `at/asitplus/signum/examples/josef/<File>.kt:<region-id>`).
+* Orchestrator, `base_path`: `../indispensable-josef/src/commonTest/kotlin` is now present (done).
 
 ## Open questions
-None.
+* Extensibility admonition `<what>` for the JOSE page: used the generic "signature schemes, digests, and other primitives"; adjust if you prefer different wording.
