@@ -20,6 +20,8 @@ import at.asitplus.signum.supreme.swiftasync
 import io.github.aakira.napier.Napier
 import kotlinx.cinterop.*
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -28,7 +30,6 @@ import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import platform.CoreFoundation.*
 import platform.DeviceCheck.DCAppAttestService
-import platform.Foundation.NSBundle
 import platform.Foundation.NSData
 import platform.LocalAuthentication.*
 import platform.Security.*
@@ -41,30 +42,10 @@ import at.asitplus.signum.indispensable.sign.RsaAlgorithm.Padding as RSAPadding
 private val dispatcher = Dispatchers.IO.limitedParallelism(1, "iOS Keychain Operations")
 
 private object KeychainTags {
-    /** Bundle-id-free tags used for all newly created keys; tried first on retrieval and deletion. */
-    const val NEW_PRIVATE_KEYS = "supreme.privatekey"
-    const val NEW_PUBLIC_KEYS = "supreme.publickey"
-
-    /**
-     * Legacy, bundle-id-scoped tags, kept solely for backwards-compatible fallback lookups.
-     * In any real app `bundleIdentifier` is non-null, so these reproduce the exact tag the previous
-     * implementation used (`supreme.privatekey-<bundleId>`) and the fallback is always active.
-     *
-     * `bundleIdentifier` is only `null` in bundle-less contexts (a bare CLI binary, an XCTest bundle
-     * without a host app). There, the previous implementation threw `UnsupportedCryptoException`, so
-     * no legacy key can exist — we simply skip the fallback and rely on the new bundle-id-free tag,
-     * which (unlike before) now works without a bundle.
-     */
-    private val legacyBundleId get() = NSBundle.mainBundle.bundleIdentifier
-    private val LEGACY_PRIVATE_KEYS get() = legacyBundleId?.let { "supreme.privatekey-$it" }
-    private val LEGACY_PUBLIC_KEYS get() = legacyBundleId?.let { "supreme.publickey-$it" }
-
-    /**
-     * Lookups to try, in order: first the new bundle-id-free tag
-     * then the legacy bundle-id-scoped tag run
-     */
-    val PRIVATE_KEYS = listOfNotNull(NEW_PRIVATE_KEYS, LEGACY_PRIVATE_KEYS)
-    val PUBLIC_KEYS = listOfNotNull(NEW_PUBLIC_KEYS, LEGACY_PUBLIC_KEYS)
+    const val PRIVATE_KEYS = "supreme.privatekey"
+    const val PUBLIC_KEYS = "supreme.publickey"
+    /** Generic-password service of the records holding [IosOpaqueKey]s. */
+    const val OPAQUE_KEYS = "supreme.opaquekey"
 }
 
 /**
@@ -100,10 +81,15 @@ private object LAContextStorage {
  * RSA-PSS supports only MGF1 using the signature digest, a salt length equal to the digest output length, and trailer
  * field `1`, as required by the iOS Security framework.
  */
-sealed class IosSigner(final override val alias: String,
+@OptIn(SignumInternals::class)
+abstract class IosSigner @SignumInternals protected constructor(final override val alias: String,
                        protected val metadata: IosKeyMetadata,
                        private val signerConfig: IosSignerConfiguration)
     : PlatformSigningProviderSigner<IosSignerSigningConfiguration, IosHomebrewAttestation> {
+
+    /** Native key type used to look up this signer's private key in the Keychain. */
+    @SignumInternals
+    protected abstract val secKeyType: CFStringRef?
 
     override val mayRequireUserUnlock get() = needsAuthentication
 
@@ -126,6 +112,58 @@ sealed class IosSigner(final override val alias: String,
     val authenticationTimeout: Duration? get() = metadata.rawUnlockTimeout
     override val attestation get() = metadata.attestation
 
+    /**
+     * Selects the [LAContext] for an operation: `null` if the key needs no unlock, a still-valid previously
+     * authenticated context, or a fresh one carrying the configured prompt.
+     * The second component is `true` if a successful use of the context must be recorded for later reuse.
+     */
+    private fun selectUnlockContext(signingConfig: IosSignerSigningConfiguration): Pair<LAContext?, Boolean> {
+        if (!metadata.needsUnlock) return Pair(null, false)
+        val previousAuthn = (if (metadata.unlockTimeout != Duration.ZERO) LAContextStorage.successfulAuthentication else null)
+            ?.takeIf { it.authnTime.elapsedNow() < metadata.unlockTimeout }
+        val ctx = previousAuthn?.authnContext
+            ?: LAContext().apply { touchIDAuthenticationAllowableReuseDuration = min(10.0, metadata.unlockTimeout.inWholeSeconds.toDouble()) }
+        ctx.apply {
+            val stack = DSL.ConfigStack(signingConfig.unlockPrompt.v, signerConfig.unlockPrompt.v)
+            localizedReason = stack.getProperty(
+                UnlockPromptConfiguration::_message,
+                default = UnlockPromptConfiguration.defaultMessage)
+            localizedCancelTitle = stack.getProperty(
+                UnlockPromptConfiguration::_cancelText,
+                default = UnlockPromptConfiguration.defaultCancelText)
+        }
+        return Pair(ctx, previousAuthn == null)
+    }
+
+    private fun recordSuccessfulAuthentication(ctx: LAContext) {
+        LAContextStorage.successfulAuthentication = LAContextStorage.SuccessfulAuthentication(
+            authnContext = ctx, authnTime = TimeSource.Monotonic.markNow())
+        Napier.v { "Successfully recorded LAContext for future re-use" }
+    }
+
+    /**
+     * Runs a native operation of a non-SecKey key (see [IosKeychainOperationsProvider.generateOpaqueKey]) under
+     * Supreme's unlock policy. [block] receives the [LAContext] it must use for the native operation
+     * (`null` if the key needs no unlock). Authentication is recorded for reuse only once [block] returns normally,
+     * so [block] must only return after the native key has actually been used.
+     * Throw [UnlockFailed] for cancelled or failed user authentication.
+     */
+    @SignumInternals
+    protected suspend fun <T> withUnlockContext(
+        signingConfig: IosSignerSigningConfiguration,
+        block: suspend (LAContext?) -> T
+    ): T = withContext(dispatcher) {
+        val (ctx, recordable) = selectUnlockContext(signingConfig)
+        block(ctx).also { if (recordable && ctx != null) recordSuccessfulAuthentication(ctx) }
+    }
+
+    /** Loads the key bytes returned by [IosKeychainOperationsProvider.generateOpaqueKey] for this signer's alias. */
+    @SignumInternals
+    protected suspend fun loadOpaqueKeyBlob(): ByteArray = withContext(dispatcher) {
+        IosKeychainProvider.getOpaqueRecord(alias, withKeyBlob = true)?.keyBlob
+            ?: throw CFCryptoOperationFailed(thing = "retrieve opaque key", osStatus = errSecItemNotFound)
+    }
+
     protected interface PrivateKeyManager { suspend fun get(operation: Long?, algorithm: SecKeyAlgorithm?, signingConfig: IosSignerSigningConfiguration): OwnedCFValue<SecKeyRef> }
     @SignumInternals
     /** For InternalsAccessor ONLY!!! */
@@ -135,81 +173,40 @@ sealed class IosSigner(final override val alias: String,
         override suspend fun get(operation: Long?, algorithm: SecKeyAlgorithm?, signingConfig: IosSignerSigningConfiguration) = withContext(dispatcher) {
             Napier.v { "Private Key access for alias $alias requested (needs unlock? ${metadata.needsUnlock}; timeout? ${metadata.unlockTimeout})" }
 
-            val ctx: LAContext? /* the LAContext (potentially old if the timeout permits) to use */
-            val recordable: Boolean /* whether this is a new context, which will prompt for actual authentication */
-            if (metadata.needsUnlock) {
-                val previousAuthn = if (metadata.unlockTimeout != Duration.ZERO) LAContextStorage.successfulAuthentication else null
-                if ((previousAuthn != null) && (previousAuthn.authnTime.elapsedNow() < metadata.unlockTimeout)) {
-                    // if we are allowed to reuse the key, and we have the key, then reuse the key
-                    storedKey?.let {
-                        Napier.v { "Re-using cached private key reference for alias $alias" }
-                        return@withContext it
-                    }
-                    Napier.v { "Re-using successful LAContext to retrieve key with alias $alias" }
-                    recordable = false
-                    ctx = previousAuthn.authnContext
-                } else {
-                    Napier.v { "Forcing user to authenticate a new LAContext for alias $alias" }
-                    recordable = true
-                    ctx = LAContext().apply { touchIDAuthenticationAllowableReuseDuration = min(10.0, metadata.unlockTimeout.inWholeSeconds.toDouble()) }
+            /* the LAContext (potentially old if the timeout permits) to use, and whether it is new and will prompt */
+            val (ctx, recordable) = selectUnlockContext(signingConfig)
+            if (ctx != null && !recordable) {
+                // if we are allowed to reuse the key, and we have the key, then reuse the key
+                storedKey?.let {
+                    Napier.v { "Re-using cached private key reference for alias $alias" }
+                    return@withContext it
                 }
-                ctx.apply {
-                    val stack = DSL.ConfigStack(signingConfig.unlockPrompt.v, signerConfig.unlockPrompt.v)
-                    localizedReason = stack.getProperty(
-                        UnlockPromptConfiguration::_message,
-                        default = UnlockPromptConfiguration.defaultMessage)
-                    localizedCancelTitle = stack.getProperty(
-                        UnlockPromptConfiguration::_cancelText,
-                        default = UnlockPromptConfiguration.defaultCancelText)
-                }
-            } else {
-                recordable = false
-                ctx = null
             }
 
             // ok, we need to get the key from the keychain
-            // try the new bundle-id-free tag first, then fall back to the legacy bundle-id-scoped tag
-            val newPrivateKey: OwnedCFValue<SecKeyRef>
-            memScoped {
+            val newPrivateKey: OwnedCFValue<SecKeyRef> = memScoped {
                 val newPrivateKeyVar = alloc<SecKeyRefVar>()
-                KeychainTags.PRIVATE_KEYS.forEach { tag ->
-                    val query = createCFDictionary {
-                        kSecClass mapsTo kSecClassKey
-                        kSecAttrKeyClass mapsTo kSecAttrKeyClassPrivate
-                        kSecAttrApplicationLabel mapsTo alias
-                        kSecAttrApplicationTag mapsTo tag
-                        when (this@IosSigner) {
-                            is ECDSA -> kSecAttrKeyType mapsTo kSecAttrKeyTypeEC
-                            is RSA -> kSecAttrKeyType mapsTo kSecAttrKeyTypeRSA
-                        }
-                        kSecMatchLimit mapsTo kSecMatchLimitOne
-                        kSecReturnRef mapsTo true
+                val query = createCFDictionary {
+                    kSecClass mapsTo kSecClassKey
+                    kSecAttrKeyClass mapsTo kSecAttrKeyClassPrivate
+                    kSecAttrApplicationLabel mapsTo alias
+                    kSecAttrApplicationTag mapsTo KeychainTags.PRIVATE_KEYS
+                    kSecAttrKeyType mapsTo secKeyType
+                    kSecMatchLimit mapsTo kSecMatchLimitOne
+                    kSecReturnRef mapsTo true
 
-                        if (ctx != null) {
-                            kSecUseAuthenticationContext mapsTo ctx
-                            kSecUseAuthenticationUI mapsTo kSecUseAuthenticationUIAllow
-                        } else {
-                            kSecUseAuthenticationUI mapsTo kSecUseAuthenticationUIFail
-                        }
-                    }
-                    when (val lastStatus = SecItemCopyMatching(query, newPrivateKeyVar.ptr.reinterpret())) {
-                        errSecSuccess -> {
-                            newPrivateKey = newPrivateKeyVar.value?.adopt()
-                                ?: throw IllegalStateException("SecItemCopyMatching returned success, but no key")
-                            return@memScoped
-                        }
-                        errSecItemNotFound -> {/*fall through*/}
-                        else -> throw CFCryptoOperationFailed(
-                            thing = "retrieve private key",
-                            osStatus = lastStatus
-                        )
+                    if (ctx != null) {
+                        kSecUseAuthenticationContext mapsTo ctx
+                        kSecUseAuthenticationUI mapsTo kSecUseAuthenticationUIAllow
+                    } else {
+                        kSecUseAuthenticationUI mapsTo kSecUseAuthenticationUIFail
                     }
                 }
-                //fall through to error handling
-                throw CFCryptoOperationFailed(
-                    thing = "retrieve private key",
-                    osStatus = errSecItemNotFound
-                )
+                when (val status = SecItemCopyMatching(query, newPrivateKeyVar.ptr.reinterpret())) {
+                    errSecSuccess -> newPrivateKeyVar.value?.adopt()
+                        ?: throw IllegalStateException("SecItemCopyMatching returned success, but no key")
+                    else -> throw CFCryptoOperationFailed(thing = "retrieve private key", osStatus = status)
+                }
             }
             if (operation != null && algorithm != null) {
                 if (!SecKeyIsAlgorithmSupported(newPrivateKey.value, operation, algorithm)) {
@@ -225,9 +222,7 @@ sealed class IosSigner(final override val alias: String,
                     byteArrayOf(0x0).toNSData().giveToCF(), error)?.let(::CFRelease) }
 
                 // if we have reached this point, the unlock operation has definitively succeeded
-                LAContextStorage.successfulAuthentication = LAContextStorage.SuccessfulAuthentication(
-                    authnContext = ctx, authnTime = TimeSource.Monotonic.markNow())
-                Napier.v { "Successfully recorded LAContext for future re-use" }
+                recordSuccessfulAuthentication(ctx)
             }
             if (!needsAuthenticationForEveryUse) {
                 storedKey = newPrivateKey
@@ -236,7 +231,11 @@ sealed class IosSigner(final override val alias: String,
         }
     }
 
-    final override suspend fun trySetupUninterruptedSigning(configure: DSLConfigureFn<IosSignerSigningConfiguration>) {
+    /**
+     * Authenticates ahead of time for keys with a reuse timeout. The default unlocks the Keychain SecKey; a signer
+     * of an opaque key overrides this to perform an authenticated native operation through [withUnlockContext].
+     */
+    override suspend fun trySetupUninterruptedSigning(configure: DSLConfigureFn<IosSignerSigningConfiguration>) {
         if (needsAuthentication && !needsAuthenticationForEveryUse) {
             val config = DSL.resolve(::IosSignerSigningConfiguration, configure)
             val _ = privateKeyManager.get(null, null, config)
@@ -244,18 +243,29 @@ sealed class IosSigner(final override val alias: String,
     }
 
     protected abstract fun bytesToSignature(sigBytes: ByteArray): Signature
+
+    /**
+     * Produces the native signature bytes passed to [bytesToSignature]. The default signs with the Keychain SecKey.
+     * Signers of opaque keys override this, perform the native operation inside [withUnlockContext], and verify
+     * that the native key matches [publicKey] before returning a signature.
+     */
+    @SignumInternals
+    protected open suspend fun signNative(data: SignatureInput, signingConfig: IosSignerSigningConfiguration): ByteArray {
+        val (algorithm, inputFormat) = signatureAlgorithm.suitableSecKeyAlgAndFormat
+        val plaintext = data.convertTo(inputFormat).collapsed().data.single().toNSData()
+        val key = privateKeyManager.get(kSecKeyOperationTypeSign, algorithm, signingConfig).value
+        return corecall {
+            SecKeyCreateSignature(key, algorithm, plaintext.giveToCF(), error)
+        }.takeFromCF<NSData>().toByteArray()
+    }
+
     override suspend fun sign(data: SignatureInput, configure: DSLConfigureFn<IosSignerSigningConfiguration>): SignatureResult<*> =
     SignatureResult.make {
         require(data.format == null) { "Pre-hashed data is unsupported on iOS" }
         require(metadata.allowSigning) { "Signing key purpose not set! Signing disallowed!" }
         val signingConfig = DSL.resolve(::IosSignerSigningConfiguration, configure)
-        val (algorithm, inputFormat) = signatureAlgorithm.suitableSecKeyAlgAndFormat
-        val plaintext = data.convertTo(inputFormat).collapsed().data.single().toNSData()
         val signatureBytes = try {
-            val key = privateKeyManager.get(kSecKeyOperationTypeSign, algorithm, signingConfig).value
-            corecall {
-                SecKeyCreateSignature(key, algorithm, plaintext.giveToCF(), error)
-            }.takeFromCF<NSData>().toByteArray()
+            signNative(data, signingConfig)
         } catch (x: CoreFoundationException) { /* secure enclave failure */
             if (x.nsError.domain == LAErrorDomain) when (x.nsError.code) {
                 LAErrorUserCancel, LAErrorAuthenticationFailed, LAErrorBiometryLockout -> throw UnlockFailed(x.nsError.localizedDescription, x)
@@ -275,6 +285,7 @@ sealed class IosSigner(final override val alias: String,
         : IosSigner(alias, metadata, config),
             PlatformSigningProviderSigner.ECDSA<IosSignerSigningConfiguration, IosHomebrewAttestation>
     {
+        override val secKeyType get() = kSecAttrKeyTypeEC
         override val signatureAlgorithm: EcdsaAlgorithm
         init {
             val algMetadata = Json.decodeFromJsonElement<IosKeyAlgSpecificMetadata.ECDSA>(metadata.algSpecific!!)
@@ -314,6 +325,7 @@ sealed class IosSigner(final override val alias: String,
         (alias: String, override val publicKey: RsaPublicKey, metadata: IosKeyMetadata, config: IosSignerConfiguration)
         : IosSigner(alias, metadata, config), at.asitplus.signum.indispensable.sign.RSASigner
     {
+        override val secKeyType get() = kSecAttrKeyTypeRSA
         override val signatureAlgorithm: RsaAlgorithm
         init {
             val algMetadata = Json.decodeFromJsonElement<IosKeyAlgSpecificMetadata.RSA>(metadata.algSpecific!!)
@@ -392,20 +404,47 @@ interface IosKeychainOperationsProvider {
             kSecPrivateKeyAttrs mapsTo createCFDictionary {
                 kSecAttrApplicationLabel mapsTo alias
                 kSecAttrIsPermanent mapsTo true
-                kSecAttrApplicationTag mapsTo KeychainTags.NEW_PRIVATE_KEYS
+                kSecAttrApplicationTag mapsTo KeychainTags.PRIVATE_KEYS
                 kSecAttrAccessControl mapsTo "placeholder" // populated in generate()
                 with (bundle) { initPrivateKeyDictionary() }
             }
             kSecPublicKeyAttrs mapsTo cfDictionaryOf(
                 kSecAttrApplicationLabel to alias,
                 kSecAttrIsPermanent to true,
-                kSecAttrApplicationTag to KeychainTags.NEW_PUBLIC_KEYS
+                kSecAttrApplicationTag to KeychainTags.PUBLIC_KEYS
             )
         }.let { Pair(it, bundle.GetAlgSpecificMetadata()) }
     }
 
+    /**
+     * Generates a key that does not live in the Keychain as a SecKey, such as a CryptoKit Secure Enclave key.
+     * Return `null` without side effects if [config] is not yours; any thrown exception aborts key creation.
+     *
+     * [accessControl] reflects the requested protection and availability. It includes
+     * `kSecAccessControlPrivateKeyUsage` unless secure hardware backing is `DISCOURAGED`; reject backings you cannot
+     * honor. It is owned by Supreme and only valid during this call.
+     *
+     * Supreme stores [IosOpaqueKey.keyBlob] and [IosOpaqueKey.publicKey] under the alias, runs attestation, and
+     * creates the signer through [makeIosSigner]. That signer overrides [IosSigner.signNative] and reads its key bytes
+     * through [IosSigner.loadOpaqueKeyBlob].
+     */
+    @SignumInternals
+    fun generateOpaqueKey(alias: String, config: IosSigningKeyConfiguration, accessControl: SecAccessControlRef): IosOpaqueKey? = null
+
     fun makeIosSigner(alias: String, publicKey: PublicKey, metadata: IosKeyMetadata, config: IosSignerConfiguration): IosSigner?
 }
+
+/** A key generated by [IosKeychainOperationsProvider.generateOpaqueKey]. */
+class IosOpaqueKey(
+    val publicKey: PublicKey,
+    /** Provider-specific bytes restoring the native key (e.g. CryptoKit's `dataRepresentation`). */
+    val keyBlob: ByteArray,
+    val usedSecureEnclave: Boolean,
+    val algSpecific: JsonElement?,
+    val allowSigning: Boolean = true,
+    val allowKeyAgreement: Boolean = false,
+    val allowDecryption: Boolean = false,
+)
 
 object SupremeIosKeychainOperationsProvider: IosKeychainOperationsProvider {
     private class ECDSAOps(val config: PlatformSigningKeyConfigurationBase.ECConfiguration) : IosKeychainOperationsProvider.OperationsBundle {
@@ -463,37 +502,136 @@ object SupremeIosKeychainOperationsProvider: IosKeychainOperationsProvider {
  * RSA-PSS supports only MGF1 using the signature digest, a salt length equal to the digest output length, and trailer
  * field `1`, as required by the iOS Security framework.
  */
-@OptIn(ExperimentalForeignApi::class)
+@OptIn(ExperimentalForeignApi::class, SignumInternals::class)
 object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfiguration, IosSigningKeyConfiguration> {
-    context (scope: MemScope)
-    private fun getPublicKey(alias: String): OwnedCFValue<SecKeyRef>? {
-        // try the new bundle-id-free tag first, then fall back to the legacy bundle-id-scoped tag
-        KeychainTags.PUBLIC_KEYS.forEach { tag ->
-            val it = scope.alloc<SecKeyRefVar>()
-            val query = createCFDictionary {
-                kSecClass mapsTo kSecClassKey
-                kSecAttrKeyClass mapsTo kSecAttrKeyClassPublic
-                kSecAttrApplicationLabel mapsTo alias
-                kSecAttrApplicationTag mapsTo tag
-                kSecReturnRef mapsTo true
-            }
-            when (val status = SecItemCopyMatching(query, it.ptr.reinterpret())) {
-                errSecSuccess -> { require (it.value != null); return it.value!!.adopt() }
-                errSecItemNotFound -> {/* fall through */}
-                else -> throw CFCryptoOperationFailed(thing = "retrieve public key", osStatus = status)
-            }
+    private val aliasMutationMutex = Mutex()
+
+    private fun hasSecKeyAlias(alias: String): Boolean = memScoped {
+        if (getPublicKey(alias) != null) return@memScoped true
+        val result = alloc<CFTypeRefVar>()
+        when (val status = SecItemCopyMatching(createCFDictionary {
+            kSecClass mapsTo kSecClassKey
+            kSecAttrKeyClass mapsTo kSecAttrKeyClassPrivate
+            kSecAttrApplicationLabel mapsTo alias
+            kSecAttrApplicationTag mapsTo KeychainTags.PRIVATE_KEYS
+            kSecReturnAttributes mapsTo true
+            kSecMatchLimit mapsTo kSecMatchLimitOne
+        }, result.ptr)) {
+            errSecSuccess -> { result.value?.let { CFRelease(it) }; true }
+            errSecItemNotFound -> getOpaqueRecord(alias, withKeyBlob = false) != null
+            else -> throw CFCryptoOperationFailed("check private key alias", status)
         }
-        return null
     }
 
-    /** Stores metadata on the freshly created public key, which always carries the new tag. */
+    private fun generatedSecKeyReference(alias: String, keyClass: CFStringRef?, tag: String): NSData = memScoped {
+        val result = alloc<CFTypeRefVar>()
+        val status = SecItemCopyMatching(createCFDictionary {
+            kSecClass mapsTo kSecClassKey
+            kSecAttrKeyClass mapsTo keyClass
+            kSecAttrApplicationLabel mapsTo alias
+            kSecAttrApplicationTag mapsTo tag
+            kSecReturnPersistentRef mapsTo true
+        }, result.ptr)
+        if (status != errSecSuccess) throw CFCryptoOperationFailed("identify generated SecKey", status)
+        result.value.takeFromCF<NSData>()
+    }
+
+    private fun deleteSecKeyByReference(reference: NSData) = memScoped {
+        val status = SecItemDelete(createCFDictionary { kSecValuePersistentRef mapsTo reference })
+        if (status != errSecSuccess && status != errSecItemNotFound)
+            throw CFCryptoOperationFailed("rollback generated SecKey", status)
+    }
+
+    private fun IosSecureEnclaveConfiguration.accessibility() = when (availability) {
+        IosSecureEnclaveConfiguration.Availability.ALWAYS -> if (allowBackup) kSecAttrAccessibleAlways else kSecAttrAccessibleAlwaysThisDeviceOnly
+        IosSecureEnclaveConfiguration.Availability.AFTER_FIRST_UNLOCK -> if (allowBackup) kSecAttrAccessibleAfterFirstUnlock else kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        IosSecureEnclaveConfiguration.Availability.WHILE_UNLOCKED -> if (allowBackup) kSecAttrAccessibleWhenUnlocked else kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+    }
+
+    context (scope: MemScope)
+    private fun createAccessControl(config: IosSigningKeyConfiguration, useSecureEnclave: Boolean): SecAccessControlRef {
+        val factors = config.hardware.v.protection.v?.factors?.v
+        return corecall {
+            SecAccessControlCreateWithFlags(
+                null, config.hardware.v.accessibility(),
+                when {
+                    (factors == null) -> 0uL
+                    (factors.biometry && factors.deviceLock) -> kSecAccessControlUserPresence
+                    factors.biometry -> if (factors.biometryWithNewFactors) kSecAccessControlBiometryAny else kSecAccessControlBiometryCurrentSet
+                    factors.deviceLock -> kSecAccessControlDevicePasscode
+                    else -> 0uL
+                }.let {
+                    if (useSecureEnclave) (it or kSecAccessControlPrivateKeyUsage) else it
+                }, error)
+        }.also { scope.defer { CFRelease(it) } }
+    }
+
+    internal class OpaqueRecord(val spki: ByteArray, val metadata: String, val keyBlob: ByteArray?)
+
+    context (scope: DeferScope)
+    private fun opaqueRecordQuery(alias: String) = cfDictionaryOf(
+        kSecClass to kSecClassGenericPassword,
+        kSecAttrService to KeychainTags.OPAQUE_KEYS,
+        kSecAttrAccount to alias)
+
+    internal fun getOpaqueRecord(alias: String, withKeyBlob: Boolean): OpaqueRecord? = memScoped {
+        val result = alloc<CFDictionaryRefVar>()
+        val query = opaqueRecordQuery(alias).also {
+            it[kSecReturnAttributes] = true
+            if (withKeyBlob) it[kSecReturnData] = true
+        }
+        when (val status = SecItemCopyMatching(query, result.ptr.reinterpret())) {
+            errSecSuccess -> {}
+            errSecItemNotFound -> return null
+            else -> throw CFCryptoOperationFailed(thing = "retrieve opaque key", osStatus = status)
+        }
+        val dict = result.value!!.also { defer { CFRelease(it) } }
+        OpaqueRecord(
+            spki = dict.getAndTake<NSData>(kSecAttrGeneric).toByteArray(),
+            metadata = dict.getAndTake<String>(kSecAttrLabel),
+            keyBlob = if (withKeyBlob) dict.getAndTake<NSData>(kSecValueData).toByteArray() else null)
+    }
+
+    /** Stores an opaque key with its metadata; returns the persistent reference for rollback. */
+    private fun storeOpaqueRecord(alias: String, key: IosOpaqueKey, metadata: IosKeyMetadata, config: IosSigningKeyConfiguration): NSData = memScoped {
+        val result = alloc<CFTypeRefVar>()
+        val status = SecItemAdd(opaqueRecordQuery(alias).also {
+            it[kSecAttrAccessible] = config.hardware.v.accessibility()
+            it[kSecAttrGeneric] = key.publicKey.asn1.toDer().toNSData()
+            it[kSecAttrLabel] = Json.encodeToString(metadata)
+            it[kSecValueData] = key.keyBlob.toNSData()
+            it[kSecReturnPersistentRef] = true
+        }, result.ptr)
+        if (status != errSecSuccess) throw CFCryptoOperationFailed(thing = "store opaque key", osStatus = status)
+        result.value.takeFromCF<NSData>()
+    }
+
+
+    context (scope: MemScope)
+    private fun getPublicKey(alias: String): OwnedCFValue<SecKeyRef>? {
+        val it = scope.alloc<SecKeyRefVar>()
+        val query = createCFDictionary {
+            kSecClass mapsTo kSecClassKey
+            kSecAttrKeyClass mapsTo kSecAttrKeyClassPublic
+            kSecAttrApplicationLabel mapsTo alias
+            kSecAttrApplicationTag mapsTo KeychainTags.PUBLIC_KEYS
+            kSecReturnRef mapsTo true
+        }
+        return when (val status = SecItemCopyMatching(query, it.ptr.reinterpret())) {
+            errSecSuccess -> { require (it.value != null); it.value!!.adopt() }
+            errSecItemNotFound -> null
+            else -> throw CFCryptoOperationFailed(thing = "retrieve public key", osStatus = status)
+        }
+    }
+
+    /** Stores metadata on the freshly created public key. */
     private fun storeKeyMetadata(alias: String, metadata: IosKeyMetadata) = memScoped {
         val status = SecItemUpdate(
             cfDictionaryOf(
                 kSecClass to kSecClassKey,
                 kSecAttrKeyClass to kSecAttrKeyClassPublic,
                 kSecAttrApplicationLabel to alias,
-                kSecAttrApplicationTag to KeychainTags.NEW_PUBLIC_KEYS
+                kSecAttrApplicationTag to KeychainTags.PUBLIC_KEYS
             ),
             cfDictionaryOf(
                 kSecAttrLabel to Json.encodeToString(metadata)
@@ -504,24 +642,19 @@ object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfigu
     }
 
     private fun getKeyMetadata(alias: String): IosKeyMetadata = memScoped {
-        // try the new bundle-id-free tag first, then fall back to the legacy bundle-id-scoped tag
-        KeychainTags.PUBLIC_KEYS.forEach { tag ->
-            val dict = alloc<CFDictionaryRefVar>()
-            val query = createCFDictionary {
-                kSecClass mapsTo kSecClassKey
-                kSecAttrKeyClass mapsTo kSecAttrKeyClassPublic
-                kSecAttrApplicationLabel mapsTo alias
-                kSecAttrApplicationTag mapsTo tag
-                kSecReturnAttributes mapsTo true
-            }
-            when (val status = SecItemCopyMatching(query, dict.ptr.reinterpret())) {
-                errSecSuccess -> return dict.value!!.getAndTake<String>(kSecAttrLabel).let { Json.decodeFromString<IosKeyMetadata>(it) }
-                    .also { _ -> CFRelease(dict.value) }
-                errSecItemNotFound -> {/* fall through */}
-                else -> throw CFCryptoOperationFailed(thing = "retrieve key metadata", osStatus = status)
-            }
+        val dict = alloc<CFDictionaryRefVar>()
+        val query = createCFDictionary {
+            kSecClass mapsTo kSecClassKey
+            kSecAttrKeyClass mapsTo kSecAttrKeyClassPublic
+            kSecAttrApplicationLabel mapsTo alias
+            kSecAttrApplicationTag mapsTo KeychainTags.PUBLIC_KEYS
+            kSecReturnAttributes mapsTo true
         }
-        throw CFCryptoOperationFailed(thing = "retrieve key metadata", osStatus = errSecItemNotFound)
+        when (val status = SecItemCopyMatching(query, dict.ptr.reinterpret())) {
+            errSecSuccess -> dict.value!!.getAndTake<String>(kSecAttrLabel).let { Json.decodeFromString<IosKeyMetadata>(it) }
+                .also { _ -> CFRelease(dict.value) }
+            else -> throw CFCryptoOperationFailed(thing = "retrieve key metadata", osStatus = status)
+        }
     }
 
     private suspend fun getSignerInternal(alias: String, publicKey: PublicKey, metadata: IosKeyMetadata, config: IosSignerConfiguration): IosSigner =
@@ -531,25 +664,43 @@ object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfigu
     override suspend fun createSigningKey(
         alias: String,
         configure: DSLConfigureFn<IosSigningKeyConfiguration>
-    ): IosSigner = withContext(dispatcher) {
+    ): IosSigner = aliasMutationMutex.withLock { withContext(dispatcher) {
         memScoped {
-            // also catches legacy bundle-id-tagged keys, so we never shadow an existing key
-            if (getPublicKey(alias) != null)
+            if (hasSecKeyAlias(alias))
                 throw NoSuchElementException("Key with alias $alias already exists")
         }
 
-        // ok, the key does not exist, create it
+        val config: IosSigningKeyConfiguration = DSL.resolve(::IosSigningKeyConfiguration, configure)
+        val createdKeyReferences = mutableListOf<NSData>()
+        fun rollback(failure: Throwable) {
+            createdKeyReferences.forEach { reference ->
+                try { deleteSecKeyByReference(reference) }
+                catch (cleanup: Throwable) { failure.addSuppressed(cleanup.nonFatalOrThrow()) }
+            }
+            createdKeyReferences.clear()
+        }
         try {
-            deleteSigningKey(alias) /* make sure there are no leftover private keys */
-
-            val config: IosSigningKeyConfiguration = DSL.resolve(::IosSigningKeyConfiguration, configure)
             val usedSecureEnclave: Boolean
             val publicKey: PublicKey
             val allowKeyAgreement: Boolean
             val allowDecryption: Boolean
             val allowSigning: Boolean
             val algSpecificMetadata: JsonElement?
-            memScoped {
+            val opaqueKey = memScoped {
+                val accessControl = createAccessControl(config, useSecureEnclave = config.hardware.v.backing != DISCOURAGED)
+                ServiceLoader.load<IosKeychainOperationsProvider>()
+                    .firstNotNullOfOrNull { it.generateOpaqueKey(alias, config, accessControl) }
+            }
+            if (opaqueKey != null) {
+                usedSecureEnclave = opaqueKey.usedSecureEnclave
+                if (config.hardware.v.backing == REQUIRED && !usedSecureEnclave)
+                    throw UnsupportedCryptoException("Generated key is not backed by the Secure Enclave")
+                publicKey = opaqueKey.publicKey
+                allowSigning = opaqueKey.allowSigning
+                allowDecryption = opaqueKey.allowDecryption
+                allowKeyAgreement = opaqueKey.allowKeyAgreement
+                algSpecificMetadata = opaqueKey.algSpecific
+            } else memScoped {
                 val attr: CFMutableDictionaryRef
                 ServiceLoader.load<IosKeychainOperationsProvider>()
                     .get(alias) { makeKeyAttributes(it, config) }
@@ -561,11 +712,6 @@ object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfigu
                     allowKeyAgreement = privateAttrs.getAndTake<Boolean?>(kSecAttrCanDerive) ?: true
                 }
 
-                val availability = config.hardware.v.let { c -> when (c.availability) {
-                    IosSecureEnclaveConfiguration.Availability.ALWAYS -> if (c.allowBackup) kSecAttrAccessibleAlways else kSecAttrAccessibleAlwaysThisDeviceOnly
-                    IosSecureEnclaveConfiguration.Availability.AFTER_FIRST_UNLOCK -> if (c.allowBackup) kSecAttrAccessibleAfterFirstUnlock else kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-                    IosSecureEnclaveConfiguration.Availability.WHILE_UNLOCKED -> if (c.allowBackup) kSecAttrAccessibleWhenUnlocked else kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-                } }
                 data class KeyPair(val public: OwnedCFValue<SecKeyRef>, val private: OwnedCFValue<SecKeyRef>)
                 fun generate(useSecureEnclave: Boolean): KeyPair {
                     if (useSecureEnclave)
@@ -573,42 +719,29 @@ object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfigu
                     else
                         CFDictionaryRemoveValue(attr, kSecAttrTokenID)
 
-                    val factors = config.hardware.v.protection.v?.factors?.v
-                    attr.get<CFMutableDictionaryRef>(kSecPrivateKeyAttrs).value[kSecAttrAccessControl] = corecall {
-                        SecAccessControlCreateWithFlags(
-                            null, availability,
-                            when {
-                                (factors == null) -> 0uL
-                                (factors.biometry && factors.deviceLock) -> kSecAccessControlUserPresence
-                                factors.biometry -> if (factors.biometryWithNewFactors) kSecAccessControlBiometryAny else kSecAccessControlBiometryCurrentSet
-                                factors.deviceLock -> kSecAccessControlDevicePasscode
-                                else -> 0uL
-                            }.let {
-                                if (useSecureEnclave) (it or kSecAccessControlPrivateKeyUsage) else it
-                            }, error)
-                    }.also { defer { CFRelease(it) } }
+                    attr.get<CFMutableDictionaryRef>(kSecPrivateKeyAttrs).value[kSecAttrAccessControl] =
+                        createAccessControl(config, useSecureEnclave)
 
                     memScoped {
                         Napier.v { "Ready to generate iOS keypair for alias $alias (secure enclave? $useSecureEnclave)" }
                         val pubkeyVar = alloc<SecKeyRefVar>()
                         val privkeyVar = alloc<SecKeyRefVar>()
                         val status = SecKeyGeneratePair(attr, pubkeyVar.ptr, privkeyVar.ptr)
-                        val pubkey = pubkeyVar.value
-                        val privkey = privkeyVar.value
+                        val public = pubkeyVar.value?.adopt()
+                        val private = privkeyVar.value?.adopt()
+                        if (public != null) createdKeyReferences +=
+                            generatedSecKeyReference(alias, kSecAttrKeyClassPublic, KeychainTags.PUBLIC_KEYS)
+                        if (private != null) createdKeyReferences +=
+                            generatedSecKeyReference(alias, kSecAttrKeyClassPrivate, KeychainTags.PRIVATE_KEYS)
 
-                        if ((status == errSecSuccess) && (pubkey != null) && (privkey != null)) {
-                            Napier.v { "Successfully generated iOS keypair for alias $alias (secure enclave? $useSecureEnclave)" }
-                            return KeyPair(public = pubkey.adopt(), private = privkey.adopt())
-                        } else {
-                            if (pubkey != null) CFRelease(pubkey)
-                            if (privkey != null) CFRelease(privkey)
-                            val x = CFCryptoOperationFailed(thing = "generate key", osStatus = status)
-                            if ((status == -50) && useSecureEnclave)
-                            {
-                                throw UnsupportedCryptoException("The iOS Secure Enclave does not support this configuration.", x)
-                            }
-                            throw x
+                        if (status == errSecSuccess && public != null && private != null) {
+                            return KeyPair(public, private)
                         }
+                        val failure = CFCryptoOperationFailed("generate key", status)
+                        rollback(failure)
+                        if (status == -50 && useSecureEnclave && failure.suppressedExceptions.isEmpty())
+                            throw UnsupportedCryptoException("The iOS Secure Enclave does not support this configuration.", failure)
+                        throw failure
                     }
                 }
 
@@ -664,6 +797,7 @@ object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfigu
                 }
             } else null
 
+            currentCoroutineContext().ensureActive()
             val metadata = IosKeyMetadata(
                 attestation = attestation,
                 rawUnlockTimeout = config.hardware.v.protection.v?.timeout,
@@ -671,58 +805,55 @@ object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfigu
                 allowDecryption = allowDecryption,
                 allowKeyAgreement = allowKeyAgreement,
                 algSpecific = algSpecificMetadata
-            ).also { storeKeyMetadata(alias, metadata = it) }
+            ).also {
+                if (opaqueKey != null) createdKeyReferences += storeOpaqueRecord(alias, opaqueKey, it, config)
+                else storeKeyMetadata(alias, metadata = it)
+            }
 
             Napier.v { "key $alias metadata stored (has attestation? ${attestation != null})" }
 
             val signerConfiguration = DSL.resolve(::IosSignerConfiguration, config.signer.v)
             return@withContext getSignerInternal(alias, publicKey, metadata, signerConfiguration)
         } catch (e: Throwable) {
-            // get rid of any "partial" keys
-            try { deleteSigningKey(alias) } catch (x: Throwable) { e.addSuppressed(x.nonFatalOrThrow()) }
+            rollback(e)
             throw e
         }
-    }
+    } }
 
     override suspend fun getSignerForKey(
         alias: String,
         configure: DSLConfigureFn<IosSignerConfiguration>
-    ): IosSigner = withContext(dispatcher) {
+    ): IosSigner = aliasMutationMutex.withLock { withContext(dispatcher) {
         val config = DSL.resolve(::IosSignerConfiguration, configure)
-        val publicKey =
-            memScoped {
-                getPublicKey(alias)
-                    ?: throw NoSuchElementException("No key for alias $alias exists")
-            }.value.toPublicKey()
-        val metadata = getKeyMetadata(alias)
-        return@withContext getSignerInternal(alias, publicKey, metadata, config)
-    }
+        memScoped { getPublicKey(alias) }?.let { publicKey ->
+            return@withContext getSignerInternal(alias, publicKey.value.toPublicKey(), getKeyMetadata(alias), config)
+        }
+        val record = getOpaqueRecord(alias, withKeyBlob = false)
+            ?: throw NoSuchElementException("No key for alias $alias exists")
+        return@withContext getSignerInternal(alias, PublicKey.fromAsn1(record.spki),
+            Json.decodeFromString<IosKeyMetadata>(record.metadata), config)
+    } }
 
-    override suspend fun deleteSigningKey(alias: String) = withContext(dispatcher) {
+    override suspend fun deleteSigningKey(alias: String) = aliasMutationMutex.withLock { withContext(dispatcher) {
         memScoped {
-            // Deletes both the new bundle-id-free tag and the legacy bundle-id-scoped tag.
             listOf(
-                Triple("public key", kSecAttrKeyClassPublic, KeychainTags.PUBLIC_KEYS),
-                Triple("private key", kSecAttrKeyClassPrivate, KeychainTags.PRIVATE_KEYS)
-            ).flatMap { (kind, keyClass, tags) ->
-                tags.map { tag ->
-                    val status = SecItemDelete(createCFDictionary {
-                        kSecClass mapsTo kSecClassKey
-                        kSecAttrKeyClass mapsTo keyClass
-                        kSecAttrApplicationLabel mapsTo alias
-                        kSecAttrApplicationTag mapsTo tag
-                    })
-                    if ((status != errSecSuccess) && (status != errSecItemNotFound))
-                        CFCryptoOperationFailed(thing = "delete $kind", osStatus = status)
-                    else
-                        null
-                }
+                "public key" to cfDictionaryOf(kSecClass to kSecClassKey, kSecAttrKeyClass to kSecAttrKeyClassPublic,
+                    kSecAttrApplicationLabel to alias, kSecAttrApplicationTag to KeychainTags.PUBLIC_KEYS),
+                "private key" to cfDictionaryOf(kSecClass to kSecClassKey, kSecAttrKeyClass to kSecAttrKeyClassPrivate,
+                    kSecAttrApplicationLabel to alias, kSecAttrApplicationTag to KeychainTags.PRIVATE_KEYS),
+                "opaque key" to opaqueRecordQuery(alias),
+            ).map { (kind, query) ->
+                val status = SecItemDelete(query)
+                if ((status != errSecSuccess) && (status != errSecItemNotFound))
+                    CFCryptoOperationFailed(thing = "delete $kind", osStatus = status)
+                else
+                    null
             }.mapNotNull { it?.message }.let {
                 if (it.isNotEmpty())
                     throw CryptoOperationFailed(it.joinToString(","))
             }
         }
-    }
+    } }
 }
 
 internal actual fun getPlatformSigningProvider(configure: DSLConfigureFn<PlatformSigningProviderConfigurationBase>): PlatformSigningProviderI<*,*,*> =
