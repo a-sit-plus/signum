@@ -1,29 +1,29 @@
-# X-log snapshot 001: set-up
+# X-log snapshot 002: changelog audit
 
-Branch / commit: docs/overhaul-X-log @ aa8667a5dcb2f2f7eaa8067f847fdaf7cf92b55e (+ this commit)
+Branch / commit: docs/overhaul-X-log @ 55ccae032 (+ this commit)
 
-Phase / gate: phases 1–3 in parallel, report for G6.
+Phase / gate: phases 1–3, completed X-log deliverables for G6 review
 
-Completed: verified the branch, tip and review ancestry. Recorded the starting state in `docs/migration-log/X-log.md`.
+Completed: port-status audit, NEXT vetting, breaking/stale-claim checks, release insertion, and proposed patch in `changelog.patch`; evidence and Requests are recorded in `changelog-vet.md` and `X-log.md`.
 
-Verified by: `git log --oneline -1`, `git merge-base --is-ancestor fix/providerizedEnum-review HEAD`, `git status --short --branch` (PASS).
-
-Next step: compare each commit in `git log --oneline aa8667a5d..main` to the reviewed source.
-
-Decisions made: pin the audit to `aa8667a5d` as X-log snapshots accumulate.
-
-Pending on others: none.
-
-Gotchas: regular sandbox rejected writes in the attached worktree. Scope escalation to owned files and the assigned branch's Git metadata.
-
-Resume reading list: X-log brief, main log and this snapshot.
+Verified by: `git log --oneline HEAD..main` (8 commits); `git merge-base --is-ancestor fix/providerizedEnum-review HEAD`; `git apply --check docs/migration-log/changelog.patch`; scratch `patch -p1`; byte comparison of release blocks; `git diff --quiet -- CHANGELOG.md` (all PASS).
 
 State of plan:
 
 - [x] Set up
-- [ ] Classify main ports
-- [ ] Resolve review findings
-- [ ] Capture releases
-- [ ] Vet NEXT
-- [ ] Verify patch
-- [ ] Hand off
+- [x] Classify main ports
+- [x] Resolve review findings
+- [x] Capture releases
+- [x] Vet NEXT
+- [x] Verify patch
+- [x] Hand off
+
+Next step: orchestrator reviews `changelog-vet.md`, forwards the two CI Requests, and applies the patch if accepted.
+
+Decisions made: restored iOS legacy lookup is described as continuing compatibility; no breaking marker. The `8ab652651` rollback refinement is combined with the user-visible rollback entry from `b614594f6`. `JsonWebToken.challenge` is retained as historical release text although the model is removed on this branch.
+
+Pending on others: decide on missing Kotlin-canary workflow (`342f48841`) and Xcode setup removal from Sonatype-close (`84f24c5b9`).
+
+Gotchas: release extraction from 3.26.0 through 3.24.0 includes 3.25.0; include that range only once.
+
+Resume reading list: `docs/migration-log/briefs/X-log.md`, `docs/migration-log/changelog-vet.md`, `docs/migration-log/changelog.patch`, this snapshot.
