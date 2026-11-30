@@ -42,9 +42,12 @@ To build the application bundle:
 - run `./gradlew --no-daemon :composeApp:assembleDebug` from `demoapp/`
 - find the APK at `demoapp/composeApp/build/outputs/apk/debug/composeApp-debug.apk`
 
+The app compiles against Android API level 36, so install that platform in the Android SDK.
+
 ### iOS
 To run the application on iPhone device/simulator:
 - open `demoapp/iosApp/iosApp.xcodeproj` in Xcode and run the standard configuration
+- to build from the command line for the simulator: `xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build` (run from `demoapp/`; the explicit `ARCHS=arm64` is required because the Compose resource sync cannot resolve a multi-architecture build)
 - Or use [Kotlin Multiplatform Mobile plugin](https://plugins.jetbrains.com/plugin/14936-kotlin-multiplatform-mobile) for Android Studio
 
 **Attestation and biometric auth is not supported on the simulator!** Only Apple could fix this, but this is unlikely to ever happen.

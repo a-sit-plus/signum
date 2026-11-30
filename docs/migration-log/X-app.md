@@ -139,3 +139,15 @@ Blocked before app compilation and linkage by an included-build configuration de
 - Await root buildlogic fix/opt-out before rerunning dependencyInsight, Android assemble, framework link and Xcode build.
 - DependencyInsight has not yet proved `project :supreme` in rendered output because included-build resolution fails first.
 - App UI did not change, so `demoapp/app.png` and `demoapp/legend.*` were left unchanged. No simulator smoke run was possible.
+
+## Update 2026-11-30 (resume) — build verification
+
+- Root fix `7b49555d7` (modulator removed) merged; from `demoapp/`, `./gradlew :composeApp:dependencyInsight --dependency at.asitplus.signum:supreme --configuration debugCompileClasspath` → PASS (orchestrator-verified): `at.asitplus.signum:supreme -> project ':signum:supreme' (by composite build)`.
+- All Gradle calls with `ANDROID_HOME/ANDROID_SDK_ROOT=/Users/bpruenster/Library/Android/sdk` and `--console=plain -Pkotlin.compiler.execution.strategy=in-process --max-workers=4 -Dorg.gradle.jvmargs=-Xmx6g`.
+- `:composeApp:assembleDebug` → first FAIL (`checkDebugAarMetadata`: deps need compileSdk >= 35); fixed `compileSdk = 34` → `36` in `demoapp/composeApp/build.gradle.kts`. Second FAIL (`mergeDebugJavaResource`: 3x `META-INF/LICENSE.md` from BouncyCastle); added `resources.pickFirsts.add("META-INF/LICENSE.md")` in `packaging {}`. Third run → BUILD SUCCESSFUL, APK `demoapp/composeApp/build/outputs/apk/debug/composeApp-debug.apk`. Kotlin sources needed no changes (compile passed against the current API).
+- `:composeApp:linkDebugFrameworkIosSimulatorArm64` → PASS (7m52s).
+- Xcode (device lock held, EXIT trap): the brief's exact command → FAIL twice. Run 1: nested `xcodebuild` for `:signum:cinterop:buildIphoneos` crashed ("Xcode build system has crashed"; transient; the same task passes standalone and was UP-TO-DATE afterwards). Run 2: `:composeApp:syncComposeResourcesForIos` MissingValueException because the generic destination exports `ARCHS=arm64 x86_64`. Run 3 with extra `ARCHS=arm64 ONLY_ACTIVE_ARCH=NO` → `** BUILD SUCCEEDED **`. Command: `xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build`. (pbxproj temporarily got `--stacktrace`, restored; unchanged.) Lock released.
+- JVM: `:composeApp:compileKotlinJvm` → BUILD SUCCESSFUL in this worktree, which has no `App.jvm.kt` (not copied/read). Keep/drop decision left to the user; the app compiles on JVM without it.
+- `docs/docs/app.md`: added API 36 note and the simulator `xcodebuild` command incl. `ARCHS=arm64`.
+- Smoke decision: UI unchanged, no simulator run; screenshots untouched. Not smoke-tested.
+- Open: `ARCHS=arm64` requirement should also go into the CI proposal (add `ARCHS=arm64` to its xcodebuild step).
