@@ -29,9 +29,12 @@ interface ECCurve : Identifiable {
     val scalarLength: BitLength get() = BitLength.of(order)
 
     companion object : Enumeration<ECCurve> {
-        val SECP_256_R_1: ShortWeierstrassCurve = BuiltInECCurve.SECP_256_R_1
-        val SECP_384_R_1: ShortWeierstrassCurve = BuiltInECCurve.SECP_384_R_1
-        val SECP_521_R_1: ShortWeierstrassCurve = BuiltInECCurve.SECP_521_R_1
+        // Getters, not stored fields: on the JVM, initializing BuiltInECCurve first initializes its superinterface
+        // ECCurve (it has default methods), which constructs this companion while BuiltInECCurve's constants are
+        // still null. A stored field would capture that null for the rest of the process.
+        val SECP_256_R_1: ShortWeierstrassCurve get() = BuiltInECCurve.SECP_256_R_1
+        val SECP_384_R_1: ShortWeierstrassCurve get() = BuiltInECCurve.SECP_384_R_1
+        val SECP_521_R_1: ShortWeierstrassCurve get() = BuiltInECCurve.SECP_521_R_1
 
         init {
             Signum.installIndispensable()
