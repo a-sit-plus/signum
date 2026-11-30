@@ -348,6 +348,7 @@ the item is flagged to the orchestrator. Nothing is added beyond this list witho
 | E10 | **Signature format interop** | One ECDSA signature as raw r‖s (JOSE/COSE) and as DER (X.509/JCA), converting between them. | S-core | settled |
 | E11 | **Bring your own signature scheme** | The cursory scheme from `extensibility-test`, annotated step by step: registration, key/signature formats, signer, verifier, use in X.509/ASN.1. **No JOSE/COSE** (closed algorithm sets, D-18), and the example says so in one sentence linking to the limitations. Regions are shared with `extensibility.md`. | S-ext | settled, required |
 | E12 | ~~JWE~~ | **No JWE example** (Q-8 resolved). Josef models and parses JWEs (incl. `epk`/`apu`/`apv` and `HPKE-*` identifiers) but ships no JWE encryption flow. ECDH-ES needs the RFC 7518 Concat KDF, which lives in VC-K, not Signum. `indispensable-josef.md` describes exactly this scope. | S-josef | settled: dropped |
+| E13 | **Custom representation** (optional, feasibility-gated) | A **reduced** custom representation of one `indispensable`/`indispensable-pkix` semantic class, inspired by the test-only `J509` JSON format (`indispensable-pkix/src/commonTest/kotlin/J509.kt`, 229 LoC, too exhaustive to show). Uses `SignumEncodingHelpers.decodeFrom`/`encodeTo`, shows source retention (S6–S9) in the new format and equality across formats (S10). **Hard limits:** under 100 LoC including the model; public API only, so **no `@SignumInternals` opt-in** (J509 needs one for its unknown carriers, so leave those out); runs on all three targets. If either limit can't be met, S-ext flags `not feasible` at G1 and E13 is dropped without replacement. Lives in `extensibility-test` (`examples/ext`) and is cross-referenced from `extensibility.md#representations-and-encoding` and §5.3.1 S16. | S-ext | optional |
 
 Rejected, and **must not reappear** as examples:
 * hand-rolled ECDH + HKDF + AEAD, or ECIES-style public-key encryption (tempts people into rolling their own
@@ -503,11 +504,9 @@ Each page owner rewrites their page(s) in place:
   agreement, HPKE), `indispensable.md` (the corresponding encryption/agreement types), `indispensable-josef.md`
   (JOSE algorithms are a closed set), `indispensable-cosef.md` (COSE algorithms are a closed set).
 
-* `indispensable.md` (S-core) carries the main **"Semantic Data Classes vs. Representations"** section. It covers
-  what a semantic class is, what a representation/wire model is, source retention and round-tripping, equality
-  semantics, explicit vs. provider-dispatched conversion (`decodeFrom`/`encodeTo`/`decodeWith`/`encodeWith`,
-  `.asn1.*`), and how this lets new formats plug in. Each claim cites its source in the log. The section must
-  agree with `extensibility.md` word for word on shared facts. S-core and S-ext reconcile this in their logs.
+* `indispensable.md` (S-core) carries the main **"Semantic Data Classes vs. Representations"** section, written
+  to the settled outline in §5.3.1. Each statement cites its evidence in the log. The section must agree with
+  `extensibility.md` word for word on shared facts. S-core and S-ext reconcile this in their logs.
 * `indispensable-asn1.md` (A-asn1): the notice, the parity table, two or three compiled interop snippets at the
   Signum/awesn1 seam (e.g. Signum semantic object → awesn1 TLV → DER and back, or using the awesn1 builder on a
   Signum `CryptoPublicKey` encoding), and deep links to awesn1's builder, kotlinx.serialization and parsing docs.
@@ -524,6 +523,51 @@ Each page owner rewrites their page(s) in place:
   performed. There is no validation *example* on `examples.md` (D-17), but the general docs contain the tiny custom
   `CertificateValidator` from §5.1.1 (`pkix-validator-custom`). Only claims backed by sources and tests.
 * `app.md` (X-app): see §5.6.
+
+
+#### 5.3.1 "Semantic Data Classes vs. Representations": settled outline (user, 2026-11-30)
+
+**Terminology (binding for every page and for KDoc):**
+* **semantic class**: what a value means, independent of encoding;
+* **representation**: an encoded form;
+* **wire model**: a serializable format class (awesn1 models, `JwsRaw`, `CoseBytes`, …);
+* **platform type**: JCA/SecKey objects. These are never called representations.
+
+**Scope (binding):** in this release, **only `indispensable` and `indispensable-pkix`** follow the semantic class ↔
+representation design with the shared `sourceRepresentation` machinery. JOSE and COSE do not. The docs state
+this plainly as current behaviour, without promising a version (D-18 style). Internal background, not for the docs:
+JOSE/COSE are expected to adopt it later and only partly (public keys, algorithm identifiers, signatures), staying
+separate modules.
+
+Statements, in page order. Each one is written only if its evidence holds on the branch. Re-verify and cite
+`path:line` or the test name in the log.
+
+| # | Statement | Evidence | Snippet |
+|---|-----------|----------|---------|
+| S1 | Semantic classes (e.g. `PublicKey`, `PrivateKey`, `Signature`, `SignatureAlgorithm`, `Digest`, `MessageAuthenticationCode`, `Certificate`/`TbsCertificate`, `CertificationRequest`, `CertificateExtension`, `AttributeTypeAndValue`, `GeneralName`, `CsrAttribute`) implement `WithSourceRepresentation` | interface declarations in `indispensable`/`indispensable-pkix` `commonMain` | — |
+| S2 | Representations in this release: awesn1 wire models, TLV, DER, PEM | `X509Representations.kt` | `core-semantic-explicit-vs-provider-conversion` |
+| S3 | Public constructors take semantic values. Semantic classes need no contextual serializer registration | `extensibility.md` (current), constructors | same |
+| S4 | ASN.1 accessors `.asn1.toRepresentation()/toTlv()/toDer()/toPem()` and `fromAsn1(...)` overloads all use the single `Signum.Der` | `X509Representations.kt:67-98` | same |
+| S5 | JWK/COSE_Key and JCA/SecKey conversions exist but retain no source | `JcaExtensions.kt` (no `decodeFrom`), josef/cosef `SourceRepresentationIsolationTest` | — |
+| S6 | A decoded value retains its source, and encoding to the same type returns it as received (byte-exact, including non-canonical but accepted input) | `Encodable.kt` `encodeTo` | `core-semantic-decode-retains-source` |
+| S7 | Encoding to another format is computed fresh, never cached, and doesn't replace the source | pkix test "A different source representation converts … without being replaced" | same |
+| S8 | Constructed values have no source, even after encoding; copies drop the source | pkix tests "Programmatic … retain no source …", "Copying a decoded extension encodes the new fields …" | `core-semantic-construct-no-source` |
+| S9 | `sourceFormat` reports the source type or `<no source>` | `Encodable.kt` | either snippet |
+| S10 | Equality compares meaning, not retained bytes | pkix test "Provider-decoded and constructed names agree on equality and hash codes" | `core-semantic-equality` |
+| S11 | `Signature` equality short-cuts when both carry the same retained source (optimization only) | `Signature.kt:50` | — |
+| S12 | Unknown/malformed values become unknown carriers that keep value and reason, round-trip, and don't hide the enclosing structure | pkix tests "Malformed recognized extension bodies are unknown and round-trip", "Unknown ASN.1 qualifiers remain nested opaque values …" | cross-ref `pkix-unknown-retained` |
+| S13 | JOSE/COSE decoding does not write the semantic source slot | josef/cosef `SourceRepresentationIsolationTest` | — |
+| S14 | JOSE/COSE keep received bytes in their own wire models (`JwsRaw`/`.Raw`, `CoseBytes.rawProtectedHeader`) so signatures verify over what was received | josef `JwsVerifierTest`, cosef `CoseProtectedHeaderVerificationTest` | — |
+| S15 | Platform types are converted on demand and keep no source | `JcaExtensions.kt`, iOS conversions | — |
+| S16 | Because meaning isn't tied to an encoding, new representations plug in via providers without changing semantic classes. Rules for authors live in `extensibility.md#representations-and-encoding` (fresh instances from decoders, `ImplementationError` on reuse; sources out of equality; format tags on wire models) | `Encodable.kt` `decodeFrom` | E13 if feasible |
+| S17 | C509 is not implemented | `extensibility.md` (current) | — |
+
+* `index.md` summary (2–3 sentences, F-front): what a value *means* is separate from how it's *encoded*. Decoded
+  values round-trip byte-exact, and new encodings can be added without touching the semantic classes. Link here.
+* Per-module table on each module page: semantic type → its representations in that module, plus a "retains
+  source" column (yes only for `indispensable`/`indispensable-pkix` ASN.1 representations).
+* Not in the docs: the test-only `J509` JSON certificate format. It is too exhaustive. A reduced custom-representation
+  example (E13) may be derived from it instead.
 
 **G3:** `mkdocs build --strict` passes. The checker passes in strict mode for module pages. The orchestrator
 reviews each page diff against the old page, focusing on wording drift (§7).
