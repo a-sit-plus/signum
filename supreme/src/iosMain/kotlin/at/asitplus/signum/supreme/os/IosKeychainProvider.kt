@@ -590,12 +590,19 @@ object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfigu
     private sealed interface CreatedItem {
         fun delete()
 
-        /** A generated SecKey, identified by the reference returned from generation itself. */
-        class Key(private val key: OwnedCFValue<SecKeyRef>) : CreatedItem {
+        /**
+         * A generated SecKey, identified by its attributes. [createSigningKey] verified that no SecKey with this alias
+         * existed (under any tag) beforehand, so these attributes identify exactly the generated item. This needs no
+         * lookup after generation, so it can be registered before anything else can fail. (Deleting by the SecKeyRef
+         * returned from SecKeyGeneratePair does not remove the persisted item.)
+         */
+        class Key(private val alias: String, private val keyClass: CFStringRef?, private val tag: String) : CreatedItem {
             override fun delete() = memScoped {
                 val status = SecItemDelete(createCFDictionary {
                     kSecClass mapsTo kSecClassKey
-                    kSecValueRef mapsTo key.value
+                    kSecAttrKeyClass mapsTo keyClass
+                    kSecAttrApplicationLabel mapsTo alias
+                    kSecAttrApplicationTag mapsTo tag
                 })
                 if (status != errSecSuccess && status != errSecItemNotFound)
                     throw CFCryptoOperationFailed("rollback generated SecKey", status)
@@ -809,9 +816,11 @@ object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfigu
                         val status = SecKeyGeneratePair(attr, pubkeyVar.ptr, privkeyVar.ptr)
                         val public = pubkeyVar.value?.adopt()
                         val private = privkeyVar.value?.adopt()
-                        // register for rollback immediately, using the references returned by generation itself
-                        if (public != null) createdKeyReferences += CreatedItem.Key(public)
-                        if (private != null) createdKeyReferences += CreatedItem.Key(private)
+                        // register for rollback immediately, before any further Keychain call can fail
+                        if (public != null) createdKeyReferences +=
+                            CreatedItem.Key(alias, kSecAttrKeyClassPublic, KeychainTags.PUBLIC_KEYS)
+                        if (private != null) createdKeyReferences +=
+                            CreatedItem.Key(alias, kSecAttrKeyClassPrivate, KeychainTags.PRIVATE_KEYS)
 
                         if (status == errSecSuccess && public != null && private != null) {
                             return KeyPair(public, private)
