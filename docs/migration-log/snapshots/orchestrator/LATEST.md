@@ -1,22 +1,24 @@
-# orchestrator snapshot 004: Q-8 resolved (no JWE example), Q-7 candidates surveyed
-Branch / commit:     docs/overhaul @ 0bdd87385 (+ this commit "snapshot(orchestrator): 004 q8-jwe-q7-candidates")
+# orchestrator snapshot 005: D-18 extensibility limitation; E9 sources
+Branch / commit:     docs/overhaul @ 8870228f7 (+ this commit "snapshot(orchestrator): 005 d18-limitations-e9-sources")
 Phase / gate:        Phase 0 done (G0 met); pre-handover design with the user; working towards Phase 1 launch
-Completed:           E12 JWE dropped (Concat KDF only in VC-K); josef page describes JWE modelling/parsing only.
-                     E9 rewritten as proposed Fernet + PBKDF2 example with age-scrypt as alternative; Q-7 restated
-                     (user allows KDF→symmetric key when a documented, footgun-free scheme fits in <200 LoC).
-Verified by:         Source greps on this branch: available = HKDF (SHA-1/256/384/512), PBKDF2 (HMAC-*), SCrypt (pure
-                     common Kotlin, supreme/kdf/KDF.kt), HMAC, AES-GCM, AES-KW RFC 3394, ChaCha20-Poly1305,
-                     AES-CBC-HMAC `.Custom(tagLength) { ciphertext, iv, aad -> … }` MAC input, explicit nonces via
-                     supreme/symmetric/discouraged `andPredefinedNonce`. Absent = AES-CTR, XChaCha20/XSalsa20,
-                     BLAKE2, Argon2, JOSE PBES2 identifiers, COSE_Encrypt*, Concat KDF.
-State of plan:       [x] Phase 0  [x] Q-6  [x] Q-8  [x] catalogue except E9  [ ] Q-7 (Fernet vs age)
+Completed:           New decision D-18: this release does not fully providerize symmetric/asymmetric encryption, key
+                     agreement (incl. HPKE), KDFs, josef or cosef; documented in extensibility.md "Current limitations",
+                     in the module admonitions (limitation line on supreme/indispensable/josef/cosef pages) and in
+                     features.md. E11 restricted to X.509/ASN.1 (no JOSE/COSE). E9 re-proposed as NIST SP 800-132
+                     (PBKDF2) + SP 800-38D (AES-GCM) with parameters as associated data; age (C2SP) as alternative;
+                     Fernet rejected (GitHub-only community spec). New open question Q-9 (KDF gap).
+Verified by:         Source: Encryptor.kt:114 / asymmetric Encryptor.kt:65 / Decryptor.kt:74 throw
+                     UnsupportedCryptoException for external algorithms; KDFOperationProvider at kdf/KDF.kt:16 (+
+                     SupremeKDFProvider); JwsAlgorithm/JweAlgorithm sealed classes, CoseAlgorithm sealed interface;
+                     ExternalCurveInitializationTest asserts JWK/COSE reject external curves. Web: Fernet has no IETF
+                     draft/RFC (spec only at github.com/fernet/spec); SP 800-132 is final 2010, NIST decided in 2023 to
+                     revise it, no draft as of the Dec 2025 CSRC listing; age spec at c2sp.org/age.
+State of plan:       [x] Phase 0  [x] Q-6  [x] Q-8  [x] D-18  [ ] Q-7 (NIST vs age)  [ ] Q-9 (KDF gap)
                      [ ] general-docs snippet list per module  [ ] semantic-vs-representation outline
-                     [ ] awesn1 notice page  [ ] feature-matrix rows  [ ] extensibility admonition text
-                     [ ] handover briefs (re-propose)  [ ] Phase 1 … G6
-Next step:           Get the user's Q-7 choice; then draft the general-docs snippet list per module.
-Decisions made:      Q-8 (user): skip ECDH-ES JWE.
-Pending on others:   User: Q-7.
-Gotchas:             Spec details for Fernet/age are quoted from memory in chat; the implementing agent must check
-                     them against the spec texts (fernet/spec README; C2SP age v1) and record section refs in the log.
-                     scrypt with age's default log2N=18 needs ~256 MiB, so device tests must use low work factors.
-Resume reading list: DOCS_MIGRATION_PLAN.md (§1 D-17, §5.1 catalogue, §8), this snapshot
+                     [ ] awesn1 notice page  [ ] feature-matrix rows  [ ] handover briefs  [ ] Phase 1 … G6
+Next step:           Get the user's answers to Q-7 and Q-9; then draft the general-docs snippet list per module.
+Decisions made:      D-18 (user). Fernet rejected for lack of an authoritative source.
+Pending on others:   User: Q-7, Q-9.
+Gotchas:             The existing extensibility.md "Encryption and key agreement" section reads as if external
+                     algorithms were supported; S-ext must reword it under D-18, not just append a limitations note.
+Resume reading list: DOCS_MIGRATION_PLAN.md (§1 D-17/D-18, §5.1 catalogue, §5.3 admonition, §8), this snapshot

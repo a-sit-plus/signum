@@ -35,6 +35,7 @@ leave it alone.
 | D-15 | KDoc is in scope (Phase 5). The same rules apply: it must match current behaviour, every `[link]` must resolve, there are no references to removed API, and it uses British English in prose. |
 | D-16 | Nothing is pushed or published. Subagents commit only on their own worktree branches. The orchestrator merges into `docs/overhaul`, which is branched from `fix/providerizedEnum`. Existing untracked files in the main checkout are never touched. |
 | D-17 | **Examples show creation, not validation, and no hand-assembled protocols** (user, 2026-11-30). Certificate chains are only *created* in examples. `indispensable-pkix.md` describes the `CertificateValidator`/`CertificateChainValidator` interfaces as extension points. No example may compose primitives into a protocol a user could copy instead of a vetted construction: no ECDH+KDF+AEAD, no envelope encryption or key wrapping (CMS), no hand-written KDF chains for JOSE. The settled catalogue is in §5.1. |
+| D-18 | **Documented extensibility limitation of this release** (user, 2026-11-30). Full providerization is planned but **not** part of the release these docs target, and the docs must say so plainly, without promising a version. Not fully providerized: **symmetric encryption**, **asymmetric encryption and key agreement** (incl. HPKE), **KDFs**, **`indispensable-josef`** (JOSE) and **`indispensable-cosef`** (COSE). Facts verified on this branch, which agents use as the factual base: (1) external `SymmetricEncryptionAlgorithm`, `AsymmetricEncryptionAlgorithm` and `KeyAgreementPrivateValue` implementations must supply their own operations, because Supreme's built-in entry points throw `UnsupportedCryptoException` for them (`supreme/.../symmetric/Encryptor.kt:114`, `asymmetric/Encryptor.kt:65`, `asymmetric/Decryptor.kt:74`) and there is no operation provider interface; (2) a `KDFOperationProvider` exists (`indispensable/.../kdf/KDF.kt:16`, Supreme registers `SupremeKDFProvider`), but KDFs still count as not fully providerized (exact gap: Q-9); (3) `JwsAlgorithm`, `JweAlgorithm` (sealed classes) and `CoseAlgorithm` (sealed interface) are closed sets, and external curves are rejected by the JWK/COSE mappings (asserted in `extensibility-test/.../ExternalCurveInitializationTest.kt`). Signatures, digests, MACs, curves, key formats, platform key stores and PKIX types **are** extensible. Where it appears: a *Current limitations* section in `extensibility.md`; one line in the extensibility admonition of each affected module page (§5.3); an extensibility column or row in `features.md`; E11 stays within X.509/ASN.1. |
 
 ---
 
@@ -316,9 +317,9 @@ the item is flagged to the orchestrator. Nothing is added beyond this list witho
 | E6 | **JWKS and key rotation** | Publish a JWKS from Signum keys, use the RFC 7638 thumbprint as `kid`, select by `kid` and verify, reject an unknown `kid`. Phase 1 must confirm the `JsonWebKeySet` API. | S-josef | settled |
 | E7 | **COSE_Sign1 as a CWT** | CBOR payload, CWT claims and `x5chain` in the protected header; sign, serialize, verify. Shows that received protected-header bytes are retained for verification. | S-cosef | settled |
 | E8 | **COSE_Mac0** | Same flow with an HMAC key. | S-cosef | settled |
-| E9 | **Password-protected token (Fernet)** | Proposed: the [Fernet spec](https://github.com/fernet/spec) (`0x80` ‖ timestamp ‖ IV ‖ AES-128-CBC ciphertext ‖ HMAC-SHA256) via Supreme's `AES_128.CBC.HMAC.SHA_256.Custom` MAC input; key from the password via PBKDF2-HMAC-SHA256 (documented, high iteration count, random salt), as in the widely documented pyca recipe. Decrypt the spec's `verify.json` vectors, reject every `invalid.json` vector, round-trip and wrong password. Alternative: age scrypt recipient (C2SP age v1). | S-sup | **open (Q-7)** |
+| E9 | **Password-protected data at rest (NIST)** | Proposed (Q-7): key from the password with PBKDF2-HMAC-SHA256 per [NIST SP 800-132](https://csrc.nist.gov/pubs/sp/800/132/final) (random salt per message, so every message gets a fresh key), AES-256-GCM per [NIST SP 800-38D](https://csrc.nist.gov/pubs/sp/800/38/d/final), with salt and iteration count bound as associated data so parameter tampering fails. Minimal container (version, iterations, salt, sealed box). The prose cites SP 800-132's sections on salt length and iteration count, says that its 2010 minimum iteration count is outdated (NIST decided in 2023 to revise SP 800-132), and names a current recommendation (e.g. OWASP's PBKDF2-HMAC-SHA256 figure). The implementing agent quotes every number from the source documents with section references and never from memory. Round trip, wrong password, tampered parameters and tampered ciphertext must fail. Alternative: age scrypt recipient ([C2SP age v1](https://c2sp.org/age)). Fernet is **rejected**: it has only a GitHub-hosted community spec and no IETF/NIST standing. | S-sup | **open (Q-7)** |
 | E10 | **Signature format interop** | One ECDSA signature as raw r‖s (JOSE/COSE) and as DER (X.509/JCA), converting between them. | S-core | settled |
-| E11 | **Bring your own signature scheme** | The cursory scheme from `extensibility-test`, annotated step by step. Regions are shared with `extensibility.md`. | S-ext | settled, required |
+| E11 | **Bring your own signature scheme** | The cursory scheme from `extensibility-test`, annotated step by step: registration, key/signature formats, signer, verifier, use in X.509/ASN.1. **No JOSE/COSE** (closed algorithm sets, D-18), and the example says so in one sentence linking to the limitations. Regions are shared with `extensibility.md`. | S-ext | settled, required |
 | E12 | ~~JWE~~ | **No JWE example** (Q-8 resolved). Josef models and parses JWEs (incl. `epk`/`apu`/`apv` and `HPKE-*` identifiers) but ships no JWE encryption flow. ECDH-ES needs the RFC 7518 Concat KDF, which lives in VC-K, not Signum. `indispensable-josef.md` describes exactly this scope. | S-josef | settled: dropped |
 
 Rejected, and **must not reappear** as examples:
@@ -371,7 +372,12 @@ Each page owner rewrites their page(s) in place:
   !!! tip "Extensible by design"
       Signum is open for extension: third-party libraries can add <what> that integrate with the rest of Signum just like the built-ins do.
       See [Extensibility](extensibility.md) for how this works, and the [cursory signature scheme](examples.md#bring-your-own-signature-scheme) for a complete walkthrough.
+      <limitation line, only on affected pages (D-18), e.g.: "Symmetric and asymmetric encryption, key agreement and KDFs are not yet fully providerized; see [current limitations](extensibility.md#current-limitations).">
   ```
+
+  Affected pages and their limitation line: `supreme.md` (symmetric/asymmetric encryption, key agreement incl.
+  HPKE, KDFs), `indispensable.md` (the corresponding algorithm identifiers), `indispensable-josef.md` (JOSE
+  algorithms are a closed set), `indispensable-cosef.md` (COSE algorithms are a closed set).
 
 * `indispensable.md` (S-core) carries the main **"Semantic Data Classes vs. Representations"** section. It covers
   what a semantic class is, what a representation/wire model is, source retention and round-tripping, equality
@@ -553,8 +559,11 @@ Resume reading list: <the minimal files to read to resume: plan sections, log, s
 * **Q-4 (X-log output, before G6):** any main-branch change found *missing* on this branch.
 * **Q-5 (G6):** accept or reject each entry in `STYLE_DEVIATIONS.md`.
 * **Q-7 (before G1):** the user allows KDF-derived symmetric keys when they follow a well-documented scheme without
-  footguns that fits in under 200 LoC as a self-contained example. Candidates: Fernet + PBKDF2 (proposed), age scrypt
-  recipient (alternative). Awaiting the user's choice.
+  footguns that fits in under 200 LoC as a self-contained example, with sources good enough to cite in the prose.
+  Candidates: NIST SP 800-132 + SP 800-38D (proposed), age scrypt recipient via C2SP (alternative). Fernet is
+  rejected (no standards-grade source). Awaiting the user's choice.
+* **Q-9 (before Phase 3):** what exactly is missing for KDF providerization, given that `KDFOperationProvider`
+  exists? The limitation text for KDFs depends on it.
 * **Q-8 (resolved 2026-11-30):** no JWE example. ECDH-ES is skipped (the Concat KDF lives in VC-K). The josef page
   describes JWE modelling/parsing only.
 * **Q-6 (resolved 2026-11-30):** Oxford spelling (`-ize`), see D-10 and `STYLE_GUIDE.md` §5.
