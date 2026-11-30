@@ -1,11 +1,11 @@
-# S-ext snapshot 005: platform-runs-and-full-suites
-Branch / commit:     docs/overhaul-S-ext @ a572c844d (+ this commit)
-Phase / gate:        Phase 2, working towards G2
-Completed:           iosTest (keychain, mapping) and androidDeviceTest (keystore) examples; log finalized
-Verified by:         docsExamples iOS sim PASS 17 tests; pixelAVD PASS 16 tests; full extensibility-test:jvmTest 52 PASS; examples-cryptography-kotlin:jsNodeTest 5 PASS
-State of plan:       [x] Phase 1 [x] G1 [~] Phase 2 tasks, in order: [x] E14 ck module (JS) [x] E11 cursory (commonTest) [x] ext-register-order [x] ext-digest/mac/kdf [x] ext-curve-provider [x] ext-pkix-* [x] ext-dsl [x] ext-keystore-jks + ext-mapping-jca (jvmTest) [x] ext-keystore-ios + ext-mapping-ios (iosTest) [x] ext-keystore-android (androidDeviceTest) [x] E13 [x] iOS + pixelAVD runs [x] full jvmTest/jsNodeTest [x] checker + log
-Next step:           Report Phase 2 done, waiting for G2 (needs mkdocs base_path request fulfilled)
-Decisions made:      see Region inventory and notes in docs/migration-log/S-ext.md
-Pending on others:   none
-Gotchas:             Gradle docs tasks need the device lock for ios/android; zsh needs quoted --include globs
-Resume reading list: docs/migration-log/briefs/S-ext.md; docs/migration-log/S-ext.md; this snapshot
+# S-ext snapshot 006: extensibility.md rewrite (Phase 3)
+Branch / commit: docs/overhaul-S-ext @ fe78f9cef (+ this commit)
+Phase / gate: Phase 3, working towards G3
+Completed: full rewrite of docs/docs/extensibility.md (what can be extended, current limitations, registration, representations, providers, tabs, DSL); representations section committed first in fe78f9cef.
+Verified by: mkdocs build --strict (only indispensable-asn1.md warnings, not mine); check_docs_snippets.py (no violations in extensibility.md).
+State of plan: [x] representations section [x] page rewrite [ ] G3 review
+Next step: address G3 feedback; F-front must provide examples.md anchors #bring-your-own-signature-scheme and #signum-on-the-web-with-cryptography-kotlin and use ck-* regions.
+Decisions made: matrix omits the dispatch-evidence column; old DER-template fences became prose (no regions exist).
+Pending on others: F-front anchors/ck regions.
+Gotchas: expand region ids to path:id includes with a script.
+Resume reading list: docs/migration-log/S-ext.md

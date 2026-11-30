@@ -3,30 +3,85 @@
 Signum is designed to let external libraries extend its functionality, adding new algorithms and implementations that seamlessly integrate into it.
 This document describes the process for library developers.
 
-## Registration and DER configuration
+!!! tip
+    Want to see it all at work? [Bring your own signature scheme](examples.md#bring-your-own-signature-scheme) builds a complete scheme step by step, and
+    [Signum on the web with cryptography-kotlin](examples.md#signum-on-the-web-with-cryptography-kotlin) plugs an entire third-party crypto library into Signum, without a single change to Signum itself.
+
+## What Can Be Extended
+
+Everything below is extended through **providers**: small objects you register with `ServiceLoader.register`, which Signum consults when it needs to decode, encode, verify, sign or look something up.
+The table is exact for this release. It lists what a custom provider can and cannot extend, and which interfaces to implement.
+
+| Area                                          | Extensible by a custom provider?                                                                                                                                                                                                                                                                          | Hooks (interfaces)                                                                                                                                                                                       |
+|-----------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Digests                                       | **Yes**: identifiers, ASN.1 mapping and operation                                                                                                                                                                                                                                                          | `Asn1DigestAlgorithmProvider`, `DigestOperationProvider`                                                                                                                                                 |
+| MACs                                          | **Yes**: identifiers, ASN.1 mapping and operation                                                                                                                                                                                                                                                          | `Asn1MACAlgorithmProvider`, `MessageAuthenticationCodeOperationProvider`                                                                                                                                 |
+| KDFs                                          | **Yes**: operation                                                                                                                                                                                                                                                                                         | `KDFOperationProvider` (_Supreme_ registers `SupremeKDFProvider`)                                                                                                                                        |
+| Signature algorithms and formats              | **Yes**                                                                                                                                                                                                                                                                                                    | `Asn1SignatureAlgorithmProvider` (also feeds `SignatureAlgorithm.entries`), `SignatureFormatProvider`, `SignatureVerifierProvider`                                                                       |
+| Keys (formats, derivation, in-memory signers) | **Yes**                                                                                                                                                                                                                                                                                                    | `Asn1PublicKeyFormatProvider`, `Asn1PrivateKeyFormatProvider`, `EcdsaPublicKeyDerivationProvider`, `InMemoryKeysProvider`                                                                                |
+| Elliptic curves                               | **Yes**: `ECCurve.entries` is collected from providers                                                                                                                                                                                                                                                     | `ECCurveProvider`                                                                                                                                                                                        |
+| Platform key stores                           | **Yes**                                                                                                                                                                                                                                                                                                    | `AndroidKeyStoreOperationsProvider`, `IosKeychainOperationsProvider`, `JavaKeyStoreOperationsProvider`                                                                                                   |
+| Platform type mappings                        | **Yes**                                                                                                                                                                                                                                                                                                    | `JcaMappingProvider` (JVM and Android), `IosMappingProvider` (iOS)                                                                                                                                       |
+| PKIX types                                    | **Yes**                                                                                                                                                                                                                                                                                                    | `CertificateExtensionProvider`, `AttributeTypeAndValueProvider`, `AttributeTypeAndValueAsn1Provider`, `GeneralNameFormatProvider`, `OtherNameAsn1Provider`, `PolicyQualifierAsn1Provider`, `CsrAttributeAsn1Provider` |
+| Certificate validation                        | **Interfaces only**: you implement them yourself, there is no built-in implementation on this branch                                                                                                                                                                                                      | `CertificateValidator`, `CertificateChainValidator`, `ChainConstructor`, `TrustStore`                                                                                                                    |
+| Symmetric encryption                          | **No**: external `SymmetricEncryptionAlgorithm` and `SymmetricKey` types are possible, but they must bring their own operations. _Supreme_'s `encrypt` and `decrypt` throw `UnsupportedCryptoException` for them                                                                                          | n/a                                                                                                                                                                                                      |
+| Asymmetric encryption                         | **No**: same pattern                                                                                                                                                                                                                                                                                       | n/a                                                                                                                                                                                                      |
+| Key agreement: ECDH                           | **Yes**: an `InMemoryKeysProvider` whose signer implements `UsableECDHPrivateValue` is selected both for ephemeral ECDH (`KeyAgreementPrivateValue.ECDH.Ephemeral`, configured through _Supreme_'s `ec { }` option) and for agreement with an `EcdsaPrivateKey` (via `createSignerForKey`)                  | `InMemoryKeysProvider` + `UsableECDHPrivateValue`                                                                                                                                                        |
+| Key agreement: other schemes                  | **No**: `KeyAgreementPrivateValue.keyAgreement` throws `UnsupportedCryptoException` for anything that is not ECDH                                                                                                                                                                                          | n/a                                                                                                                                                                                                      |
+| HPKE                                          | **No**: fixed suites; the X25519 and X448 KEMs throw `UnsupportedCryptoException`                                                                                                                                                                                                                          | n/a                                                                                                                                                                                                      |
+| JOSE (_Indispensable Josef_)                  | **No**: `JwsAlgorithm` and `JweAlgorithm` are sealed, their `entries` are static, closed sets, and external curves are rejected by the JWK mapping                                                                                                                                                         | n/a                                                                                                                                                                                                      |
+| COSE (_Indispensable Cosef_)                  | **No**: `CoseAlgorithm` is a sealed interface, and external curves are rejected by the COSE mapping                                                                                                                                                                                                       | n/a                                                                                                                                                                                                      |
+
+The sections below describe each **yes** row. [Current Limitations](#current-limitations) spells out the rest.
+
+## Current Limitations
+
+Full providerization of the areas marked **No** above is planned. It is **not** part of this release, and this page describes the release as it is.
+
+- **Symmetric and asymmetric encryption** are closed to _Supreme_'s built-in algorithms. You can define your own `SymmetricEncryptionAlgorithm`, `AsymmetricEncryptionAlgorithm` or `SymmetricKey` types, but _Supreme_ will not run them: its `encrypt` and `decrypt` operations throw `UnsupportedCryptoException`, so such types must bring their own operations. See [Encryption and Key Agreement](#encryption-and-key-agreement).
+- **Key agreement** is extensible for ECDH only. Any other `KeyAgreementPrivateValue` makes `keyAgreement` throw `UnsupportedCryptoException`.
+- **HPKE** uses fixed suites. The X25519 and X448 KEMs throw `UnsupportedCryptoException`.
+- **JOSE and COSE** do not take part in provider-based extension. `JwsAlgorithm`, `JweAlgorithm` and `CoseAlgorithm` are sealed, and their `entries` are closed sets, so a custom signature algorithm cannot be used in a JWS or a COSE structure. External curves are rejected by the JWK and COSE mappings as well.
+- **Custom curves** are known to `ECCurve.entries`, `ECCurve.withOid` and `ECCurve.valueOf`, and your own verifier and key-format providers can use them. Signum's built-in EC arithmetic and _Supreme_'s built-in operations support P-256, P-384 and P-521 only, so _Supreme_ cannot generate a key on a custom curve.
+- **Certificate validation** has interfaces only. `CertificateValidator`, `CertificateChainValidator`, `ChainConstructor` and `TrustStore` are there for you to implement, but there is no built-in implementation on this branch.
+- **iOS signers:** the constructor of `IosSigner` and `IosKeychainOperationsProvider.generateOpaqueKey` require `@OptIn(SignumInternals::class)`, so providers that bring their own iOS signer class need that opt-in. Android's `supportsStrongBox` is `@SignumInternals` as well.
+
+## Registration and Ordering
 
 Extensions should expose one `install()` function that registers providers, any optional wire
 serializers, and semantic attribute providers. Applications call it during startup before using those types.
 
 Register core and platform providers through `ServiceLoader.register`.
-If a provider needs additional wire serializers on `Signum.Der`, it can also contribute them during registration:
-
-```kotlin
-ServiceLoader.register<Asn1PublicKeyFormatProvider>(FoobarKeyFormatProvider)
-ServiceLoader.register<JavaKeyStoreOperationsProvider>(FoobarKeystoreProvider)
-Signum.registerAsn1Serializers(asn1Serializers)
-```
+If a provider needs additional wire serializers on `Signum.Der`, it can also contribute them during registration through `Signum.registerAsn1Serializers`.
 
 Providers registered later are tried first. **Call `Signum.installIndispensable()` before registering overrides
 for its providers.** If lazy installation happens after registration, the built-ins take precedence.
 Install Supreme before registering overrides for its operation providers.
 
-Signum uses one application-wide `Signum.Der` instance. Public signing, verification, platform conversion,
-and ASN.1 representation helpers use it automatically. Nested ASN.1 codecs use the same instance.
-The selected awesn1 template supplies its wire serializers.
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/OperationProviderExamples.kt:ext-register-order"
+```
+
+1. Install the built-ins first. Otherwise lazy installation could happen after your registration, and the built-ins would win.
+2. Registered last, so tried first.
+3. A provider that does not handle a value returns `null`, and the next provider gets its turn.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/OperationProviderExamples.kt:ext-register-order-use"
+```
+
+1. The latest provider wins.
+2. A value the latest provider declines falls through to the earlier one.
+
+Provider callbacks follow the same rules everywhere:
+
+- **Factories are synchronous, operations are `suspend`.** `verifierFor` and `createSignerForKey` only validate and wire things up. `sign`, `verify` and `exportPrivateKey` are `suspend`, so asynchronous work (for example a WebCrypto key import) goes there.
+- **Return `null` to decline.** Return `null` for anything your provider does not handle, so that other providers can take over.
+- **Verification failure is an `InvalidSignature`.** Report it with `at.asitplus.signum.indispensable.sign.InvalidSignature`, which lives in _Indispensable_, so that providers without _Supreme_ can use it.
+
 Core provider installation is lazy and idempotent; it is also available explicitly as `Signum.installIndispensable()`.
 
-### Known values (`entries`)
+### Known Values (`entries`)
 
 Companion objects implementing `Enumeration<T>` expose `entries: Set<T>`. These are the values that are
 *currently known*: Signum's built-ins plus whatever registered providers contribute. The set is a snapshot,
@@ -42,27 +97,21 @@ A provider that fails non-fatally while contributing entries is skipped; the oth
 * `SymmetricEncryptionAlgorithm.entries` lists the built-in symmetric algorithms; `BlockCipher.ModeOfOperation.entries`
   is derived from it.
 
-```kotlin
-object FoobarCurves : ECCurveProvider {
-    override val curves: Iterable<ECCurve> get() = listOf(FoobarCurve)
-}
+### Threads and Late Registration
 
-fun Signum.installFoobarCurves() {
-    installIndispensable()
-    ServiceLoader.register<ECCurveProvider>(FoobarCurves)
-}
-```
+Perform startup configuration on one thread.
+`ServiceLoader` registration is not synchronized: register all providers before other threads use Signum,
+and never register from inside a provider callback. Registering while another thread looks up providers
+or enumerates `entries` is unsupported and may fail (e.g., with a `ConcurrentModificationException` on the JVM).
+Provider-only registration remains mutable,
+including attribute names, aliases, and text construction. Later providers take precedence; previous
+lookups do not freeze registration.
 
-`ECCurve.withOid` and `ECCurve.valueOf` return the first matching entry, so an override can shadow a
-built-in by OID or name. The `ECCurve.SECP_*_R_1` constants, built-in EC key parsers, and JOSE and COSE
-curve mappings still use the built-in curve instances.
+### DER Templates
 
-On the JVM, expose aliases of curve enum constants with getters, for example
-`val BP256: ShortWeierstrassCurve get() = FoobarCurve.BRAINPOOL_P256R1`. A stored alias works when
-initialization is acyclic. If a class-initialization cycle reads the enum constant before it is assigned,
-a stored alias can capture `null` permanently. Defer reading the getter until the enum is initialized.
-
-### DER templates
+Signum uses one application-wide `Signum.Der` instance. Public signing, verification, platform conversion,
+and ASN.1 representation helpers use it automatically. Nested ASN.1 codecs use the same instance.
+The selected awesn1 template supplies its wire serializers.
 
 On first access, Signum creates its own DER instance from a configuration template. By default, the
 template is awesn1's finalized `DER`: Signum copies its settings and serializers, then applies its
@@ -71,37 +120,17 @@ and enforce the same limits.
 
 awesn1 may already have encoded or decoded values before Signum starts. Its default instance remains
 a valid template after the `DefaultDer` registry has sealed; Signum does not register anything into
-that registry. For example:
+that registry.
 
-```kotlin
-val awesn1Der = DER
-val bytes = awesn1Der.encodeToByteArray(EcdsaSigValue(Asn1Integer.ONE, Asn1Integer(2)))
-
-val signature = EcdsaSignature.fromRawSignatureValue(bytes)
-check(Signum.Der !== awesn1Der)
-check(signature.asn1.toRepresentation().rawBytes.contentEquals(bytes))
-```
-
-Optionally select a custom configuration **before** installing extensions:
-
-```kotlin
-Signum.setDer(DER {
-    maxInputLength = 1_000_000
-    maxNestingDepth = 64
-})
-Signum.installSupreme() // when using Supreme; install its defaults before overrides
-FoobarExtension.install()
-
-val bytes = publicKey.asn1.toDer()
-val key = PublicKey.fromAsn1(bytes)
-```
-
+Optionally select a custom configuration **before** installing extensions: call `Signum.setDer(DER { ... })`
+with your limits (for example `maxInputLength` and `maxNestingDepth`), then `Signum.installSupreme()` when using Supreme
+(install its defaults before overrides), and then your own extension's `install()`.
 Signum copies all four template settings (`encodeDefaults`, `explicitNulls`, `maxInputLength`, and
 `maxNestingDepth`) and its serializers. `Signum.Der` is distinct from a custom template too. Selecting
 a custom template does not initialize awesn1's default `DER` or seal its `DefaultDer` registry.
 Signum helpers use the single finalized `Signum.Der`; they do not accept a separate configuration for each call.
 
-### Startup order and serializer precedence
+### Startup Order and Serializer Precedence
 
 The two registries have independent lifecycles:
 
@@ -112,14 +141,8 @@ The two registries have independent lifecycles:
 - Repeated accesses return the same Signum instance. Late template selection or Signum serializer
   contribution throws. Signum's contributions do not modify the awesn1 instance or registry.
 
-Perform startup configuration on one thread. Calling a Signum encoding or decoding helper can access
-`Signum.Der`, so complete Signum serializer registration before using those helpers.
-`ServiceLoader` registration is not synchronized: register all providers before other threads use Signum,
-and never register from inside a provider callback. Registering while another thread looks up providers
-or enumerates `entries` is unsupported and may fail (e.g., with a `ConcurrentModificationException` on the JVM).
-Contribute wire serializers before first access to `Signum.Der`. Provider-only registration remains mutable,
-including attribute names, aliases, and text construction. Later providers take precedence; previous
-lookups do not freeze registration.
+Calling a Signum encoding or decoding helper can access `Signum.Der`, so complete Signum serializer registration before using those helpers.
+Contribute wire serializers before first access to `Signum.Der`.
 
 Serializer precedence is the selected template, then contributions in registration order;
 later contributions replace earlier registrations for the same type.
@@ -206,39 +229,60 @@ Equality works across representations:
 1. The same extension, decoded from DER. The registered extension provider returns a `BasicConstraints`.
 2. Both values encode to identical DER bytes.
 
-## Message Digests & Message Authentication Codes
+
+## Digest, MAC, and KDF Providers
 
 Implement `Asn1DigestAlgorithmProvider` and `DigestOperationProvider`.
 Your digest identifier should implement `Digest`.
 `Asn1DigestAlgorithmProvider` should implement `decodeFromAsn1` to map an `X509AlgorithmIdentifier` to your digest identifier class, and `encodeToAsn1` for the reverse conversion.
 `DigestOperationProvider` should implement the actual digest operation as `doDigest`.
 
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/OperationProviderExamples.kt:ext-digest-provider"
+```
+
+1. Digest identifiers are semantic classes, so they come with their own source storage.
+2. One object can serve both roles.
+3. Return `null` for digests that are not yours.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/OperationProviderExamples.kt:ext-digest-use"
+```
+
 Implement `Asn1MACAlgorithmProvider` and `MessageAuthenticationCodeOperationProvider`.
 Your MAC identifier should implement `MessageAuthenticationCode`.
 `Asn1MACAlgorithmProvider` should implement `decodeFromAsn1` to map an `X509AlgorithmIdentifier` to your MAC identifier class, and `encodeToAsn1` for the reverse conversion.
 `MessageAuthenticationCodeOperationProvider` should implement the actual MAC operation as `doMAC`.
 
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/OperationProviderExamples.kt:ext-mac-provider"
+```
+
+1. A provider may call other providers: this MAC is built on the digest above.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/OperationProviderExamples.kt:ext-mac-use"
+```
+
 Digest and MAC identifiers convert through their ASN.1 providers. Use `.asn1.toDer()` and
 `fromAsn1(...)`; no contextual serializer registration is needed for the semantic classes.
-
-## Key Derivation Functions
 
 Implement `KDFOperationProvider`.
 Your KDF identifier should implement `KDF`.
 `KDFOperationProvider` should implement the actual KDF operation as `deriveKey`.
 
-## Encryption and key agreement
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/OperationProviderExamples.kt:ext-kdf-provider"
+```
 
-Implement `SymmetricEncryptionAlgorithm` and supply `requiredNonceSize` and `authenticationTagSize`
-when applicable. For an encrypt-then-MAC construction, implement `SymmetricEncryptionAlgorithmEncryptThenMac`
-to supply the inner cipher, MAC, preferred MAC key length, and transformations. The standard
-`SealedBox` factories use this metadata to check nonce and tag lengths. `isBlockCipher` and
-`isStreamCipher` report independent classifications. An external `SymmetricKey` can keep its key material opaque.
+1. A KDF identifier can be as small as an object that implements `KDF`.
 
-External implementations of `SymmetricEncryptionAlgorithm`, `AsymmetricEncryptionAlgorithm`, and
-`KeyAgreementPrivateValue` supply their own operations. The built-in operation entry points throw
-`UnsupportedCryptoException` for unsupported implementations. An agreement public value that also
-implements `PublicKey` can use its registered public-key format provider for SPKI encoding.
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/OperationProviderExamples.kt:ext-kdf-use"
+```
+
+A provider that throws while deriving counts as a decline for that call, just like one that returns `null`: the loader moves on to the next provider.
+If every provider fails, the call throws `UnsupportedCryptoException`.
 
 ## Signatures
 
@@ -247,15 +291,6 @@ Your signature algorithm identifier should implement `SignatureAlgorithm`.
 Your signature format class should implement `Signature`.
 Your public key class should implement `PublicKey`.
 Your private key class should implement `PrivateKey`, and likely `PrivateKey.WithPublicKey`.
-
-Use `ECCurve` for named curve parameters and `ECPoint` for a curve-specific point representation.
-Implement `ShortWeierstrassCurve` to use `ShortWeierstrassCurve.Point` with an external curve over a
-prime field. External curves can use their own key formats and signing through the existing providers.
-Register an `EcdsaPublicKeyDerivationProvider` to construct `EcdsaPrivateKey.WithPublicKey` on an
-external curve. Signum uses the derived point to validate supplied public keys.
-Signum's built-in EC arithmetic and Supreme's built-in operations support P-256, P-384, and P-521.
-Register an `ECCurveProvider` to make an external curve known to `ECCurve.entries`, `ECCurve.withOid`, and `ECCurve.valueOf`.
-Curves are not kotlinx-serializable; JOSE maps only the built-in curves to JWK `crv` names.
 
 `Asn1SignatureAlgorithmProvider` should implement `decodeFromAsn1` to map an `X509AlgorithmIdentifier` to your algorithm identifier.
 Override `Asn1SignatureAlgorithmProvider.knownAlgorithms` to contribute your algorithms to `SignatureAlgorithm.entries`.
@@ -269,39 +304,11 @@ The `.asn1.toRepresentation()` extensions reuse a matching retained source, or a
 providers to construct the wire model. Producing another format leaves the original source unchanged.
 Your provider should construct the model directly rather than recursively calling the same base conversion.
 
-### Explicit wire serializers and installation
-
-Register the provider; semantic Signum classes need no contextual ASN.1 serializers:
-
-```kotlin
-fun install() {
-    ServiceLoader.register<Asn1SignatureAlgorithmProvider>(FoobarProvider)
-    ServiceLoader.register<SignatureFormatProvider>(FoobarProvider)
-    ServiceLoader.register<Asn1PublicKeyFormatProvider>(FoobarProvider)
-    ServiceLoader.register<Asn1PrivateKeyFormatProvider>(FoobarProvider)
-}
-
-val der = publicKey.asn1.toDer()
-val decoded = PublicKey.fromAsn1(der)
-```
-
-Within a provider, use a serializable wire type and its explicit serializer:
-
-```kotlin
-val wire = Signum.Der.decodeFromByteArray(MyWire.serializer(), bytes)
-val bytes = Signum.Der.encodeToByteArray(MyWire.serializer(), wire)
-```
-
-Keep wire fields in wire types as well: for example, use `X509GeneralName` and convert it to/from
-`GeneralName` at the provider boundary. The semantic class stays independent of the encoding.
-Use `Signum.Der` for nested serialization so application configuration is honored.
-
-A generic signature's BIT STRING does not identify its algorithm. Decode as `AbstractSignature`,
-then supply an algorithm using `withSignatureAlgorithm`.
-Optional open-polymorphic registrations for application-defined wire types can still be contributed
-through `Signum.registerAsn1Serializers` before first DER use.
-
-### Signing operations
+!!! info
+    If your algorithm carries metadata that only some formats can express, override `SignatureAlgorithm.equalsCryptographically` and `cryptographicHashCode` together.
+    Both default to `equals` and `hashCode`. Signum uses them wherever it compares signature algorithms of certificates, certification requests and signatures, and when it checks a signer or verifier against the algorithm of the data.
+    `EcdsaAlgorithm` ignores `requiredCurve` this way, because X.509 identifiers do not carry it.
+    The overrides must form an equivalence relation that holds whenever `equals` holds.
 
 For actual operations, implement the following:
 
@@ -310,161 +317,441 @@ For actual operations, implement the following:
       Refer to `SupremeJVMVerifierProvider` and `SupremeCCVerifierProvider` for the template code to adapt.
       Using these templates also requires you to implement the platform conversion providers listed further down.
 - `InMemoryKeysProvider` to provide in-memory signing operations:
-    - Override `makeEphemeralSigner` to provide ephemeral key creation (via `Signer.Ephemeral`). 
-        - You will need to provide a DSL extension property for an `EphemeralSignerConfiguration._algSpecific` option. See [DSL Extensibility].
+    - Override `makeEphemeralSigner` to provide ephemeral key creation (via `Signer.Ephemeral`).
+        - You will need to provide a DSL extension property for an `EphemeralSignerConfiguration._algSpecific` option. See [DSL Extensibility](#dsl-extensibility).
     - Override `createSignerForKey` to provide in-memory signer creation for existing keys.
         - If you depend on _Supreme_, you can once again reuse its platform class templates.
           See `SupremeJVMInMemoryKeysProvider` and `SupremeIosInMemoryKeysProvider`.
           You will need to implement the platform conversion providers.
 
-### Android KeyStore
+A generic signature's BIT STRING does not identify its algorithm. Decode as `AbstractSignature`,
+then supply an algorithm using `withSignatureAlgorithm`.
 
-Implement `AndroidKeyStoreOperationsProvider`. `initKeyGenSpec` receives the resolved configuration and returns the JCA algorithm and a builder for the supplied alias. Return `null` to decline a configuration. The default `generateKeyPair` applies Supreme's certificate, attestation, authentication, and backing policy to the builder.
+### A Cursory Signature Scheme
 
-```kotlin
-private class ExternalTeeConfiguration : DSL.Data() {
-    var curveName = "secp256r1"
-}
-private val AndroidSigningKeyConfiguration.externalTee
-    get() = _algSpecific.option("EXT_TEST_TEE_ECDSA", ::ExternalTeeConfiguration)
+The cursory scheme is a deliberately silly signature scheme, built only to show every moving part.
+(It is, as the name suggests, not secure in the slightest: one bit of key, one bit of signature.)
+[Bring your own signature scheme](examples.md#bring-your-own-signature-scheme) walks through it as an example, the regions here are the same.
 
-private object ExternalTeeProvider : AndroidKeyStoreOperationsProvider {
-    @OptIn(SignumInternals::class)
-    override fun supportsStrongBox(algorithm: String) = false
-
-    override fun initKeyGenSpec(
-        alias: String, config: AndroidSigningKeyConfiguration,
-    ): Pair<String, KeyGenParameterSpec.Builder>? {
-        val resolved = config.externalTee.v ?: return null
-        val jcaKeyAlgorithm = KeyProperties.KEY_ALGORITHM_EC
-        val builder = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
-            .setAlgorithmParameterSpec(ECGenParameterSpec(resolved.curveName))
-            .setDigests(KeyProperties.DIGEST_SHA256)
-        return jcaKeyAlgorithm to builder
-    }
-
-    override fun getAndroidKeystoreSigner(
-        jcaPrivateKey: PrivateKey, alias: String, keyInfo: KeyInfo,
-        config: AndroidSignerConfiguration, publicKey: PublicKey,
-        attestation: AndroidKeystoreAttestation?,
-    ): AndroidKeystoreSigner? {
-        if (!alias.startsWith("external-tee-") || publicKey !is EcdsaPublicKey) return null
-        return object : AndroidKeystoreSigner(
-            jcaPrivateKey, alias, keyInfo, "SHA256withECDSA", config, attestation
-        ) {
-            override val publicKey = publicKey
-            override val signatureAlgorithm = EcdsaAlgorithm(Digest.SHA256, publicKey.curve)
-            override fun parseSignatureFromJca(bytes: ByteArray) =
-                signatureAlgorithm.parseJCASignature(bytes)
-        }
-    }
-}
-```
-
-After `Signum.installSupreme()`, register your provider with `ServiceLoader.register<AndroidKeyStoreOperationsProvider>(...)`. Key generation tries the most recently registered provider first. A `null` result lets the next provider try. With the default `generateKeyPair`, an `initKeyGenSpec` that throws
-also declines, so it must not have side effects. Any other generation exception propagates to the caller, and Supreme
-removes whatever entry the failed attempt created for the alias. The alias lookup calls `getAndroidKeystoreSigner` with native metadata and the attestation chain when available.
-
-`AndroidKeystoreSigner` supplies the authenticated signing flow. Pass the JCA signature name accepted by Android Keystore and map native signature bytes with `parseJCASignature`. This example uses a P-256 test key and an alias prefix to select the fixture. An extension can select its signer using its own public-key type.
-
-Override `supportsStrongBox(algorithm)` to return `false` for a TEE-only algorithm. With `strongBox = PREFERRED`, Supreme skips StrongBox for that algorithm. `REQUIRED` fails before generation. Set `hardware { backing = REQUIRED }` to require hardware backing.
-
-### iOS Keychain
-
-Implement `IosKeychainOperationsProvider.getOperationsBundle` to supply the native key type, size,
-purposes, and algorithm metadata. Supreme adds the alias tags and access control, generates and stores
-the keys, and performs the configured App Attest binding. Return `null` for unsupported configurations.
-
-Implement `makeIosSigner` to recognize the stored algorithm metadata and construct an `IosSigner`
-subclass. Its protected constructor and `secKeyType` hook require `@OptIn(SignumInternals::class)`.
-Supreme uses that key type when loading the private key. Supply the signature algorithm and implement
-`bytesToSignature` using the existing `IosMappingProvider` signature parser.
-
-The external test adapter uses ECDSA with SHA-224, which Apple's Security framework supports and
-Supreme's built-in iOS ECDSA signer does not select.
+The scheme's types come first: an algorithm, a signature, a public key and a private key. Each semantic class carries its own source storage.
 
 ```kotlin
-@OptIn(SignumInternals::class, ExperimentalForeignApi::class)
-private class ExternalSha224Signer(
-    alias: String,
-    override val publicKey: EcdsaPublicKey,
-    metadata: IosKeyMetadata,
-    config: IosSignerConfiguration,
-) : IosSigner(alias, metadata, config) {
-    override val secKeyType get() = kSecAttrKeyTypeEC
-    override val signatureAlgorithm = ExternalSha224
-    override fun bytesToSignature(sigBytes: ByteArray) =
-        signatureAlgorithm.parseSecKeySignature(sigBytes)
-}
+--8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-types"
 ```
 
-Here `ExternalSha224` is the adapter's `SignatureAlgorithm`. Its `IosMappingProvider` maps it to
-`kSecKeyAlgorithmECDSASignatureMessageX962SHA224` and parses the resulting ECDSA signature bytes.
-The superclass handles private-key retrieval, authentication prompts and reuse, signing permission,
-native signing, and unlock errors. Register the operations and mapping providers after
-`Signum.installSupreme()` and use the existing `IosKeychainProvider` alias methods.
+1. The scheme implements `SignatureAlgorithm`, so that it has an identity in Signum.
+2. Its X.509 algorithm identifier is a fresh OID. Use one you own.
+3. Signatures are semantic classes, too.
 
-#### Keys outside the Keychain (CryptoKit)
+The operations are a signer and a verifier. Both are small, because the factories only wire things up and the work happens in `suspend` functions.
 
-Some native keys cannot be held as a `SecKey`, for example CryptoKit's Secure Enclave ML-DSA keys,
-which are restored from their `dataRepresentation`. For these, implement
-`IosKeychainOperationsProvider.generateOpaqueKey`. Supreme passes the `SecAccessControl` built from the
-requested protection; it includes `privateKeyUsage` unless `backing = DISCOURAGED`, so reject backings you
-cannot honor. Return an `IosOpaqueKey` holding the public key, the bytes that restore the native key,
-whether the Secure Enclave was used, and the algorithm metadata. Return `null` without side effects for
-configurations that are not yours.
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-operations"
+```
 
-Supreme stores these bytes, the public key, and the key metadata in one Keychain record under the alias,
-with the requested availability and backup policy. It runs App Attest binding, rejects duplicate aliases,
-rolls back failed creations, and deletes the record even if the adapter is not installed.
-`makeIosSigner` selects the signer from the stored algorithm metadata as above.
+1. `sign` runs in a `suspend` function, so asynchronous work can go here. This scheme refuses pre-hashed input.
+2. A verifier reports failure with `InvalidSignature`, and not a generic exception.
 
-The signer overrides `signNative`. It reads its bytes with `loadOpaqueKeyBlob()` and performs the native
-operation inside `withUnlockContext`. That function supplies the `LAContext` the native key must use
-(`null` if no unlock is needed). It records the authentication for timed reuse only after the operation
-succeeds. The signer must check that the restored key matches `publicKey`, and it must throw
-`UnlockFailed` for cancelled or failed authentication. Opaque signers never reach the Keychain `SecKey` path; doing so
-fails with `UnsupportedCryptoException`. For keys with a reuse timeout, `trySetupUninterruptedSigning` evaluates the
-device-owner authentication policy on the context through `preAuthenticateOpaque`. Override `preAuthenticateOpaque`
-(or `trySetupUninterruptedSigning`) to perform an authenticated native operation instead.
+Key generation takes options, which you add to the DSL.
 
-The [external iOS testcase](https://github.com/a-sit-plus/signum/blob/feature/providerReuse/extensibility-test/src/iosTest/kotlin/at/asitplus/signum/supreme/os/ExternalIosAliasTest.kt)
-exercises creation, fresh signer lookup, signing, verification, and deletion for both kinds of adapter.
-It uses a software P-256 key as the stand-in for an opaque key.
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-config"
+```
 
-### JVM and Android JKS
+1. `option` makes your block mutually exclusive with other algorithm-specific blocks, so `Signer.Ephemeral { cursory { } }` selects your scheme.
 
-Implement `JavaKeyStoreOperationsProvider.createKeyPair` and `getJKSSigner`. Return `null` for configurations or stored key types your adapter does not support so Supreme's built-in ECDSA and RSA handlers remain available. Map the JCA public key, signature algorithm, and signature bytes through `JcaMappingProvider`; JKS obtains its public key from the stored certificate.
+The format providers map the scheme to and from ASN.1.
 
-### Shared DSL option
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-formats"
+```
 
-Define one DSL extension property on `PlatformSigningKeyConfigurationBase<*>._algSpecific` for your algorithm (see [DSL Extensibility]) and use it across the platform providers. Add a signer-option extension only when the signer needs additional configuration. This lets common code select the same algorithm on each platform.
+1. One object can implement all four format providers.
+2. This makes the scheme show up in `SignatureAlgorithm.entries`.
+3. Return `null` for everything that is not yours.
 
-## Certificate extensions and names
+The operation provider creates signers and verifiers.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-provider"
+```
+
+1. No `cursory { }` block configured means another provider was selected, so decline.
+
+Registration is a plain function; call it once at startup.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-register"
+```
+
+1. Registering your own `install()` function is the pattern to follow for any extension library.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-register-call"
+```
+
+From here on, the scheme is a citizen of the ASN.1 world:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-asn1"
+```
+
+1. Algorithm identifiers decode to your scheme.
+2. A signature does not know its algorithm. The verifier supplies it.
+
+Sign and verify with it, as with any other algorithm:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-sign"
+```
+
+1. Your option block selects your provider.
+2. Verifiers are looked up through `SignatureVerifierProvider`, so the call is the same as for built-in algorithms.
+
+And since it implements `SignatureAlgorithm`, `PublicKey` and `Signature`, it works in X.509 certificates:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-certificate"
+```
+
+1. The certificate is signed with the new scheme.
+2. It survives a DER round trip.
+3. The parsed certificate verifies against its own key.
+
+JOSE and COSE have closed algorithm sets, so the scheme cannot be used there; see [Current Limitations](#current-limitations).
+
+### Signum on the Web with cryptography-kotlin
+
+Signum does not have to implement every operation itself. A provider can delegate to another crypto library, and
+[Signum on the web with cryptography-kotlin](examples.md#signum-on-the-web-with-cryptography-kotlin) does exactly that: it implements
+`SignatureVerifierProvider` and `InMemoryKeysProvider` (about 90 lines of provider code) on top of cryptography-kotlin's WebCrypto backend,
+so that Signum's ECDSA signing and verification run on the web.
+**No Signum source changes were needed**: the public provider API was enough.
+
+Three details are worth knowing, because they apply to any provider that wraps an asynchronous library:
+
+- The factory (`createSignerForKey`) is synchronous, and the asynchronous key import happens on the first `sign`.
+- The provider brings its own `ec { }` block, via the same `defaultOption` hook as in [DSL Extensibility](#dsl-extensibility).
+  Two providers that each define an `ec` block do not share configuration vocabulary.
+- WebCrypto cannot sign pre-hashed input, so the signer rejects it. The typed `EcdsaAlgorithm.signerFor` casts to `ECDSASigner`, which that signer is not, so the example uses `SignatureAlgorithm.signerFor`.
+
+### App Attest Client Data
+
+`IosHomebrewAttestation.ClientData` encodes RSA keys and EC keys on the built-in curves in the
+original JSON form. For other keys it emits an integer `version` of `2` and uses the registered
+public-key format provider to encode and decode a base64url DER SubjectPublicKeyInfo. Install that
+provider before preparing or parsing client data. App Attest binds the exact `clientDataJSON` bytes
+to the App Attest key. Use a separate proof of possession for the public key in the client data.
+
+## Curves
+
+Use `ECCurve` for named curve parameters and `ECPoint` for a curve-specific point representation.
+Implement `ShortWeierstrassCurve` to use `ShortWeierstrassCurve.Point` with an external curve over a
+prime field. External curves can use their own key formats and signing through the existing providers.
+Register an `EcdsaPublicKeyDerivationProvider` to construct `EcdsaPrivateKey.WithPublicKey` on an
+external curve. Signum uses the derived point to validate supplied public keys.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CurveProviderExamples.kt:ext-curve-provider"
+```
+
+1. Your curve implements `ECCurve`.
+2. The provider hands out its curves, and they become known to `ECCurve.entries`.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CurveProviderExamples.kt:ext-curve-register"
+```
+
+Signum's built-in EC arithmetic and Supreme's built-in operations support P-256, P-384, and P-521.
+`ECCurve.withOid` and `ECCurve.valueOf` return the first matching entry, so an override can shadow a
+built-in by OID or name. The `ECCurve.SECP_*_R_1` constants, built-in EC key parsers, and JOSE and COSE
+curve mappings still use the built-in curve instances. Curves are not kotlinx-serializable.
+JOSE maps only the built-in curves to JWK `crv` names.
+
+On the JVM, expose aliases of curve enum constants with getters, for example
+`val BP256: ShortWeierstrassCurve get() = FoobarCurve.BRAINPOOL_P256R1`. A stored alias works when
+initialization is acyclic. If a class-initialization cycle reads the enum constant before it is assigned,
+a stored alias can capture `null` permanently. Defer reading the getter until the enum is initialized.
+
+## Encryption and Key Agreement
+
+Supreme's encryption, decryption and HPKE are **closed**, whereas ECDH key agreement is open to providers.
+
+### What Does Not Plug In
+
+You can define your own `SymmetricEncryptionAlgorithm` and supply `requiredNonceSize` and `authenticationTagSize`
+when applicable. For an encrypt-then-MAC construction, implement `SymmetricEncryptionAlgorithmEncryptThenMac`
+to supply the inner cipher, MAC, preferred MAC key length, and transformations. The standard
+`SealedBox` factories use this metadata to check nonce and tag lengths. `isBlockCipher` and
+`isStreamCipher` report independent classifications. An external `SymmetricKey` can keep its key material opaque.
+
+But these are **data types only**. _Supreme_'s `encrypt` and `decrypt` do not know them, and throw `UnsupportedCryptoException`.
+The same goes for external implementations of `AsymmetricEncryptionAlgorithm`, and for any `KeyAgreementPrivateValue` that is not ECDH.
+Whoever brings such a type must bring its operations as well.
+An agreement public value that also implements `PublicKey` can use its registered public-key format provider for SPKI encoding.
+
+HPKE has fixed suites, and the X25519 and X448 KEMs throw `UnsupportedCryptoException`.
+
+### ECDH Through a Provider
+
+ECDH is the exception. An `InMemoryKeysProvider` whose signer implements `UsableECDHPrivateValue` is selected in two places:
+
+- for **ephemeral** ECDH (`KeyAgreementPrivateValue.ECDH.Ephemeral`), configured through the provider's own `ec { }` option (see [DSL Extensibility](#dsl-extensibility)), and
+- for **agreement with an `EcdsaPrivateKey`**: Signum asks the registered `InMemoryKeysProvider`s through `createSignerForKey` and uses the first signer that implements `UsableECDHPrivateValue`.
+
+That is how a cryptography-kotlin-backed provider can run Signum's ECDH entry points on a different crypto library.
+
+## Key Stores
+
+Platform key stores are extended through three operation providers, one per platform.
+Each provider can decline (return `null`), so that Supreme's built-in handlers stay available.
+Key generation tries the most recently registered provider first. A `null` result lets the next provider try.
+
+=== "JVM and Android JKS"
+
+    Implement `JavaKeyStoreOperationsProvider.createKeyPair` and `getJKSSigner`. Return `null` for configurations or stored key types your adapter does not support so Supreme's built-in ECDSA and RSA handlers remain available. Map the JCA public key, signature algorithm, and signature bytes through `JcaMappingProvider`; JKS obtains its public key from the stored certificate.
+
+    The example decorates Supreme's own provider, which is the simplest way to extend: it only observes what the keystore does.
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/ext/JksProviderExamples.kt:ext-keystore-jks"
+    ```
+
+    1. Implement `JavaKeyStoreOperationsProvider` to take part in key creation and signer loading.
+    2. Delegate to `SupremeJKSOperationsProvider` for everything you do not handle yourself.
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/ext/JksProviderExamples.kt:ext-keystore-jks-register"
+    ```
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/ext/JksProviderExamples.kt:ext-keystore-jks-use"
+    ```
+
+    1. Creating a key asks the provider for a key pair.
+    2. Loading the key again goes through `getJKSSigner`.
+
+=== "Android KeyStore"
+
+    Implement `AndroidKeyStoreOperationsProvider`. `initKeyGenSpec` receives the resolved configuration and returns the JCA algorithm and a builder for the supplied alias. Return `null` to decline a configuration. The default `generateKeyPair` applies Supreme's certificate, attestation, authentication, and backing policy to the builder.
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/ext/AndroidKeystoreProviderExamples.kt:ext-keystore-android"
+    ```
+
+    1. A provider defines its own option on `AndroidSigningKeyConfiguration`, so that callers can select it.
+    2. Without the option, this provider declines.
+    3. The builder is the Android Keystore's own `KeyGenParameterSpec.Builder`.
+    4. The alias lookup calls `getAndroidKeystoreSigner` with native metadata and the attestation chain when available. This example uses an alias prefix to select its keys. An extension can select its signer using its own public-key type.
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/ext/AndroidKeystoreProviderExamples.kt:ext-keystore-android-register"
+    ```
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/ext/AndroidKeystoreProviderExamples.kt:ext-keystore-android-use"
+    ```
+
+    1. The option selects the provider's key generation.
+    2. The signer found by alias comes from `getAndroidKeystoreSigner`.
+
+    After `Signum.installSupreme()`, register your provider with `ServiceLoader.register<AndroidKeyStoreOperationsProvider>(...)`. With the default `generateKeyPair`, an `initKeyGenSpec` that throws
+    also declines, so it must not have side effects. Any other generation exception propagates to the caller, and Supreme
+    removes whatever entry the failed attempt created for the alias.
+
+    `AndroidKeystoreSigner` supplies the authenticated signing flow. Pass the JCA signature name accepted by Android Keystore and map native signature bytes with `parseJCASignature`.
+
+    Override `supportsStrongBox(algorithm)` (it requires `@OptIn(SignumInternals::class)`) to return `false` for a TEE-only algorithm. With `strongBox = PREFERRED`, Supreme skips StrongBox for that algorithm. `REQUIRED` fails before generation. Set `hardware { backing = REQUIRED }` to require hardware backing.
+
+=== "iOS Keychain"
+
+    Implement `IosKeychainOperationsProvider.getOperationsBundle` to supply the native key type, size,
+    purposes, and algorithm metadata. Supreme adds the alias tags and access control, generates and stores
+    the keys, and performs the configured App Attest binding. Return `null` for unsupported configurations.
+
+    Implement `makeIosSigner` to recognize the stored algorithm metadata and construct an `IosSigner`
+    subclass. Its protected constructor and `secKeyType` hook require `@OptIn(SignumInternals::class)`, which is why the example decorates Supreme's own provider instead of bringing a signer class.
+    A provider that does bring its own signer supplies the signature algorithm and implements
+    `bytesToSignature` using the existing `IosMappingProvider` signature parser. The superclass handles private-key retrieval, authentication prompts and reuse, signing permission,
+    native signing, and unlock errors.
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/ext/IosKeychainProviderExamples.kt:ext-keystore-ios"
+    ```
+
+    1. Implement `IosKeychainOperationsProvider`, and delegate to `SupremeIosKeychainOperationsProvider` for everything that is not yours.
+    2. This sees every key request.
+    3. This sees every signer that is created for a stored key.
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/ext/IosKeychainProviderExamples.kt:ext-keystore-ios-register"
+    ```
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/ext/IosKeychainProviderExamples.kt:ext-keystore-ios-use"
+    ```
+
+    1. Creating a key asks the provider for an operations bundle.
+    2. Looking the key up again goes through `makeIosSigner`.
+
+    Register the operations and mapping providers after `Signum.installSupreme()` and use the existing `IosKeychainProvider` alias methods.
+
+    **Keys outside the Keychain (CryptoKit).** Some native keys cannot be held as a `SecKey`, for example CryptoKit's Secure Enclave ML-DSA keys,
+    which are restored from their `dataRepresentation`. For these, implement
+    `IosKeychainOperationsProvider.generateOpaqueKey` (it requires `@OptIn(SignumInternals::class)`). Supreme passes the `SecAccessControl` built from the
+    requested protection; it includes `privateKeyUsage` unless `backing = DISCOURAGED`, so reject backings you
+    cannot honor. Return an `IosOpaqueKey` holding the public key, the bytes that restore the native key,
+    whether the Secure Enclave was used, and the algorithm metadata. Return `null` without side effects for
+    configurations that are not yours.
+
+    Supreme stores these bytes, the public key, and the key metadata in one Keychain record under the alias,
+    with the requested availability and backup policy. It runs App Attest binding, rejects duplicate aliases,
+    rolls back failed creations, and deletes the record even if the adapter is not installed.
+    `makeIosSigner` selects the signer from the stored algorithm metadata as above.
+
+    The signer overrides `signNative`. It reads its bytes with `loadOpaqueKeyBlob()` and performs the native
+    operation inside `withUnlockContext`. That function supplies the `LAContext` the native key must use
+    (`null` if no unlock is needed). It records the authentication for timed reuse only after the operation
+    succeeds. The signer must check that the restored key matches `publicKey`, and it must throw
+    `UnlockFailed` for cancelled or failed authentication. Opaque signers never reach the Keychain `SecKey` path; doing so
+    fails with `UnsupportedCryptoException`. For keys with a reuse timeout, `trySetupUninterruptedSigning` evaluates the
+    device-owner authentication policy on the context through `preAuthenticateOpaque`. Override `preAuthenticateOpaque`
+    (or `trySetupUninterruptedSigning`) to perform an authenticated native operation instead.
+
+The extensibility tests in the `extensibility-test` module exercise creation, fresh signer lookup, signing, verification and deletion for these adapters, including a software P-256 key as the stand-in for an opaque key on iOS.
+
+Define one DSL extension property on `PlatformSigningKeyConfigurationBase<*>._algSpecific` for your algorithm (see [DSL Extensibility](#dsl-extensibility)) and use it across the platform providers. Add a signer-option extension only when the signer needs additional configuration. This lets common code select the same algorithm on each platform.
+
+## Platform Mappings
+
+Sometimes, low-level interfacing with the platform types is required.
+Signum Indispensable offers support for this through conversion methods.
+These conversion methods are also themselves extensible by your algorithms.
+
+Additionally, some of Signum Supreme's platform providers (JKS, Android KeyStore, iOS Keychain) also use them.
+Platform types are converted on demand and keep no source.
+
+=== "JVM and Android (JCA)"
+
+    Implement `JcaMappingProvider`:
+
+    - `getJCAMessageDigestInstance` to map Signum `Digest` -> JCA `MessageDigest`
+    - `getJCASignatureInstance` and `getJCASignatureInstancePreHashed` to map Signum `SignatureAlgorithm` -> JCA `Signature`
+        - `parseJCASignatureBytes` and `getJCASignatureBytes` to map Signum `Signature` <-> output of this JCA `Signature` instance
+    - `publicKeyToJcaPublicKey` and `jcaPublicKeyToPublicKey` to map Signum `PublicKey` <-> JCA `PublicKey`
+    - `privateKeyToJcaPrivateKey` and `jcaPrivateKeyToPrivateKey` to map Signum `PrivateKey` <-> JCA `PrivateKey`
+    - `curveForJcaName` and `jcaNameForCurve` to implement `ECCurve.byJcaName` and `ECCurve.jcaName`
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/ext/JcaMappingExamples.kt:ext-mapping-jca"
+    ```
+
+    1. A JCA key class for the cursory key. It carries the X.509 encoding of the Signum key.
+    2. Every function has a default, so implement only what you map.
+    3. Return `null` for keys that are not yours.
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/ext/JcaMappingExamples.kt:ext-mapping-jca-register"
+    ```
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/ext/JcaMappingExamples.kt:ext-mapping-jca-use"
+    ```
+
+    1. The key converts to JCA and back.
+    2. The digest resolves to your `MessageDigest`.
+
+=== "iOS"
+
+    Implement `IosMappingProvider`:
+
+    - `signatureAlgorithmToSecKeyAlgorithm` and `signatureAlgorithmToSecKeyAlgorithmPreHashed` to map Signum `SignatureAlgorithm` -> Security `SecKeyAlgorithm`
+        - `parseSignatureBytes` and `getSignatureBytes` to map Signum `Signature` <-> Security `SecKeyCreateSignature`/`SecKeyVerifySignature` with the algorithm
+    - `secKeyToPublicKey` and `publicKeyToSecKey` to map Signum `PublicKey` <-> Security `SecKeyRef`
+    - `secKeyToPrivateKey` and `privateKeyToSecKey` to map Signum `PrivateKey` <-> Security `SecKeyRef`
+
+    The example maps an ECDSA-with-SHA-224 algorithm, which Apple's Security framework supports and Supreme's built-in iOS ECDSA signer does not select.
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/ext/IosMappingExamples.kt:ext-mapping-ios"
+    ```
+
+    1. Implement `IosMappingProvider`.
+    2. Map your algorithm to the native `SecKeyAlgorithm`.
+    3. Parse the native signature bytes into a Signum signature.
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/ext/IosMappingExamples.kt:ext-mapping-ios-register"
+    ```
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/ext/IosMappingExamples.kt:ext-mapping-ios-use"
+    ```
+
+    1. The algorithm resolves to the native identifier.
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/ext/IosMappingExamples.kt:ext-mapping-ios-parse"
+    ```
+
+## PKIX Types
 
 A custom extension implements `CertificateExtension`, including its OID, critical flag, and source storage.
 A `CertificateExtensionProvider` converts between that semantic type and `X509CertificateExtension`.
 Register it with `ServiceLoader.register<CertificateExtensionProvider>(MyExtensionProvider)`; return `null` for unsupported types or OIDs.
 No separate extension registry or contextual semantic serializer is required.
 
-`GeneralNameFormatProvider` follows the same pattern for `GeneralName` and `X509GeneralName`.
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/PkixProviderExamples.kt:ext-pkix-extension"
+```
 
-X.500 text attributes use `AttributeTypeAndValueProvider` for semantic construction and DN naming:
+1. Semantic classes keep their source, so that decoded values re-encode as received.
+2. Decline every OID that is not yours.
 
 ```kotlin
-object MyAttributeProvider : AttributeTypeAndValueProvider {
-    override fun decoderFor(oid: ObjectIdentifier): ((String) -> AttributeTypeAndValue)? =
-        if (oid == MyAttribute.oid) ::MyAttribute else null
-
-    override fun oidForName(name: String): ObjectIdentifier? =
-        MyAttribute.oid.takeIf { name == "MYATTR" || name == "MYALIAS" }
-
-    override fun nameForOid(oid: ObjectIdentifier): String? =
-        "MYATTR".takeIf { oid == MyAttribute.oid }
-}
-
-ServiceLoader.register<AttributeTypeAndValueProvider>(MyAttributeProvider)
+--8<-- "at/asitplus/signum/examples/ext/PkixProviderExamples.kt:ext-pkix-extension-register"
 ```
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/PkixProviderExamples.kt:ext-pkix-extension-use"
+```
+
+1. The extension comes back as your type.
+
+`GeneralNameFormatProvider` follows the same pattern for `GeneralName` and `X509GeneralName`.
+For the `otherName` choice, implement `OtherNameAsn1Provider`:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/PkixProviderExamples.kt:ext-pkix-othername"
+```
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/PkixProviderExamples.kt:ext-pkix-othername-register"
+```
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/PkixProviderExamples.kt:ext-pkix-othername-use"
+```
+
+X.500 text attributes use `AttributeTypeAndValueProvider` for semantic construction and DN naming,
+and `AttributeTypeAndValueAsn1Provider` for the ASN.1 form:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/PkixProviderExamples.kt:ext-pkix-attribute"
+```
+
+1. One object can serve both the text and the ASN.1 form.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/PkixProviderExamples.kt:ext-pkix-attribute-register"
+```
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/PkixProviderExamples.kt:ext-pkix-attribute-use"
+```
+
+1. The attribute name `BADGE` constructs your type.
+2. It survives the DER round trip.
 
 `AttributeTypeAndValue.oidForName` normalizes input names to uppercase; `nameForOid` resolves a canonical
 name for RFC 2253 output. `decoderFor` returns a constructor for a supported OID, or `null`. The constructor
@@ -493,45 +780,12 @@ Encoding back to the source format preserves its representation, including inval
 to another format requires a supporting provider. Certificate serial-number parsing remains lenient,
 while programmatic serial-number construction remains strict.
 
-## App Attest client data
-
-`IosHomebrewAttestation.ClientData` encodes RSA keys and EC keys on the built-in curves in the
-original JSON form. For other keys it emits an integer `version` of `2` and uses the registered
-public-key format provider to encode and decode a base64url DER SubjectPublicKeyInfo. Install that
-provider before preparing or parsing client data. App Attest binds the exact `clientDataJSON` bytes
-to the App Attest key. Use a separate proof of possession for the public key in the client data.
-
-## Platform type conversions
-
-Sometimes, low-level interfacing with the platform types is required.
-Signum Indispensable offers support for this through conversion methods.
-These conversion methods are also themselves extensible by your algorithms.
-
-Additionally, some of Signum Supreme's platform providers (JKS, Android KeyStore, iOS Keychain) also use them.
-
-On Android & JVM, implement `JcaMappingProvider`:
-
-- `getJCAMessageDigestInstance` to map Signum `Digest` -> JCA `MessageDigest`
-- `getJCASignatureInstance` and `getJCASignatureInstancePreHashed` to map Signum `SignatureAlgorithm` -> JCA `Signature`
-  - `parseJCASignatureBytes` and `getJCASignatureBytes` to map Signum `Signature` <-> output of this JCA `Signature` instance
-- `publicKeyToJcaPublicKey` and `jcaPublicKeyToPublicKey` to map Signum `PublicKey` <-> JCA `PublicKey`
-- `privateKeyToJcaPrivateKey` and `jcaPrivateKeyToPrivateKey` to map Signum `PrivateKey` <-> JCA `PrivateKey`
-- `curveForJcaName` and `jcaNameForCurve` to implement `ECCurve.byJcaName` and `ECCurve.jcaName`
-
-On iOS, implement `IosMappingProvider`:
-
-- `signatureAlgorithmToSecKeyAlgorithm` and `signatureAlgorithmToSecKeyAlgorithmPreHashed` to map Signum `SignatureAlgorithm` -> Security `SecKeyAlgorithm`
-  - `parseSignatureBytes` and `getSignatureBytes` to map Signum `Signature` <-> Security `SecKeyCreateSignature`/`SecKeyVerifySignature` with the algorithm
-- `secKeyToPublicKey` and `publicKeyToSecKey` to map Signum `PublicKey` <-> Security `SecKeyRef`
-- `secKeyToPrivateKey` and `privateKeyToSecKey` to map Signum `PrivateKey` <-> Security `SecKeyRef`
-
+`PolicyQualifierAsn1Provider` and `CsrAttributeAsn1Provider` extend policy qualifiers and certification request attributes in the same way.
+Certificate validation is a different matter: it has [interfaces only](#current-limitations).
 
 ## DSL Extensibility
 
-Most generic structures in Signum are configured using DSL notation:
-```kotlin
-Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
-```
+Most generic structures in Signum are configured using DSL notation, for example `Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }`.
 
 This is realized using our DSL data structures.
 (For those interested, refer to `ConfigurationDSL.kt`.)
@@ -540,73 +794,41 @@ For extensibility purposes, the DSL operates using extension properties.
 Some extension points ask you to define your own algorithm-specific options.
 Here is how you do this:
 
-- To **define a new mutually-exclusive option**: define an extension property on the DSL structure using the `option(...)` member of the specified generic, like this: 
-  ```kotlin
-  val EphemeralSignerConfiguration.foobar get() =
-      _algSpecific.option("at.mypackage.mylibrary.foobar", ::FoobarAlgSpecificConfiguration)
-  ```
+- To **define a new mutually-exclusive option**, define an extension property on the DSL structure using the `option(...)` member of the specified generic:
+  `_algSpecific.option("at.mypackage.mylibrary.foobar", ::FoobarAlgSpecificConfiguration)`.
   The string key needs to differ from all other possible options for this generic, or undefined behavior may result.
   Choose a string that is sufficiently unique.
-  `FoobarAlgSpecificConfiguration` should extend `DSL.Data` (or an indicator subclass where specified by the generic holder, such as `EphemeralSignerConfiguration.AlgorithmSpecific` here):
-  ```kotlin
-  class FoobarAlgSpecificConfiguration : EphemeralSignerConfiguration.AlgorithmSpecific() {
-    var key: Int = 42
-  }
-  ``` 
-  This then allows consumers to configure your algorithm as:
-  ```kotlin
-  Signer.Ephemeral { foobar { key = 21 } }
-  ``` 
-  In your provider implementation (in this case `InMemoryKeysProvider::makeEphemeralSigner`), you can then check if your algorithm was selected:
-  ```kotlin
-  override suspend fun makeEphemeralSigner(config: EphemeralSignerConfiguration): Signer.WithExportableKey? {
-    val algSpecificConfiguration = configuration.foobar.v
-    if (algSpecificConfiguration == null) return null
-    /* ... create an ephemeral key as configured, then wrap it in a signer */
-  }
-  ```
-- To **integrate a DSL property** that doesn't interact with existing properties: define an extension property on the DSL structure using its `childOrDefault`, `childOrNull`, etc, methods, like this:
-  ```kotlin
-  val SignerConfiguration.foobar get() =
-    childOrDefault("at.mypackage.mylibrary.foobar", ::FoobarSignerConfiguration)
-  ```
+  The configuration class should extend `DSL.Data` (or an indicator subclass where specified by the generic holder, such as `EphemeralSignerConfiguration.AlgorithmSpecific` here).
+  In your provider implementation (for example `InMemoryKeysProvider::makeEphemeralSigner`), you can then check if your algorithm was selected by reading `.v` on the accessor, which yields `null` when it was not.
+- To use **defaults when nothing was configured**, use `defaultOption(...)` instead of `option(...)`. It applies the defaults if no option was chosen at all, and yields `null` if a *different* provider's option was chosen, so that your provider declines.
+  Read it with `DSL.options(config.yourBlock)`.
+  This is how a general-purpose provider can own the unconfigured `Signer.Ephemeral()`. Register it deliberately: a registered default-option provider captures every unconfigured call.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/DslExtensionExamples.kt:ext-dsl"
+```
+
+1. The block's configuration class.
+2. `defaultOption` supplies defaults for an unconfigured block, and declines when a competing option was chosen.
+3. A competing option, defined with plain `option`.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/DslExtensionExamples.kt:ext-dsl-use"
+```
+
+1. Nothing configured: the defaults apply.
+2. A competing option was chosen: the provider gets `null` and declines.
+
+Two providers that each define their own `ec { }` block do not share configuration vocabulary.
+Keep this in mind when you name your blocks.
+
+- To **integrate a DSL property** that doesn't interact with existing properties, define an extension property on the DSL structure using its `childOrDefault`, `childOrNull`, etc. methods.
   The string key needs to differ from all other DSL properties on this DSL type, or undefined behavior may result.
   Choose a string that is sufficiently unique.
-  `FoobarSignerConfiguration` should extend `DSL.Data`.
-  ```kotlin
-  class FoobarSignerConfiguration : DSL.Data() {
-    var extraSalt: ByteArray = byteArrayOf()
-    class SugarStirringConfiguration : DSL.Data() {
-      var stirLeft: Boolean = false
-    }
-  }
-  val FoobarSignerConfiguration.sugar get() =
-    childOrDefault("sugar", FoobarSignerConfiguration::SugarStirringConfiguration)
-  ```
-  This also demonstrates how you can nest DSL data structures inside each other.
-  As an aside: There is no specific reason, beyond convention why `sugar` needs to be an extension property here.
+  The nested configuration class should extend `DSL.Data`, and may itself have nested DSL data structures.
+  There is no specific reason, beyond convention, why such a property needs to be an extension property.
   You could place the same property, with or without a backing field, inside the DSL class itself.
   Note that the classes returned from `childOrNull` etc. are only accessors into the underlying generic storage defined on `DSL.Data` itself.
   Only generic accessors (the objects you call `.option` on) hold their own storage and need backing fields.
   Refer to `ConfigurationDSL.kt` and the `DSLInheritanceDemonstration`/`DSLVarianceDemonstration` test sources if you wish to customize your DSL data structures fully.
-  
-  This particular nested structure can then be configured as such:
-  ```kotlin
-  SigningProvider.Platform{}.getSignerForKey("my_alias") {
-    foobar {
-      extraSalt = byteArrayOf(0x42)
-      sugar {
-        stirLeft = true
-      }
-    }
-  }
-  ```
-  You can retrieve the configured structure using `.v` on the accessor, as demonstrated earlier:
-  ```kotlin
-  override fun getJKSSigner(/* ... */ config: JKSSignerConfiguration, /* ... */) : JKSSigner? {
-    if (certificate.publicKey !is FoobarPublicKey) return null
-    val algSpecificConfiguration = config.foobar.v
-    val sugar = algSpecificConfiguration.sugar.v
-    /* ... create a JKS signer appropriately selecting the SignatureAlgorithm to use based on public key and configuration */
-  }
-  ```
+  You can retrieve the configured structure using `.v` on the accessor, for example inside `JavaKeyStoreOperationsProvider.getJKSSigner`, to select the `SignatureAlgorithm` based on the key and the configuration.

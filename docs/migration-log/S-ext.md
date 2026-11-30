@@ -199,3 +199,18 @@ Env: `ANDROID_HOME`/`ANDROID_SDK_ROOT=~/Library/Android/sdk`, flags `--console=p
 ## Defects found (Phase 2)
 
 None. Observation: `IosSigner`'s constructor and `IosKeychainOperationsProvider.generateOpaqueKey` are `@SignumInternals`, so an iOS provider bringing its own signer class needs the opt-in (docs should say so).
+
+---
+
+# Phase 3 (page)
+
+## Wording changes beyond polish (Phase 3)
+- Page structure: new sections What Can Be Extended, Current Limitations; "Registration and DER configuration" became "Registration and Ordering" (DER templates, startup order and threads as subsections, anchor `#der-templates` kept); signature/curve/key-store/mapping/PKIX content split into sections per the plan table. Reason: brief 3.1/3.3.
+- Encryption and Key Agreement reworded: external algorithm types are data types only; ECDH via InMemoryKeysProvider+UsableECDHPrivateValue is extensible. Reason: D-18.
+- Matrix table omits the "dispatch evidence" column (internal paths).
+- Fences without regions (awesn1 DER template, setDer, wire serializer, nested DSL child examples, iOS ExternalSha224Signer) became prose; the feature/providerReuse GitHub link replaced by a mention of the extensibility-test module.
+- Added: equalsCryptographically/cryptographicHashCode info box; provider rules (sync factories, null to decline, InvalidSignature); SignumInternals notes for iOS/Android hooks; E11/E14 sections; Writing Your Own Representation (E13).
+- Unverified claim kept: "A provider that throws while deriving counts as a decline" (KDF); based on the generic loader behaviour in the existing text.
+
+## Open questions (Phase 3)
+- examples.md anchors `#bring-your-own-signature-scheme` and `#signum-on-the-web-with-cryptography-kotlin` are F-front's; the latter name is a guess.
