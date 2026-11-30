@@ -34,6 +34,7 @@ leave it alone.
 | D-14 | Showcase app: a composite build with `includeBuild("..")`, consuming the local Signum through dependency substitution. A new macOS CI workflow builds the Android debug APK and the iOS app for the simulator. |
 | D-15 | KDoc is in scope (Phase 5). The same rules apply: it must match current behaviour, every `[link]` must resolve, there are no references to removed API, and it uses British English in prose. |
 | D-16 | Nothing is pushed or published. Subagents commit only on their own worktree branches. The orchestrator merges into `docs/overhaul`, which is branched from `fix/providerizedEnum`. Existing untracked files in the main checkout are never touched. |
+| D-17 | **Examples show creation, not validation, and no hand-assembled protocols** (user, 2026-11-30). Certificate chains are only *created* in examples. `indispensable-pkix.md` describes the `CertificateValidator`/`CertificateChainValidator` interfaces as extension points. No example may compose primitives into a protocol a user could copy instead of a vetted construction: no ECDH+KDF+AEAD, no envelope encryption or key wrapping (CMS), no hand-written KDF chains for JOSE. The settled catalogue is in §5.1. |
 
 ---
 
@@ -301,27 +302,37 @@ Target-specific structure rule: JCA ↔ Signum conversions, iOS `SecKey` convers
 **general documentation** in the module pages, with JVM | Android | iOS content tabs where a concept differs per
 platform. They are *not* examples. `examples.md` holds only workflows.
 
-**Orchestrator seed catalogue for `examples.md`.** These are candidates. Each must be confirmed by the sweep
-(the API exists and a test proves the behaviour) or dropped:
+**Example catalogue for `examples.md` (settled with the user on 2026-11-30, D-17).** Phase 1 only checks it:
+every API and behaviour named here must be confirmed in the sources and tests (`path:line`) before Phase 2, or
+the item is flagged to the orchestrator. Nothing is added beyond this list without the user's approval.
 
-1. **Build a three-level certificate chain** (root CA → intermediate → leaf with SAN, KU/EKU, basic constraints,
-   name constraints) using Supreme signers, then **validate the path** against an explicit trust anchor. Include
-   negative cases (expired leaf, violated name constraint, missing CA flag) with the validation outcome shown.
-   *(S-pkix)*
-2. **CSR round trip without attestation:** create and sign a CSR with a hardware-capable signer, verify it on the
-   back end, issue a certificate. *(S-pkix)*
-3. **PEM interop:** load a PEM bundle (chain + key), inspect extensions and names, re-encode it. *(S-core/S-pkix)*
-4. **JWS with `x5c`:** sign a JWT-shaped payload. The verifier pulls the key from the `x5c` chain, validates the
-   chain with pkix, then verifies. *(S-josef, which already has `:supreme`; needs pkix as a test dep)*
-5. **JWKS key selection:** find a key by `kid`/thumbprint, verify, and reject an untrusted key. *(S-josef)*
-6. **COSE_Sign1 with a detached payload**, and COSE_Key from a certificate. *(S-cosef)*
-7. **ECDH + HKDF → AES-GCM** (a hand-rolled ECIES-style exchange), contrasted with the same task done in **HPKE**.
-   *(S-sup)*
-8. **Password-based encryption at rest:** scrypt/PBKDF2 → AEAD → serialised sealed box → decrypt. *(S-sup)*
-9. **Signature format interop:** raw (JOSE/COSE) ↔ DER (X.509/JCA) ECDSA signatures across ecosystems. *(S-core)*
-10. **Bring your own signature scheme:** the cursory scheme from `extensibility-test`, annotated step by step:
-    registration, encoding, signer, verifier, and use from JOSE/COSE/X.509 where the test does that. *(S-ext; the
-    regions are shared by `extensibility.md` and `examples.md`)*
+| # | Example | Content | Owner | Status |
+|---|---------|---------|-------|--------|
+| E1 | **Mini PKI: certificate chain creation** | Self-signed root CA → intermediate (BasicConstraints CA + pathLen) → leaf (SAN, KeyUsage/ExtendedKeyUsage, AKI/SKI), issued with Supreme signers via `Signer.sign(TbsCertificate)` and the typed extension constructors; PEM export. **Creation only. No chain validation** (D-17). | S-pkix | settled |
+| E2 | **CSR → certificate (no attestation)** | Client creates and signs a CSR with an extension request. Backend verifies the CSR signature and issues a certificate copying the requested SAN. | S-pkix | settled |
+| E3 | **Working with someone else's PKI** | Parse a foreign PEM chain (existing test fixtures), read typed extensions and names. Unknown/malformed extensions stay readable as unknowns, and re-encoding is byte-exact. The showcase for semantic classes vs. representations (D-9). | S-pkix | settled |
+| E4 | **Issue and verify a JWT** | ES256 compact JWS, typed payload and custom header via `JwsSigner`, then verification. | S-josef | settled |
+| E5 | **Multi-signer JWS** | Flattened/general JSON with two signers. Unprotected-header changes keep it valid, while payload or protected-header tampering fails (cf. `JwsVerifierTest`). | S-josef | settled |
+| E6 | **JWKS and key rotation** | Publish a JWKS from Signum keys, use the RFC 7638 thumbprint as `kid`, select by `kid` and verify, reject an unknown `kid`. Phase 1 must confirm the `JsonWebKeySet` API. | S-josef | settled |
+| E7 | **COSE_Sign1 as a CWT** | CBOR payload, CWT claims and `x5chain` in the protected header; sign, serialize, verify. Shows that received protected-header bytes are retained for verification. | S-cosef | settled |
+| E8 | **COSE_Mac0** | Same flow with an HMAC key. | S-cosef | settled |
+| E9 | **Password-protected secrets** | scrypt/PBKDF2 → AES-GCM sealed box → serialize → decrypt; a wrong password fails. | S-sup | **open (Q-7)** |
+| E10 | **Signature format interop** | One ECDSA signature as raw r‖s (JOSE/COSE) and as DER (X.509/JCA), converting between them. | S-core | settled |
+| E11 | **Bring your own signature scheme** | The cursory scheme from `extensibility-test`, annotated step by step. Regions are shared with `extensibility.md`. | S-ext | settled, required |
+| E12 | **JWE** | Not possible on this branch: there is no JWE encryption flow. ECDH-ES needs the JOSE Concat KDF (RFC 7518 §4.6), which is absent. Josef only models and parses JWEs. | S-josef | **open (Q-8)** |
+
+Rejected, and **must not reappear** as examples:
+* hand-rolled ECDH + HKDF + AEAD, or ECIES-style public-key encryption (tempts people into rolling their own
+  crypto). HPKE is documented as an API in `supreme.md` instead;
+* envelope encryption / key wrapping workflows (tempts people into reimplementing CMS);
+* certificate chain validation (D-17);
+* end-to-end attestation (Warden Supreme);
+* custom-tagged ASN.1 (awesn1);
+* RFC 9380 hash-to-curve (a short paragraph in `supreme.md` instead).
+
+The building blocks behind rejected items (key agreement, KDFs, AEAD, key wrap, HPKE, JKS persistence, platform
+key lifecycles, JCA/SecKey conversions) stay in the **general documentation** of their module, each with a short
+note that higher-level protocols should come from vetted constructions, not ad-hoc assembly.
 
 **G1:** the orchestrator vets every inventory against the sources (spot-checking ≥ 20 % of the cited `path:line`
 evidence) and merges the catalogues into `docs/migration-log/EXAMPLE_CATALOGUE.md`. **The user approves the
@@ -375,8 +386,12 @@ Each page owner rewrites their page(s) in place:
 * `extensibility.md` (S-ext): replace every fence, align it with the current provider and registration API, and
   add the annotated cursory-scheme section that `examples.md` links to.
 * `indispensable-pkix.md` (S-pkix, new): module boundaries, installation and registry ordering, typed
-  extensions/names/attributes, unknown vs. malformed values, trust anchors, path building/validation and its
-  outcomes, and the limits of what's implemented (only claims backed by tests).
+  extensions/names/attributes, unknown vs. malformed values, trust anchors and trust stores, and the
+  **validation interfaces**: `CertificateValidator` (per-certificate `check`) and `CertificateChainValidator`
+  (`validate` with `CertificateValidationContext`), `ChainConstructor`/`AnchoredCertificateChain`, and the
+  `CertificateValidationResult` outcomes (`Success`, `Failure`, `BuildPathFailure`). These are described as
+  extension points. This branch ships no concrete chain validator, so the page must not claim path validation is
+  performed, and there is no validation example (D-17). Only claims backed by sources and tests.
 * `app.md` (X-app): see §5.6.
 
 **G3:** `mkdocs build --strict` passes. The checker passes in strict mode for module pages. The orchestrator
@@ -537,4 +552,9 @@ Resume reading list: <the minimal files to read to resume: plan sections, log, s
 * **Q-3 (G1):** any awesn1 parity gap (`dropped` row).
 * **Q-4 (X-log output, before G6):** any main-branch change found *missing* on this branch.
 * **Q-5 (G6):** accept or reject each entry in `STYLE_DEVIATIONS.md`.
+* **Q-7 (before G1):** keep or drop E9 (password-based encryption composes KDF + AEAD by hand, which is the
+  same risk class as the rejected items).
+* **Q-8 (before G1):** JWE. Either the josef page only describes JWE modelling/parsing and there is no example,
+  or JOSE ECDH-ES (Concat KDF + a `JweEncrypted` build/decrypt flow) is implemented as library work first, outside
+  this migration.
 * **Q-6 (resolved 2026-11-30):** Oxford spelling (`-ize`), see D-10 and `STYLE_GUIDE.md` §5.
