@@ -2,7 +2,7 @@
 
 ## Status
 
-Phase 1 source preparation complete. Paused for the requested worker handoff before the declaration inventory and parity comparison. G1 evidence is incomplete.
+Phase 1 declaration inventory and parity audit complete; G1 is blocked by three dropped generic utility declarations from the old artifact (`Enumerable` / `Enumeration<T>`), pending orchestrator/user disposition. No Phase 2 or Phase 3 work started.
 
 ## Files touched
 
@@ -88,13 +88,78 @@ These requests follow plan §5.1. `F-front` owns `index.md` and `README.md`; `S-
 | F-front, `docs/docs/index.md:245-294` | “ASN.1 Builder DSL” demo reel and sample. | Plan §5.1 explicitly names this passage; same replacement. |
 | F-front, `README.md:48-75,109-121,158,378-695` | Engine feature bullets, module-table pitch, historical rationale/comparison claims, demo reel and code. | Plan D-12 moves this material out of the minimal README. Rewrite pitch/module rows to current awesn1 dependency and remove obsolete comparisons. |
 | S-core, `docs/docs/indispensable.md:180-216` | “ASN.1 Engine Addons”, old conversion and `indispensable-oids` claims. | Plan §5.1 names this section; replace legacy APIs with current Signum representation bridge and point users to notice. Preserve current DER configuration details if needed. |
-| Owner assignment requested, `docs/docs/examples.md:131-190` | Custom-tagged ASN.1 workflow and old engine construction instructions. | Plan §5.1.1 rejects this example because awesn1 covers it. Remove workflow; link awesn1 docs. |
-| Owner assignment requested, `docs/docs/features.md:86-110,134` | Old engine rows, support comparisons and “fully-featured ASN.1 Engine” comparison. | Replace with current capability/module comparison; old statements cannot remain current Signum feature facts. |
+| F-front, `docs/docs/examples.md:131-190` | Custom-tagged ASN.1 workflow and old engine construction instructions. | Plan §5.1.1 rejects this example because awesn1 covers it. Remove workflow; link awesn1 docs. |
+| F-front, `docs/docs/features.md:86-110,134` | Old engine rows, support comparisons and “fully-featured ASN.1 Engine” comparison. | Replace with current capability/module comparison; old statements cannot remain current Signum feature facts. |
 | S-ext, `docs/docs/extensibility.md:25,137-169,222,420-425` | ASN.1 representation helper passages. | These describe current `Signum.Der` / provider behavior rather than the retired engine. Retain and verify against current source; do not remove wholesale. |
 
 ### Plan/source contradiction and requests
 
 - Plan §5.1.1 says `asn1-seam-builder` is an awesn1 builder embedding a Signum public key, while proposed evidence establishes Signum's public-key conversion only in `X509Representations.kt:368-373` and does not yet establish a `PublicKey` awesn1 serializer/wrapper. This is a catalogue feasibility gap, not proof of impossibility. Request orchestrator ruling if a concrete 0.10.1 public-key serializer cannot be identified; continue independent seams.
 - Plan §5.1 requires every `indispensable-asn1` and generated `indispensable-oids` public declaration mapped individually, including every overload. The grouped feature headings in §5.3.2 do not define where supporting declarations go. No status is inferred from absence in the initial grep; no dropped claim has yet been established.
-- The brief says other-page removals are “listed in the log”; plan §5.1 names index, `indispensable.md`, README and any `indispensable-asn1` mentions but §4.1 does not assign `examples.md` or `features.md`. Request owner assignment for those two pages.
-- G1 is not requested at this checkpoint: declaration-level parity remains incomplete.
+- `F-front` owns `examples.md` and `features.md` per the orchestrator assignment; their removal requests are recorded above. The parity audit is complete, but the dropped generic utility declarations block G1 pending disposition.
+
+
+## Phase 1 parity result (2026-11-30)
+
+### Inventory and method
+
+Compared the checked-in PSI inventories against the extracted 3.26.0 tree and the six awesn1 0.10.1 source jars (SHA-1s and archive provenance above). `old-public-declarations.tsv` contains 630 rows and 629 unique declarations: 624 ASN.1 declarations, one OID helper declaration, and three unrelated generic utility declarations. The second `describeAll` row is a duplicate from comparing both the checkout source and the generated OIDs source JAR. The generated OID constants are not source declarations in the old checkout, so their comparison is separate. It compares 2,759 OID values by numeric OID. No old OID value is missing: 2,737 retain the same generated name and 22 have a changed generated name.
+
+| Old declaration group (inventory count) | awesn1 0.10.1 destination and source evidence | Published docs anchor | Result |
+|---|---|---|---|
+| JCA BigInteger conversions (2) | `core/androidJvmMain/.../JcaExtensions.kt`; same function names and directions. | [Core](https://a-sit-plus.github.io/awesn1/core/) | same |
+| ASN.1 element model, tags, structure traversal, octet/bit strings, display (163 + 11 bit-string declarations) | `core/commonMain/.../Asn1Elements.kt`, `Asn1BitString.kt`; equivalent hierarchy and traversal APIs, with old primitive-octet model folded into `Asn1OctetString`. `prettyPrint(limit)` is bounded. | [Low-Level](https://a-sit-plus.github.io/awesn1/lowlevel/) | renamed / remodelled |
+| Encodable/decodable contracts, TLV/DER convenience operations and exceptions (20 + 15) | `core/commonMain/.../Asn1Encodable.kt`, `Asn1Exception.kt`; contracts and parse/encode helpers retained under awesn1 names. | [Low-Level: parse entry points](https://a-sit-plus.github.io/awesn1/lowlevel/#parse-entry-points) | renamed |
+| Integer, real, string, time and bit-set models (34 + 20 + 60 + 13 + 26) | `core/commonMain/.../Asn1Integer.kt`, `Asn1Real.kt`, `Asn1String.kt`, `Asn1Time.kt`, `BitSet.kt`; corresponding models and conversion operations are present. | [Core](https://a-sit-plus.github.io/awesn1/core/) | same / renamed |
+| BER tag constants (56) | `core/commonMain/.../BERTags.kt`; tag constants are retained. | [Low-Level](https://a-sit-plus.github.io/awesn1/lowlevel/) | same |
+| Object identifiers and known OID helpers (21 + 13, plus generated set below) | `core/commonMain/.../ObjectIdentifier.kt`, `KnownOIDs.kt`; OID operations retained in `core` and `oids`. | [Addons: known OIDs](https://a-sit-plus.github.io/awesn1/addons/#working-with-known-oids) | renamed |
+| PEM base API (7) | `core/commonMain/.../Pem.kt`; PEM block parsing/writing is retained; typed labels and serialization live in `kxs`/`crypto`. | [Core: PEM armor](https://a-sit-plus.github.io/awesn1/core/#pem-armor) | renamed / improved |
+| Decoder/encoder primitives, numeric/string/time codecs (63 + 63 + 37) | `core/commonMain/.../encoding/{Asn1Decoding,Asn1Encoding,NumberEncoding}.kt`; low-level parser, encoder, and primitive codecs retained. The former mutable `ASN1_MAX_RECURSION_DEPTH` is not a parser setting: raw parsing is iterative and stack-safe; `kxs` exposes a typed-serialization nesting limit on `Der`. | [Low-Level: parse entry points](https://a-sit-plus.github.io/awesn1/lowlevel/#parse-entry-points), [Serialization: format options](https://a-sit-plus.github.io/awesn1/kxs/#format-options) | renamed / improved; configuration shape changed |
+| Builder entry point (1) | `core/commonMain/.../Encoding.kt`; builder DSL retained. Signum interoperability input is `publicKey.asn1.toTlv()` (`Asn1Element` overload), as scoped in the Phase 2 seam. | [Low-Level: builder DSL](https://a-sit-plus.github.io/awesn1/lowlevel/#asn1-builder-dsl-reference) | renamed |
+| OID convenience extension (1) | `oids/commonMain/OidExtensions.kt`; `describeAll` retained. | [Addons: known OIDs](https://a-sit-plus.github.io/awesn1/addons/#working-with-known-oids) | same |
+| Generated OID extensions (2,759 values) | Old generated source JAR: `KnownOidConstants.kt`; new `oids/commonMain/.../KnownOidConstants.kt`. Every numeric OID value exists in 0.10.1; 22 names changed, detailed below. | [Addons: known OIDs](https://a-sit-plus.github.io/awesn1/addons/#working-with-known-oids) | 2,737 same; 22 renamed; 0 dropped |
+| Generic `Enumerable` / `Enumeration<T>` utility (3) | Old `indispensable-asn1/src/commonMain/.../Enumerable.kt`; no equivalent declaration in any awesn1 0.10.1 source inventory. This is not an ASN.1 encoding feature, but it is public API removed by swapping the artifact. | No awesn1 anchor: no equivalent | **dropped; blocks G1** |
+
+The declaration counts above partition all 629 unique old declarations; the PSI inventory has one duplicated `describeAll` row as noted above. The count aggregation is by source file; every overload remains present in the declaration inventory, and the three generic utility entries are the only old declaration names with no same-name awesn1 entry that are not explained by remodeled model/API names. Generated OID values are exhaustively compared separately by OID, avoiding name-only matching.
+
+#### Generated OID renames (same numeric value)
+
+| Old name | New name | OID |
+|---|---|---|
+| `Camerfirma_EV_policy` | `Camerfirma_EV_policy_1_3_6_1_4_1_17326_10_14_2_1_2` | `1.3.6.1.4.1.17326.10.14.2.1.2` |
+| `Camerfirma_EV_policy_1_3_6_1_4_1_17326_10_8_12_1_2` | `Camerfirma_EV_policy` | `1.3.6.1.4.1.17326.10.8.12.1.2` |
+| `DigiCert_EV_policy` | `digiCertEVCert` | `2.16.840.1.114412.2.1` |
+| `curve25519` | `gnuX25519` | `1.3.6.1.4.1.11591.15.1` |
+| `curve25519ph` | `gnuEd25519ph` | `1.3.6.1.4.1.11591.15.3` |
+| `curve448` | `gnuX448` | `1.3.6.1.4.1.11591.15.2` |
+| `curve448ph` | `gnuEd448ph` | `1.3.6.1.4.1.11591.15.4` |
+| `curveEd25519` | `ed25519` | `1.3.101.112` |
+| `curveEd25519ph` | `ed25519ph` | `1.3.101.114` |
+| `curveEd448` | `ed448` | `1.3.101.113` |
+| `curveEd448ph` | `ed448ph` | `1.3.101.115` |
+| `curveX25519` | `x25519` | `1.3.101.110` |
+| `curveX448` | `x448` | `1.3.101.111` |
+| `digiCertEVCert` | `digiCertEVAltCert` | `2.16.840.1.114412.2.2` |
+| `dvCertificatePolicy` | `etsiDVCertificatePolicy` | `0.4.0.2042.1.6` |
+| `evCertificatePolicy` | `etsiEVCertificatePolicy` | `0.4.0.2042.1.4` |
+| `evCertificatePolicyPlus` | `etsiEVCertificatePolicyPlus` | `0.4.0.2042.1.5` |
+| `lightweightCertificatePolicy` | `etsiLightweightCertificatePolicy` | `0.4.0.2042.1.3` |
+| `normalisedCertificatePolicy` | `etsiNormalisedCertificatePolicy` | `0.4.0.2042.1.1` |
+| `normalisedCertificatePolicyPlus` | `etsiNormalisedCertificatePolicyPlus` | `0.4.0.2042.1.2` |
+| `ovCertificatePolicy` | `etsiOVCertificatePolicy` | `0.4.0.2042.1.7` |
+| `sslEvident` | `sslEvident___Also_assigned_as_BuyPass_EV_policy` | `2.16.578.1.26.1.3.3` |
+
+### G1 status and requests
+
+- **G1 blocked:** the old artifact exported `Enumerable`, `Enumeration<T>` and `Enumeration.entries`, and awesn1 has no counterpart. These are three public declarations and a generic utility capability, though not an ASN.1 engine feature. Request a ruling whether the notice should identify this artifact-level API loss or whether the migration scope treats it as unrelated to the ASN.1 parity claim. Do not describe the artifact swap as complete API parity until resolved.
+- `asn1-seam-builder` is source-level feasible with `+ publicKey.asn1.toTlv()`. The `Asn1Element` overload is valid; `SubjectPublicKeyInfo` is not `Asn1Encodable`. Keep the seam compile/assertion in Phase 2.
+- `F-front` owns `examples.md` and `features.md` per the orchestrator assignment. Their requested removals remain in the earlier table; no changes to either page were made.
+
+## Completion state
+
+- [x] Compare 629 unique old PSI declarations (630 rows including one duplicate) by source group; identify the three definite dropped generic utility declarations.
+- [x] Compare all 2,759 generated OID values by OID: 2,737 same name/value, 22 renamed, no missing values.
+- [x] Verify builder seam expression for Phase 2.
+- [x] Record stale-claim inventory, page removal requests, source evidence and published docs anchors.
+- [ ] G1 review / disposition of the dropped utility API; Phase 2 remains unstarted.
+- [ ] Phase 3 remains unstarted; no page/examples changed, no Gradle/device build, no push.
