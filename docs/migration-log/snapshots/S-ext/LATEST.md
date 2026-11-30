@@ -1,11 +1,11 @@
-# S-ext snapshot 002: e14-ck-provider-examples
-Branch / commit:     docs/overhaul-S-ext @ 23fec1623 (+ this commit)
+# S-ext snapshot 003: common-ext-examples
+Branch / commit:     docs/overhaul-S-ext @ 32b0dbb20 (+ this commit)
 Phase / gate:        Phase 2, working towards G2
-Completed:           E14 ck-* regions in examples-cryptography-kotlin/src/jsTest/.../ck/CryptographyKotlinProviderExample.kt (5 tests)
-Verified by:         ./gradlew :examples-cryptography-kotlin:docsExamplesJsNodeTest -> PASS (5 tests); mutation (verify never throws) -> 3 tests FAIL
-State of plan:       [x] Phase 1 [x] G1 [~] Phase 2 tasks, in order: [x] E14 ck module (JS) [ ] E11 cursory (commonTest) [ ] ext-register-order [ ] ext-digest/mac/kdf [ ] ext-curve-provider [ ] ext-pkix-* [ ] ext-dsl [ ] ext-keystore-jks + ext-mapping-jca (jvmTest) [ ] ext-keystore-ios + ext-mapping-ios (iosTest) [ ] ext-keystore-android (androidDeviceTest) [ ] E13 [ ] iOS + pixelAVD runs [ ] full jvmTest/jsNodeTest [ ] checker + log
-Next step:           E11 file in extensibility-test commonTest
+Completed:           commonTest examples: E11 cursory (4 tests), ops providers + order (4), curve (1), pkix (3), dsl (1), E13 representation (2, 14 LoC, no SignumInternals)
+Verified by:         ./gradlew :extensibility-test:docsExamplesJvmTest -> PASS, 6 suites 15 tests
+State of plan:       [x] Phase 1 [x] G1 [~] Phase 2 tasks, in order: [x] E14 ck module (JS) [x] E11 cursory (commonTest) [x] ext-register-order [x] ext-digest/mac/kdf [x] ext-curve-provider [x] ext-pkix-* [x] ext-dsl [ ] ext-keystore-jks + ext-mapping-jca (jvmTest) [ ] ext-keystore-ios + ext-mapping-ios (iosTest) [ ] ext-keystore-android (androidDeviceTest) [x] E13 [ ] iOS + pixelAVD runs [ ] full jvmTest/jsNodeTest [ ] checker + log
+Next step:           JVM-only: ext-keystore-jks and ext-mapping-jca in extensibility-test/src/jvmTest/.../examples/ext/
 Decisions made:      see Region inventory and notes in docs/migration-log/S-ext.md
 Pending on others:   none
-Gotchas:             snapshot-only; log updated at end of Phase 2 (region inventory in S-ext.md)
+Gotchas:             E11 files were included in commit 002 by accident of git add; no impact
 Resume reading list: docs/migration-log/briefs/S-ext.md; docs/migration-log/S-ext.md; this snapshot
