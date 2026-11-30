@@ -128,6 +128,17 @@ Register native open-polymorphic payload serializers (such as custom `otherName`
 
 ## Representations and Encoding
 
+Signum separates what a value means from how it is encoded. These four terms are used the same way on every page of this manual and in the API docs:
+
+- A **semantic class** is what a value means, independent of its encoding (for example `PublicKey`, `Signature`, `SignatureAlgorithm`, `Digest`, `CertificateExtension`, `GeneralName`).
+- A **representation** is an encoded form of a semantic value.
+- A **wire model** is a serializable format class, such as an awesn1 model (`X509AlgorithmIdentifier`, `X509CertificateExtension`), `JwsRaw` or `CoseBytes`.
+- A **platform type** is a JCA or `SecKey` object. Platform types are never called representations.
+
+In this release, only _Indispensable_ and _Indispensable PKIX_ follow this design, with the shared source-representation machinery described below. _Indispensable Josef_ and _Indispensable Cosef_ do not: decoding a JOSE or COSE structure does not write the semantic source slot, and they keep received bytes in their own wire models instead.
+
+ASN.1 is the representation Signum ships with: awesn1 wire models, TLV elements and DER, plus PEM for types whose wire model has a PEM label. `toPem()` and `fromAsn1(pem)` exist only for those types.
+
 Semantic types implement `WithSourceRepresentation`. Each instance supplies a backing
 `SourceRepresentationStorage`, which holds its original decoded model when one exists. The model's
 concrete type identifies its representation; there is no separate format-key enum or source pair.
@@ -140,19 +151,60 @@ Signum's ASN.1 and PEM helpers use `Signum.Der`. Its `maxInputLength` constrains
 including nested byte decoding; it does not constrain encoded output or re-check the byte size of an
 already-parsed TLV element.
 
-Decoded values retain their source for round-trip encoding. Encoding to another format leaves that source
-unchanged. Programmatically constructed values have empty storage, even after encoding; getters and
-serializers do not cache generated models. Keep storage out of semantic `equals` and `hashCode`.
-Return fresh instances from decoders. Reusing an instance for a different source model of the same type
-is rejected by the decoding helper to protect its retained representation.
+A decoded value retains its source, and encoding it to the same type returns that source as received, byte for byte, even if the input was not canonical but was accepted.
+Encoding to another format is computed fresh, never cached, and leaves the retained source unchanged.
+Programmatically constructed values have empty storage, even after encoding. Copies of a decoded value drop its source.
+Getters and serializers do not cache generated models.
+
+Equality compares meaning, not retained bytes. Keep storage out of semantic `equals` and `hashCode`.
 
 Public constructors take semantic values. `AttributeTypeAndValueProvider` supplies text constructors
 and OID/name lookup. `AttributeTypeAndValue.fromString(oid, text)` constructs semantic attributes without
 selecting an encoding. ASN.1-specific companion factories, such as `AttributeTypeAndValue(oid, element)`,
 decode through providers and retain the supplied wire model.
 
+Unknown or malformed values become unknown carriers. They keep the value and the reason, round-trip, and do not hide the enclosing structure.
+
+Conversions to and from JWK, COSE_Key and platform types (JCA, `SecKey`) exist as well, but they retain no source and are computed on demand.
+
 Keep format-specific tags on serializable wire models and select their serializers explicitly at codec
 boundaries. Semantic classes require no contextual ASN.1 registration. C509 is not implemented yet.
+
+### Writing Your Own Representation
+
+Because meaning is not tied to an encoding, a new representation plugs in without changing any semantic class.
+Write a decoder with `decodeFrom` and an encoder with `encodeTo`, and expose them as extension members, just like `.asn1` and `fromAsn1` do.
+The example uses a one-line text format for `BasicConstraints`; the representation is simply `String`.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CustomRepresentationExample.kt:ext-representation-codec"
+```
+
+1. `decodeFrom` constructs the value with your lambda, then records the decoded input as its source.
+2. Only public constructors are needed. The decoder builds the semantic class, not a format-specific variant of it.
+3. `encodeTo` returns the retained source if it has the requested type, and only calls your lambda otherwise.
+
+Authors of representations follow these rules:
+
+- **Return fresh instances from decoders.** Never reuse a singleton or a shared instance for different inputs. If a decoder reuses an instance and thereby overwrites a retained source of the same type with a different one, `decodeFrom` throws an `ImplementationError`. (A decoder that accepts only one canonical encoding can opt out of source retention by making `sourceRepresentation` a getter instead of a backing field.)
+- **Keep sources out of `equals` and `hashCode`.** Two values with the same meaning are equal, whatever they were decoded from.
+- **Keep format tags on wire models.** Put format-specific discriminators, tags and fields in the wire model and select its serializer explicitly at the codec boundary. The semantic class stays free of them.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CustomRepresentationExample.kt:ext-representation-retain"
+```
+
+1. The decoded value hands back exactly the text it was decoded from, including its comment and spacing.
+2. A constructed value has no source, so its text is computed fresh.
+
+Equality works across representations:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CustomRepresentationExample.kt:ext-representation-equality"
+```
+
+1. The same extension, decoded from DER. The registered extension provider returns a `BasicConstraints`.
+2. Both values encode to identical DER bytes.
 
 ## Message Digests & Message Authentication Codes
 
