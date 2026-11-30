@@ -1,11 +1,11 @@
-# S-pkix snapshot 005: G1 responses
-Branch / commit:     docs/overhaul-S-pkix @ pending (+ this commit)
-Phase / gate:        Phase 1 complete; G1 responses received
-Completed:           Recorded the approved Supreme shared-example source-set wiring and E3 foreign-chain fixture route in docs/migration-log/S-pkix.md; corrected the validator catalogue feasibility assessment.
-Verified by:         Read-only inspection of commit 71ad0cefc (`useSupremeForDocsExamples()` in indispensable-pkix and its source-set wiring); user-provided fixture/OpenSSL verification; no builds run.
-State of plan:       [x] capability inventory; [x] stale-claim list; [x] semantic types ↔ representations; [x] catalogue check; [x] G1 responses recorded; [ ] Phase 2 instructions
-Next step:           Wait for Phase 2 instructions; do not create example code or edit pages before they arrive.
-Decisions made:      E1, E2 and pkix-validator-custom use the approved `supremeExamplesTest` source set, shared by JVM, Android device and iOS tests. E3 reuses `xf-unknown-critical-ext.chain.pem` bytes in a fixture declaration outside included regions; record the source path and assert DER byte equality. Catalogue unchanged.
-Pending on others:   Phase 2 instructions from orchestrator. Page-owner requests from snapshot 002 remain routed.
-Gotchas:             `CertificateValidator` is still only a user-implemented per-certificate interface; no built-in chain/path validator. No Phase 2 work or Gradle/device commands performed.
-Resume reading list: docs/migration-log/briefs/S-pkix.md §§3,5; docs/migration-log/S-pkix.md; DOCS_MIGRATION_PLAN.md §§5.1,5.1.1,5.2,5.3; commit 71ad0cefc and its snapshot.
+# S-pkix snapshot 006: Phase 2 examples
+Branch / commit:     docs/overhaul-S-pkix @ 7b49555d7-merge parent (+ this commit)
+Phase / gate:        Phase 2 complete, working towards G2
+Completed:           All E1, E2, E3 and `pkix-*` regions (22 regions, 6 suites, 16 tests) in `indispensable-pkix/src/commonTest/kotlin/at/asitplus/signum/examples/pkix/`, plus fixture `ForeignPkiFixture.kt`. Region inventory in `docs/migration-log/S-pkix.md`.
+Verified by:         `:indispensable-pkix:docsExamplesJvmTest` PASS 16 tests; `:indispensable-pkix:docsExamplesIosSimulatorArm64Test` PASS 16 tests (lock held); `:indispensable-pkix:docsExamplesPixelAVDAndroidDeviceTest` PASS 16 tests (lock held); `:indispensable-pkix:jvmTest` PASS 134 tests (separate invocation).
+State of plan:       [x] catalogue implemented  [x] JVM  [x] iOS  [x] pixelAVD  [x] full jvmTest  [ ] Phase 3 page `indispensable-pkix.md` (not started, awaiting instruction)
+Next step:           Phase 3: create `docs/docs/indispensable-pkix.md` per brief §5 step 8 once the orchestrator releases it; request nav entry and `base_path` `indispensable-pkix/src/commonTest/kotlin`.
+Decisions made:      Trust examples in `TrustExamples.kt`. Unknown extensions detected via `filter { it is CertificateExtension.Unknown }` with a local `@OptIn(SignumInternals::class)`. Certificate equality assertions replaced by DER/subject/publicKey equality (signer algorithm object differs from decoded one; logged as defect observation).
+Pending on others:   `base_path` entry for the pkix examples (orchestrator); nav entry (Phase 3).
+Gotchas:             Examples need `Signum.installSupreme()` before `Signer.Ephemeral` (else "No InMemoryKeysProvider"). `ec` and `signature` are extension imports (`at.asitplus.signum.dsl.ec`, `...sign.signature`). `KnownOIDs.serverAuth` needs `import at.asitplus.awesn1.serverAuth`. Gradle prints huge diffs on equality failures; filter output.
+Resume reading list: docs/migration-log/briefs/S-pkix.md §5 step 8, docs/migration-log/S-pkix.md (Phase 2 section), the six example files.

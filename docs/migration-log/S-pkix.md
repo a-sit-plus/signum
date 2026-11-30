@@ -2,7 +2,7 @@
 
 ## Status
 
-Phase 1 complete at `docs/overhaul-S-pkix`; committed snapshots 001–004 preserve the prior worker's findings. G1 responses are recorded below. The signer wiring and E3 fixture route are resolved for Phase 2; no Phase 2 implementation has started.
+Phase 1 complete at `docs/overhaul-S-pkix`; committed snapshots 001–004 preserve the prior worker's findings. G1 responses are recorded below. The signer wiring and E3 fixture route are resolved for Phase 2; Phase 2 (examples) is complete and green on JVM, iOS simulator and pixelAVD; see "Phase 2: examples" below.
 
 ## Files touched
 
@@ -158,3 +158,67 @@ The plan also says all nine `pkix-*` entries have API paths and directs that eac
 ## Phase 1 status
 
 Capability inventory, stale-claim list, semantic representation table and catalogue check are complete as source/test reviews. The Phase 1 deliverables and corrections are committed in snapshots 001–005. G1 responses resolve the signer wiring and E3 fixture route; proceed to Phase 2 only when its instructions arrive. No example code or page edits were made, and no Gradle/device builds were run.
+
+## Phase 2: examples (snapshot 006)
+
+Merged `docs/overhaul` (snapshot 025, gradle-modulator removal) into the branch first. All code lives in
+`indispensable-pkix/src/commonTest/kotlin/at/asitplus/signum/examples/pkix/` and is compiled for JVM, iOS and Android
+through the orchestrator's `supremeExamplesTest` source set. No `*Main`, build or shared files were touched.
+
+### Files touched (Phase 2)
+
+- `ForeignPkiFixture.kt` -> `foreignChainPem`, byte copy of `indispensable/src/jvmTest/resources/certs/xf-unknown-critical-ext.chain.pem` (G1 decision), outside every region.
+- `CertificateChainExample.kt` (E1), `CsrIssuanceExample.kt` (E2), `ForeignPkiExample.kt` (E3), `PkixExamples.kt`, `TrustExamples.kt`, `CertificateValidatorExamples.kt`.
+
+### Region inventory (Phase 2)
+
+All source set: `commonTest` (`supremeExamplesTest`), run on JVM, iOS simulator, pixelAVD.
+
+| id | file | asserted outcome | used on page |
+|---|---|---|---|
+| `pkix-chain-keys` | `CertificateChainExample.kt` | Supreme and PKIX installed, three ephemeral P-256 signers | examples.md#mini-pki (E1) |
+| `pkix-chain-root` | `CertificateChainExample.kt` | self-issued, BasicConstraints CA pathLen 1, signature verifies | E1 |
+| `pkix-chain-intermediate` | `CertificateChainExample.kt` | pathLen 0, issuer = root subject, signature verifies | E1 |
+| `pkix-chain-leaf` | `CertificateChainExample.kt` | EKU serverAuth, SAN, AKI = intermediate SKI, signature verifies | E1 |
+| `pkix-chain-pem` | `CertificateChainExample.kt` | 3 PEM blocks, parse back, DER and subject names equal | E1 |
+| `pkix-csr-create` | `CsrIssuanceExample.kt` | CSR PEM label `CERTIFICATE REQUEST` | E2 |
+| `pkix-csr-issue` | `CsrIssuanceExample.kt` | CSR verifies, SAN copied, certificate verifies; a CSR signed by another key throws | E2 |
+| `pkix-foreign-parse` | `ForeignPkiExample.kt` | two certificates, leaf issuer = second subject | E3 |
+| `pkix-foreign-typed` | `ForeignPkiExample.kt` | KeyUsage, AKI, BasicConstraints pathLen 10, SKI, CN, RFC 2253 issuer string | E3 |
+| `pkix-foreign-unknown` | `ForeignPkiExample.kt` | exactly one unknown critical ext, OID 2.5.29.15.9.9.9.9 | E3 |
+| `pkix-foreign-reencode` | `ForeignPkiExample.kt` | re-encoded DER equals the Base64-decoded PEM bytes | E3 |
+| `pkix-foreign-malformed` | `ForeignPkiExample.kt` | malformed certificatePolicies is Unknown, critical, byte-exact re-encode | E3 |
+| `pkix-install` | `PkixExamples.kt` | DER decodes to `BasicConstraints` | indispensable-pkix.md |
+| `pkix-ext-read` | `PkixExamples.kt` | KU, AKI typed; no BasicConstraints on leaf | indispensable-pkix.md |
+| `pkix-ext-build` | `PkixExamples.kt` | encode/decode equals original, critical default true | indispensable-pkix.md |
+| `pkix-dn-rfc2253` | `PkixExamples.kt` | round-trip string, typed `Country`, equals typed construction | indispensable-pkix.md |
+| `pkix-generalnames` | `PkixExamples.kt` | seven name kinds survive SAN encode/decode with types | indispensable-pkix.md |
+| `pkix-san-equality` | `PkixExamples.kt` | built SAN equals decoded SAN and hash codes equal | indispensable-pkix.md |
+| `pkix-unknown-retained` | `PkixExamples.kt` | unregistered OID is Unknown, critical, byte-exact | indispensable-pkix.md |
+| `pkix-trustanchor` | `TrustExamples.kt` | certificate and key anchors match issuer, not leaf | indispensable-pkix.md |
+| `pkix-truststore` | `TrustExamples.kt` | store hands out the one anchor | indispensable-pkix.md |
+| `pkix-validator-custom` | `CertificateValidatorExamples.kt` | accepting chain returns `{cert -> {KeyUsage}}`; rejecting chain throws `CertificateException` at index 1 | indispensable-pkix.md |
+
+Page column is the planned use (Phase 3 and F-front own the pages; `examples.md` anchors are F-front's choice).
+Opt-ins: `pkix-validator-custom` carries `@OptIn(ExperimentalPkiApi::class)` in the region; `pkix-foreign-unknown`
+carries `@OptIn(SignumInternals::class)` for `CertificateExtension.Unknown`. `pkix-foreign-*`, `pkix-ext-read`,
+`pkix-trustanchor/-store` use `foreignChainPem` (a PEM string defined outside the regions); the prose must say so.
+Required setup stated in prose or region: `Signum.installSupreme()` and `Signum.installPkix()` (E1 `pkix-chain-keys`, E2 in test setup before the regions, so add to the page prose).
+
+### Commands run (Phase 2)
+
+- `./gradlew :indispensable-pkix:docsExamplesJvmTest` -> PASS; 6 suites, 16 tests (Chain 1, Csr 1, Foreign 4, Pkix 7, Trust 2, Validator 1), `build/test-results/jvmTest/TEST-suite_at.asitplus.signum.examples.pkix.*.xml`.
+- `./gradlew :indispensable-pkix:docsExamplesIosSimulatorArm64Test` (device lock held) -> PASS; same 6 suites, 16 tests, `build/test-results/iosSimulatorArm64Test/`.
+- `./gradlew :indispensable-pkix:docsExamplesPixelAVDAndroidDeviceTest` (device lock held) -> PASS; same 6 suites, 16 tests, `build/outputs/androidTest-results/managedDevice/androidmain/pixelAVD/TEST-pixelAVD-_indispensable-pkix-.xml`.
+- `./gradlew :indispensable-pkix:jvmTest` (separate invocation) -> PASS; 134 tests, 0 failures.
+- `python3 -I docs/tools/check_docs_snippets.py` for the pkix examples: only "region not used by any page" and the missing `base_path` entry remain (expected until Phase 3/orchestrator).
+
+### Defects found (Phase 2)
+
+- Observation, not confirmed as a bug: `Certificate.equals` and `TbsCertificate.equals` are false between a certificate signed by a Supreme signer and the same certificate decoded from its PEM/DER, although the DER is identical. The visible difference is `signatureAlgorithm`: the Supreme signer's `EcdsaAlgorithm` object (with a required curve) is not equal to the one decoded from X.509 (no curve). Reproducer: `CertificateChainExample` before the assertion was weakened (`parsed shouldBe chain`); the examples assert DER equality instead. Suspected location: `EcdsaAlgorithm.equals` / `SignatureAlgorithm` equality in `indispensable`.
+- Same cause for `CertificationRequest.signatureAlgorithm` (signer's algorithm != parsed one), so E2 compares `publicKey` instead.
+
+### Requests (Phase 2)
+
+- `pymdownx.snippets.base_path` entry for `indispensable-pkix/src/commonTest/kotlin` (include lines use `at/asitplus/signum/examples/pkix/<File>.kt:<id>`).
+- Phase 3 page note: `Signer.sign(...)` returns a `SignatureResult`; the `.signature` accessor is an extension (`at.asitplus.signum.indispensable.sign.signature`) that the examples import (not needed by any region).
