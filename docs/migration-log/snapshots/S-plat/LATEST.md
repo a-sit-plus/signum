@@ -1,11 +1,11 @@
-# S-plat snapshot 003: snapshot-text-correction
-Branch / commit:     docs/overhaul-S-plat @ 0249083123a5b386f6c25a81969e200b49186c91 (+ this commit)
-Phase / gate:        phase 1 complete, waiting for G1
-Completed:           Corrected the resume snapshot text after shell command substitution removed inline-code identifiers in snapshot 002. No source or page files changed.
-Verified by:         cat docs/migration-log/snapshots/S-plat/002-phase1-platform-audit.md → identified missing inline code; git status --short --branch → clean before correction.
-State of plan:       [x] initialize log and snapshot; [x] stale-claim sweep; [x] capability inventory; [x] catalogue verdicts; [x] report Phase 1 done and wait for G1
-Next step:           Wait for orchestrator G1 review and decisions on the requests recorded in docs/migration-log/S-plat.md. Do not write examples before approval.
-Decisions made:      iOS attestation is not feasible for the required simulator; provider-init scope remains an explicit plan contradiction. Snapshot 002 is retained as historical evidence; this corrected snapshot is authoritative.
-Pending on others:   Orchestrator decision on provider initialization and iOS attestation.
-Gotchas:             When writing snapshots in shell, use a quoted heredoc if content contains backticks.
-Resume reading list: DOCS_MIGRATION_PLAN.md §4.1, §5.1, §5.1.1, §5.2, §6, §6.1; docs/migration-log/S-plat.md; docs/migration-log/briefs/S-plat.md; docs/migration-log/STYLE_GUIDE.md; supreme/src/androidMain/kotlin/at/asitplus/signum/supreme/os/AndroidKeyStoreProvider.kt; supreme/src/iosMain/kotlin/at/asitplus/signum/supreme/os/IosKeychainProvider.kt; indispensable/src/iosMain/kotlin/at/asitplus/signum/indispensable/IndispensableIosExtensionProvider.kt; indispensable/src/iosMain/kotlin/at/asitplus/signum/indispensable/IosNativeExtensions.kt
+# S-plat snapshot 004: phase2-examples
+Branch / commit:     docs/overhaul-S-plat @ <parent> (+ this commit)
+Phase / gate:        Phase 2 done, waiting for G2
+Completed:           All 12 platform regions implemented and green: supreme AndroidKeyStoreExamples.kt (androidDeviceTest), IosKeychainExamples.kt (iosTest), indispensable IosConversionExamples.kt (iosTest). See Region inventory in docs/migration-log/S-plat.md.
+Verified by:         :supreme:docsExamplesPixelAVDAndroidDeviceTest PASS (4 tests); :supreme:docsExamplesIosSimulatorArm64Test PASS (4 tests); :indispensable:docsExamplesIosSimulatorArm64Test PASS (IosConversionExamples 2 tests); check_docs_snippets only "not used by any page" plus a mkdocs.yml base_path request.
+State of plan:       [x] Phase 1 [x] Phase 2 examples [ ] G2 [ ] Phase 3 blocks (S-plat-sections.md)
+Next step:           After G2, merge docs/overhaul, then write docs/migration-log/S-plat-sections.md (Phase 3): per tab blocks for supreme.md (keygen, load/delete, ECDH platform, attestation; mobile provider init in prose; Android key-agreement bug warning; simulator/AVD caveats) and the iOS tab for indispensable.md. Note keygen regions cannot succeed on AVD/simulator because of protection{}: prose must say it needs a device with secure lock screen/passcode.
+Decisions made:      keygen regions wrapped in a helper function so the test can assert the AVD/simulator failure; remaining config asserted separately. Android ECDH/iOS ECDH need a cast to the ECDSA signer subtype.
+Pending on others:   Request: mkdocs.yml base_path for supreme/src/androidDeviceTest/kotlin, supreme/src/iosTest/kotlin, indispensable/src/iosTest/kotlin.
+Gotchas:             zsh does not word-split $VARS (use a script for gradle flags). Device lock script with EXIT trap. aosp-atd: no lock screen. UiAutomation executeShellCommand has no shell and drops stderr.
+Resume reading list: docs/migration-log/S-plat.md (Phase 2 section), the three example files.

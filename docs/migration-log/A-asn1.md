@@ -163,3 +163,40 @@ The declaration counts above partition all 629 unique old declarations; the PSI 
 - [x] Record stale-claim inventory, page removal requests, source evidence and published docs anchors.
 - [ ] G1 review / disposition of the dropped utility API; Phase 2 remains unstarted.
 - [ ] Phase 3 remains unstarted; no page/examples changed, no Gradle/device build, no push.
+
+## Phase 2 (2026-11-30): seam examples
+
+### Status
+Phase 2 done: `asn1-seam-tlv`, `asn1-seam-builder`, `asn1-seam-kxs` green on JVM, iOS simulator and pixelAVD. Phase 3 not started. G1 `Enumerable` flag unchanged (orchestrator ruled G1 met).
+
+### Files touched
+- `indispensable/src/commonTest/kotlin/at/asitplus/signum/examples/core/Asn1InteropExamples.kt` (new; package `at.asitplus.signum.examples.core` per brief §2/§4, in directory `examples/core`; the dispatch message said `...examples.asn1`, the brief wins).
+
+### Commands run (all with `--console=plain -Pkotlin.compiler.execution.strategy=in-process --max-workers=4 -Dorg.gradle.jvmargs=-Xmx6g`, ANDROID_HOME set)
+- PASS `./gradlew :indispensable:docsExamplesJvmTest`: Asn1InteropExamples 3 tests, InfraProbeExample 1.
+- PASS `./gradlew :indispensable:docsExamplesIosSimulatorArm64Test` (device lock): `TEST-iosSimulatorArm64Test.Asn1InteropExamples.xml` tests=3 failures=0.
+- PASS `./gradlew :indispensable:docsExamplesPixelAVDAndroidDeviceTest` (device lock): suite `at.asitplus.signum.examples.core.Asn1InteropExamples` tests=3 failures=0 in `TEST-pixelAVD-_indispensable-.xml`.
+- PASS `./gradlew :indispensable:jvmTest` (separate): BUILD SUCCESSFUL, 4127 PASSED lines, no FAILED.
+
+### Region inventory
+| id | file | source set | asserted outcome | page |
+|---|---|---|---|---|
+| asn1-seam-tlv | Asn1InteropExamples.kt | commonTest | DER bytes equal `publicKey.asn1.toDer()`; `Asn1Element.parse(der) == tlv`; `PublicKey.fromAsn1(parsed)` and `fromAsn1(der)` equal the key | indispensable-asn1.md (Phase 3) |
+| asn1-seam-builder | same | commonTest | built sequence has 3 children; child 3 equals the key's TLV and decodes to the key; DER re-parse equals the sequence | same |
+| asn1-seam-kxs | same | commonTest | decode equals model; `PublicKey.fromAsn1(decoded.key)` equals the key; re-encoding is byte-identical; `Signum.Der.configuration.maxInputLength > der.size`; a `DER { maxInputLength = 1 }` decode throws | same |
+
+Annotation markers: tlv 1-4, builder 1, kxs 1-5 (page must supply matching numbered lists).
+
+### API facts
+- `PublicKey.asn1.toTlv()/toDer()`, `PublicKey.fromAsn1(Asn1Element|ByteArray|SubjectPublicKeyInfo)`: `X509Representations.kt:67-98,156-224,368-373`.
+- Builder `Asn1.Sequence { +Asn1.Int(..); +Asn1.Utf8String(..); +element }`: awesn1 0.10.1 `Asn1Encoding.kt` (`add(Asn1Element)`).
+- Semantic Signum types (PublicKey etc.) have no `@Serializable` serializer registered in `Signum.Der` (`DER {}.encodeToByteArray(digest)` throws, see `AlgorithmPublicKeyEncodingTest`; `extensibility.md` "Semantic classes require no contextual ASN.1 registration"). The kxs seam therefore embeds the awesn1 wire model `SubjectPublicKeyInfo` (obtained via `publicKey.asn1.toRepresentation()`) in the `@Serializable` model, encodes it through `Signum.Der`, and converts back with `PublicKey.fromAsn1`. The page must say this explicitly, not claim Signum semantic types serialize directly.
+
+### Defects found
+None.
+
+### Requests
+None new. The local `@Serializable data class` inside the test lambda works on JVM, iOS and Android.
+
+### Open questions
+None.

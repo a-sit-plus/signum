@@ -2,7 +2,8 @@
 
 ## Status
 
-Phase 1 inventory complete; G1 review requested. No examples, page edits, Gradle tasks, or device builds performed.
+Phase 2 (examples) implemented; see *Region inventory* and *Commands run (Phase 2)*. Phase 3 (page) not started.
+Earlier status: Phase 1 inventory complete, G1 met.
 
 ## Files touched
 
@@ -113,3 +114,88 @@ None asserted. No test failures were run.
 
 - G1: confirm whether the orchestrator wants the seven catalogue evidence gaps covered by dedicated assertions in the corresponding example regions before approving Phase 2.
 - Phase 2 must count E13 against the strict <100-LoC bound after the concrete source exists; Phase 1 feasibility is based on the public API shape, not a committed implementation.
+
+
+---
+
+# Phase 2 (examples)
+
+## Files touched (Phase 2)
+
+- `examples-cryptography-kotlin/src/jsTest/kotlin/at/asitplus/signum/examples/ck/CryptographyKotlinProviderExample.kt` → E14 (suite `CryptographyKotlinProviderExample`).
+- `extensibility-test/src/commonTest/kotlin/at/asitplus/signum/examples/ext/`: `CursorySignatureExample.kt` (E11), `OperationProviderExamples.kt` (digest/MAC/KDF/order), `CurveProviderExamples.kt`, `PkixProviderExamples.kt`, `DslExtensionExamples.kt`, `CustomRepresentationExample.kt` (E13).
+- `extensibility-test/src/jvmTest/.../examples/ext/`: `JksProviderExamples.kt`, `JcaMappingExamples.kt`.
+- `extensibility-test/src/iosTest/.../examples/ext/`: `IosKeychainProviderExamples.kt`, `IosMappingExamples.kt`.
+- `extensibility-test/src/androidDeviceTest/.../examples/ext/AndroidKeystoreProviderExamples.kt`.
+- No `*Main` source, build file or `mkdocs.yml` edited. No `@SignumInternals` in any region (the iOS mapping *test scaffolding* around `ext-mapping-ios` uses the internals cinterop helpers, outside the region, file-level opt-in).
+
+## Region inventory
+
+Pages: all regions are meant for `extensibility.md` (anchors per section of the plan table); E11 regions and E14 regions are also for `examples.md`. "register" and "use" regions are the small call-site regions; the unsuffixed region is the declaration.
+
+| id | file | source set | asserted outcome | used on page#anchor |
+|---|---|---|---|---|
+| `ext-register-order` | OperationProviderExamples.kt | commonTest | declaration of the later provider + `registerProviders()` (`installIndispensable` before overrides) | extensibility.md#registration-and-ordering |
+| `ext-register-order-use` | same | commonTest | later registration wins (`2,2`), a provider that declines falls through to the earlier one (`1,1`), `ServiceLoader.load().first()` is the latest provider | same |
+| `ext-digest-provider` | same | commonTest | custom `Digest` + `Asn1DigestAlgorithmProvider` + `DigestOperationProvider` | extensibility.md#digest-mac-and-kdf-providers |
+| `ext-digest-use` | same | commonTest | `XorDigest.digest(0f,33,01)` = `3d`; ASN.1 round trip returns `XorDigest`; built-in SHA-256 still works after `installSupreme()` | same |
+| `ext-mac-provider` / `ext-mac-use` | same | commonTest | custom MAC; `mac(key=55, 0f 33)` = xor of all; ASN.1 round trip | same |
+| `ext-kdf-provider` / `ext-kdf-use` | same | commonTest | custom `KDF`; derived bytes `1,2,3,1,2`; empty input rejected via `UnsupportedCryptoException` (provider threw) | same |
+| `ext-cursory-types`, `-operations`, `-config`, `-formats`, `-provider`, `-register`, `-register-call` | CursorySignatureExample.kt | commonTest | scheme declarations; registration makes it appear in `SignatureAlgorithm.entries` | extensibility.md#signatures; examples.md#bring-your-own-signature-scheme |
+| `ext-cursory-asn1` | same | commonTest | algorithm, public key and signature round-trip through DER; a signature parsed without algorithm is "unparsed" and verifies once the verifier resolves it; key-type-only algorithm identifier throws `UnsupportedCryptoException` | same |
+| `ext-cursory-sign` | same | commonTest | ephemeral signer via `cursory { }`, `verifierFor`, verify OK, tampered data -> `InvalidSignature`, export key | same |
+| `ext-cursory-certificate` | same | commonTest | X.509 certificate with fixed validity signed with the scheme: DER round trip equals original, verifies, forged signature -> `InvalidSignature` | same |
+| `ext-curve-provider` / `ext-curve-register` | CurveProviderExamples.kt | commonTest | custom `ECCurve` appears in `ECCurve.entries`, `withOid`, `valueOf`; built-ins untouched; Supreme cannot generate an ephemeral key on it (`UnsupportedCryptoException`) | extensibility.md#curves |
+| `ext-pkix-extension` (+ `-register`, `-use`) | PkixProviderExamples.kt | commonTest | custom extension round trip, `sourceFormat`, re-encoding returns the received bytes | extensibility.md#pkix-types |
+| `ext-pkix-attribute` (+ `-register`, `-use`) | same | commonTest | `Name.fromString("CN=Alice,BADGE=A-123")` yields the custom attribute, DER round trip, RFC 2253 string | same |
+| `ext-pkix-othername` (+ `-register`, `-use`) | same | commonTest | `OtherName` DER round trip, retained source, byte-identical re-encoding | same |
+| `ext-dsl` / `ext-dsl-use` | DslExtensionExamples.kt | commonTest | `defaultOption` applies defaults when nothing configured, explicit config wins, competing option makes the provider decline (`null`) | extensibility.md#dsl-extensibility |
+| `ext-representation-codec`, `-retain`, `-equality` (E13) | CustomRepresentationExample.kt | commonTest | text representation of `BasicConstraints`: decoded value re-encodes to the *same* string instance, constructed value has no source and is encoded fresh, equality across text and DER, byte-identical DER | extensibility.md#representations-and-encoding (S16), indispensable.md cross-ref |
+| `ext-keystore-jks` (+ `-register`, `-use`) | JksProviderExamples.kt | jvmTest | decorator `JavaKeyStoreOperationsProvider` sees `createKeyPair` once and `getJKSSigner` twice (create + load), ephemeral `JKSProvider`, signature verifies | extensibility.md#key-stores (JKS tab) |
+| `ext-keystore-android` (+ `-register`, `-use`) | AndroidKeystoreProviderExamples.kt | androidDeviceTest | custom provider with its own `exampleKey { }` option generates a P-256 key through `initKeyGenSpec`, signer loaded again by alias is not the built-in `ECDSA` signer, signature verifies, alias deleted in `finally` | extensibility.md#key-stores (Android tab) |
+| `ext-keystore-ios` (+ `-register`, `-use`) | IosKeychainProviderExamples.kt | iosTest | decorator `IosKeychainOperationsProvider` sees one key request and two signer creations, built-in `IosSigner.ECDSA` signs, alias deleted in `finally` | extensibility.md#key-stores (iOS tab) |
+| `ext-mapping-jca` (+ `-register`, `-use`) | JcaMappingExamples.kt | jvmTest | custom key <-> JCA `PublicKey` mapping and `MessageDigest` for the custom digest; built-in SHA-256 mapping still resolves | extensibility.md#platform-mappings (JCA tab) |
+| `ext-mapping-ios` (+ `-register`, `-use`, `-parse`) | IosMappingExamples.kt | iosTest | custom algorithm maps to `kSecKeyAlgorithmECDSASignatureMessageX962SHA224`, a real SecKey signature with that algorithm parses into an `EcdsaSignature` and verifies natively | extensibility.md#platform-mappings (iOS tab) |
+| `ck-config-dsl`, `ck-signer`, `ck-helpers`, `ck-provider` | CryptographyKotlinProviderExample.kt | jsTest (E14 module) | provider declarations (executed by every test below) | examples.md (E14 block), extensibility.md |
+| `ck-register` | same | jsTest | `Signer.Ephemeral()` is served by the provider (`CkSigner`) after `install()` | same |
+| `ck-ephemeral` | same | jsTest | sign + verify through WebCrypto, tampered data -> Indispensable `InvalidSignature` | same |
+| `ck-curve-block` | same | jsTest | `Signer.Ephemeral { ec { curve = P-384 } }` yields P-384 + SHA-384 and a working verifier | same |
+| `ck-export` | same | jsTest | private key export is a Signum key with the same public key | same |
+| `ck-existing-key` | same | jsTest | sync factory (`signerFor`), async import on first `sign`, original key's verifier accepts, tampering rejected | same |
+| `ck-x509-verify` | same | jsTest | self-signed X.509 certificate signature verifies; wrong data -> `InvalidSignature` | same |
+
+## E13 verdict
+
+**Feasible, implemented.** `CustomRepresentationExample.kt`: the model plus codec region `ext-representation-codec` is 14 lines (limit 100 including model); the representation is `String` (a one-line text format for `BasicConstraints`); only public API (`SignumEncodingHelpers.decodeFrom`/`encodeTo`, `sourceFormat`), no `@SignumInternals` opt-in anywhere in the file. Covers S6, S7, S8, S9, S10 (source retention, fresh encoding to other formats, no source on constructed values, equality across formats) and gives S16 its illustration. Runs on commonTest (all three targets).
+
+## Notes for Phase 3 (page)
+
+- E11 uses distinct OIDs from `ExtensibilityTest.kt` (the module's existing test session registers that scheme globally), so both can coexist; the regions in this package are the documented ones.
+- The cursory verifier throws `InvalidSignature` (not `require`), consistent with the provider rules in the brief §3.5.
+- `ext-keystore-{jks,ios}` are **decorator** providers over `SupremeJKSOperationsProvider` / `SupremeIosKeychainOperationsProvider` (public API only). The iOS hook `IosSigner` constructor and `generateOpaqueKey` are `@SignumInternals`, so a provider that brings its own signer class needs the opt-in; the page should say so. Android's `getAndroidKeystoreSigner` subclassing `AndroidKeystoreSigner` is public.
+- Android `supportsStrongBox` is `@SignumInternals` and is not overridden in the example.
+- `ext-dsl` demonstrates `defaultOption` without global registration (a registered default-option provider would capture every unconfigured `Signer.Ephemeral()`), E11's `cursory` uses `option` (opt-in).
+- E14: no Signum change was needed. Optional ECDH on the signer (`UsableECDHPrivateValue`) was not added: it is not part of the settled E14 row. `ck-existing-key` uses `SignatureAlgorithm.signerFor` (cast), because the typed `EcdsaAlgorithm.signerFor` casts to `ECDSASigner`, which `CkSigner` does not implement. WebCrypto cannot sign pre-hashed input (`CkSigner` rejects it).
+
+## Commands run (Phase 2)
+
+Env: `ANDROID_HOME`/`ANDROID_SDK_ROOT=~/Library/Android/sdk`, flags `--console=plain -Pkotlin.compiler.execution.strategy=in-process --max-workers=4 -Dorg.gradle.jvmargs=-Xmx6g`. Device runs under `mkdir ~/.signum-docs-device.lock` with EXIT trap (waited for another agent's lock, released after each).
+
+| Command | Result |
+|---|---|
+| `./gradlew :examples-cryptography-kotlin:docsExamplesJsNodeTest` | PASS, `TEST-jsNodeTest.CryptographyKotlinProviderExample.xml`, 5 tests, 0 failures |
+| Mutation check: provider's `if (!valid) throw InvalidSignature` temporarily changed to `if (false) throw ...`, same command | FAIL as intended (ck-ephemeral, ck-existing-key, ck-x509-verify); change reverted |
+| `./gradlew :extensibility-test:docsExamplesJvmTest` | PASS, 8 suites (Cursory 4, OperationProvider 4, Curve 1, Pkix 3, Dsl 1, CustomRepresentation 2, JcaMapping 1, JksProvider 1) = 17 tests, 0 failures |
+| `./gradlew :extensibility-test:docsExamplesIosSimulatorArm64Test` (lock held) | PASS, 8 suites / 17 tests (common 6 suites = 15, IosKeychainProviderExamples 1, IosMappingExamples 1), reports `TEST-iosSimulatorArm64Test.<Suite>.xml` |
+| `./gradlew :extensibility-test:docsExamplesPixelAVDAndroidDeviceTest` (lock held; first attempt FAIL: wrong imports `AndroidSignerConfiguration` from `supreme.os`, fixed to `at.asitplus.signum.dsl`) | PASS, 7 suites / 16 tests (common 6 suites = 15 + AndroidKeystoreProviderExamples 1), 0 failures |
+| `./gradlew :extensibility-test:jvmTest` (full) | PASS, 52 tests, 0 failures |
+| `./gradlew :examples-cryptography-kotlin:jsNodeTest` (full) | PASS, 5 tests |
+| `python3 -I docs/tools/check_docs_snippets.py` | only "not used by any page" and the missing `base_path` roots (see Requests) for my files |
+
+## Requests (Phase 2)
+
+1. Orchestrator: add to `docs/mkdocs.yml` `pymdownx.snippets` `base_path`: `../examples-cryptography-kotlin/src/jsTest/kotlin`, `../extensibility-test/src/commonTest/kotlin`, `../extensibility-test/src/jvmTest/kotlin`, `../extensibility-test/src/iosTest/kotlin`, `../extensibility-test/src/androidDeviceTest/kotlin`.
+
+## Defects found (Phase 2)
+
+None. Observation: `IosSigner`'s constructor and `IosKeychainOperationsProvider.generateOpaqueKey` are `@SignumInternals`, so an iOS provider bringing its own signer class needs the opt-in (docs should say so).
