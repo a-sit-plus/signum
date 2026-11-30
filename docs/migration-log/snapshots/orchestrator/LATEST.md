@@ -1,22 +1,23 @@
-# orchestrator snapshot 017: base description corrected; actionlint run
-Branch / commit:     docs/overhaul @ f6c20585b (+ this commit "snapshot(orchestrator): 017 base-correction-actionlint")
+# orchestrator snapshot 018: Opus trailer purged from library commits; move added to review branch
+Branch / commit:     docs/overhaul @ d144611a9 (+ this commit "snapshot(orchestrator): 018 trailer-purge")
 Phase / gate:        Design complete; handover-ready
-Completed:           Correction: fix/providerizedEnum-review = 62258f5c8 + b614594f6. It does NOT contain the InvalidSignature
-                     move. docs/overhaul carries the move as 200b0c8db (same change as 87a0a4917 on fix/providerizedEnum).
-                     Snapshot 016 and the brief wrongly said the review branch sits on 87a0a4917; the brief (§2 rows, §3
-                     step 1, §8 actionlint) and plan (§2.1 header, §5.4.1 finding) are fixed. actionlint 1.7.12
-                     (user-installed): docs-check.yml clean after quoting `mkdocs-material[imaging]`. The publish
-                     workflows have pre-existing findings (checkout/setup-java/configure-pages @v3 "too old", SC2102,
-                     SC2295), recorded in the brief and left untouched.
-                     The user asked to purge the Opus co-author trailer from fix/providerizedEnum-review: that branch's
-                     only commit (b614594f6) has no trailer. The trailer is on 87a0a4917 (fix/providerizedEnum,
-                     refactor/invalid-signature) and 200b0c8db (docs/overhaul). Awaiting the user's choice.
-Verified by:         `git log -4 fix/providerizedEnum-review`; `git merge-base --is-ancestor 87a0a4917 fix/providerizedEnum-review`
-                     → not an ancestor; `git log --format=%B` trailer counts; `actionlint .github/workflows/docs-check.yml` EXIT 0.
-State of plan:       [x] design  [x] brief (corrected)  [ ] trailer purge (user's choice)  [ ] Phase 1 … (orchestrator)
-Next step:           Apply the user's choice on the InvalidSignature commit's trailer and branch placement, then rebase
-                     docs/overhaul if its base changes.
-Decisions made:      none
-Pending on others:   User: where to purge the trailer, and whether the move belongs on fix/providerizedEnum-review.
-Gotchas:             All rewritten commits are unpushed (origin/fix/providerizedEnum = 62258f5c8), so a rewrite is local only.
-Resume reading list: DOCS_ORCHESTRATOR_BRIEF.md §2–3, this snapshot
+Completed:           User choice "Purge and add to review":
+                     - fix/providerizedEnum-review: cherry-picked the move onto b614594f6 without the trailer → 70c32af0e
+                       (in the review worktree; its uncommitted IosKeychainProvider.kt change was left untouched and
+                       unstaged; no file overlap).
+                     - fix/providerizedEnum and refactor/invalid-signature: 87a0a4917 recreated via commit-tree with the
+                       same tree, parent (62258f5c8), author and date, minus the trailer → fb5051ce6.
+                     - docs/overhaul: `rebase --onto fix/providerizedEnum-review 200b0c8db`, so its own copy of the move is
+                       gone and the base is now 70c32af0e. Brief §2/§3 and plan updated to the new hashes.
+Verified by:         tree(70c32af0e) == tree(old 200b0c8db); tree(fb5051ce6) == tree(87a0a4917); docs/overhaul tree unchanged
+                     across the rebase; review tip is an ancestor; exactly one move commit in the history; 0 Co-Authored-By
+                     lines in 62258f5c8..fix/providerizedEnum-review. Nothing pushed (origin/fix/providerizedEnum is still
+                     62258f5c8).
+State of plan:       [x] design  [x] brief  [x] trailer purge  [ ] Phase 1 … (orchestrator)
+Next step:           Handover: the orchestrator starts at DOCS_ORCHESTRATOR_BRIEF.md §3.
+Decisions made:      User: purge the trailer, and put the move on the review branch.
+Pending on others:   none
+Gotchas:             spike/ck-provider still contains the old 87a0a4917 via its merge, and its own commits carry the trailer.
+                     It's a throwaway source branch for E14, not for merging. docs/overhaul's own snapshot commits keep
+                     the trailer (not library code; not requested).
+Resume reading list: DOCS_ORCHESTRATOR_BRIEF.md, this snapshot
