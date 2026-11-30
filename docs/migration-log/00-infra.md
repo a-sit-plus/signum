@@ -101,4 +101,4 @@ Verbatim fences per page: `supreme.md` 22, `extensibility.md` 18, `examples.md` 
   this phase (baseline #2) and stays broken until A-asn1's page lands.
 
 ## Open questions
-* Q-6 (STYLE_GUIDE §5): British `-ise` vs. Oxford `-ize`.
+* ~~Q-6~~ resolved 2026-11-30: Oxford spelling (`-ize`), see STYLE_GUIDE §5.

@@ -27,7 +27,7 @@ leave it alone.
 | D-7  | **No examples that Warden Supreme or awesn1 already cover.** The existing "Issuing Binding Certificates" attestation example is **deleted**. End-to-end attestation is Warden Supreme's job, and the docs link there. A CSR → certificate issuance example *without* attestation may stay as a pkix example if the sweep supports it. |
 | D-8  | Every module page gets the **extensibility admonition** right after its overview and *Using it in your Projects* (coordinates) section. The exact text is fixed in §5.3. |
 | D-9  | **Semantic data classes vs. representations** is explained once, precisely, in `indispensable.md`. `index.md` summarises it, and every module page lists its own semantic types and their representations. All of these cross-reference `extensibility.md#representations-and-encoding`. |
-| D-10 | **Wording:** keep the existing wording. Allowed light polish: shorter overly long sentences, consistent British English (`-ise`/`-isation`, `behaviour`, `colour`, …) **in prose only**. Identifiers, library names and API terms (`kotlinx.serialization`, `Serializer`, `initialize()`) are never respelled. Anything beyond that goes in the agent's *Wording changes beyond polish* log section for the user to review (§7). The tongue-in-cheek tone is kept but only sprinkled: no more than about one wink per page section, never in reference tables. |
+| D-10 | **Wording:** keep the existing wording. Allowed light polish: shorter overly long sentences, consistent British English in **Oxford spelling** (`-ize`/`-ization` kept, but `behaviour`, `colour`, `licence` (noun), `centre`; decided 2026-11-30, Q-6) **in prose only**. Identifiers, library names and API terms (`kotlinx.serialization`, `Serializer`, `initialize()`) are never respelled. Anything beyond that goes in the agent's *Wording changes beyond polish* log section for the user to review (§7). The tongue-in-cheek tone is kept but only sprinkled: no more than about one wink per page section, never in reference tables. |
 | D-11 | Release naming: coordinates in the manual use **Indispensable 4.0.0 / Supreme 1.0.0**. The CHANGELOG heading stays `## NEXT`. Don't change project versions in Gradle. |
 | D-12 | **README.md is very minimal**, modelled on `../awesn1/README.md`: logo/badges, a one-paragraph pitch, *Why Signum* (3–5 bullets), a module table (one line per module), *Get started* (coordinates), **one tiny vertical slice**, *What Next* (links into the GitHub Pages manual: overview, each module, examples, extensibility, feature matrix, API docs) and *Contributing*/licence footer. The slice is about 10–15 lines: generate a key and signer, sign, then verify (common code, no platform specifics). GitHub can't resolve includes, so the README fence is **generated**: the `syncReadmeSnippets` task copies region `readme-slice` from the examples sources into the README between `<!-- readme-slice:start -->`/`<!-- readme-slice:end -->` markers. `checkDocsSnippets` fails if the README fence and the region differ. Everything else (rationale, demo reel, ASN.1 material, platform notes) moves to, or already lives in, the manual. |
 | D-13 | **Warden → Warden Supreme** everywhere (<https://a-sit-plus.github.io/warden-supreme/>). Old WARDEN repo links go. |
@@ -162,7 +162,7 @@ workflows and log it.
 
 ### 3.5 CI
 
-GitHub's `macos-latest` runners are Apple Silicon VMs without nested virtualisation, so they can't run the Android
+GitHub's `macos-latest` runners are Apple Silicon VMs without nested virtualization, so they can't run the Android
 emulator. The existing test matrix (`.github/config/test-strategy-matrix.json`) runs `pixelAVDAndroidDeviceTest` on
 `ubuntu-latest` with `enableKvm`. The docs workflow therefore has two jobs:
 
@@ -537,5 +537,4 @@ Resume reading list: <the minimal files to read to resume: plan sections, log, s
 * **Q-3 (G1):** any awesn1 parity gap (`dropped` row).
 * **Q-4 (X-log output, before G6):** any main-branch change found *missing* on this branch.
 * **Q-5 (G6):** accept or reject each entry in `STYLE_DEVIATIONS.md`.
-* **Q-6 (before Phase 3):** spelling variant: British `-ise` vs. Oxford `-ize` (see `STYLE_GUIDE.md` §5). Until
-  decided, agents do not respell `-ize`/`-ise` words.
+* **Q-6 (resolved 2026-11-30):** Oxford spelling (`-ize`), see D-10 and `STYLE_GUIDE.md` §5.

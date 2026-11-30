@@ -63,18 +63,21 @@ now. Don't introduce new admonition types (`danger`, `example`, `question`, …)
 
 ## 5. Spelling
 
-> **Pending user decision (Q-6).** The existing prose is mostly US spelling with `-ize` (serialization ×20+,
-> initialization, recognize, behavior, honor), plus a few British `-ise` forms (minimise, customise,
-> Organisation). D-10 asks for consistent British English. Two options:
->
-> * **A: British `-ise`** (initialise, serialisation, behaviour). Prose "serialisation" will sit next to
->   `kotlinx.serialization`/`Serializer` identifiers.
-> * **B: Oxford British `-ize`** (initialize, serialization, but behaviour, colour, licence (noun), centre).
->   Also valid British English, matches the kotlinx/API vocabulary and touches fewer lines.
->
-> Until the user decides, agents **must not respell `-ize`/`-ise` words**. They fix only `-or`→`-our`
-> (behaviour, honour, favour, colour), `-er`→`-re` (centre), `program`→`programme` (non-software sense only),
-> `license`→`licence` (noun), and obvious typos. All of these apply under both options.
+**Oxford spelling** (British English with `-ize`): decided by the user on 2026-11-30 (Q-6).
+
+| Rule | Use | Not |
+|------|-----|-----|
+| `-ize`/`-ization`/`-izing` stay | initialize, serialization, recognize, specialized, organization | initialise, serialisation, recognise, Organisation |
+| `-yse` | analyse, paralyse | analyze |
+| `-our` | behaviour, honour, favour, colour | behavior, honor |
+| `-re` | centre, metre (unit) | center |
+| `licence` (noun) / `license` (verb) | "the Apache licence", "to license" | "the license" (noun) |
+| `-ll-` before suffixes | modelling, labelled, cancelled | modeling, labeled |
+| `programme` | only for non-software senses; software is `program` | — |
+| `defence`, `offence` (nouns) | defence in depth | defense |
+
+The few existing `-ise` forms (`minimise`, `customise`, `utilising`, `Organisation`) are **respelled to `-ize`**
+(light polish, no logging needed).
 
 Never respell identifiers, library or product names, RFC/spec titles, or quoted text.
 
