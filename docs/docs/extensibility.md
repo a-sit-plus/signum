@@ -17,7 +17,9 @@ ServiceLoader.register<JavaKeyStoreOperationsProvider>(FoobarKeystoreProvider)
 Signum.registerAsn1Serializers(asn1Serializers)
 ```
 
-Providers registered later are tried first. Install Supreme before registering overrides for its operation providers.
+Providers registered later are tried first. **Call `Signum.installIndispensable()` before registering overrides
+for its providers.** If lazy installation happens after registration, the built-ins take precedence.
+Install Supreme before registering overrides for its operation providers.
 
 Signum uses one application-wide `Signum.Der` instance. Public signing, verification, platform conversion,
 and ASN.1 representation helpers use it automatically. Nested ASN.1 codecs use the same instance.
@@ -44,8 +46,20 @@ object FoobarCurves : ECCurveProvider {
     override val curves: Iterable<ECCurve> get() = listOf(FoobarCurve)
 }
 
-ServiceLoader.register<ECCurveProvider>(FoobarCurves)
+fun Signum.installFoobarCurves() {
+    installIndispensable()
+    ServiceLoader.register<ECCurveProvider>(FoobarCurves)
+}
 ```
+
+`ECCurve.withOid` and `ECCurve.valueOf` return the first matching entry, so an override can shadow a
+built-in by OID or name. The `ECCurve.SECP_*_R_1` constants, built-in EC key parsers, and JOSE and COSE
+curve mappings still use the built-in curve instances.
+
+On the JVM, expose aliases of curve enum constants with getters, for example
+`val BP256: ShortWeierstrassCurve get() = FoobarCurve.BRAINPOOL_P256R1`. A stored alias works when
+initialization is acyclic. If a class-initialization cycle reads the enum constant before it is assigned,
+a stored alias can capture `null` permanently. Defer reading the getter until the enum is initialized.
 
 ### DER templates
 
