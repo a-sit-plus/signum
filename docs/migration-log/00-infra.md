@@ -102,3 +102,21 @@ Verbatim fences per page: `supreme.md` 22, `extensibility.md` 18, `examples.md` 
 
 ## Open questions
 * ~~Q-6~~ resolved 2026-11-30: Oxford spelling (`-ize`), see STYLE_GUIDE §5.
+
+## JS target (added 2026-11-30, for E14)
+
+**Change:** docs targets are now per-module (`DocsTarget` in `buildlogic/.../DocsExamples.kt`: `JVM`, `IOS_SIMULATOR`,
+`ANDROID_DEVICE`, `JS_NODE`). The default is JVM + iOS simulator + pixelAVD (D-5). A module opts into another set with
+`signumConventions { docsExampleTargets(...) }`. Aliases are registered in `afterEvaluate`, so the module's declaration
+is honoured; the root aggregate picks them up through a live task collection. `jsNodeTest` joined the plain-test
+clash guard.
+
+| # | Command | Result |
+|---|---------|--------|
+| J1 | (indispensable temporarily `docsExampleTargets(JVM, IOS_SIMULATOR, ANDROID_DEVICE, JS_NODE)`, failing decoy `at.asitplus.signum.DocsFilterProbeTest` present) `./gradlew :indispensable:docsExamplesJsNodeTest` | PASS; results only `TEST-jsNodeTest.InfraProbeExample.xml` ("docs-mode probe[js, node]"). Positive JS ✔ |
+| J2 | `./gradlew :indispensable:jsNodeTest --tests "at.asitplus.signum.DocsFilterProbeTest*" --rerun` | FAIL as intended (`DocsFilterProbeTest.must not run in docs mode[js, node] FAILED`). Negative JS ✔ |
+| J3 | `./gradlew :indispensable:jsNodeTest :indispensable:docsExamplesJsNodeTest` | FAIL as intended: clash guard names `[jsNodeTest]` |
+| J4 | (temporary opt-in and decoy reverted) `./gradlew docsExamples checkDocsSnippets` | PASS (1m19s): indispensable runs exactly JVM, iOS simulator and pixelAVD (probe only on each), no JS alias; checker unchanged (107, report-only). No regression ✔ |
+
+**CI:** no change needed. The macOS docs job runs the aggregate, which includes every module's declared JS alias, and
+the Kotlin Gradle plugin downloads Node itself. The Linux `android-examples` job is unaffected (pixelAVD alias only).

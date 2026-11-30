@@ -83,6 +83,9 @@ class SignumConventionsExtension(private val project: Project) {
         }
     }
 
+    /** Declares the targets this module's documentation examples run on (default: JVM, iOS simulator, pixelAVD). */
+    fun docsExampleTargets(vararg targets: DocsTarget) = project.docsExampleTargets(*targets)
+
     var supreme: Boolean = false
         get() {
             return field
