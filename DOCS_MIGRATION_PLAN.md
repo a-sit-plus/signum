@@ -625,16 +625,51 @@ reviews each page diff against the old page, focusing on wording drift (§7).
   semantic-types concept.
 * `examples.md`: the approved real-world examples, each with an intro, includes, annotations, a "what was
   asserted" sentence and links back to the general docs. The cursory-scheme section is required.
-* `features.md`: rebuild the operations matrix and algorithm tables **from the source** (`entries`, providers per
-  platform), plus test evidence for each ✔. New rows: PKIX path validation, JOSE (JWS/JWE/JWK), COSE, HPKE,
-  key agreement per backing, KDFs, third-party algorithms/providers. Replace the "ASN.1 Encoding + Decoding" row
-  with a pointer to awesn1. Drop stale "WIP" claims, and check every footnote (iOS attestation, Android key
-  agreement bug, JVM attestation) against the code. Check the *Signum vs. cryptography-kotlin* section for factual
-  accuracy only, without rewriting its tone. Add a **semantic type ↔ representation matrix**.
+* `features.md`: written to the settled layout in §5.4.1.
 * `README.md`: rewrite per D-12. The `readme-slice` region is written by S-sup in Phase 2
   (`supreme/src/commonTest/…/examples/supreme/ReadmeExample.kt`, also used as the first snippet of `index.md`).
   Wording for the pitch and *Why Signum* bullets comes from the current `index.md`, shortened, not rewritten.
 * Warden sweep (D-13) across all pages and the README.
+
+#### 5.4.1 `features.md`: settled layout (user, 2026-11-30)
+
+Every cell is backed by source or tests (log evidence). Six tables, in this order:
+1. **Targets** (new): module × {JVM, Android, iOS, other Apple, JS/Wasm, Linux/Windows/Android Native}. The data
+   modules (`indispensable`, `-pkix`, `-josef`, `-cosef`) use `indispensableTargets()`. `supreme` declares only
+   `jvm()`, the iOS targets and Android. Verify exact exclusions (e.g. `watchosDeviceArm64`).
+2. **Operations (Supreme)**, JVM | Android | iOS: signing and verification, digest, MAC, KDF, symmetric,
+   asymmetric encryption, key agreement, HPKE, hardware-backed storage, auth/biometric-gated keys, attestation,
+   private-key export, key persistence. Keep the JVM-attestation, iOS-attestation and Android key-agreement
+   footnotes after re-verifying them. Rewrite or remove the "hardware-backed … is WIP" paragraph according to the code.
+3. **Extensibility** (separate table): mirrors §2.1 (yes / no / interfaces only) and links to
+   `extensibility.md#what-can-be-extended`.
+4. **Supported algorithms**: rebuilt from `entries`/source with per-row platform differences. No blanket "all
+   platforms equal" unless proven. HPKE: DHKEM P-256/384/521 with HKDF-SHA256/384/512, X25519/X448 unsupported
+   (`HPKE.kt:228-229`), AEADs and modes verified.
+5. **Data structures and formats**: replaces "High-Level ASN.1 Abstractions". Per module (indispensable: keys,
+   signatures, algorithm IDs, certificates, CSRs; pkix: 10 typed extensions, 9 GeneralName variants, typed DN
+   attributes, CSR attributes, trust anchors/stores, validator interfaces without a built-in validator; josef: JWS
+   compact/flattened/general, JWK/JWKS, JWT claims, JWE model and parsing only; cosef: COSE_Sign1, COSE_Mac0,
+   COSE_Key, CWT-claims/x5chain/x5t/x5u headers). The ASN.1 primitive rows become a pointer to awesn1. Includes the
+   semantic type ↔ representation matrix (§5.3.1). Old self-critical remarks only where still true, replaced by
+   verified limits.
+6. **"Signum vs. cryptography-kotlin"**: the **heading stays exactly this** (user). Framing changes from competitor
+   to complementary (see Q-10 and the spike below). cryptography-kotlin's column is re-checked against its current
+   official docs, with an "as of <date>" line.
+
+**Spike result (2026-11-30, branch `spike/ck-provider` @ `c23456a3d`, not merged):** an unpublished JS module with a
+cryptography-kotlin 0.6.0 provider (74 code lines; 125 with imports and comments) implementing
+`SignatureVerifierProvider` and `InMemoryKeysProvider` on top of WebCrypto. `jsNodeTest` (Node 25.9.0) passes:
+`Signer.Ephemeral()` → sign → `makeVerifier().verify` (tampered data rejected), `exportPrivateKey()` to a Signum
+`PrivateKey`, and `Certificate.fromAsn1(pem).verifier().verify(tbs, signature)`. A deliberately wrong-data probe
+failed with the provider's exception, which proves real execution. Findings that matter for docs and API:
+* Without Supreme there is no `ec { }` key-configuration DSL (`EphemeralEcdsaConfiguration` lives in Supreme), so
+  the spike signer is fixed to P-256/SHA-256.
+* `verifierFor` and `createSignerForKey` are non-suspend, while WebCrypto key import is async. The verifier works
+  around this by decoding lazily inside `verify`; signer-for-existing-key was left out (a lazy approach looks possible).
+* The verification-failure type `InvalidSignature` lives in Supreme, so indispensable-only verifiers have no
+  shared failure type.
+* WebCrypto cannot sign pre-hashed (raw) ECDSA input.
 
 **G4:** the checker is strict for the whole repo. `./gradlew mkDocsBuild` passes on macOS.
 
@@ -773,6 +808,9 @@ Resume reading list: <the minimal files to read to resume: plan sections, log, s
 * **Q-4 (X-log output, before G6):** any main-branch change found *missing* on this branch.
 * **Q-5 (G6):** accept or reject each entry in `STYLE_DEVIATIONS.md`.
 * **Q-7 (resolved 2026-11-30):** E9 = PBKDF2 per NIST SP 800-132 + AES-GCM per NIST SP 800-38D.
+* **Q-10 (open):** how to use the cryptography-kotlin spike: as an official example (E14, "Signum on the web with
+  cryptography-kotlin", plus JS in the docs-mode pipeline), the new framing of the "Signum vs. cryptography-kotlin"
+  section, and whether the spike's API findings (§5.4.1) are fixed before the release or documented as limitations.
 * **Q-9 (resolved 2026-11-30):** KDFs are extensible (`KDFOperationProvider`). The user only wants an exact record of what can and cannot be extended, now in §2.1.
 * **Q-8 (resolved 2026-11-30):** no JWE example. ECDH-ES is skipped (the Concat KDF lives in VC-K). The josef page
   describes JWE modelling/parsing only.
