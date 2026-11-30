@@ -217,3 +217,6 @@ Target list; `CryptoSignatre`/`Pcs10CertificateRequestAttributes`/`Pkcs10Certifi
 - Anchors `examples.md#signature-format-interop`, `#bring-your-own-signature-scheme`, `extensibility.md#current-limitations` don't exist yet (INFO only): F-front / S-ext to provide.
 - Unused regions flagged by checker belong to A-asn1 (`asn1-seam-*`) and F-front (`core-e10-signature-interop` in examples.md).
 - Strict build: only A-asn1's two dokka links warn.
+
+### Agreed wording with S-ext (final)
+Retention sentence copied word for word from S-ext's corrected `extensibility.md` (docs/overhaul-S-ext): "A decoded value retains its source wire model, and encoding it to the same model type returns that model. DER and PEM are serialized from the retained model; for the tested fixtures, this reproduces the received bytes." Other shared sentences (terms, scope paragraph, ASN.1/PEM paragraph, `.asn1` accessors, `Signum.Der`, encode-to-other-format, equality, unknown carriers, JWK/COSE/platform conversions, C509) copied verbatim.

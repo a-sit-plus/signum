@@ -88,7 +88,7 @@ You can convert explicitly through the concrete type, or let the providers dispa
 
 Conversions to and from JWK, COSE_Key and platform types (JCA, `SecKey`) exist as well, but they retain no source and are computed on demand.
 
-A decoded value retains its source wire model. Encoding it to the same type serializes that model again, so DER and PEM are produced from it; for the fixtures used here, the result is byte-identical to the input.
+A decoded value retains its source wire model, and encoding it to the same model type returns that model. DER and PEM are serialized from the retained model; for the tested fixtures, this reproduces the received bytes.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/core/SemanticRepresentationExamples.kt:core-semantic-decode-retains-source"
