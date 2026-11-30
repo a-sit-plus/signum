@@ -1,7 +1,9 @@
 # Changelog
 
 ## NEXT
-**This release opens Signum's provider and encoding APIs to third-party extensions and includes breaking changes.**
+** This is a major refactor, opening up Signum for third-party extensions
+(any algorithm goes! any provider goes!, any platform goes!)
+at the cost of introducing breaking changes** 
 
 * awesn1 instead of indispensable-asn1
 * Move `InvalidSignature` from Supreme (`at.asitplus.signum.supreme.sign`) to Indispensable (`at.asitplus.signum.indispensable.sign`), so that all signature verifiers, including third-party providers, share one failure type; a deprecated typealias remains in Supreme
@@ -14,7 +16,7 @@
     * Roll back persisted Keychain items when key creation fails. Apps and extensions sharing a Keychain access group must coordinate concurrent creation of the same alias.
 * Rework `indispensable-josef` (**breaking**):
     * Remove monolithic `JwsHeader` implementation; replaced by `JwsHeader` interface
-    * Remove deprecated `JwsSigned`, `JsonWebToken`, and related JWT/attestation models
+    * Remove deprecated `JwsSigned` (use `JwsCompact`), `JsonWebToken`, and related JWT/attestation models
     * Separate decoded `JwsCompact<H, P>`, `JwsFlattened<H, P>`, and `JwsGeneral<H, P>` views from `JwsRaw` and nested `.Raw` wire representations, allowing raw parsing of custom headers and unsupported algorithms
     * Replace `JwsHeader.Part` and `protectedHeader` constructor parameters with `JwsHeaderWrapped<H>` for combined headers and protected/unprotected member placement
     * Typed access now uses `.typed<H, P>()`; `JwsTypedSerializerTemplate` takes header and payload serializers and creates concrete serializers through `jwsCompactSerializer()`, `jwsFlattenedSerializer()`, and `jwsGeneralSerializer()`
@@ -37,8 +39,8 @@
     * Fractional seconds are retained when decoding; encoding still produces whole seconds
     * Non-finite and out-of-range values are rejected with a `SerializationException`
     * The deprecated `at.asitplus.signum.indispensable.cosef.InstantLongSerializer` now delegates to `at.asitplus.signum.indispensable.io.InstantLongSerializer`
-* Retire `EphemeralKey`. `Signer.Ephemeral` creates ephemeral signers.
-* Remove `KmmResult` wrappers from key and algorithm conversions, JOSE and COSE codecs, and encryption and decryption. These APIs return values directly and throw on failure.
+* `EphemeralKey` has been retired. Use `Signer.Ephemeral` instead.
+* Remove `KmmResult` wrappers from key and algorithm conversions, JOSE and COSE codecs, and encryption and decryption. These APIs return values directly and throw on failure. Remove the corresponding `getOrThrow()` calls.
 * Change `Base64Strict` and `Base64UrlStrict` to no longer be lenient during de-/encoding.
 * Extend provider contracts for custom curves, ECDH and signature verification. Allow external symmetric and asymmetric encryption algorithm types with their own operations.
 * Add ordered provider dispatch for PKIX `OtherName` values and retain unrecognized ASN.1 values as generic DER data

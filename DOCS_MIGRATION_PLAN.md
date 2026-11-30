@@ -9,9 +9,10 @@ This plan brings the manual (`docs/docs/**`), `README.md`, KDoc, the feature mat
 CHANGELOG up to date with the current source. Every Kotlin code sample shown in the manual comes from test
 sources that compile and run, with the expected outcome asserted.
 
-**Scope clarification (2026-11-30).** The manual, README and KDoc describe current APIs and behaviour. Historical
-comparison is limited to ASN.1 and OIDs. Upgrade instructions are deferred. Keep the changelog factual and retain
-the released sections verbatim.
+**Scope (user, 2026-11-30; corrects an earlier misunderstanding recorded in orchestrator snapshot 023).** Upgrade
+instructions stay in scope as settled: the awesn1 page tells readers to swap coordinates and update imports (§5.3.2),
+and module pages keep their *Migration* sections accurate. The CHANGELOG keeps the maintainer's wording, including
+its migration hints. Only factual errors are corrected and missing entries added.
 
 **Ignore every other plan file in this repository.** That includes `docs/OVERHAUL_PLAN.md`, `mergeplan.md`,
 `PROVIDER_ENTRIES_PLAN.md`, `COSEF_IMPLEMENTATION_PLAN.md`, `EXTERNAL_CURVE_TEST_PLAN.md`, `docs/provider-opening/**`
@@ -30,7 +31,7 @@ leave it alone.
 | D-3  | Assertions live **outside** the included regions, in the same test, right after the region's end marker. |
 | D-4  | Examples live in the **test sources of the owning module**. Each module has its own package, `at.asitplus.signum.examples.<module>`. Common code goes in `commonTest`. JCA-specific code goes in `jvmTest`, iOS-specific code in `iosTest`, and Android-specific code in `androidDeviceTest`. Cross-module examples go in the module that already has every needed test dependency (e.g. pkix and josef tests already depend on `:supreme`). Adding a *test-only* project dependency is allowed when it's needed and must be logged. Example agents never edit `*Main` sources. |
 | D-5  | The docs build **runs** all examples on three targets: **JVM**, **iOS simulator** and **Android device**. The Android device target is the Gradle managed device `pixelAVD` (Pixel 9 Pro, API 35, `aosp-atd`, defined in `buildlogic/…/SignumConventionsPlugin.kt`) via `pixelAVDAndroidDeviceTest`. `commonTest` is part of the device-test source-set tree, so common examples run on Android as well. **An example is done only once it's green on all three.** The docs build does **not** run the full test suites. Locally, `./gradlew mkDocsBuild` on a Mac runs everything. For CI, see §3.5. | **Per-module targets (added for E14):** a module may declare a different set via `docsExampleTargets(...)` (§3.3 note), so "all targets" always means *every target the module declares*.
-| D-6  | `indispensable-asn1.md` stays at its URL as a **notice page** for ASN.1 and OID support in *Awesome Syntax Notation 1 (awesn1)*, linking to <https://a-sit-plus.github.io/awesn1/>. It compares ASN.1 and OID capabilities and shows compiled snippets *only where awesn1 meets Signum*. Published examples for standalone awesn1 features live in the awesn1 manual. |
+| D-6  | `indispensable-asn1.md` stays at its URL as a **notice page**: *ASN.1 is now handled by Awesome Syntax Notation 1 (awesn1)*, linking to <https://a-sit-plus.github.io/awesn1/>. It has a feature-parity table and a few compiled snippets *only where awesn1 meets Signum*. It doesn't replicate awesn1's own examples. It links to them instead. |
 | D-7  | **No examples that Warden Supreme or awesn1 already cover.** The existing "Issuing Binding Certificates" attestation example is **deleted**. End-to-end attestation is Warden Supreme's job, and the docs link there. A CSR → certificate issuance example *without* attestation may stay as a pkix example if the sweep supports it. |
 | D-8  | Every module page gets the **extensibility admonition** right after its overview and *Using it in your Projects* (coordinates) section. The exact text is fixed in §5.3. |
 | D-9  | **Semantic data classes vs. representations** is explained once, precisely, in `indispensable.md`. `index.md` summarises it, and every module page lists its own semantic types and their representations. All of these cross-reference `extensibility.md#representations-and-encoding`. |
@@ -612,6 +613,8 @@ Facts (verified 2026-11-30; A-asn1 re-verifies):
   builder DSL in `Encoding.kt`, PEM, `KnownOIDs`) and a separate `indispensable-oids`.
 * `indispensable` exposes awesn1 `crypto`, `oids` and `kxs-io` as `api` dependencies, so Signum users already have
   awesn1 on the classpath.
+* There is no Maven relocation for the old artifacts. **The page tells readers to swap coordinates. Relocation is
+  out of scope** (user).
 * The comparison base is awesn1 **0.10.1** (the pinned catalog version): the source jars in
   `~/.gradle/caches/modules-2/files-2.1/at.asitplus.awesn1/*/0.10.1/`. **Not** the local `../awesn1` checkout, which
   is at 0.11.0-SNAPSHOT with 0.9.0 as its newest tag.
@@ -619,29 +622,35 @@ Facts (verified 2026-11-30; A-asn1 re-verifies):
 Structure:
 1. Title and `!!! info` notice: "ASN.1 is now handled by _Awesome Syntax Notation 1_ (awesn1)". `indispensable-asn1`
    and `indispensable-oids` are no longer published. Link to <https://a-sit-plus.github.io/awesn1/>.
-2. **Using it in your Projects** lists the current awesn1 modules used by Indispensable and links to their docs.
-   Read the version from `gradle/libs.versions.toml` at G6. Keep coordinate swaps and import instructions out of this page.
+2. **What changes for you** (tables and inline code only): swap coordinates (`indispensable-asn1` →
+   `at.asitplus.awesn1:core`, plus `at.asitplus.awesn1:kxs` for serialization; `indispensable-oids` →
+   `at.asitplus.awesn1:oids`); package mapping (`at.asitplus.signum.indispensable.asn1(.encoding)` →
+   `at.asitplus.awesn1(.encoding)`); note that Indispensable already brings awesn1 in, so most users only update
+   imports. Versions are read from `gradle/libs.versions.toml` at G6, never typed from memory.
 3. **Why awesn1** (4 bullets): hardened against hostile input (link to awesn1's Hardening page; never "secure",
    "unbreakable" or "best"); first-class kotlinx.serialization (`@Serializable` → DER); `kotlinx-io` integration;
    far better documentation with interactive examples.
-4. **Feature comparison table** covers ASN.1 and OID capabilities only. Group decoding, encoding, custom tagging,
-   OIDs, integer, real, builder DSL, pretty-printing, PEM and known OIDs, with links to the relevant awesn1 docs
-   anchors. Mention `kxs`, `io`/`kxs-io`, `crypto` models and hardening. Keep the declaration-level parity audit
-   and the generic enumeration API findings in the working logs. **Any unresolved `dropped` row blocks G1.**
+4. **Feature comparison table** grouped by the old page's headings (decoding, encoding, custom tagging, OIDs,
+   integer, real, builder DSL, pretty-printing, PEM, known OIDs): 3.26.0 feature → awesn1 home → awesn1 docs anchor
+   (must exist in the published docs) → status (`same`, `renamed`, `improved`, `moved to Signum`, `dropped`). A second
+   block lists what's new in awesn1 (`kxs`, `io`/`kxs-io`, `crypto` models, hardening). **Any `dropped` row blocks G1.**
+   Method: list every public declaration at tag `3.26.0` (`git show 3.26.0:indispensable-asn1/…`,
+   `…:indispensable-oids/…`) and look each one up in the 0.10.1 source jars.
 5. **Where Signum meets awesn1**: `asn1-seam-tlv`, `asn1-seam-builder`, `asn1-seam-kxs` (§5.1.1) with annotations.
    Prose covers the single `Signum.Der` configuration and `maxInputLength`, and links to §5.3.1's section in
    `indispensable.md`.
 6. **Further reading**: awesn1 Overview, Serialization, Low-Level, Hardening, Crypto, Addons, API docs.
 
 Approved tone samples (one wink on the whole page: "than this page ever had"):
-> ASN.1 and the known OID catalogue are provided by _Awesome Syntax Notation 1_
-> ([awesn1](https://a-sit-plus.github.io/awesn1/)).
+> ASN.1 is now handled by _Awesome Syntax Notation 1_ ([awesn1](https://a-sit-plus.github.io/awesn1/)). Everything
+> the _Indispensable ASN.1_ engine could do, awesn1 does too, and then some.
 
 > awesn1 started out as Signum's ASN.1 engine and has since grown up: it is hardened against hostile input and
 > fuzzed, maps `@Serializable` Kotlin classes straight to DER, and comes with far better documentation than this
 > page ever had.
 
-> If you are using _Indispensable_, awesn1 is already on your classpath.
+> If you are using _Indispensable_, awesn1 is already on your classpath. In most cases, migrating means updating
+> imports.
 
 **G3:** `mkdocs build --strict` passes. The checker passes in strict mode for module pages. The orchestrator
 reviews each page diff against the old page, focusing on wording drift (§7).
