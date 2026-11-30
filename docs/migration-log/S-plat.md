@@ -92,3 +92,57 @@ None confirmed.
 
 ### Handoff correction
 Snapshot 002's shell heredoc interpreted backticked identifiers as command substitutions, so some text in that snapshot is incomplete. Snapshot 003 is the corrected authoritative resume point; the findings in this main log are intact. The iOS attestation request is now confirmed **not feasible** for the declared simulator target (`IosKeychainProvider.kt:836-886`), and the two open requests above are awaiting orchestrator review.
+
+## Phase 2 (2026-11-30)
+### Status update
+Phase 2 done (examples), waiting for G2. Phase 3 not started. Decisions applied from orchestrator snapshots 023/025: mobile provider init is prose only (no snippet); `supreme-attestation-ios` requests and reads, test asserts attestation is unavailable on the simulator.
+
+### Files touched (Phase 2)
+- `supreme/src/androidDeviceTest/kotlin/at/asitplus/signum/examples/supreme/AndroidKeyStoreExamples.kt` (suite `AndroidKeyStoreExamples`)
+- `supreme/src/iosTest/kotlin/at/asitplus/signum/examples/supreme/IosKeychainExamples.kt` (suite `IosKeychainExamples`)
+- `indispensable/src/iosTest/kotlin/at/asitplus/signum/examples/core/IosConversionExamples.kt` (suite `IosConversionExamples`)
+
+### Commands run (Phase 2; env: ANDROID_HOME/ANDROID_SDK_ROOT set, flags `--console=plain -Pkotlin.compiler.execution.strategy=in-process --max-workers=4 -Dorg.gradle.jvmargs=-Xmx6g`; device runs held `~/.signum-docs-device.lock`, released by EXIT trap)
+- `./gradlew :indispensable:compileTestKotlinIosSimulatorArm64`, `:supreme:compileTestKotlinIosSimulatorArm64`, `:supreme:compileAndroidDeviceTest` → PASS (compile only, iteration).
+- `./gradlew :supreme:docsExamplesPixelAVDAndroidDeviceTest` → first runs FAIL (keygen region: "Secure lock screen must be enabled", see Defects/limits); final run PASS: `TEST-pixelAVD-_supreme-.xml` tests=4 failures=0, testcases `supreme-keygen-android`, `supreme-keyload-android ⧸ supreme-keydelete-android`, `supreme-ecdh-platform-android`, `supreme-attestation-android`.
+- `./gradlew :supreme:docsExamplesIosSimulatorArm64Test` → first run FAIL (keygen region, CFCryptoOperationFailed -25293); final run PASS: `TEST-iosSimulatorArm64Test.IosKeychainExamples.xml` tests=4 failures=0.
+- `./gradlew :indispensable:docsExamplesIosSimulatorArm64Test` → PASS: `IosConversionExamples` tests=2 failures=0 (plus the orchestrator's `InfraProbeExample` 1 test).
+- `python3 -I docs/tools/check_docs_snippets.py` → only "region not used by any page" for my 12 regions, plus one orchestrator-owned finding (see Requests).
+- Not run: `docsExamplesJvmTest`/full `jvmTest` (my files are Android/iOS-only source sets; JVM is not affected), and `:indispensable:docsExamplesPixelAVDAndroidDeviceTest` (no Android code added to indispensable).
+
+### Region inventory
+| id | file | source set | asserted outcome | page |
+|---|---|---|---|---|
+| supreme-keygen-android | AndroidKeyStoreExamples.kt | supreme androidDeviceTest | On pixelAVD: region (EC P-256, purposes, hardware PREFERRED, strongBox PREFERRED, protection timeout + factors) throws `InvalidAlgorithmParameterException` caused by "Secure lock screen must be enabled" (aosp-atd supports no lock screen: `locksettings set-pin` → "The device does not support lock screen"), key not left behind; same config minus `protection` succeeds, curve P-256, `isStrongBoxBacked != true` (PREFERRED falls back), no auth, no attestation | supreme.md#key-generation (Android tab) |
+| supreme-keyload-android | same | same | loaded signer's public key equals created key; sign + `verifierFor(...).verify` succeed | supreme.md#loading-and-deleting-keys |
+| supreme-keydelete-android | same | same | after delete, `getSignerForKey` throws `NoSuchElementException` | same |
+| supreme-ecdh-platform-android | same | same | keyAgreement with ephemeral peer: 32-byte secret, equal to the peer's agreement with the platform public value | supreme.md#key-agreement (Android tab) |
+| supreme-attestation-android | same | same | `signer.attestation` is `AndroidKeystoreAttestation`, chain non-empty, leaf public key equals signer public key (emulator chain; nothing about roots asserted) | supreme.md#attestation (Android) |
+| supreme-keygen-ios | IosKeychainExamples.kt | supreme iosTest | On simulator: region (same config + `allowBackup`, `availability`) throws `CryptoOperationFailed` (-25293; no passcode/biometrics), key not left behind; same config minus `protection` succeeds, P-256, no auth, no attestation | supreme.md#key-generation (iOS tab) |
+| supreme-keyload-ios | same | same | public key equals created; sign + verify succeed | supreme.md#loading-and-deleting-keys |
+| supreme-keydelete-ios | same | same | after delete, `getSignerForKey` throws `NoSuchElementException` | same |
+| supreme-ecdh-platform-ios | same | same | 32-byte secret equal to the peer's agreement | supreme.md#key-agreement (iOS tab) |
+| supreme-attestation-ios | same | same | request with `hardware { backing = PREFERRED; attestation { challenge } }` succeeds, `signer.attestation == null` (simulator has no Secure Enclave/App Attest) | supreme.md#attestation (iOS) |
+| core-ios-seckey | IosConversionExamples.kt | indispensable iosTest | `PrivateKey.WithPublicKey.toSecKey()`/`PublicKey.toSecKey()` and `toPrivateKey()`/`toPublicKey()` round-trip to equal Signum keys | indispensable.md#platform-conversions (iOS tab) |
+| core-ios-signature | same | same | `parseSecKeySignature` on a signature made by `SecKeyCreateSignature`, `secKeySignature` gives back identical bytes, `SecKeyVerifySignature` accepts | same |
+
+### API facts (Phase 2)
+- On Android/iOS, `createSigningKey`/`getSignerForKey` return `AndroidKeystoreSigner`/`IosSigner`, not the ECDSA subtypes: key agreement needs `as AndroidKeystoreSigner.ECDSA` / `as IosSigner.ECDSA` (annotated in the ECDH regions). `AndroidKeyStoreProvider.kt:475`, `IosKeychainProvider.kt:334`.
+- The signer's `keyAgreement(publicValue)` is the plain ECDH shared secret (no KDF), per D-17 no protocol is composed. Android requires `purposes { keyAgreement = true }` at creation (`AndroidKeyStoreProvider.kt:195-205`, test passes).
+- iOS `toSecKey()` returns `OwnedCFValue<SecKeyRef>` (`.value` is the `SecKeyRef`); `OwnedCFValue` lives in the `:internals` module, which `:indispensable` only has as `implementation` dependency (note for docs: no import of it needed, just `.value`).
+- `Signature.iosEncoded` is deprecated, regions use `secKeySignature`.
+
+### Defects found / platform limits
+- **Not a library defect, but a limit the docs must state:** the pixelAVD (aosp-atd) cannot create keys that require user authentication (no lock screen support; `locksettings` refuses), and the iOS simulator Keychain cannot create access-control-protected keys (-25293). Therefore the "auth/biometrics" part of `supreme-keygen-{android,ios}` cannot succeed on the declared targets; the tests assert that failure for the region as written and assert the rest of the configuration separately (non-region). The region code itself is the production snippet. It needs a real device to be demonstrated end to end (see Open questions).
+- Minor API observation (no change requested): the platform-signer return types are the abstract `AndroidKeystoreSigner`/`IosSigner`, requiring a cast for key agreement.
+
+### Catalogue (Phase 2 updates)
+- `supreme-attestation-ios`: implemented as settled (request + read, asserts `null` on simulator). Previous "not feasible" flag withdrawn per orchestrator decision.
+- `supreme-keygen-*`: implemented, with the auth limitation above (partial verification: protection block fails on the targets, as asserted).
+- iOS legacy bundle-id-tagged keys are not in a region; if prose mentions them: Supreme restores their lookup, duplicate detection and deletion (`IosKeychainProvider.kt:45-63,925-945`, `ExternalIosAliasTest.kt:224-263`).
+
+### Requests (Phase 2)
+- To orchestrator: `docs/mkdocs.yml` `pymdownx.snippets` `base_path` is missing three roots (checker messages): `supreme/src/androidDeviceTest/kotlin`, `supreme/src/iosTest/kotlin`, `indispensable/src/iosTest/kotlin`. Needed before Phase 3 includes work.
+
+### Open questions (Phase 2)
+- Authentication/biometric key creation (`protection {}`) could not be demonstrated successfully on pixelAVD or the simulator. Needs a real device to be meaningful; accept the failure-assertion approach, or drop `protection` from the snippets (which would drop auth from G-6)?
