@@ -50,7 +50,9 @@ dokka {
 }
 
 subprojects {
-    if(!name.startsWith("internals")) rootProject.dependencies.add("dokka", this)
+    if (!name.startsWith("internals") && name != "examples-cryptography-kotlin") {
+        rootProject.dependencies.add("dokka", this)
+    }
 }
 
 allprojects {
@@ -77,7 +79,7 @@ val strictSnippets = providers.gradleProperty("signum.docs.strictSnippets").orNu
 
 val docsExamples by tasks.registering {
     group = "documentation"
-    description = "Runs all documentation examples on JVM, iOS simulator and the pixelAVD managed device."
+    description = "Runs documentation examples on each module's declared targets."
     subprojects.forEach { p ->
         dependsOn(p.tasks.matching {
             it.name.startsWith("docsExamples") &&

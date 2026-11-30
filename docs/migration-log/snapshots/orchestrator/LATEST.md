@@ -1,21 +1,32 @@
-# Orchestrator snapshot 023: Documentation scope and platform decisions
+# Orchestrator snapshot 024: G1 review and web example module
 
-Branch / commit: `docs/overhaul` @ `71ad0cefc` (+ this snapshot)
+Branch / commit: `docs/overhaul` @ `de77e4a31` (+ this snapshot)
 
-Phase / gate: Phase 1, preparing G1 integration.
+Phase / gate: G1 met, Phase 2 begins.
 
-Completed: Applied the user's current-documentation scope to the plan and briefs. Removed upgrade directives from `CHANGELOG.md`'s NEXT section. Recorded user approval for source-accurate ASN.1 round-trip wording and for the runnable iOS attestation example to assert simulator unavailability.
+Completed: Merged the eight Phase 1 inventories, checked their cited evidence and resolved the feasibility questions. Added the unpublished `examples-cryptography-kotlin` module for E14 with JS/Node as its docs target.
 
-Verified by: Reviewed `Encodable.kt:62–76,114–121`, `X509Representations.kt:90–98,191–224`, `Enumeration.kt:7–10`, and `IosKeychainProvider.kt:836–886`. `git diff --check` — PASS. `./gradlew dokkaGenerate --no-daemon --no-watch-fs --console=plain --max-workers=3 -Pkotlin.compiler.execution.strategy=in-process` — PASS, 33 distinct unresolved-link diagnostics (18 Supreme, 7 Indispensable, 3 Josef, 3 Cosef, 2 PKIX) recorded in `/tmp/signum-kdoc-audit/dokka-link-diagnostics.txt`.
+Verified by: `git diff --check aa8667a5d..HEAD` — PASS. Spot-checked the inventories against the sources below. The test-only Supreme dependency passed its platform and JS checks in snapshots 021 and 022. The E14 module's test execution awaits the ported example sources.
 
-State of plan: [x] G0 [ ] G1 merge and evidence review [ ] examples [ ] manual [ ] front pages [ ] KDoc [ ] integration.
+| Inventory | Evidence checked |
+|---|---|
+| A-asn1 | Pinned 0.10.1 `SubjectPublicKeyInfo.kt`, `Asn1Encoding.kt`, the TLV builder overload, published Low-Level anchors, source inventory and all 2,759 generated OID values. |
+| S-core | `Encodable.kt:29–32,62–76,114–121`, `X509Representations.kt:86–98,191–224,368–373`, `SignatureVerifier.kt:55–73,85–96`, `PrivateKeyFormats.kt:108–121,139–189`. |
+| S-pkix | `SignumPkix.kt:7–21`, `BasicConstraints.kt:14–26`, `Signer.kt:105–121`, `CertificateValidator.kt:20–49`, common `SignumDerTest.kt:25–45`, opaque critical extension in `xf-unknown-critical-ext.chain.pem`. |
+| S-josef | `JsonWebKeySet.kt:11–28`, `JsonWebKey.kt:196–206,404–429`, `JwsSigner.kt:23–24,35–120,128–150`, typed conversions and protected-header verification tests. |
+| S-cosef | `CoseBytes.kt:37–56,69–80,94–112`, `CoseMac.kt:32`, `CoseSigned.kt:42`, protected-header verification and header serialization tests. |
+| S-sup | `KDF.kt:15–35,73–95`, `WellKnownKDFs.kt:58–75`, `encrypt.kt:29–47`, symmetric AAD and tampering tests, official NIST and OWASP E9 sources. |
+| S-plat | `SigningProviderDSL.kt:97–176`, `AndroidKeyStoreProvider.kt:106–153,327–361,487–505`, `IosKeychainProvider.kt:836–886`, `IosNativeExtensions.kt:93–125`. |
+| S-ext | `NotQuiteSweetSpi.kt:10–22`, `Digest.kt:39–53`, `KDF.kt:16–30`, `JKSProvider.kt:59`, `JcaExtensions.kt:59`, `X509Representations.kt:450–453`, E11 certificate test and E14 spike. |
 
-Next step: Merge the eight completed Phase 1 inventories and record the gate result. Launch Phase 2 using the updated plan.
+State of plan: [x] G0 [x] G1 [ ] G2 examples [ ] G3 module pages [ ] G4 front pages [ ] G5 KDoc [ ] G6 integration.
 
-Decisions made: Limit published historical context to ASN.1 and OIDs. Keep the unrelated enumeration API changes in the internal audit and changelog. Defer all upgrade instructions. Document mobile provider initialization in prose. Keep an iOS attestation example that requests and reads optional evidence, and assert unavailability on the simulator. Describe supported-device requirements in the manual.
+Next step: Implement the settled examples and check their executions on each declared target.
 
-Pending on others: Showcase app port and verification. Q-4 missing main-branch CI changes remain flagged in `changelog-vet.md`.
+Decisions made: Covered the S-ext direct-test gaps with Phase 2 assertions. Use the existing foreign PKIX PEM chain as a portable fixture outside snippet regions. The approved iOS attestation snippet asserts simulator unavailability. The ASN.1 notice retains historical context for ASN.1 and OIDs. Phase 1 PSI inventory files are scratch evidence, with the source grouping and rename results retained in the worker log.
 
-Gotchas: The changelog patch in the audit records snapshot 021. This scope adjustment follows that patch. The historical releases are preserved verbatim.
+Pending on others: Example implementations and S-plat blocks. Showcase port continues independently.
 
-Resume reading list: The scope clarification and §5.1.1 in `DOCS_MIGRATION_PLAN.md`, `docs/migration-log/briefs/S-plat.md` and the worker Phase 1 snapshots.
+Gotchas: F-front owns `examples.md` and `features.md`, including the ASN.1 removal requests. E14 needs `jsTest`, package `at.asitplus.signum.examples.ck`, and the test-only module is omitted from the published Dokka navigation.
+
+Resume reading list: `DOCS_MIGRATION_PLAN.md` §5.2, the worker snapshots, and `examples-cryptography-kotlin/build.gradle.kts`.
