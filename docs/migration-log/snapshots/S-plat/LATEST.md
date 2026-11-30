@@ -1,11 +1,11 @@
-# S-plat snapshot 001: setup
-Branch / commit:     docs/overhaul-S-plat @ aa8667a5dcb2f2f7eaa8067f847fdaf7cf92b55e (+ this commit)
+# S-plat snapshot 002: phase1-platform-audit
+Branch / commit:     docs/overhaul-S-plat @ d862e2963c36319bbe294ce0b18d242bcbd0e667 (+ this commit)
 Phase / gate:        phase 1, working towards G1
-Completed:           Created the S-plat main log and initial handoff findings; no source or page edits.
-Verified by:         git status --porcelain=v1 && git log -1 --oneline → PASS, clean starting tree at aa8667a5d.
-State of plan:       [x] initialize log and snapshot; [ ] stale-claim sweep; [ ] capability inventory; [ ] catalogue verdicts; [ ] report Phase 1 done and wait for G1
-Next step:           Verify platform APIs and test coverage, beginning with Android and iOS key generation, StrongBox/Secure Enclave, biometrics and attestation.
-Decisions made:      Do not add a platform-init snippet because §5.1.1 has no such entry; request the ownership discrepancy. iOS attestation feasibility remains open pending source evidence.
-Pending on others:   Orchestrator decision requested on provider-init scope and iOS attestation feasibility; not yet answered.
-Gotchas:             Simulator and AVD assertions must match their documented capabilities; no device or Gradle runs in Phase 1.
-Resume reading list: DOCS_MIGRATION_PLAN.md §4.1, §5.1, §5.1.1, §6, §6.1; docs/migration-log/S-plat.md; docs/migration-log/briefs/S-plat.md; docs/migration-log/STYLE_GUIDE.md; AndroidKeyStoreDSL.kt; IosKeychainProviderDsl.kt; SigningProviderDSL.kt
+Completed:           Completed Android/iOS capability inventory, stale-claim verdicts for assigned platform sections, and verdicts for every S-plat §5.1.1 catalogue entry in docs/migration-log/S-plat.md.
+Verified by:         rg --files on assigned source trees; focused  searches for platform APIs and tests;  source/page inspections → PASS (read-only evidence review; no Gradle/device run).
+State of plan:       [x] initialize log and snapshot; [x] stale-claim sweep; [x] capability inventory; [x] catalogue verdicts; [x] report Phase 1 done and wait for G1
+Next step:           Wait for orchestrator G1 decision on the provider-init ownership conflict and the not-feasible iOS simulator attestation row; do not write examples before that review.
+Decisions made:      Flag  not feasible because it requires Secure Enclave and supported App Attest but the required simulator has neither. Keep provider initialization out of the catalogue because §5.1.1 lists only common/JVM regions; ask orchestrator to reconcile §4.1. Preserve Android ECDH bug warning. Log iOS legacy bundle-id Keychain lookup, duplicate protection and deletion as restored behavior.
+Pending on others:   Orchestrator ruling requested on provider-init scope and iOS attestation feasibility; platform ECDH and iOS SecKey conversion target tests remain Phase 2 implementation work, not blockers to the Phase 1 inventory.
+Gotchas:             Existing iOS  is deprecated; use . Existing iOS conversion test covers RSA PSS mapping, not SecKey conversion round trips. No platform-specific ECDH test exists in assigned Android/iOS test trees; common ECDH tests are not device evidence. Android AVD has no StrongBox; its attestation cannot establish production root claims.
+Resume reading list: DOCS_MIGRATION_PLAN.md §4.1, §5.1, §5.1.1, §5.2, §6, §6.1; docs/migration-log/S-plat.md; docs/migration-log/briefs/S-plat.md; docs/migration-log/STYLE_GUIDE.md; supreme/src/androidMain/kotlin/at/asitplus/signum/supreme/os/AndroidKeyStoreProvider.kt; supreme/src/iosMain/kotlin/at/asitplus/signum/supreme/os/IosKeychainProvider.kt; indispensable/src/iosMain/kotlin/at/asitplus/signum/indispensable/IndispensableIosExtensionProvider.kt; indispensable/src/iosMain/kotlin/at/asitplus/signum/indispensable/IosNativeExtensions.kt
