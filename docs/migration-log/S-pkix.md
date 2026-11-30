@@ -97,3 +97,19 @@ Every PKIX-specific statement on the three named pages was reviewed at the cited
 - Page owner/orchestrator: remove `examples.md:253-346` per D-7 and D-17.
 
 No page edits were made. Before calling the “correct” entries settled, the exact core declarations should be checked in a tighter follow-up; the cited filenames and line ranges above are direct source paths, while the capability-specific claims are grounded in PKIX provider/API evidence.
+
+## Phase 1 semantic types ↔ representations (snapshot 003)
+
+The module exposes semantic PKIX values and maps them through awesn1 wire models. The retention column records behavior when a value is decoded from the named ASN.1 representation; newly constructed semantic values start with no source. `WithSourceRepresentation` is declared by the core interfaces, and the decode/encode cache behavior is tested in common `PkixEncodingTest.kt:76-112,134-153`.
+
+| Semantic type(s) | Representation(s) | Retains source? | Evidence |
+|---|---|---|---|
+| `CertificateExtension` and typed extensions (`BasicConstraints`, `KeyUsage`, `ExtendedKeyUsage`, `SubjectKeyIdentifier`, `AuthorityKeyIdentifier`, `NameConstraints`, policy extensions, SAN/IAN) | awesn1 `X509CertificateExtension`; extension bodies serialized as ASN.1/DER | Yes when decoded; constructed values: no | `indispensable/…/CertificateExtension.kt:22-33`; PKIX `PkixAsn1Provider.kt:21-79`; representative wire models `extn/BasicConstraints.kt:14-42`, `extn/NameConstraints.kt:15-43`; common test `PkixEncodingTest.kt:93-112` |
+| `GeneralName` and its typed forms (`DNSName`, `RFC822Name`, `UriName`, `IPAddressName`, `DirectoryName`, `RegisteredIDName`, `EDIPartyName`, `X400AddressName`, `OtherName`) | awesn1 `X509GeneralName` CHOICE | Yes when decoded; constructed values: no | core `indispensable/…/GeneralName.kt:11-23`; PKIX `pki/x500/GeneralName.kt:6-14`, `OtherName.kt:17-35`; `PkixEncodingTest.kt:115-130,150-153` |
+| `AttributeTypeAndValue` and typed X.500 attributes (`CommonName`, `Country`, `Organization`, and others) | awesn1 `X500AttributeTypeAndValue` | Yes when decoded; constructed values: no | core `indispensable/…/RelativeDistinguishedName.kt:122-128`; PKIX `attributes/X500AttributeTypes.kt:14-20,123-139`; `PkixEncodingTest.kt:140-148` |
+| `Name` / `RelativeDistinguishedName` | awesn1 X.500 Name / RDN wire structures (`X500Name`, `X500AttributeTypeAndValue`) | Yes for provider-decoded values; new semantic values have none | core `indispensable/…/Name.kt:16-17`; `RelativeDistinguishedName.kt:22-23`; `DistinguishedNameTest.kt`; unknown ATV retention `UnknownPkixValueTest.kt:82-92` |
+| `CsrAttribute` and typed `ExtensionRequest` | awesn1 `Pkcs10CsrAttribute` | Yes when decoded; constructed values: no | core `indispensable/…/CsrAttribute.kt:10-32`; `UnknownPkixValueTest.kt:48-65` |
+| `GeneralSubtree` / `GeneralSubtrees` | PKIX `GeneralSubtree.Asn1Representation` and DER | Yes when decoded; copies/new values have none | `GeneralSubtree.kt:13-27`, `GeneralSubtreeX509.kt:11-15`; `PkixEncodingTest.kt:84-90`; `SignumDerTest.kt:47-56` |
+| `TrustAnchor`, `TrustStore`, validation context/results and interfaces | No wire representation is defined in this module; these are in-memory contracts/data | N/A | `TrustAnchor.kt:22-50`; `TrustStore.kt:4-10`; `validate/CertificateChainValidator.kt:31-62`; `validate/Validation.kt:15-68` |
+
+This table intentionally excludes JWK, COSE_Key and platform types: they are outside PKIX. The module's provider handles ASN.1 representation only; `Signum.installPkix()` explicitly does not install contextual ASN.1 serializers (`SignumPkix.kt:17-21`). Unknown extension, name and attribute values preserve the incoming wire object via the unknown carrier; malformed recognized values are demonstrated in `SignumDerTest.kt:25-45`, `UnknownPkixValueTest.kt:28-79`.
