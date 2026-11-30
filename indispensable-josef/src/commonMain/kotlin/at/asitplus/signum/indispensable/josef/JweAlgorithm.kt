@@ -3,7 +3,6 @@ package at.asitplus.signum.indispensable.josef
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.symmetric.SpecializedSymmetricEncryptionAlgorithm
 import at.asitplus.signum.indispensable.symmetric.SymmetricEncryptionAlgorithm
-import at.asitplus.signum.Enumerable
 import at.asitplus.signum.Enumeration
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -15,7 +14,7 @@ import kotlinx.serialization.encoding.Encoder
 
 @Suppress("SERIALIZER_TYPE_INCOMPATIBLE")
 @Serializable(with = JweAlgorithmSerializer::class)
-sealed class JweAlgorithm(override val identifier: String) : JsonWebAlgorithm, Enumerable {
+sealed class JweAlgorithm(override val identifier: String) : JsonWebAlgorithm {
 
     /**
      * ECDH-ES as per [RFC 8037](https://datatracker.ietf.org/doc/html/rfc8037#section-3.2)
@@ -25,21 +24,25 @@ sealed class JweAlgorithm(override val identifier: String) : JsonWebAlgorithm, E
 
     sealed class HPKE(
         identifier: String, val kem_id: Int, val kdf_id: Int, val aead_id: Int)
-        : JweAlgorithm(identifier), Enumerable
+        : JweAlgorithm(identifier)
     {
         companion object : Enumeration<HPKE> {
-            override val entries: Iterable<HPKE> by lazy {
-                listOf(HPKE_0, HPKE_1, HPKE_2, HPKE_3, HPKE_4, HPKE_5, HPKE_6, HPKE_7)
+            // Cached because this set is static (closed) and never changes at runtime.
+            // If this type is ever opened to providers, this must become a computed getter (e.g. via providerEntries),
+            // since provider registration stays mutable after first access.
+            override val entries: Set<HPKE> by lazy {
+                setOf(HPKE_0, HPKE_1, HPKE_2, HPKE_3, HPKE_4, HPKE_5, HPKE_6, HPKE_7)
             }
         }
     }
     sealed class HPKE_KE(
         identifier: String, val kem_id: Int, val kdf_id: Int, val aead_id: Int)
-        : JweAlgorithm(identifier), Enumerable
+        : JweAlgorithm(identifier)
     {
         companion object : Enumeration<HPKE_KE> {
-            override val entries: Iterable<HPKE_KE> by lazy {
-                listOf(HPKE_0_KE, HPKE_1_KE, HPKE_2_KE, HPKE_3_KE, HPKE_4_KE, HPKE_5_KE, HPKE_6_KE, HPKE_7_KE)
+            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+            override val entries: Set<HPKE_KE> by lazy {
+                setOf(HPKE_0_KE, HPKE_1_KE, HPKE_2_KE, HPKE_3_KE, HPKE_4_KE, HPKE_5_KE, HPKE_6_KE, HPKE_7_KE)
             }
         }
     }
@@ -96,6 +99,7 @@ sealed class JweAlgorithm(override val identifier: String) : JsonWebAlgorithm, E
         : JweAlgorithm(identifier), SpecializedSymmetricEncryptionAlgorithm {
 
         companion object : Enumeration<Symmetric> {
+            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
             override val entries: Set<Symmetric> by lazy {
                 setOf(A128KW, A192KW, A256KW, A128GCMKW, A192GCMKW, A256GCMKW)
             }
@@ -135,6 +139,7 @@ sealed class JweAlgorithm(override val identifier: String) : JsonWebAlgorithm, E
     override fun toString() = "${this::class.simpleName}(identifier='$identifier')"
 
     companion object : Enumeration<JweAlgorithm> {
+        // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
         override val entries: Set<JweAlgorithm> by lazy {
             setOf(
                 ECDH_ES,

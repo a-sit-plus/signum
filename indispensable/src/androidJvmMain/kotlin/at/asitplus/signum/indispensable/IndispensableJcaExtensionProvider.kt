@@ -47,7 +47,7 @@ private fun sigGetInstance(alg: String, provider: JCAProviderRef): JCASignature 
 /** This provides semantics-aware operations for types supported by Indispensable */
 object IndispensableJcaExtensionProvider : JcaMappingProvider {
     override fun curveForJcaName(name: String): ShortWeierstrassCurve? =
-        ECCurve.entries.find { jcaNameForCurve(it) == name }
+        BuiltInECCurve.entries.find { jcaNameForCurve(it) == name }
 
     override fun jcaNameForCurve(curve: ECCurve): String? = when {
         curve === ECCurve.SECP_256_R_1 -> "secp256r1"
@@ -139,7 +139,8 @@ object IndispensableJcaExtensionProvider : JcaMappingProvider {
         }
 
     private fun EcdsaPublicKey.toBuiltInJcaPublicKey(): ECPublicKey {
-        val parameterSpec = ECNamedCurveTable.getParameterSpec(curve.jwkName)
+        val parameterSpec = ECNamedCurveTable.getParameterSpec(
+            jcaNameForCurve(curve) ?: throw UnsupportedCryptoException("Unsupported JCA EC curve ${curve.name}"))
         val point = parameterSpec.curve.createPoint(x.residue.toJavaBigInteger(), y.residue.toJavaBigInteger())
         return JCEECPublicKey("EC", ECPublicKeySpec(point, parameterSpec))
     }
@@ -149,7 +150,7 @@ object IndispensableJcaExtensionProvider : JcaMappingProvider {
         val curveOid = spki.algorithm.parameters as? ASN1ObjectIdentifier
             ?: throw UnsupportedCryptoException("Expected a named JCA EC curve")
         val oid = ObjectIdentifier(curveOid.id)
-        val curve = ECCurve.entries.find { it.oid == oid }
+        val curve = BuiltInECCurve.entries.find { it.oid == oid }
             ?: throw UnsupportedCryptoException("Unsupported JCA EC curve $curveOid")
         return EcdsaPublicKey.fromUncompressed(curve, w.affineX.toByteArray(), w.affineY.toByteArray())
     }

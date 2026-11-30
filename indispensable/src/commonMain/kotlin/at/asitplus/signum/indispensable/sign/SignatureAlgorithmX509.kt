@@ -49,6 +49,9 @@ interface Asn1SignatureAlgorithmProvider {
 
     /** Parse a [SignatureAlgorithm] from its [X509AlgorithmIdentifier] form */
     fun decodeFromAsn1(algorithmIdentifier: X509AlgorithmIdentifier): SignatureAlgorithm?
+
+    /** Signature algorithms this provider knows. Contributes to [SignatureAlgorithm.entries]. */
+    val knownAlgorithms: Iterable<SignatureAlgorithm> get() = emptyList()
 }
 
 val EcdsaAlgorithm.Companion.fromAsn1 get() = asn1Decoders<X509AlgorithmIdentifier,_> { src ->

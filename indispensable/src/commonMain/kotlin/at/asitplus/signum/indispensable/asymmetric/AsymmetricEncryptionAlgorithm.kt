@@ -3,12 +3,11 @@ package at.asitplus.signum.indispensable.asymmetric
 import at.asitplus.awesn1.Identifiable
 import at.asitplus.awesn1.KnownOIDs
 import at.asitplus.awesn1.rsaEncryption
-import at.asitplus.signum.Enumerable
 import at.asitplus.signum.Enumeration
 import at.asitplus.signum.HazardousMaterials
 import at.asitplus.signum.indispensable.digest.Digest
 
-sealed interface RSAPadding : Enumerable {
+sealed interface RSAPadding {
     @HazardousMaterials("This padding scheme is vulnerable to Bleichenbacher's attack. Use only with legacy application where you absolutely must")
     object PKCS1 : RSAPadding {
         override fun toString(): String = "PKCS1"
@@ -29,9 +28,12 @@ sealed interface RSAPadding : Enumerable {
     }
 
     companion object : Enumeration<RSAPadding> {
-        override val entries: List<RSAPadding> by lazy {
-            @OptIn(HazardousMaterials::class)
-            listOf(PKCS1, NONE, OAEP.SHA1, OAEP.SHA256, OAEP.SHA384, OAEP.SHA512)
+        // Cached because this set is static (closed) and never changes at runtime.
+        // If this type is ever opened to providers, this must become a computed getter (e.g. via providerEntries),
+        // since provider registration stays mutable after first access.
+        @OptIn(HazardousMaterials::class)
+        override val entries: Set<RSAPadding> by lazy {
+            setOf(PKCS1, NONE, OAEP.SHA1, OAEP.SHA256, OAEP.SHA384, OAEP.SHA512)
         }
 
         fun fromString(string: String) = entries.firstOrNull { it.toString() == string }

@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.ecmath
 
+import at.asitplus.signum.builtInCurves
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.ShortWeierstrassCurve.Point
 import com.ionspin.kotlin.bignum.integer.Sign
@@ -9,7 +10,6 @@ import io.kotest.assertions.throwables.shouldThrow
 import at.asitplus.testballoon.matrix.*
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import kotlinx.serialization.json.Json
 import de.infix.testBalloon.framework.core.TestConfig
 import kotlin.time.Duration.Companion.minutes
 import de.infix.testBalloon.framework.core.testScope
@@ -20,7 +20,7 @@ val ECPointTest  by matrixSuite {
         p1 shouldBe p1
         p1.hashCode() shouldBe p1.hashCode()
 
-        val p11 = Json.decodeFromString<Point.Normalized>(Json.encodeToString(p1))
+        val p11 = Point.fromXY(ECCurve.SECP_256_R_1, p1.x.residue, p1.y.residue)
         p1 shouldBe p11
         p1.hashCode() shouldBe p11.hashCode()
 
@@ -50,7 +50,7 @@ val ECPointTest  by matrixSuite {
         p3.hashCode() shouldNotBe ECCurve.SECP_384_R_1.IDENTITY.hashCode()
     }
     "Illegal points are rejected" - {
-        data(ECCurve.entries) test { curve ->
+        data(builtInCurves) test { curve ->
 
             val g = curve.generator
             shouldNotThrowAny { Point.fromXY(curve, g.x, g.y) }

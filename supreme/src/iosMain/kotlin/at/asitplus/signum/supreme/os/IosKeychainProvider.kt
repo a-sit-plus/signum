@@ -304,8 +304,8 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
             configure: DSLConfigureFn<IosSignerSigningConfiguration>
         ): ByteArray {
             val peer = publicValue.asPublicKey()
-            if (!peer.curve.isBuiltIn) throw UnsupportedCryptoException("iOS Keychain ECDH does not support curve ${peer.curve.jwkName}")
-            require(peer.curve === publicKey.curve) { "ECDH peer curve ${peer.curve.jwkName} does not match local curve ${publicKey.curve.jwkName}" }
+            if (!peer.curve.isBuiltIn) throw UnsupportedCryptoException("iOS Keychain ECDH does not support curve ${peer.curve.name}")
+            require(peer.curve === publicKey.curve) { "ECDH peer curve ${peer.curve.name} does not match local curve ${publicKey.curve.name}" }
             require(metadata.allowKeyAgreement) { "Key agreement purpose not set! Key agreement disallowed!" }
             val config = DSL.resolve(::IosSignerSigningConfiguration, configure)
             val key = privateKeyManager.get(kSecKeyOperationTypeKeyExchange, kSecKeyAlgorithmECDHKeyExchangeStandard, config).value

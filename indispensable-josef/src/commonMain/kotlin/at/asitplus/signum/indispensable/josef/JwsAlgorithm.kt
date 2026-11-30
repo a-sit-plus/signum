@@ -5,7 +5,6 @@ package at.asitplus.signum.indispensable.josef
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.josef.JwsAlgorithm.MAC.UNOFFICIAL_HS1
-import at.asitplus.signum.Enumerable
 import at.asitplus.signum.Enumeration
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.digest.WellKnownDigest.Companion.SHA256
@@ -32,7 +31,7 @@ import kotlinx.serialization.encoding.Encoder
  */
 @Serializable(with = JwsAlgorithmSerializer::class)
 sealed class JwsAlgorithm(override val identifier: String) :
-    JsonWebAlgorithm, Enumerable {
+    JsonWebAlgorithm {
 
     @Serializable(with = JwsAlgorithmSerializer::class)
     sealed class Signature(identifier: String) :
@@ -55,8 +54,11 @@ sealed class JwsAlgorithm(override val identifier: String) :
                 get() = this.algorithm.requiredCurve!!
 
             companion object : Enumeration<EC> {
-                override val entries: Collection<EC> by lazy {
-                    listOf(
+                // Cached because this set is static (closed) and never changes at runtime.
+                // If this type is ever opened to providers, this must become a computed getter (e.g. via providerEntries),
+                // since provider registration stays mutable after first access.
+                override val entries: Set<EC> by lazy {
+                    setOf(
                         ES256,
                         ES384,
                         ES512,
@@ -94,7 +96,8 @@ sealed class JwsAlgorithm(override val identifier: String) :
                 Digest.SHA1))
             )
             companion object : Enumeration<RSA> {
-                override val entries: Collection<RSA> by lazy {
+                // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+                override val entries: Set<RSA> by lazy {
                     setOf(
                         PS256,
                         PS384,
@@ -118,7 +121,10 @@ sealed class JwsAlgorithm(override val identifier: String) :
             }
 
         companion object : Enumeration<Signature> {
-            override val entries: Collection<Signature> by lazy { EC.entries + RSA.entries }
+            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+            override val entries: Set<Signature> by lazy {
+                EC.entries + RSA.entries
+            }
             //convenience
             val ES256 = EC.ES256
             val ES384 = EC.ES384
@@ -151,7 +157,8 @@ sealed class JwsAlgorithm(override val identifier: String) :
         data object UNOFFICIAL_HS1 : MAC("H1", HMAC.SHA1)
 
         companion object : Enumeration<MAC> {
-            override val entries: Collection<MAC> by lazy {
+            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+            override val entries: Set<MAC> by lazy {
                 setOf(
                     HS256,
                     HS384,
@@ -163,9 +170,10 @@ sealed class JwsAlgorithm(override val identifier: String) :
     }
 
     companion object : Enumeration<JwsAlgorithm> {
-        //Why can't these entries be accessed right away and directly assigning always result in a nullpointer?
-        //why does it need lazy?
-        override val entries: Collection<JwsAlgorithm> by lazy { Signature.entries + MAC.entries }
+        // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+        override val entries: Set<JwsAlgorithm> by lazy {
+            Signature.entries + MAC.entries
+        }
     }
 }
 
@@ -194,7 +202,7 @@ fun SignatureAlgorithm.toJwsAlgorithm(): JwsAlgorithm =
             else -> throw IllegalArgumentException("ECDSA with ${this.digest} is unsupported by JWS")
         }.also {
             val curve = requiredCurve
-            if (curve != null && !ECCurve.entries.any { it === curve }) {
+            if (curve != null && !curve.isBuiltIn) {
                 throw UnsupportedCryptoException("ECDSA with ${this.digest} and $curve is unsupported by JWS")
             }
             // if the curve is set, it must match the spec's curve

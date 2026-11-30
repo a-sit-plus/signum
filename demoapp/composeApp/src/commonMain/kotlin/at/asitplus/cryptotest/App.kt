@@ -349,7 +349,7 @@ internal fun App() {
                                         is EcdsaAlgorithm -> {
                                             this@createSigningKey.ec {
                                                 curve = alg.requiredCurve
-                                                    ?: ECCurve.entries.find { it.nativeDigest == alg.digest }!!
+                                                    ?: listOf(ECCurve.SECP_256_R_1, ECCurve.SECP_384_R_1, ECCurve.SECP_521_R_1).find { it.nativeDigest == alg.digest }!!
                                                 digests = setOf(alg.digest)
                                                 purposes {
                                                     keyAgreement = true

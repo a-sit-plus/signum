@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable
 
+import at.asitplus.signum.builtInCurves
 import at.asitplus.awesn1.encoding.toTwosComplementByteArray
 import at.asitplus.signum.indispensable.sign.EcdsaSignature
 import at.asitplus.signum.indispensable.sign.RsaSignature
@@ -44,7 +45,7 @@ val CryptoSignatureTest  by matrixSuite {
             rsa1.hashCode() shouldNotBe rsa3.hashCode()
 
             val ec4 = ec3.guessCurve()
-            ec4.scalarByteLength shouldBe ECCurve.entries.minOf { it.scalarLength.bytes }
+            ec4.scalarByteLength shouldBe builtInCurves.minOf { it.scalarLength.bytes }
             ec4 shouldBe ec4
             ec4 shouldBe ec3
             ec4.hashCode() shouldBe ec4.hashCode()
@@ -84,7 +85,7 @@ val CryptoSignatureTest  by matrixSuite {
         sig3.scalarByteLength shouldBe sig1.scalarByteLength
         sig3.p1363Bytes shouldBe encoded
 
-        val r2 = BigInteger.ONE.shl(ECCurve.entries.maxOf { it.scalarLength.bits }.toInt() + 1)
+        val r2 = BigInteger.ONE.shl(builtInCurves.maxOf { it.scalarLength.bits }.toInt() + 1)
         shouldThrow<IllegalArgumentException> { EcdsaSignature.fromRS(r2, s).guessCurve() }
     }
 }

@@ -7,6 +7,7 @@ import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.Signature
+import at.asitplus.signum.indispensable.BuiltInECCurve
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.SignatureFormatProvider
 import at.asitplus.signum.indispensable.SourceRepresentationStorage
@@ -67,7 +68,7 @@ sealed class EcdsaSignature
             get() = throw UnsupportedCryptoException("Cannot convert indefinite length ECDSA signature to COSE/JOSE")
 
         companion object {
-            private val curvesByScalarLength by lazy { ECCurve.entries.sortedBy { it.scalarLength } }
+            private val curvesByScalarLength by lazy { BuiltInECCurve.entries.sortedBy { it.scalarLength } }
         }
     }
 

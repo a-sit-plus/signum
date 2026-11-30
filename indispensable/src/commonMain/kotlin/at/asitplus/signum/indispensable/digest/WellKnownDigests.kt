@@ -2,7 +2,6 @@ package at.asitplus.signum.indispensable.digest
 
 import at.asitplus.awesn1.*
 import at.asitplus.awesn1.crypto.X509AlgorithmIdentifier
-import at.asitplus.signum.Enumerable
 import at.asitplus.signum.Enumeration
 import at.asitplus.signum.indispensable.SourceRepresentationStorage
 import at.asitplus.signum.indispensable.io.TransformingSerializerTemplate
@@ -18,7 +17,7 @@ sealed class WellKnownDigest(
     override val name: String,
     override val inputBlockSize: BitLength, override val outputLength: BitLength,
     val oid: ObjectIdentifier
-) : Digest, Enumerable {
+) : Digest {
 
     override val sourceRepresentation = SourceRepresentationStorage()
 
@@ -36,7 +35,12 @@ sealed class WellKnownDigest(
         val SHA256: WellKnownDigest = SHA256()
         val SHA384: WellKnownDigest = SHA384()
         val SHA512: WellKnownDigest = SHA512()
-        override val entries: Iterable<WellKnownDigest> by lazy { setOf(SHA1, SHA256, SHA384, SHA512) }
+        // Cached because this set is static (closed) and never changes at runtime.
+        // If this type is ever opened to providers, this must become a computed getter (e.g. via providerEntries),
+        // since provider registration stays mutable after first access.
+        override val entries: Set<WellKnownDigest> by lazy {
+            setOf(SHA1, SHA256, SHA384, SHA512)
+        }
     }
 
     object Serializer : TransformingSerializerTemplate<WellKnownDigest, String>(

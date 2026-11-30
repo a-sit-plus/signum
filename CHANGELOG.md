@@ -39,6 +39,13 @@ at the cost of introducing breaking changes**
 * `EphemeralKey` has been retired. Use `Signer.Ephemeral` instead.
 * Remove `KmmResult` wrappers from key and algorithm conversions, JOSE and COSE codecs, and encryption and decryption. These APIs return values directly and throw on failure. Remove the corresponding `getOrThrow()` calls.
 * Change `Base64Strict` and `Base64UrlStrict` to no longer be lenient during de-/encoding.
+* Provider-backed `entries` (**breaking**):
+    * Remove the `Enumerable` marker interface. `Enumeration<out T>` now means "currently known values" (built-ins plus registered providers' contributions, not exhaustive), returns `Set<T>`, and may be provider-backed
+    * Add `SignatureAlgorithm.entries`, collected from the new defaulted `Asn1SignatureAlgorithmProvider.knownAlgorithms`. `EcdsaAlgorithm.entries` and `RsaAlgorithm.entries` are views of it
+    * Add `ECCurveProvider`. `ECCurve.entries` is provider-backed and returns `Set<ECCurve>`; `ECCurve.withOid` and `ECCurve.valueOf` search it and return `ECCurve`
+    * Remove `ECCurve.of(bits)`
+    * Remove `ShortWeierstrassCurve.jwkName`, `ECCurveSerializer` and `ECPointSerializer`; curves and points are no longer kotlinx-serializable. `indispensable-josef` serializes the JWK `crv` member itself
+    * `BlockCipher.ModeOfOperation` no longer exposes enum-like API (`values()`, `valueOf()`, `ordinal`, `name`). Its `entries` are derived from `SymmetricEncryptionAlgorithm.entries`
 * Dependency Updates:
     * Kotlin 2.4.21
     * Bouncy Castle 1.87
