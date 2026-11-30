@@ -1,6 +1,5 @@
 package at.asitplus.signum.indispensable.josef
 
-import at.asitplus.signum.Enumerable
 import at.asitplus.signum.Enumeration
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -12,12 +11,16 @@ import kotlinx.serialization.encoding.Encoder
 
 @Suppress("SERIALIZER_TYPE_INCOMPATIBLE")
 @Serializable(with = JwaSerializer::class)
-interface JsonWebAlgorithm : Enumerable {
+interface JsonWebAlgorithm {
     val identifier: String
 
     companion object : Enumeration<JsonWebAlgorithm> {
-        // TODO: keeping this as list for backwards compatibility
-        override val entries: List<JsonWebAlgorithm> by lazy { JwsAlgorithm.entries + JweAlgorithm.entries }
+        // Cached because this set is static (closed) and never changes at runtime.
+        // If this type is ever opened to providers, this must become a computed getter (e.g. via providerEntries),
+        // since provider registration stays mutable after first access.
+        override val entries: Set<JsonWebAlgorithm> by lazy {
+            JwsAlgorithm.entries + JweAlgorithm.entries
+        }
     }
 
     @Serializable(with = JwaSerializer::class)

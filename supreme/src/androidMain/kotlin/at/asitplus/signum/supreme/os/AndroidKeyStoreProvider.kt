@@ -463,8 +463,8 @@ abstract class AndroidKeystoreSigner protected constructor(
             configure: DSLConfigureFn<AndroidSignerSigningConfiguration>
         ) : ByteArray {
             val peer = publicValue.asPublicKey()
-            if (!peer.curve.isBuiltIn) throw UnsupportedCryptoException("Android Keystore ECDH does not support curve ${peer.curve.jwkName}")
-            require(peer.curve === publicKey.curve) { "ECDH peer curve ${peer.curve.jwkName} does not match local curve ${publicKey.curve.jwkName}" }
+            if (!peer.curve.isBuiltIn) throw UnsupportedCryptoException("Android Keystore ECDH does not support curve ${peer.curve.name}")
+            require(peer.curve === publicKey.curve) { "ECDH peer curve ${peer.curve.name} does not match local curve ${publicKey.curve.name}" }
             val signingConfig = DSL.resolve(::AndroidSignerSigningConfiguration, configure)
             javax.crypto.KeyAgreement.getInstance("ECDH", "AndroidKeyStore").run {
                 //Android bug here: impossible to do for auth-on-every use keys. Earliest possible fix: Android 16, if ever

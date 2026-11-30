@@ -101,7 +101,7 @@ object EcdsaPublicKeyAsn1Constructors :
     })
 {
     val SEC1 get() = decodeFrom { parsed: Sec1EcPublicKeyInfo -> runRethrowing {
-        val curve = ECCurve.entries.find { it.oid == parsed.curveOid }
+        val curve = BuiltInECCurve.entries.find { it.oid == parsed.curveOid }
             ?: throw UnsupportedCryptoException("Unsupported EC curve ${parsed.curveOid}")
         val key = when (parsed) {
             is Sec1EcPublicKeyInfo.Compressed -> EcdsaPublicKey.fromCompressed(curve, parsed.x, parsed.positiveY)

@@ -1,5 +1,6 @@
 package at.asitplus.signum.ecmath
 
+import at.asitplus.signum.builtInCurves
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.ShortWeierstrassCurve
 import at.asitplus.signum.indispensable.ShortWeierstrassCurve.Point
@@ -32,7 +33,7 @@ private fun ShortWeierstrassCurve.randomPoint(): Point =
 
 val ECMathTest  by matrixSuite {
     "Assumption: All implemented curves are prime order Weierstrass curves with a = -3" - {
-        data(ECCurve.entries) test { curve ->
+        data(builtInCurves) test { curve ->
             // if new curves are ever added that violate this assumption,
             //   the algorithms in ECMath must be revisited!
             // the current algorithm only works on this particular class of curve
@@ -40,7 +41,7 @@ val ECMathTest  by matrixSuite {
         }
     }
     compact("Addition: group axioms") - {
-        data(ECCurve.entries) - { curve ->
+        data(builtInCurves) - { curve ->
             data(generateSequence {
                     Triple(curve.randomPoint(), curve.randomPoint(), curve.randomPoint())
                 }.take(50), nameFn = { (a, b, c) -> "(a=$a, b=$b, c=$c)" }) test { (a, b, c) ->
@@ -54,7 +55,7 @@ val ECMathTest  by matrixSuite {
         }
     }
     compact("Multiplication: axioms") - {
-        data(ECCurve.entries) - { curve ->
+        data(builtInCurves) - { curve ->
             data(generateSequence {
                     Quadruple(curve.randomScalar(), curve.randomScalar(), curve.randomPoint(), curve.randomPoint())
                 }.take(10), nameFn = { (a, b, x, y) -> "(a=$a, b=$b, x=$x, y=$y)" }) test { (a, b, x, y) ->
@@ -715,7 +716,7 @@ val ECMathTest  by matrixSuite {
     }
     compact("Multiplication: BouncyCastle ECDSA key pairs") - {
         Security.addProvider(BouncyCastleProvider())
-        data(ECCurve.entries) - { curve ->
+        data(builtInCurves) - { curve ->
             data(generateSequence {
                 val keyPair = KeyPairGenerator.getInstance("EC", "BC").apply {
                     initialize(ECNamedCurveTable.getParameterSpec(curve.oid.toString()))
@@ -731,7 +732,7 @@ val ECMathTest  by matrixSuite {
         }
     }
     compact("Multiplication: Strauss-Shamir trick") - {
-        data(ECCurve.entries) - { curve ->
+        data(builtInCurves) - { curve ->
             data(generateSequence {
                     Quadruple(curve.randomScalar(),curve.randomScalar(),curve.randomPoint(),curve.randomPoint())
                 }.take(10), nameFn = { (a, b, x, y) -> "(a=$a, b=$b, x=$x, y=$y)" }) test { (a, b, x, y) ->
@@ -740,7 +741,7 @@ val ECMathTest  by matrixSuite {
         }
     }
     compact("Multiplication: Montgomery ladder") - {
-        data(ECCurve.entries) - { curve ->
+        data(builtInCurves) - { curve ->
             data(generateSequence { Pair(curve.randomScalar(), curve.randomPoint())}.take(10)) test { (k,P) ->
                 montgomeryMul(k.residue,P) shouldBe (k*P)
             }

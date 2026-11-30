@@ -1,5 +1,6 @@
 package at.asitplus.signum.supreme.sign
 
+import at.asitplus.signum.builtInCurves
 import at.asitplus.signum.dsl.JCAProviderRef
 import at.asitplus.signum.dsl.VerifierConfiguration
 import at.asitplus.signum.dsl.jvm
@@ -46,7 +47,7 @@ val VerifierTests by matrixSuite {
                 .shouldBeInstanceOf<KotlinEcdsaVerifier>()
         }
     ).asData(nameFn = { it.first }) - { (_, factory) ->
-        data(ECCurve.entries) - { curve ->
+        data(builtInCurves) - { curve ->
             data(listOf<WellKnownDigest?>(null) + WellKnownDigest.entries, nameFn = { it.toString() }) - { digest ->
                 data(generateSequence {
                     val keypair = KeyPairGenerator.getInstance("EC", "BC").also {

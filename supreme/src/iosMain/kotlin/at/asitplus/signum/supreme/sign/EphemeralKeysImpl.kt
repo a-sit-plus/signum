@@ -42,8 +42,8 @@ sealed class SupremeIosEphemeralSigner(internal val privateKey: OwnedCFValue<Sec
 
         override suspend fun keyAgreement(publicValue: KeyAgreementPublicValue.ECDH): ByteArray {
             val peer = publicValue.asPublicKey()
-            if (!peer.curve.isBuiltIn) throw UnsupportedCryptoException("iOS ECDH does not support curve ${peer.curve.jwkName}")
-            require(peer.curve === publicKey.curve) { "ECDH peer curve ${peer.curve.jwkName} does not match local curve ${publicKey.curve.jwkName}" }
+            if (!peer.curve.isBuiltIn) throw UnsupportedCryptoException("iOS ECDH does not support curve ${peer.curve.name}")
+            require(peer.curve === publicKey.curve) { "ECDH peer curve ${peer.curve.name} does not match local curve ${publicKey.curve.name}" }
             return corecall {
                 SecKeyCopyKeyExchangeResult(
                     privateKey.value,

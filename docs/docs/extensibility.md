@@ -24,6 +24,29 @@ and ASN.1 representation helpers use it automatically. Nested ASN.1 codecs use t
 The selected awesn1 template supplies its wire serializers.
 Core provider installation is lazy and idempotent; it is also available explicitly as `Signum.installIndispensable()`.
 
+### Known values (`entries`)
+
+Companion objects implementing `Enumeration<T>` expose `entries: Set<T>`. These are the values that are
+*currently known*: Signum's built-ins plus whatever registered providers contribute. The set is a snapshot,
+not exhaustive, and may grow as providers are registered. Duplicates are removed by equality.
+Provider-backed entries are computed on each access, so providers registered later are included.
+
+* `SignatureAlgorithm.entries` collects `Asn1SignatureAlgorithmProvider.knownAlgorithms` from all registered
+  providers. `knownAlgorithms` defaults to an empty list; override it to make your algorithms known.
+  `EcdsaAlgorithm.entries` and `RsaAlgorithm.entries` are filtered views of it.
+* `ECCurve.entries` collects `ECCurveProvider.curves` from all registered curve providers.
+  `ECCurve.withOid` and `ECCurve.valueOf` search these entries.
+* `SymmetricEncryptionAlgorithm.entries` lists the built-in symmetric algorithms; `BlockCipher.ModeOfOperation.entries`
+  is derived from it.
+
+```kotlin
+object FoobarCurves : ECCurveProvider {
+    override val curves: Iterable<ECCurve> get() = listOf(FoobarCurve)
+}
+
+ServiceLoader.register<ECCurveProvider>(FoobarCurves)
+```
+
 ### DER templates
 
 On first access, Signum creates its own DER instance from a configuration template. By default, the
@@ -161,9 +184,11 @@ prime field. External curves can use their own key formats and signing through t
 Register an `EcdsaPublicKeyDerivationProvider` to construct `EcdsaPrivateKey.WithPublicKey` on an
 external curve. Signum uses the derived point to validate supplied public keys.
 Signum's built-in EC arithmetic and Supreme's built-in operations support P-256, P-384, and P-521.
-`ECCurveSerializer` retains the existing wire names for those curves.
+Register an `ECCurveProvider` to make an external curve known to `ECCurve.entries`, `ECCurve.withOid`, and `ECCurve.valueOf`.
+Curves are not kotlinx-serializable; JOSE maps only the built-in curves to JWK `crv` names.
 
 `Asn1SignatureAlgorithmProvider` should implement `decodeFromAsn1` to map an `X509AlgorithmIdentifier` to your algorithm identifier.
+Override `Asn1SignatureAlgorithmProvider.knownAlgorithms` to contribute your algorithms to `SignatureAlgorithm.entries`.
 `SignatureFormatProvider` should implement `parseSignature` to parse `X509SignatureValue`s given an algorithm identifier.
 `Asn1PublicKeyFormatProvider` should implement `decodeFromAsn1` and, if desired `decodeFromDidKey`.
 `Asn1PrivateKeyFormatProvider` should implement `decodeFromAsn1`.

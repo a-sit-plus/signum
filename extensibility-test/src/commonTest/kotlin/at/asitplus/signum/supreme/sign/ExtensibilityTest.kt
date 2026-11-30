@@ -106,6 +106,8 @@ object CursorySignatureSchemeProvider :
         ServiceLoader.register<SignatureVerifierProvider>(this)
     }
 
+    override val knownAlgorithms: Iterable<SignatureAlgorithm> get() = listOf(CursorySignatureScheme)
+
     override fun encodeToAsn1(value: SignatureAlgorithm): X509AlgorithmIdentifier? =
         CursorySignatureScheme.ALG.takeIf { value == CursorySignatureScheme }
 
@@ -181,6 +183,11 @@ object CursorySignatureSchemeProvider :
 }
 
 val ExtensibilityTest by matrixSuite {
+
+    "Known signature algorithms" {
+        // The registry is global per process, so only check containment.
+        SignatureAlgorithm.entries.contains(CursorySignatureScheme) shouldBe true
+    }
 
     "X.509 resolution" {
         val algorithm: SignatureAlgorithm = CursorySignatureScheme
