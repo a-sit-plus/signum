@@ -1,5 +1,6 @@
 package at.asitplus.signum.supreme.sign
 
+import at.asitplus.signum.indispensable.sign.InvalidSignature
 import at.asitplus.signum.dsl.DSLConfigureFn
 import at.asitplus.signum.dsl.JCAProviderRef
 import at.asitplus.signum.dsl.VerifierConfiguration
@@ -17,8 +18,6 @@ import at.asitplus.signum.indispensable.sign.SignatureInput
 import at.asitplus.signum.indispensable.sign.SignatureVerifier
 import at.asitplus.signum.indispensable.sign.SignatureVerifierProvider
 import at.asitplus.signum.indispensable.sign.verifierFor
-
-class InvalidSignature(message: String, cause: Throwable? = null): Throwable(message, cause)
 
 class KotlinEcdsaVerifier
     internal constructor (override val signatureAlgorithm: EcdsaAlgorithm, override val publicKey: EcdsaPublicKey)
