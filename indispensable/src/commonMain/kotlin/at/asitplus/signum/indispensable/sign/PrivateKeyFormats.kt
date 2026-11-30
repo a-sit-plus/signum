@@ -240,7 +240,7 @@ object IndispensableAsn1PrivateKeyFormatsProvider : Asn1PrivateKeyFormatProvider
             RsaPrivateKey.oid -> RsaPrivateKey.fromAsn1(privateKeyInfo)
             EcdsaPrivateKey.oid -> {
                 val curveOid = (privateKeyInfo.algorithmParameters as? Asn1Primitive)?.let(ObjectIdentifier::decodeFromTlv)
-                if (curveOid != null && ECCurve.entries.none { it.oid == curveOid }) null
+                if (curveOid != null && BuiltInECCurve.entries.none { it.oid == curveOid }) null
                 else EcdsaPrivateKey.fromAsn1(privateKeyInfo)
             }
             else -> null

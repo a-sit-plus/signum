@@ -1,5 +1,6 @@
 package at.asitplus.signum.supreme.sign
 
+import at.asitplus.signum.builtInCurves
 import at.asitplus.awesn1.*
 import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
 import at.asitplus.signum.dsl.*
@@ -76,7 +77,7 @@ object TestSuites {
     val ALL get() = ECDSA + RSA
     val ECDSA
         get() = sequence {
-            ECCurve.entries.forEach { curve ->
+            builtInCurves.forEach { curve ->
                 WellKnownDigest.entries.forEach { digest ->
                     yield(ECDSATestSuite(curve, digest, false))
                     yield(ECDSATestSuite(curve, digest, true))
@@ -170,7 +171,7 @@ val EphemeralSignerCommonTests by matrixSuite {
     "Configuration" - {
         "ECDSA" - {
             "No digest specified (defaults to native)" {
-                val curve = Random.of(ECCurve.entries)
+                val curve = Random.of(builtInCurves)
                 val signer = Signer.Ephemeral { ec { this.curve = curve } }
                 signer.signatureAlgorithm.shouldBeInstanceOf<EcdsaAlgorithm>().digest shouldBe curve.nativeDigest
 

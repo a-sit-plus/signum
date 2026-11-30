@@ -7,7 +7,6 @@ import at.asitplus.awesn1.crypto.RsaSsaPssParams
 import at.asitplus.awesn1.crypto.RsaSsaPssParams.Companion.DEFAULT_TRAILER_FIELD
 import at.asitplus.awesn1.crypto.X509AlgorithmIdentifier
 import at.asitplus.awesn1.encoding.Asn1
-import at.asitplus.signum.Enumerable
 import at.asitplus.signum.Enumeration
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.indispensable.*
@@ -18,7 +17,7 @@ class EcdsaAlgorithm(
     val digest: Digest?,
     /** Whether this algorithm specifies a particular curve to use, or `null` for any curve. */
     val requiredCurve: ECCurve? = null,
-) : SignatureAlgorithm, Enumerable {
+) : SignatureAlgorithm {
 
     /** Whether this algorithm permits [curve], comparing any requested curve by object identity. */
     fun matchesRequiredCurve(curve: ECCurve): Boolean = requiredCurve == null || requiredCurve === curve
@@ -36,7 +35,9 @@ class EcdsaAlgorithm(
     override fun hashCode() = (31 * digest.hashCode()) + requiredCurve.hashCode()
 
     companion object : Enumeration<EcdsaAlgorithm> {
-        override val entries by lazy { listOf(withSHA256, withSHA384, withSHA512) }
+        /** View of [SignatureAlgorithm.entries]: all currently known ECDSA algorithms. */
+        override val entries: Set<EcdsaAlgorithm>
+            get() = SignatureAlgorithm.entries.filterIsInstanceTo(LinkedHashSet())
 
         val withSHA256 = EcdsaAlgorithm(Digest.SHA256)
         val withSHA384 = EcdsaAlgorithm(Digest.SHA384)
@@ -47,7 +48,7 @@ class EcdsaAlgorithm(
 
 class RsaAlgorithm(
     val parameters: Parameters<*>,
-) : SignatureAlgorithm, Enumerable {
+) : SignatureAlgorithm {
 
     override val sourceRepresentation = SourceRepresentationStorage()
 
@@ -110,10 +111,9 @@ class RsaAlgorithm(
         val withSHA256andPSSPadding = RsaAlgorithm(Parameters.PssPadded(Digest.SHA256))
         val withSHA384andPSSPadding = RsaAlgorithm(Parameters.PssPadded(Digest.SHA384))
         val withSHA512andPSSPadding = RsaAlgorithm(Parameters.PssPadded(Digest.SHA512))
-        override val entries by lazy {
-            listOf(withSHA256andPKCS1Padding, withSHA384andPKCS1Padding, withSHA512andPKCS1Padding,
-                   withSHA256andPSSPadding,   withSHA384andPSSPadding,   withSHA512andPSSPadding)
-        }
+        /** View of [SignatureAlgorithm.entries]: all currently known RSA algorithms. */
+        override val entries: Set<RsaAlgorithm>
+            get() = SignatureAlgorithm.entries.filterIsInstanceTo(LinkedHashSet())
 
     }
 
@@ -211,6 +211,13 @@ class RsaAlgorithm(
 }
 
 object IndispensableAsn1SignatureAlgorithmProvider : Asn1SignatureAlgorithmProvider {
+    override val knownAlgorithms: Iterable<SignatureAlgorithm>
+        get() = listOf(
+            EcdsaAlgorithm.withSHA256, EcdsaAlgorithm.withSHA384, EcdsaAlgorithm.withSHA512,
+            RsaAlgorithm.withSHA256andPKCS1Padding, RsaAlgorithm.withSHA384andPKCS1Padding, RsaAlgorithm.withSHA512andPKCS1Padding,
+            RsaAlgorithm.withSHA256andPSSPadding, RsaAlgorithm.withSHA384andPSSPadding, RsaAlgorithm.withSHA512andPSSPadding,
+        )
+
     override fun encodeToAsn1(value: SignatureAlgorithm): X509AlgorithmIdentifier? = when (value) {
         is EcdsaAlgorithm -> value.asn1.toRepresentation()
         is RsaAlgorithm -> value.asn1.toRepresentation()

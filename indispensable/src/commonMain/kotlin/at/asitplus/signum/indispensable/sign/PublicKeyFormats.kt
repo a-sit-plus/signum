@@ -125,7 +125,7 @@ class EcdsaPublicKey(
         ECCurve.SECP_256_R_1 -> DID_KEY_CODEC_P256
         ECCurve.SECP_384_R_1 -> DID_KEY_CODEC_P384
         ECCurve.SECP_521_R_1 -> DID_KEY_CODEC_P521
-        else -> throw at.asitplus.signum.UnsupportedCryptoException("DID key encoding does not support ${curve.jwkName}")
+        else -> throw at.asitplus.signum.UnsupportedCryptoException("DID key encoding does not support ${curve.name}")
     }
     override val didKeyBytes get() = toAnsiX963Encoded(useCompressed = true)
 
@@ -198,7 +198,10 @@ class EcdsaPublicKey(
     }
 }
 
-object IndispensableAsn1PublicKeyFormatsProvider : Asn1PublicKeyFormatProvider {
+object IndispensableAsn1PublicKeyFormatsProvider : Asn1PublicKeyFormatProvider, ECCurveProvider {
+    override val curves: Iterable<ECCurve>
+        get() = BuiltInECCurve.entries
+
     override fun encodeToAsn1(value: PublicKey): SubjectPublicKeyInfo? = when (value) {
         is RsaPublicKey -> value.asn1.toRepresentation()
         is EcdsaPublicKey -> if (value.curve.isBuiltIn) value.asn1.toRepresentation() else null
@@ -208,7 +211,7 @@ object IndispensableAsn1PublicKeyFormatsProvider : Asn1PublicKeyFormatProvider {
     override fun decodeFromAsn1(publicKeyInfo: SubjectPublicKeyInfo) = when(publicKeyInfo.algorithmOid) {
         EcdsaPublicKey.oid -> {
             val spki = Sec1EcPublicKeyInfo.of(publicKeyInfo, Signum.Der)
-            if (ECCurve.entries.none { it.oid == spki.curveOid }) null
+            if (BuiltInECCurve.entries.none { it.oid == spki.curveOid }) null
             else EcdsaPublicKey.fromAsn1.SEC1(spki)
         }
         RsaPublicKey.oid -> RsaPublicKey.fromAsn1(publicKeyInfo)

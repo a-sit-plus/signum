@@ -2,7 +2,6 @@
 
 package at.asitplus.signum.indispensable.cosef
 
-import at.asitplus.signum.Enumerable
 import at.asitplus.signum.Enumeration
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.*
@@ -30,12 +29,17 @@ import kotlinx.serialization.encoding.Encoder
  * See [COSE Algorithm Registry](https://www.iana.org/assignments/cose/cose.xhtml)
  */
 @Serializable(with = CoseAlgorithmSerializer::class)
-sealed interface CoseAlgorithm : Enumerable {
+sealed interface CoseAlgorithm {
 
     @Serializable(with = CoseAlgorithmSerializer::class)
     sealed interface Symmetric : CoseAlgorithm {
         companion object : Enumeration<Symmetric> {
-            override val entries: Collection<Symmetric> = MAC.entries + SymmetricEncryption.entries
+            // Cached because this set is static (closed) and never changes at runtime.
+            // If this type is ever opened to providers, this must become a computed getter (e.g. via providerEntries),
+            // since provider registration stays mutable after first access.
+            override val entries: Set<Symmetric> by lazy {
+                MAC.entries + SymmetricEncryption.entries
+            }
         }
     }
 
@@ -50,7 +54,10 @@ sealed interface CoseAlgorithm : Enumerable {
     @Serializable(with = CoseAlgorithmSerializer::class)
     sealed class DataIntegrity(override val coseValue: Int) : CoseAlgorithm {
         companion object : Enumeration<DataIntegrity> {
-            override val entries: Collection<DataIntegrity> by lazy { Signature.entries + MAC.entries }
+            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+            override val entries: Set<DataIntegrity> by lazy {
+                Signature.entries + MAC.entries
+            }
         }
     }
 
@@ -76,7 +83,8 @@ sealed interface CoseAlgorithm : Enumerable {
         data object ChaCha20Poly1305 : SymmetricEncryption(24, SymmetricEncryptionAlgorithm.ChaCha20Poly1305)
 
         companion object : Enumeration<SymmetricEncryption> {
-            override val entries: Collection<SymmetricEncryption> by lazy {
+            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+            override val entries: Set<SymmetricEncryption> by lazy {
                 setOf(
                     A128GCM,
                     A192GCM,
@@ -140,7 +148,8 @@ sealed interface CoseAlgorithm : Enumerable {
         data object RS1 : Signature(-65535, RsaAlgorithm(RsaAlgorithm.Parameters.Pkcs1Padded(Digest.SHA1)))
 
         companion object : Enumeration<Signature> {
-            override val entries: Collection<Signature> by lazy {
+            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+            override val entries: Set<Signature> by lazy {
                 setOf(
                     ESP256,
                     ES256,
@@ -187,7 +196,8 @@ sealed interface CoseAlgorithm : Enumerable {
         data object UNOFFICIAL_HS1 : MAC(-2341169 /*random inside private use range*/, HMAC.SHA1)
 
         companion object : Enumeration<MAC> {
-            override val entries: Collection<MAC> by lazy {
+            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+            override val entries: Set<MAC> by lazy {
                 setOf(
                     HS256,
                     HS256_64,
@@ -220,7 +230,8 @@ sealed interface CoseAlgorithm : Enumerable {
         data object SHA512 : Hash(-44, Digest.SHA512)
 
         companion object : Enumeration<Hash> {
-            override val entries: Collection<Hash> by lazy {
+            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+            override val entries: Set<Hash> by lazy {
                 setOf(
                     SHA1,
                     SHA256,
@@ -233,10 +244,11 @@ sealed interface CoseAlgorithm : Enumerable {
 
     sealed class HPKE(
         override val coseValue: Int, val kem_id: Int, val kdf_id: Int, val aead_id: Int)
-        : CoseAlgorithm, Enumerable
+        : CoseAlgorithm
     {
         companion object : Enumeration<HPKE> {
-            override val entries: Collection<HPKE> by lazy {
+            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+            override val entries: Set<HPKE> by lazy {
                 setOf(HPKE_0, HPKE_1, HPKE_2, HPKE_3, HPKE_4, HPKE_5, HPKE_6, HPKE_7)
             }
         }
@@ -268,10 +280,11 @@ sealed interface CoseAlgorithm : Enumerable {
 
     sealed class HPKE_KE(
         override val coseValue: Int, val kem_id: Int, val kdf_id: Int, val aead_id: Int)
-        : CoseAlgorithm, Enumerable
+        : CoseAlgorithm
     {
         companion object : Enumeration<HPKE_KE> {
-            override val entries: Collection<HPKE_KE> by lazy {
+            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+            override val entries: Set<HPKE_KE> by lazy {
                 setOf(HPKE_0_KE, HPKE_1_KE, HPKE_2_KE, HPKE_3_KE, HPKE_4_KE, HPKE_5_KE, HPKE_6_KE, HPKE_7_KE)
             }
         }
@@ -302,7 +315,8 @@ sealed interface CoseAlgorithm : Enumerable {
     data object HPKE_7_KE : HPKE_KE(53, 0x10, 0x1, 0x2)
 
     companion object : Enumeration<CoseAlgorithm> {
-        override val entries: Collection<CoseAlgorithm> by lazy {
+        // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+        override val entries: Set<CoseAlgorithm> by lazy {
             DataIntegrity.entries + SymmetricEncryption.entries + Hash.entries + HPKE.entries + HPKE_KE.entries
         }
     }

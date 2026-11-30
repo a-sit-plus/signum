@@ -1,5 +1,6 @@
 package at.asitplus.signum.ecmath
 
+import at.asitplus.signum.builtInCurves
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.ShortWeierstrassCurve
 import at.asitplus.signum.indispensable.nativeDigest
@@ -18,14 +19,14 @@ import kotlin.random.Random
 
 val RFC9380Test by matrixSuite {
     "Assumption: all implemented curves have AB > 0" - {
-        data(ECCurve.entries) test { crv ->
+        data(builtInCurves) test { crv ->
             /* map_to_curve_simple_swu in RFC9380.kt depends on this */
             crv.a shouldNotBe BigInteger.ZERO
             crv.b shouldNotBe BigInteger.ZERO
         }
     }
     "Assumption: all implemented curves have q = 3 (mod 4)" - {
-        data(ECCurve.entries) test { crv ->
+        data(builtInCurves) test { crv ->
             /* the sqrt and sqrt_ratio implementations in RFC9380.kt depend on this */
             crv.modulus.mod(BigInteger(4)) shouldBe BigInteger(3)
         }
@@ -725,7 +726,7 @@ Q.y     = 0068889ea2e1442245fe42bfda9e58266828c0263119f35a61631a
         }
     }
     compact("HashToScalar") - {
-        data(ECCurve.entries) - { curve ->
+        data(builtInCurves) - { curve ->
             val hash_to_scalar = curve.hashToScalar(Random.azString(32).encodeToByteArray())
             property(Arb.byteArray(Arb.int(25, 125), Arb.byte()), iterations = 5000) test { input ->
                 val base = hash_to_scalar(input)
