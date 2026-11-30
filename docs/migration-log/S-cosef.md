@@ -1,7 +1,7 @@
 # S-cosef: `indispensable-cosef.md` and COSE examples
 
 ## Status
-Phase 2 complete: E7, E8 and all `cose-*` regions green on JVM, iOS simulator and pixelAVD. Phase 3 (page) not started.
+Phase 3 complete: `indispensable-cosef.md` written; checker clean for it, strict build clean apart from two `indispensable-asn1.md` dokka warnings (other owner).
 
 ## Files touched
 - `indispensable-cosef/src/commonTest/kotlin/at/asitplus/signum/examples/cosef/{CoseExamples,CwtSign1Example,CoseMac0Example,CoseFixtures}.kt` -> Phase 2 examples (`CoseFixtures.kt` is non-included scaffolding: self-signed certificate, foreign-ordered COSE encoder).
@@ -127,3 +127,19 @@ COSE_Mac0 has no general-documentation snippet by settled plan; E8 covers it.
 
 ## Open questions
 - G1 review is pending. The request for common-test access to `:supreme` is recorded below; no settled API/catalogue item is infeasible.
+
+## Phase 3 (page)
+- Files: `docs/docs/indispensable-cosef.md`.
+- Sections: overview, Using it in your Projects (+ extensibility admonition), Semantic Types and Representations, COSE_Key, Algorithm Mapping, COSE_Sign1, Headers (x5chain, x5t, crit), Protected-Header Retention, COSE_Mac0, Examples.
+- Fences replaced: the Gradle `implementation(...)` fence became inline coordinate `at.asitplus.signum:indispensable-cosef:4.0.0` (D-11); 11 include fences added (`cose-key-{from-key,to-key,symmetric}`, `cose-alg-mapping`, `cose-sign1-{prepare,create,verify}`, `cose-header-{x5chain,x5t,crit}`, `cose-raw-protected-header`). E7/E8 regions (`cose-cwt-*`, `cose-mac0-*`) are intentionally not on this page; they belong to `examples.md` (F-front), so the checker reports them as unused until then.
+- Commands: `mkdocs build --strict` -> only two `indispensable-asn1.md` dokka-link warnings (not mine); checker -> no violations for `indispensable-cosef.md`.
+- Stale claims fixed: "JOSE algorithm identifiers" -> COSE; "guaranteed correct serialization" -> "compliant CBOR serialization"; `CborWebToken`-only `serialize()/deserialize()` claim -> names `CoseSigned`/`CoseMac`/`CborWebToken` and the `KSerializer` they take (the `CborWebToken`/`CoseKey` no-arg `serialize()` are deprecated); Gradle fence removed. `watchosDeviceArm64` sentence kept verbatim (it is not a declared target, `watchosArm64` is, so the claim is harmless); not re-verified further.
+- Anchors that F-front must provide in `examples.md` (page links already point at them): `#cose_sign1-as-a-cwt` (heading "COSE_Sign1 as a CWT"), `#cose_mac0` (heading "COSE_Mac0"), `#bring-your-own-signature-scheme` (from the fixed admonition). Anchors needed from others: `extensibility.md#current-limitations` (S-ext), `indispensable.md#semantic-types-and-representations` (S-core). Link `indispensable-pkix.md` was avoided (page missing in this worktree); the x5chain warning names _Indispensable PKIX_ without a link; swap in the link at integration.
+
+### Wording changes beyond polish (Phase 3)
+| page | before | after | reason |
+|---|---|---|---|
+| indispensable-cosef.md | "guaranteed correct serialization" | "compliant CBOR serialization" | absolute claim not evidenced |
+| indispensable-cosef.md | "Classes like `CborWebToken` come with `serialize()` and `deserialize()` functions, that take care of everything." | "`CoseSigned` (COSE_Sign1), `CoseMac` (COSE_Mac0) and `CborWebToken` come with ... functions that take a `KSerializer` for the payload type and take care of the COSE-specific parts." | `serialize()`/`deserialize()` on `CborWebToken` are deprecated; payload serializer is caller-supplied (Phase 1 stale-claim list) |
+| indispensable-cosef.md | (none) | new sections, annotations, tables, Mac0 note | page structure from plan 5.3 |
+| indispensable-cosef.md | (none) | extensibility admonition `<what>` = "signature schemes, digests and other building blocks" plus limitation line | fixed text; generic `<what>` as the brief allows |

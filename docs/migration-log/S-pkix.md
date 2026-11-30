@@ -222,3 +222,27 @@ Required setup stated in prose or region: `Signum.installSupreme()` and `Signum.
 
 - `pymdownx.snippets.base_path` entry for `indispensable-pkix/src/commonTest/kotlin` (include lines use `at/asitplus/signum/examples/pkix/<File>.kt:<id>`).
 - Phase 3 page note: `Signer.sign(...)` returns a `SignatureResult`; the `.signature` accessor is an extension (`at.asitplus.signum.indispensable.sign.signature`) that the examples import (not needed by any region).
+
+## Phase 3: page `indispensable-pkix.md`
+
+Files: `docs/docs/indispensable-pkix.md` (new). Sections: overview, Using it in your Projects, extensibility admonition
+(no limitation line), Semantic Types and Representations (table from Phase 1 + equality note), Installation and Registry
+Ordering, Typed Extensions, Names (DNs, general names + equality), Unknown vs. Malformed Values, Trust Anchors and Trust
+Stores, Validation Interfaces (warning: no concrete chain validator ships; interfaces are extension points), Examples.
+Regions used: `pkix-install`, `-ext-read`, `-ext-build`, `-dn-rfc2253`, `-generalnames`, `-san-equality`,
+`-unknown-retained`, `-trustanchor`, `-truststore`, `-validator-custom`. E1-E3 regions are for `examples.md` (F-front).
+
+Checks: `mkdocs build --strict` fails only on two warnings from `indispensable-asn1.md` (dokka links, not mine); my page
+has none (info only: page not in nav; examples.md anchors absent). Checker: no violations for the page; remaining hits are
+the E1-E3 regions "not used by any page" until F-front writes the examples.
+
+Deviations / notes:
+- No PKIX banner assets exist, so the banner and Maven badge lines are omitted (request: orchestrator/asset owner).
+- Coordinates in a table, no Gradle fence (D-2); no code annotations (includes only).
+- Equality note added in prose (signed objects equal decoded form; algorithm comparison ignores e.g. ECDSA required
+  curve). Examples still assert DER equality; not re-run, no example code changed.
+- Anchors assumed on `examples.md` (F-front, please use or tell me): `#mini-pki-certificate-chain-creation`,
+  `#csr-to-certificate`, `#working-with-someone-elses-pki`, plus `#bring-your-own-signature-scheme` from the fixed admonition.
+- For S-core: move/replace `indispensable.md:94-102` PKI bullet list (names `AlternativeNames`, `Pkcs10CertificateRequest`,
+  `Pcs10CertificateRequestAttributes` are stale) and link to this page.
+- Nav entry `Indispensable PKIX: indispensable-pkix.md` requested from the orchestrator.

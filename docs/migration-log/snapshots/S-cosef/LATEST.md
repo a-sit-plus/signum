@@ -1,11 +1,11 @@
-# S-cosef snapshot 002: phase 2 examples
+# S-cosef snapshot 003: phase 3 page
 Branch / commit:     docs/overhaul-S-cosef @ parent of this commit (+ this commit)
-Phase / gate:        Phase 2 complete, working towards G2
-Completed:           E7 (`CwtSign1Example.kt`), E8 (`CoseMac0Example.kt`), general `cose-*` regions (`CoseExamples.kt`), scaffolding `CoseFixtures.kt`, all under `indispensable-cosef/src/commonTest/kotlin/at/asitplus/signum/examples/cosef/`.
-Verified by:         docsExamplesJvmTest PASS (11 tests); docsExamplesIosSimulatorArm64Test PASS (11, device lock); docsExamplesPixelAVDAndroidDeviceTest PASS (11, device lock); separate jvmTest PASS (478 tests).
-State of plan:       [x] request :supreme [x] Phase 1 [x] E7 [x] E8 [x] cose-* regions [x] 3-target runs [ ] Phase 3 page
-Next step:           Phase 3 only after orchestrator go-ahead: merge docs/overhaul, write docs/docs/indispensable-cosef.md with includes of region ids from log "Region inventory"; request base_path `indispensable-cosef/src/commonTest/kotlin`.
-Decisions made:      Foreign-ordered protected header built in non-included scaffolding (CoseFixtures.kt) to prove retained raw bytes. Verification in E7 uses the issuer public key supplied out of band; no chain validation (D-17). crit demo uses label 16 (typ).
-Pending on others:   `base_path` entry for the example root (orchestrator).
-Gotchas:             Signer.sign(ByteArray) and `.signature` need imports `indispensable.sign.sign` / `.signature`. Examples sit in commonTest but compile via `supremeExamplesTest` source set. iOS log shows no per-test lines; use result XMLs.
-Resume reading list: docs/migration-log/S-cosef.md, this snapshot, the four example files.
+Phase / gate:        Phase 3 complete, working towards G3
+Completed:           `docs/docs/indispensable-cosef.md` rewritten with 11 include fences and annotations; Gradle fence replaced by inline coordinate; log updated.
+Verified by:         `mkdocs build --strict` -> only 2 `indispensable-asn1.md` warnings (not mine); `check_docs_snippets.py` -> no violations for the page (E7/E8 regions unused until F-front's examples.md).
+State of plan:       [x] request :supreme [x] Phase 1 [x] Phase 2 [x] Phase 3 page
+Next step:           none; wait for G3. At integration: link `indispensable-pkix.md` in the x5chain warning; ensure anchors exist (see log "Phase 3").
+Decisions made:      E7/E8 walkthroughs live on examples.md (F-front); Mac0 note says no constant-time comparison exists in Signum.
+Pending on others:   F-front anchors `#cose_sign1-as-a-cwt`, `#cose_mac0`, `#bring-your-own-signature-scheme`; S-ext `#current-limitations`; S-core `#semantic-types-and-representations`.
+Gotchas:             Missing anchors only log INFO in mkdocs; missing pages are warnings.
+Resume reading list: docs/migration-log/S-cosef.md (Phase 3 section), the page.

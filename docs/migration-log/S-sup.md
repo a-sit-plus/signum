@@ -194,3 +194,26 @@ Environment for all: `ANDROID_HOME=ANDROID_SDK_ROOT=~/Library/Android/sdk`, flag
 
 ## Catalogue (Phase 2)
 All S-sup rows implemented as settled; nothing `not feasible`, nothing added or dropped. The platform-tab rows (`supreme-keygen-{android,ios}`, `-keyload-*`, `-keydelete-*`, `supreme-ecdh-platform-*`, `supreme-attestation-*`) are S-plat's. Decisions: `supreme-init-jks` is one region with both file-backed and in-memory (`JKSProvider.Ephemeral()`) providers; the `supreme-keygen-jvm` snippet does not set `hardware`/auth options, since the JKS provider has no hardware or biometrics (prose says so); `supreme-kdf-scrypt` uses RFC 7914's N=16 vector, production parameters belong in prose with a source; the HPKE snippet is base mode only; the explicit-nonce API has no snippet; no example composes ECDH+KDF+AEAD, key wrapping or JOSE KDF chains (E9 uses SP 800-132 option 1a, MK used directly as the data key, no wrapping). The custom CBC-HMAC row is shipped as settled; the page must say that a custom MAC input is an expert option.
+
+---
+# Phase 3 (appended)
+
+## Status (Phase 3)
+Phase 3 done, waiting for G3. `docs/docs/supreme.md` rewritten; S-plat blocks A1-A5 merged verbatim (A1 heading demoted `####`->`###` to fit; "Attestation" heading and the `## Attestation` placement supplied by me; A2's trailing admonitions follow the tab group). Orchestrator decisions applied: S-plat's legacy bundle-id sentences kept; the "Supreme <=0.6.4 keys lack the key agreement purpose" warning kept once (Key Agreement section) as prose naming `purposes { keyAgreement = true }`, old fences removed.
+
+## Files touched (Phase 3)
+`docs/docs/supreme.md`, this log, snapshot 003.
+
+## Stale claims fixed
+Poly1503->Poly1305; "KDF/KSF" -> KDFs; `scrpyt`; HPKE added to the feature list; `PBKDF2.SHAXXX` -> `PBKDF2.HMAC_SHAXXX`; `deriveKey(..., inputKeyMaterial, ...)` -> `ikm`; HKDF `extract`/`expand` -> `extractStep`/`expandStep`; `Unathenticated`, `Nonce.Required`, `EECurve`, `RSAPAdding` typos; `randomKey()` for nonces -> `randomNonce()`; algorithm list rebuilt from source (adds `ECB_NOPADDING`, marks ECB hazardous, drops the "as of 01-2025" date); `Provider.createSigningKey` wording; JKS `file { path }` -> region uses `file`/`password`; `mac()` is on HMAC algorithms; `InvalidSignature` is the Indispensable class; "minimise/utilising/customise" respelled to -ize.
+
+## Wording changes beyond polish
+- Added `Semantic Types and Representations` section (### under Key Design Principles), from my Phase 1 table. Reason: D-9.
+- Added extensibility admonition (fixed text, `<what>` = digests, MACs, KDFs, signature algorithms, keys, elliptic curves and platform key stores).
+- Added `HPKE` and `Hash-to-Curve` sections, a JVM note on missing hardware/biometric options, "vetted constructions" notes (symmetric, RSA, KDF, HPKE, key agreement), warning for custom CBC-HMAC MAC input (expert option), "Test parameters are not production parameters" admonition (OWASP: 600,000 PBKDF2-HMAC-SHA256 iterations; scrypt N=2^17, r=8, p=1 and listed trade-offs, read from the OWASP cheat sheet source 2026-12-01; the E9 10,000,000 cap is a project choice and is not mentioned on this page).
+- Key-generation EC/RSA two-column table replaced by prose plus the per-platform snippets (the tab group replaces it); the old "Key Agreement purpose" fence replaced by prose.
+- Danger Zone: now says `randomNonce()` and states why the explicit-nonce API is discouraged.
+- Baseline usage and KDFs use content tabs; old `shouldBe` snippets replaced by regions.
+
+## Commands run (Phase 3)
+`mkdocs build --strict`: the only warnings are indispensable-asn1.md dokka links (not mine); supreme.md produces only INFO about three foreign anchors not yet existing: `examples.md#bring-your-own-signature-scheme`, `examples.md#password-protected-data-at-rest-nist` (E9, F-front), `extensibility.md#current-limitations` (S-ext/F-front). `check_docs_snippets.py`: no violations for supreme.md; unused regions only `readme-slice` (index.md/README, F-front) and `supreme-e9-*` (examples.md, F-front, anchor `#password-protected-data-at-rest-nist`; annotation `(1)!` on `ITERATIONS` in `supreme-e9-container` needs a list item: production value 600,000 per OWASP).
