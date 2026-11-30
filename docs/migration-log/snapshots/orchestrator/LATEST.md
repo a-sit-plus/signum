@@ -1,14 +1,22 @@
-# orchestrator snapshot 012: provider-owned ec { } block verified (spike finding 1 withdrawn)
-Branch / commit:     docs/overhaul @ ae927c872 (+ this commit "snapshot(orchestrator): 012 ck-ec-block")
+# orchestrator snapshot 013: E14 settled; InvalidSignature moved; sync factories confirmed as design
+Branch / commit:     docs/overhaul @ 4f98cea4b (merge of refactor/invalid-signature) (+ this commit "snapshot(orchestrator): 013 e14-invalidsignature")
 Phase / gate:        Phase 0 done (G0 met); pre-handover design with the user; working towards Phase 1 launch
-Completed:           Spike branch spike/ck-provider @ 4186fa632: the provider defines its own CkEcdsaConfiguration +
-                     `EphemeralSignerConfiguration.ec` via the public `_algSpecific.defaultOption(...)`; jsNodeTest
-                     3/3 PASS incl. P-384/SHA-384 selection. Plan §5.4.1 finding 1 rewritten as "not a limitation".
-Verified by:         ./gradlew :ck-provider-spike:jsNodeTest (PASS, 3 tests) on spike/ck-provider.
-State of plan:       [x] Phase 0 … [x] §5.4.1  [ ] Q-10 (E14? framing; remaining findings 2–3: sync verifierFor /
-                     createSignerForKey vs async WebCrypto, InvalidSignature lives in Supreme)  [ ] handover brief  [ ] Phase 1…
-Next step:           Settle Q-10 with the user.
-Decisions made:      none new (finding corrected by experiment).
-Pending on others:   User: Q-10.
-Gotchas:             The spike module exists only on spike/ck-provider. Don't merge it into docs/overhaul without a decision.
-Resume reading list: DOCS_MIGRATION_PLAN.md (§5.4.1, §8), this snapshot, `git log spike/ck-provider -2`
+Completed:           Library: InvalidSignature moved to indispensable (refactor/invalid-signature @ 87a0a4917; deprecated
+                     typealias in Supreme; CHANGELOG). Merged into docs/overhaul and spike/ck-provider. Spike @ 16d823962:
+                     shared InvalidSignature; signer for an existing key with sync factory and async import on first sign;
+                     jsNodeTest 4/4. Plan: E14 row; §5.4.1 findings rewritten; comparison must cross-ref E14; Q-10 resolved.
+Verified by:         compileTestKotlinJvm (indispensable, supreme, josef, cosef, pkix, extensibility-test) +
+                     compileKotlinIosSimulatorArm64 (supreme) + compileTestKotlinIosSimulatorArm64 (extensibility-test):
+                     BUILD SUCCESSFUL; josef JwsVerifierTest + supreme Verifier/ECDSA/RSA verifier suites: 0 failures;
+                     ck-provider-spike jsNodeTest: 4 tests PASS.
+State of plan:       [x] Phase 0 … [x] §5.4.1  [x] Q-10  [ ] refactor/invalid-signature into fix/providerizedEnum (user's call)
+                     [ ] docs-mode JS target (§3.3) for E14  [ ] orchestrator handover brief  [ ] Phase 1 … G6
+Next step:           Ask the user whether to merge refactor/invalid-signature into fix/providerizedEnum; then add the JS
+                     target to docs mode (§3.3) or fold it into the handover brief.
+Decisions made:      User: E14 as a separate example block; InvalidSignature to indispensable. Experiment: sync factories
+                     are a deliberate design (factories wire, operations are suspend).
+Pending on others:   User: merge target for refactor/invalid-signature.
+Gotchas:             E14 needs a JS target in the docs pipeline, which today runs JVM/iOS/pixelAVD only. The typed
+                     EcdsaAlgorithm.signerFor needs ECDSASigner (incl. ECDH).
+Resume reading list: DOCS_MIGRATION_PLAN.md (§5.1 E14, §5.4.1, §8), this snapshot, `git log spike/ck-provider -3`,
+                     `git show 87a0a4917 --stat`

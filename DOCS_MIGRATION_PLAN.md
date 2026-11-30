@@ -349,6 +349,7 @@ the item is flagged to the orchestrator. Nothing is added beyond this list witho
 | E11 | **Bring your own signature scheme** | The cursory scheme from `extensibility-test`, annotated step by step: registration, key/signature formats, signer, verifier, use in X.509/ASN.1. **No JOSE/COSE** (closed algorithm sets, D-18), and the example says so in one sentence linking to the limitations. Regions are shared with `extensibility.md`. | S-ext | settled, required |
 | E12 | ~~JWE~~ | **No JWE example** (Q-8 resolved). Josef models and parses JWEs (incl. `epk`/`apu`/`apv` and `HPKE-*` identifiers) but ships no JWE encryption flow. ECDH-ES needs the RFC 7518 Concat KDF, which lives in VC-K, not Signum. `indispensable-josef.md` describes exactly this scope. | S-josef | settled: dropped |
 | E13 | **Custom representation** (optional, feasibility-gated) | A **reduced** custom representation of one `indispensable`/`indispensable-pkix` semantic class, inspired by the test-only `J509` JSON format (`indispensable-pkix/src/commonTest/kotlin/J509.kt`, 229 LoC, too exhaustive to show). Uses `SignumEncodingHelpers.decodeFrom`/`encodeTo`, shows source retention (S6–S9) in the new format and equality across formats (S10). **Hard limits:** under 100 LoC including the model; public API only, so **no `@SignumInternals` opt-in** (J509 needs one for its unknown carriers, so leave those out); runs on all three targets. If either limit can't be met, S-ext flags `not feasible` at G1 and E13 is dropped without replacement. Lives in `extensibility-test` (`examples/ext`) and is cross-referenced from `extensibility.md#representations-and-encoding` and §5.3.1 S16. | S-ext | optional |
+| E14 | **Signum on the web with cryptography-kotlin** (separate example block, user 2026-11-30) | A cryptography-kotlin provider (about 90 code lines) implementing `SignatureVerifierProvider` and `InMemoryKeysProvider` on top of cryptography-kotlin's WebCrypto backend. Shown, annotated: registration; the provider's own `ec { }` block via `EphemeralSignerConfiguration._algSpecific.defaultOption(...)`; ephemeral sign and verify; tampering rejected with Indispensable's `InvalidSignature`; signer for an existing key (sync factory, async import on first `sign`); private-key export; X.509 certificate signature verification on the web. Prose stresses that **no Signum source changes were needed**: the public provider API was enough. Source: spike branch `spike/ck-provider` (`16d823962`), to be turned into examples (package `at.asitplus.signum.examples.ck`, test sources) in a new unpublished module with a JS target. Wasm optional if it works unchanged. Cross-referenced from `extensibility.md` and from "Signum vs. cryptography-kotlin" in `features.md`. Needs a JS target in docs mode (§3.3: `docsExamplesJsNodeTest`). | S-ext | settled |
 
 Rejected, and **must not reappear** as examples:
 * hand-rolled ECDH + HKDF + AEAD, or ECIES-style public-key encryption (tempts people into rolling their own
@@ -654,7 +655,8 @@ Every cell is backed by source or tests (log evidence). Six tables, in this orde
    semantic type ↔ representation matrix (§5.3.1). Old self-critical remarks only where still true, replaced by
    verified limits.
 6. **"Signum vs. cryptography-kotlin"**: the **heading stays exactly this** (user). Framing changes from competitor
-   to complementary (see Q-10 and the spike below). cryptography-kotlin's column is re-checked against its current
+   to complementary: Signum's data model and APIs everywhere, cryptography-kotlin as a provider where Supreme doesn't
+   run. **Must cross-reference E14.** cryptography-kotlin's column is re-checked against its current
    official docs, with an "as of <date>" line.
 
 **Spike result (2026-11-30, branch `spike/ck-provider` @ `c23456a3d`, not merged):** an unpublished JS module with a
@@ -671,10 +673,18 @@ failed with the provider's exception, which proves real execution. Findings that
   `Signer.Ephemeral { ec { curve = SECP_384_R_1 } }` gives P-384 with SHA-384. (Provider now 80 code lines.) Docs
   point: `extensibility.md` documents this hook (the `ext-dsl` snippet). Design note, not a blocker: two providers
   each defining their own `ec` block don't share configuration vocabulary.
-* `verifierFor` and `createSignerForKey` are non-suspend, while WebCrypto key import is async. The verifier works
-  around this by decoding lazily inside `verify`; signer-for-existing-key was left out (a lazy approach looks possible).
-* The verification-failure type `InvalidSignature` lives in Supreme, so indispensable-only verifiers have no
-  shared failure type.
+* ~~Non-suspending `verifierFor`/`createSignerForKey` vs. async WebCrypto~~: **not a gap; deliberate design**
+  (verified, `16d823962`). Factories are synchronous (validation and wiring only). Every operation that can be async
+  (`sign`, `verify`, `exportPrivateKey`) is `suspend`, so providers do async work such as key import there. Docs
+  point for `extensibility.md`: state this rule for provider authors.
+* ~~`InvalidSignature` lives in Supreme~~: **fixed in the library** (user decision). Moved to
+  `at.asitplus.signum.indispensable.sign.InvalidSignature` in branch `refactor/invalid-signature` (`87a0a4917`,
+  merged into `docs/overhaul` and the spike), with a deprecated typealias in Supreme and a CHANGELOG entry. Verified:
+  JVM test compiles of indispensable/supreme/josef/cosef/pkix/extensibility-test, iOS compiles of
+  supreme/extensibility-test, and the JOSE verifier test plus Supreme's RSA/ECDSA verifier suites (0 failures).
+* Note: the typed `EcdsaAlgorithm.signerFor` casts to `ECDSASigner`, which also requires ECDH. The spike signer
+  doesn't implement ECDH, so it uses `SignatureAlgorithm.signerFor`. E14 either implements ECDH via
+  cryptography-kotlin or uses the generic factory and says why.
 * WebCrypto cannot sign pre-hashed (raw) ECDSA input.
 
 **G4:** the checker is strict for the whole repo. `./gradlew mkDocsBuild` passes on macOS.
@@ -814,9 +824,9 @@ Resume reading list: <the minimal files to read to resume: plan sections, log, s
 * **Q-4 (X-log output, before G6):** any main-branch change found *missing* on this branch.
 * **Q-5 (G6):** accept or reject each entry in `STYLE_DEVIATIONS.md`.
 * **Q-7 (resolved 2026-11-30):** E9 = PBKDF2 per NIST SP 800-132 + AES-GCM per NIST SP 800-38D.
-* **Q-10 (open):** how to use the cryptography-kotlin spike: as an official example (E14, "Signum on the web with
-  cryptography-kotlin", plus JS in the docs-mode pipeline), the new framing of the "Signum vs. cryptography-kotlin"
-  section, and whether the spike's API findings (§5.4.1) are fixed before the release or documented as limitations.
+* **Q-10 (resolved 2026-11-30):** the spike becomes E14 (separate example block). "Signum vs. cryptography-kotlin"
+  is reframed as complementary and cross-references E14. `InvalidSignature` moved to Indispensable. Sync factories
+  were confirmed as deliberate design.
 * **Q-9 (resolved 2026-11-30):** KDFs are extensible (`KDFOperationProvider`). The user only wants an exact record of what can and cannot be extended, now in §2.1.
 * **Q-8 (resolved 2026-11-30):** no JWE example. ECDH-ES is skipped (the Concat KDF lives in VC-K). The josef page
   describes JWE modelling/parsing only.
