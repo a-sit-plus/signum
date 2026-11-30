@@ -1,27 +1,26 @@
-# Orchestrator snapshot 020: Preflight
+# Orchestrator snapshot 021: Changelog and docs target verification
 
-Branch / commit: `docs/overhaul` @ `aa8667a5d` (+ this snapshot)
+Branch / commit: `docs/overhaul` @ `431c2e13d` (+ this snapshot)
 
-Phase / gate: G0 rechecked, Phase 1 started.
+Phase / gate: Phase 1, G1 pending.
 
-Completed: Verified the `8ab652651` base and existing example filters. Created isolated local worktrees and worker branches. Started X-app, X-log, A-asn1, S-core, S-pkix and S-josef. Queued the next four inventories behind the six-agent limit.
+Completed: Merged the changelog audit and applied the verified release-history and NEXT updates. Reran the G0 Android probe. Proved test-only Supreme wiring for the data-module examples without adding a JS dependency.
 
 Verified by:
 
-- `git merge-base --is-ancestor fix/providerizedEnum-review docs/overhaul` — PASS.
-- `./gradlew --stop` followed by `MKDOCS="$HOME/pyenv/mkdocs-material/bin/mkdocs" ./gradlew docsExamples checkDocsSnippets --console=plain` — FAIL at `simctl` in the sandbox. Host `xcrun simctl list devices booted` — PASS.
-- `MKDOCS="$HOME/pyenv/mkdocs-material/bin/mkdocs" ./gradlew docsExamples checkDocsSnippets --no-daemon --console=plain --no-watch-fs` under the device lock with host access — PASS. Only the probe suite appeared in the JVM and iOS XML reports. The Android managed-device result was up to date. The checker reported the expected 107 baseline violations in report-only mode.
-- `actionlint .github/workflows/docs-check.yml` — PASS. GitHub execution is pending.
-- `mkdocs build --strict --site-dir /tmp/signum-docs-site.3rJbjwkd/site` from the scratch docs directory with existing Dokka output, copied assets and a copy of the Material cache — expected FAIL, with only the two retired `indispensable-asn1` API links.
+- `git apply --reverse --check docs/migration-log/changelog.patch` and byte comparisons against `main:CHANGELOG.md` — PASS.
+- `./gradlew :indispensable:docsExamplesPixelAVDAndroidDeviceTest -I /tmp/signum-docs-site.3rJbjwkd/gradle/rerun-device.gradle --no-daemon --no-build-cache --console=plain --no-watch-fs` under the device lock — PASS, one test, no failures.
+- `./gradlew -I /tmp/signum-docs-site.3rJbjwkd/gradle/supreme-fixture.gradle :indispensable:supremeProbeSourceSets :indispensable:jvmTest --tests 'at.asitplus.signum.examples.core.SupremeDependencyProbe*' :indispensable:compileTestKotlinJs :indispensable:processAndroidDeviceTestManifest --continue --no-daemon --console=plain --no-watch-fs --max-workers=3` — PASS. JVM ran the probe, JS test sources compiled and Android merged the test manifest.
+- `./gradlew -I /tmp/signum-docs-site.3rJbjwkd/gradle/supreme-fixture.gradle :indispensable:docsExamplesIosSimulatorArm64Test :indispensable:docsExamplesPixelAVDAndroidDeviceTest --no-daemon --console=plain --no-watch-fs --max-workers=3 --continue` under the device lock — PASS. Each target selected the original infrastructure probe and the test-only Supreme probe.
 
-State of plan: [x] G0 [ ] G1 inventories [ ] examples [ ] manual [ ] front pages [ ] KDoc [ ] integration.
+State of plan: [x] G0 [ ] G1 inventories [ ] examples [ ] manual [ ] front pages [ ] KDoc [ ] integration. Changelog updates applied.
 
-Next step: Review the completed Phase 1 logs and start S-cosef, S-sup, S-plat and S-ext as slots open.
+Next step: Wire the verified test-only dependency for the four data modules, then finish the Phase 1 inventories and catalogue.
 
-Decisions made: Used inherited agent models. Verified strict MkDocs in scratch to preserve the original checkout's generated assets and cache.
+Decisions made: Switched workers to GPT-6 Luna at the user's request. Confirmed a shared test source set for JVM, iOS and Android with the example files kept in their specified `src/commonTest/kotlin` paths. The existing common non-example tests keep their full target matrix.
 
-Pending on others: Phase 1 feasibility evidence, showcase app and changelog audit.
+Pending on others: Q-4 review of the two missing CI ports. The restarted Luna workers hit model rate limits. The remaining Phase 1 inventories and ASN.1 parity audit need completion.
 
-Gotchas: Host simulator commands need a fresh Gradle process (`--no-daemon`) when a sandboxed daemon already exists. Material's social plugin could not download Roboto through the sandbox; the copied cache allowed strict validation.
+Gotchas: A direct `commonTest` dependency on `:supreme` would also reach JS, Wasm and native data-module targets, which lack Supreme variants. Keep the dependency in a source set shared by Supreme's targets.
 
-Resume reading list: `DOCS_ORCHESTRATOR_BRIEF.md` §4, `DOCS_MIGRATION_PLAN.md` §5.1, `docs/migration-log/README.md` and the Phase 1 logs.
+Resume reading list: `DOCS_ORCHESTRATOR_BRIEF.md` §4, `docs/migration-log/changelog-vet.md`, `docs/migration-log/README.md` and the Phase 1 worker snapshots.

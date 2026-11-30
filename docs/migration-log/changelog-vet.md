@@ -91,3 +91,10 @@ Scope: branch tip `55ccae032` (the assigned worktree starts from the docs migrat
 ## Release section verification
 
 `3.26.0` and `3.25.0` sections are taken from `main:CHANGELOG.md`, in newest-first order, and inserted above the existing `3.24.0` section. The patch is generated from the branch changelog; byte-for-byte section comparison is recorded in the worker log.
+
+## Integration review
+
+- Checked the iOS legacy fallback and rollback against `IosKeychainProvider.kt:51–63,561–565,762–829,927–931`. The applied notes describe persisted-item cleanup and qualify coordination as concurrent creation of the same alias in a shared access group.
+- Clarified encryption extensibility. `supreme/src/commonMain/kotlin/at/asitplus/signum/supreme/symmetric/Encryptor.kt` and the asymmetric encryptor and decryptor reject external types. The applied note describes external algorithm types with their own operations and calls out ECDH as the extensible key-agreement scheme.
+- Preserved the original `InvalidSignature` bullet. Confirmed `git apply --reverse --check docs/migration-log/changelog.patch` on the applied changelog and compared both inserted releases byte-for-byte with `main:CHANGELOG.md`.
+- Flagged the missing Kotlin canary Docker workflow (`342f48841`) and the omitted Sonatype-close job change (`84f24c5b9`) for Q-4. Neither workflow was changed.
