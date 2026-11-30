@@ -1,11 +1,11 @@
-# S-ext snapshot 003: common-ext-examples
-Branch / commit:     docs/overhaul-S-ext @ 32b0dbb20 (+ this commit)
+# S-ext snapshot 004: jvm-ext-examples
+Branch / commit:     docs/overhaul-S-ext @ 180f69eca (+ this commit)
 Phase / gate:        Phase 2, working towards G2
-Completed:           commonTest examples: E11 cursory (4 tests), ops providers + order (4), curve (1), pkix (3), dsl (1), E13 representation (2, 14 LoC, no SignumInternals)
-Verified by:         ./gradlew :extensibility-test:docsExamplesJvmTest -> PASS, 6 suites 15 tests
-State of plan:       [x] Phase 1 [x] G1 [~] Phase 2 tasks, in order: [x] E14 ck module (JS) [x] E11 cursory (commonTest) [x] ext-register-order [x] ext-digest/mac/kdf [x] ext-curve-provider [x] ext-pkix-* [x] ext-dsl [ ] ext-keystore-jks + ext-mapping-jca (jvmTest) [ ] ext-keystore-ios + ext-mapping-ios (iosTest) [ ] ext-keystore-android (androidDeviceTest) [x] E13 [ ] iOS + pixelAVD runs [ ] full jvmTest/jsNodeTest [ ] checker + log
-Next step:           JVM-only: ext-keystore-jks and ext-mapping-jca in extensibility-test/src/jvmTest/.../examples/ext/
+Completed:           jvmTest examples: ext-keystore-jks (RecordingJksProvider decorator over SupremeJKSOperationsProvider, JKSProvider.Ephemeral) and ext-mapping-jca (key + digest mapping); full set now 8 suites
+Verified by:         ./gradlew :extensibility-test:docsExamplesJvmTest -> PASS (8 suites, 17 tests)
+State of plan:       [x] Phase 1 [x] G1 [~] Phase 2 tasks, in order: [x] E14 ck module (JS) [x] E11 cursory (commonTest) [x] ext-register-order [x] ext-digest/mac/kdf [x] ext-curve-provider [x] ext-pkix-* [x] ext-dsl [x] ext-keystore-jks + ext-mapping-jca (jvmTest) [ ] ext-keystore-ios + ext-mapping-ios (iosTest) [ ] ext-keystore-android (androidDeviceTest) [x] E13 [ ] iOS + pixelAVD runs [ ] full jvmTest/jsNodeTest [ ] checker + log
+Next step:           androidDeviceTest ext-keystore-android, iosTest ext-keystore-ios + ext-mapping-ios
 Decisions made:      see Region inventory and notes in docs/migration-log/S-ext.md
 Pending on others:   none
-Gotchas:             E11 files were included in commit 002 by accident of git add; no impact
+Gotchas:             n/a
 Resume reading list: docs/migration-log/briefs/S-ext.md; docs/migration-log/S-ext.md; this snapshot
