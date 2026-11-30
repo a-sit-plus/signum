@@ -1,7 +1,7 @@
 # S-sup: Supreme manual (common/JVM), E9, README slice
 
 ## Status
-Phase 1 catalogue and sweep recorded; awaiting G1. No examples or page edits made.
+Phase 1 done (G1 met). Phase 2 done, waiting for G2 (see the appended Phase 2 sections). Phase 3 not started.
 
 ## Files touched
 - `docs/migration-log/S-sup.md` → Phase 1 inventory and evidence.
@@ -113,3 +113,84 @@ Supreme uses Indispensable semantic crypto types. These are API/operation values
 | ECDH `KeyAgreementPrivateValue` / `KeyAgreementPublicValue` | agreement secret bytes; JCA/SecKey values are platform types | no | `supreme/src/commonMain/kotlin/at/asitplus/signum/supreme/agree/KeyAgreementExtensions.kt:13-23`; `KeyAgreementTest.kt:26-83` |
 | HPKE sender/recipient context and `SealedBox` result | HPKE enc/ciphertext byte values, defined by HPKE API/vector format | no Supreme semantic source slot | `supreme/src/commonMain/kotlin/at/asitplus/signum/supreme/asymmetric/HPKE.kt`; `HPKETests.kt:27-90` |
 | Private key encodings at import/export boundary | ASN.1/DER/PEM byte/string encodings of `PrivateKey` | parsed private-key semantic value is distinct from supplied encoding; inspect Indispensable encoding APIs for exact source-retention behavior | `PrivateKeyCommonTests.kt`; `Signer.exportPrivateKey()` exercise `RsaSsaPssAgainstJvm.kt:46-53` |
+
+---
+# Phase 2 (appended)
+
+## Status (Phase 2)
+Phase 2 done, waiting for G2 (see Commands run for per-target results). Pages untouched; Phase 3 not started.
+
+## Files touched (Phase 2)
+All under `supreme/src/commonTest/kotlin/at/asitplus/signum/examples/supreme/` (common: JVM, iOS simulator, pixelAVD) except `JksProviderExamples.kt` under `supreme/src/jvmTest/kotlin/at/asitplus/signum/examples/supreme/` (JVM only):
+`ReadmeExample.kt`, `ProviderInitExamples.kt`, `SignerExamples.kt`, `DigestMacExamples.kt`, `KdfExamples.kt`, `SymmetricExamples.kt`, `AsymmetricEncryptionExamples.kt`, `KeyAgreementExamples.kt`, `HpkeExamples.kt`, `PasswordProtectedDataExample.kt`, `JksProviderExamples.kt`. No `*Main`, build or shared file was changed.
+
+## Region inventory
+| id | file | source set | asserted outcome | page |
+|---|---|---|---|---|
+| `readme-slice` | `ReadmeExample.kt` | common | verify returns `SignatureVerifier.Success`; altered message throws `InvalidSignature` | README.md, index.md |
+| `supreme-init` | `ProviderInitExamples.kt` | common | idempotent; an ephemeral signer signs and verifies afterwards | supreme.md#provider-initialization |
+| `supreme-init-jks` | `JksProviderExamples.kt` | jvm | file-backed provider creates the keystore file; in-memory provider does not see its keys | supreme.md#provider-initialization |
+| `supreme-keygen-jvm` | `JksProviderExamples.kt` | jvm | EC signer algorithm is ECDSA/SHA-256/P-256, RSA signer is `RsaAlgorithm` | supreme.md#key-generation (JVM tab) |
+| `supreme-keyload-jvm` | `JksProviderExamples.kt` | jvm | loaded public key equals created one; wrong key password throws; loaded signer signs and verifies | supreme.md#loading-and-deleting-keys (JVM tab) |
+| `supreme-keydelete-jvm` | `JksProviderExamples.kt` | jvm | loading after delete throws `NoSuchElementException`; other key untouched | supreme.md#loading-and-deleting-keys (JVM tab) |
+| `supreme-ephemeral` | `SignerExamples.kt` | common | EC384/SHA-384 and RSA PSS/SHA-256 algorithms as configured | supreme.md#ephemeral |
+| `supreme-privkey-signer` | `SignerExamples.kt` | common | PEM key to signer; signature verifies; public key matches | supreme.md#private-keys |
+| `supreme-privkey-export` | `SignerExamples.kt` | common | exported key has same public key; second algorithm's signer works | supreme.md#private-keys |
+| `supreme-sign` | `SignerExamples.kt` | common | `SignatureResult` handled via `when` | supreme.md#signing-and-verification |
+| `supreme-verify` | `SignerExamples.kt` | common | `Success` for the genuine message; `InvalidSignature` for a tampered one | supreme.md#signing-and-verification |
+| `supreme-digest` | `DigestMacExamples.kt` | common | SHA-256("abc") equals the FIPS 180 vector | supreme.md#digests-and-hmac |
+| `supreme-hmac` | `DigestMacExamples.kt` | common | HMAC-SHA-256 equals RFC 4231 test case 2 | supreme.md#digests-and-hmac |
+| `supreme-kdf-hkdf` | `KdfExamples.kt` | common | RFC 5869 test case 1 OKM | supreme.md#kdfs |
+| `supreme-kdf-pbkdf2` | `KdfExamples.kt` | common | RFC 7914 §11 PBKDF2-HMAC-SHA-256 vector | supreme.md#kdfs |
+| `supreme-kdf-scrypt` | `KdfExamples.kt` | common | RFC 7914 §12 first vector (N=16, r=1, p=1) | supreme.md#kdfs |
+| `supreme-sym-gcm` | `SymmetricExamples.kt` | common | round trip; wrong AAD and wrong key throw | supreme.md#symmetric-encryption |
+| `supreme-sym-chacha` | `SymmetricExamples.kt` | common | round trip; nonce 12 B, tag 16 B | supreme.md#symmetric-encryption |
+| `supreme-sym-cbc-hmac` | `SymmetricExamples.kt` | common | round trip; wrong AAD throws | supreme.md#symmetric-encryption |
+| `supreme-sym-custom-cbc-hmac` | `SymmetricExamples.kt` | common | round trip with custom MAC input; wrong AAD throws | supreme.md#symmetric-encryption |
+| `supreme-sym-import-export` | `SymmetricExamples.kt` | common | imported key equals original and decrypts; dedicated-MAC key rebuilds from its two parts | supreme.md#symmetric-encryption |
+| `supreme-sym-sealedbox-reconstruct` | `SymmetricExamples.kt` | common | reconstructed box equals original and decrypts | supreme.md#symmetric-encryption |
+| `supreme-rsa-enc` | `AsymmetricEncryptionExamples.kt` | common | OAEP-SHA256 round trip; ciphertext randomized; wrong OAEP hash throws | supreme.md#asymmetric-encryption |
+| `supreme-ecdh-ephemeral` | `KeyAgreementExamples.kt` | common | both sides derive the same secret; a third party does not | supreme.md#key-agreement |
+| `supreme-hpke-base` | `HpkeExamples.kt` | common | base-mode round trip; wrong AAD fails | supreme.md#hpke |
+| `supreme-e9-container` | `PasswordProtectedDataExample.kt` | common | (declarations, used by every E9 test) | examples.md#password-protected-data-at-rest-nist |
+| `supreme-e9-protect` | same | common | (declaration) fresh salt per message; header bound as AAD | same |
+| `supreme-e9-unprotect` | same | common | (declaration) rejects bad version/length/iteration range before deriving | same |
+| `supreme-e9-usage` | same | common | round trip; plus tests: wrong password, tampered salt, tampered iteration count, tampered ciphertext/tag, fresh salt per message, implausible parameters all fail | same |
+
+Annotations: `supreme-e9-container` has one marker (`ITERATIONS`: production value); `supreme-keygen-jvm` has two (`privateKeyPassword`, `certificateValidityPeriod`). Annotation text is Phase 3.
+
+## API facts (Phase 2, E9; numbers quoted from the source documents, read from the PDFs on 2026-11-30)
+| Claim | Source |
+|---|---|
+| "The length of the randomly-generated portion of the salt shall be at least 128 bits." (so 16 bytes) | NIST SP 800-132 (December 2010), section 5.1 |
+| "A minimum iteration count of 1,000 is recommended. For especially critical keys, or for very powerful systems ..., an iteration count of 10,000,000 may be appropriate." Also: "The iteration count shall be selected as large as possible, as long as the time required to generate the key ... is acceptable"; user-perceived delay guidance in A.2.2 | SP 800-132 section 5.2, A.2.2 |
+| "The kLen value shall be at least 112 bits"; PBKDF2 with HMAC and any approved hash is the approved PBKDF | SP 800-132 section 5.2 intro / 5.3 |
+| Option 1a: "the MK (or a segment of the MK) is used directly as the DPK" (used here: no key wrapping) | SP 800-132 section 5.4 |
+| "it is recommended that implementations restrict support to the length of 96 bits" (IV) | NIST SP 800-38D (November 2007), section 5.2.1.1 |
+| Tag t may be 128, 120, 112, 104 or 96 bits (64/32 only for special cases) | SP 800-38D section 5.2.1.2 |
+| RBG-based IV: random field "at least 96 bits"; "The total number of invocations of the authenticated encryption function shall not exceed 2^32 ... with the given key" | SP 800-38D sections 8.2.2 and 8.3. A fresh key per message means one invocation per key |
+| PBKDF2-HMAC-SHA256: "600,000 iterations" recommended | OWASP Password Storage Cheat Sheet, PBKDF2 section (read 2026-11-30) |
+| NIST "has decided to revise SP 800-132" to approve a memory-hard function and give more PBKDF2 guidance; "draft preparation has not yet started" | csrc.nist.gov/news/2023/decision-to-revise-nist-sp-800-132, dated 2023-05-11 (re-read 2026-11-30; no revision seen) |
+| Library: AES-GCM nonce 96 bit, tag 128 bit, random nonce per `encrypt` | `SymmetricEncryptionAlgorithm.kt` GCM (`requiredNonceSize = 96u.bit`, tag = block size) |
+| Our design choices beyond the documents: iteration count is read from the (authenticated) header but range-checked 1,000..10,000,000 before deriving, so a forged count cannot force unbounded work; password is UTF-8 bytes (no normalization) | design note, mention in prose |
+| 600,000 is the figure to quote as current; SP 800-132's 1,000 is the 2010 minimum and is outdated | see above |
+
+## Defects found (Phase 2)
+None. Note (not a defect): `docs/mkdocs.yml` `pymdownx.snippets base_path` lacks `supreme/src/commonTest/kotlin` and `supreme/src/jvmTest/kotlin` (checker reports it) - see Requests.
+
+## Requests (Phase 2)
+- Orchestrator: add `supreme/src/commonTest/kotlin` and `supreme/src/jvmTest/kotlin` to `docs/mkdocs.yml` `pymdownx.snippets` `base_path` before Phase 3 (checker names both).
+- Orchestrator/F-front: remove `InfraProbeExample` at G2 (not mine).
+
+## Commands run (Phase 2)
+Environment for all: `ANDROID_HOME=ANDROID_SDK_ROOT=~/Library/Android/sdk`, flags `--console=plain -Pkotlin.compiler.execution.strategy=in-process --max-workers=4 -Dorg.gradle.jvmargs=-Xmx6g`.
+| Command | Result |
+|---|---|
+| `./gradlew :supreme:docsExamplesJvmTest` | PASS. 11 suites, 29 tests, 0 failures/skipped (`supreme/build/test-results/jvmTest/TEST-suite_at.asitplus.signum.examples.supreme.*.xml`) |
+| `./gradlew :supreme:docsExamplesIosSimulatorArm64Test` (device lock held, released after) | PASS. 10 suites, 27 tests, 0 failures (`supreme/build/test-results/iosSimulatorArm64Test/TEST-iosSimulatorArm64Test.<Suite>.xml`; the JVM-only JKS suite correctly absent) |
+| `./gradlew :supreme:docsExamplesPixelAVDAndroidDeviceTest` (device lock held, released after) | PASS. `TEST-pixelAVD-_supreme-.xml`: 27 tests, 0 failures; logcat files per example test under `supreme/build/outputs/androidTest-results/managedDevice/androidmain/pixelAVD/` |
+| `./gradlew :supreme:jvmTest` (separately, not docs mode) | PASS, BUILD SUCCESSFUL in 5m22s; 4,988 result files, 14,189 tests, 0 failures, 0 skipped |
+| `python3 -I docs/tools/check_docs_snippets.py` | report-only; for my files the only violations are "region ... is not used by any page" (Phase 3) plus the two `base_path` entries (see Requests) |
+
+## Catalogue (Phase 2)
+All S-sup rows implemented as settled; nothing `not feasible`, nothing added or dropped. The platform-tab rows (`supreme-keygen-{android,ios}`, `-keyload-*`, `-keydelete-*`, `supreme-ecdh-platform-*`, `supreme-attestation-*`) are S-plat's. Decisions: `supreme-init-jks` is one region with both file-backed and in-memory (`JKSProvider.Ephemeral()`) providers; the `supreme-keygen-jvm` snippet does not set `hardware`/auth options, since the JKS provider has no hardware or biometrics (prose says so); `supreme-kdf-scrypt` uses RFC 7914's N=16 vector, production parameters belong in prose with a source; the HPKE snippet is base mode only; the explicit-nonce API has no snippet; no example composes ECDH+KDF+AEAD, key wrapping or JOSE KDF chains (E9 uses SP 800-132 option 1a, MK used directly as the data key, no wrapping). The custom CBC-HMAC row is shipped as settled; the page must say that a custom MAC input is an expert option.
