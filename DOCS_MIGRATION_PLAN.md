@@ -73,7 +73,7 @@ leave it alone.
 ---
 
 
-### 2.1 Extensibility matrix (verified 2026-11-30 on `docs/overhaul`; re-verified after rebasing onto `fix/providerizedEnum-review` @ `b614594f6`)
+### 2.1 Extensibility matrix (verified 2026-11-30 on `docs/overhaul`; re-verified after rebasing onto `fix/providerizedEnum-review` @ `b614594f6`, whose parent is `62258f5c8`)
 
 "Extensible" means that Signum's own entry points dispatch to registered providers (`ServiceLoader.register`,
 later registrations first). Evidence: the `ServiceLoader.load<…>` / `providerEntries<…>` call sites listed.
@@ -686,8 +686,9 @@ failed with the provider's exception, which proves real execution. Findings that
   (`sign`, `verify`, `exportPrivateKey`) is `suspend`, so providers do async work such as key import there. Docs
   point for `extensibility.md`: state this rule for provider authors.
 * ~~`InvalidSignature` lives in Supreme~~: **fixed in the library** (user decision). Moved to
-  `at.asitplus.signum.indispensable.sign.InvalidSignature` (`87a0a4917`; now on `fix/providerizedEnum`, which
-  `docs/overhaul` is rebased onto, and merged into the spike), with a deprecated typealias in Supreme and a CHANGELOG entry. Verified:
+  `at.asitplus.signum.indispensable.sign.InvalidSignature` (`87a0a4917` on `fix/providerizedEnum`, carried in
+  `docs/overhaul` on top of the `fix/providerizedEnum-review` base, and merged into the spike; not yet on the
+  review branch itself), with a deprecated typealias in Supreme and a CHANGELOG entry. Verified:
   JVM test compiles of indispensable/supreme/josef/cosef/pkix/extensibility-test, iOS compiles of
   supreme/extensibility-test, and the JOSE verifier test plus Supreme's RSA/ECDSA verifier suites (0 failures).
 * Note: the typed `EcdsaAlgorithm.signerFor` casts to `ECDSASigner`, which also requires ECDH. The spike signer

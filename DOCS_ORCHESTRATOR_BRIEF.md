@@ -29,19 +29,20 @@ inputs. Never read them for guidance, and never edit or delete them.
 
 | Item | State |
 |------|-------|
-| Working branch | `docs/overhaul`, rebased onto **`fix/providerizedEnum-review` @ `b614594f6`** ("Fix provider review findings"), which sits on `fix/providerizedEnum` @ `87a0a4917` (the `InvalidSignature` move). The user confirmed that the review branch is the right base, and that its bug fixes take precedence over anything older. |
+| Working branch | `docs/overhaul`, rebased onto **`fix/providerizedEnum-review` @ `b614594f6`** ("Fix provider review findings", parent `62258f5c8` = `origin/fix/providerizedEnum`). The user confirmed that the review branch is the right base, and that its bug fixes take precedence over anything older. **The review branch does not contain the `InvalidSignature` move.** `docs/overhaul` carries it as its first commit on top of the base (the same change as `87a0a4917` on `fix/providerizedEnum`). |
 | Phase 0 | Done; **G0 met**: docs mode, snippet checker, README sync, mkdocs config, CI workflows, style guide, logs. |
 | Docs targets | JVM, iOS simulator and pixelAVD by default. **JS (Node) is opt-in per module** via `signumConventions { docsExampleTargets(DocsTarget.JS_NODE, …) }`, proven like the others. |
 | Design | Everything is settled with the user: catalogue E1–E14 (E12 dropped, E13 optional), general-docs snippet list, semantic-vs-representation outline, awesn1 page, `features.md` layout, extensibility matrix, spelling (Oxford `-ize`). |
-| Library change already made | `InvalidSignature` moved to `at.asitplus.signum.indispensable.sign` (deprecated typealias in Supreme). |
+| Library change already made | `InvalidSignature` moved to `at.asitplus.signum.indispensable.sign` (deprecated typealias in Supreme). It's on `fix/providerizedEnum` and in `docs/overhaul`, **not yet on `fix/providerizedEnum-review`**. Which library branch gets it is the user's call. |
 | Spike | Branch `spike/ck-provider` @ `16d823962`: cryptography-kotlin provider on JS (source for E14). **It's based on pre-review code**: port it, don't merge it. |
 | Snapshots | Orchestrator snapshots 001–016 in `docs/migration-log/snapshots/orchestrator/`. Commit hashes in snapshots 001–015 predate the rebases, so the content is valid but the hashes are historical. |
 | Not pushed | Nothing has been pushed or published. CI workflows (`docs-check.yml`, publish gating) **have never run on GitHub**. |
 
 ## 3. Pre-flight (do all before launching Phase 1)
 
-1. **Base check.** `git log --oneline -1 fix/providerizedEnum-review` must still be `b614594f6` and an ancestor of
-   `docs/overhaul` (`git merge-base --is-ancestor fix/providerizedEnum-review docs/overhaul`). If the user has moved
+1. **Base check.** The `fix/providerizedEnum-review` tip (`b614594f6` on 2026-11-30, unless the user has moved it)
+   must be an ancestor of `docs/overhaul`, and `docs/overhaul` must contain the `InvalidSignature` move (check that
+   `indispensable/src/commonMain/kotlin/at/asitplus/signum/indispensable/sign/InvalidSignature.kt` exists) (`git merge-base --is-ancestor fix/providerizedEnum-review docs/overhaul`). If the user has moved
    the library base since, rebase `docs/overhaul` onto the new base, then re-run steps 2–3 and re-verify every
    §2.1 row and every `path:line` the plan cites (all line references resolved on 2026-11-30).
 2. **Environment.** `./gradlew --stop`, then `source ~/pyenv/mkdocs-material/bin/activate` (or export
@@ -169,7 +170,10 @@ work as `snapshot(orchestrator): NNN <task>`. Keep a clean tree after every snap
   make Signum's ECDH run on it (optional, recommended).
 * The demo app has `includeBuild("..")` but pins `supreme = "0.10.2"`. X-app must verify that substitution really
   happens.
-* `actionlint` is not installed. Installing it is a download and needs the user's OK.
+* `actionlint` (1.7.12) is installed. `docs-check.yml` is clean. **The publish workflows have pre-existing
+  findings:** `actions/checkout@v3`, `actions/setup-java@v3` and `actions/configure-pages@v3` are reported as too old
+  to run on GitHub Actions; there are unquoted `pip install mkdocs-material[imaging]` globs (SC2102) and one SC2295
+  note. They predate this migration. Ask the user before changing them, and run `actionlint` on every workflow you edit.
 
 ## 9. First message to the user
 
