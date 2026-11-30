@@ -1,19 +1,24 @@
-# orchestrator snapshot 015: per-module docs targets + JS (Node) target for E14
-Branch / commit:     docs/overhaul @ 836eb9594 (+ this commit "snapshot(orchestrator): 015 docs-js-target")
-Phase / gate:        Phase 0 infra extension (G0 still met); pre-handover; working towards the handover brief
-Completed:           buildlogic DocsExamples.kt: DocsTarget enum (JVM, IOS_SIMULATOR, ANDROID_DEVICE, JS_NODE), default set
-                     = first three (D-5), per-module `signumConventions { docsExampleTargets(...) }`, aliases registered in
-                     afterEvaluate, jsNodeTest added to the clash guard, clearer host error. Plan §3.3 note + E14 row updated;
-                     00-infra.md "JS target" section (J1–J4).
-Verified by:         J1 positive JS (probe only), J2 negative JS (decoy FAILED in a plain run), J3 clash guard, J4 default
-                     aggregate `./gradlew docsExamples checkDocsSnippets` PASS (JVM/iOS/pixelAVD, probe only, no JS alias).
-                     The temporary indispensable opt-in and the decoy were reverted before J4.
-State of plan:       [x] Phase 0 + JS target  [x] all design items (catalogue, snippets, outlines, awesn1, features, E14)
-                     [ ] orchestrator handover brief  [ ] Phase 1 … G6
-Next step:           Write the orchestrator handover brief (for GPT-6.2 sol or similar) and re-propose the worker briefs
-                     session if luna workers are wanted.
-Decisions made:      JS is opt-in per module (pkix common tests depend on Supreme, which has no JS target).
+# orchestrator snapshot 016: rebased onto fix/providerizedEnum-review; facts re-verified; orchestrator brief
+Branch / commit:     docs/overhaul @ 768bdc840 (+ this commit "snapshot(orchestrator): 016 review-base-brief")
+Phase / gate:        Phase 0 done (G0 met on the new base); design complete; ready for handover to the orchestrator
+Completed:           The user's rebase targeted fix/providerizedEnum by mistake. They confirmed the base must be
+                     fix/providerizedEnum-review @ b614594f6, whose fixes take precedence. Rebased docs/overhaul onto it
+                     (17 commits, no conflicts). Plan §2.1 key-agreement row split (ECDH: yes via InMemoryKeysProvider +
+                     UsableECDHPrivateValue; other schemes: no); admonition limitation line and affected-page list updated;
+                     §5.7 step 1a: the CHANGELOG contradiction (iOS legacy bundle-id keys restored by b614594f6) plus
+                     coverage of the review commit; E14 note on optional ECDH via cryptography-kotlin.
+                     Wrote DOCS_ORCHESTRATOR_BRIEF.md (indexed in the migration-log README).
+                     Hash map for historical snapshots: pre-rebase snapshots 001–015 = f0acc7fc5 lineage; after the first
+                     rebase (onto 87a0a4917) = 72f41f35c lineage; now on b614594f6. Content unchanged by either rebase
+                     (the tree diff f0acc7fc5↔72f41f35c is empty).
+Verified by:         All `File.kt:line` references in the plan resolve on the new base; spot-checks of the §2.1 evidence lines
+                     (KDF.kt:29, ECCurve.kt:45, SignatureAlgorithm.kt:39, KeyAgreementPrivateValue.kt:37/42/47,
+                     Signature.kt:50); `./gradlew docsExamples checkDocsSnippets` PASS (1m17s; probe only on JVM, iOS
+                     simulator, pixelAVD; checker 107 violations, report-only).
+State of plan:       [x] Phase 0 + JS target  [x] all design items  [x] base = fix/providerizedEnum-review
+                     [x] orchestrator brief  [ ] Phase 1 … G6 (orchestrator)
+Next step:           The orchestrator (GPT-6.2 sol) starts with DOCS_ORCHESTRATOR_BRIEF.md §3 pre-flight.
+Decisions made:      User: fix/providerizedEnum-review is the base, and its fixes win over older facts and the CHANGELOG.
 Pending on others:   none
-Gotchas:             Aliases now exist only after evaluation. Use task-name selectors (`./gradlew docsExamplesJsNodeTest`),
-                     not eager lookups, in build logic.
-Resume reading list: DOCS_MIGRATION_PLAN.md (§3.3 incl. notes, §5.1 E14), 00-infra.md (JS target), DocsExamples.kt
+Gotchas:             spike/ck-provider is based on pre-review code. Port it into the E14 module, don't merge it.
+Resume reading list: DOCS_ORCHESTRATOR_BRIEF.md, DOCS_MIGRATION_PLAN.md, this snapshot

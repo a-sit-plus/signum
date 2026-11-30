@@ -7,6 +7,7 @@ published manual (mkdocs only builds `docs/docs/`).
 
 | File | Owner | Contents |
 |------|-------|----------|
+| [../../DOCS_ORCHESTRATOR_BRIEF.md](../../DOCS_ORCHESTRATOR_BRIEF.md) | user → orchestrator | How to run the plan: state, pre-flight, phase procedure, verification, escalation |
 | [STYLE_GUIDE.md](STYLE_GUIDE.md) | orchestrator | Voice, typography, admonitions, spelling, what counts as polish |
 | [00-infra.md](00-infra.md) | orchestrator | Phase 0: baseline, TestBalloon filter spike, Gradle/CI wiring, exact commands |
 | `<agent-id>.md` | each agent | Main log (template below) |

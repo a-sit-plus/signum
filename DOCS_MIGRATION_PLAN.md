@@ -73,7 +73,7 @@ leave it alone.
 ---
 
 
-### 2.1 Extensibility matrix (verified 2026-11-30 on `docs/overhaul`)
+### 2.1 Extensibility matrix (verified 2026-11-30 on `docs/overhaul`; re-verified after rebasing onto `fix/providerizedEnum-review` @ `b614594f6`)
 
 "Extensible" means that Signum's own entry points dispatch to registered providers (`ServiceLoader.register`,
 later registrations first). Evidence: the `ServiceLoader.load<…>` / `providerEntries<…>` call sites listed.
@@ -92,7 +92,8 @@ later registrations first). Evidence: the `ServiceLoader.load<…>` / `providerE
 | Certificate validation | **interfaces only**: the user implements them, no built-in implementation on this branch | `CertificateValidator`, `CertificateChainValidator`, `ChainConstructor`, `TrustStore` | `indispensable-pkix/.../pki/validate/`, `pki/TrustStore.kt` |
 | Symmetric encryption | **no**: external `SymmetricEncryptionAlgorithm`/`SymmetricKey` types are possible, but must bring their own operations; Supreme's `encrypt`/`decrypt` throw `UnsupportedCryptoException` | — | `supreme/.../symmetric/Encryptor.kt:114` |
 | Asymmetric encryption | **no**: same pattern | — | `supreme/.../asymmetric/Encryptor.kt:65`, `Decryptor.kt:74` |
-| Key agreement | **no**: external `KeyAgreementPrivateValue` must bring its own operation | — | `supreme/.../agree/KeyAgreementExtensions.kt:17` |
+| Key agreement: ECDH | **yes** (since review commit `b614594f6`): an `InMemoryKeysProvider` whose signer implements `UsableECDHPrivateValue` is selected both for ephemeral ECDH (`KeyAgreementPrivateValue.ECDH.Ephemeral`, configured through Supreme's `ec { }` option) and for agreement with an `EcdsaPrivateKey` (`createSignerForKey`) | `InMemoryKeysProvider` + `UsableECDHPrivateValue` | `supreme/.../agree/KeyAgreementExtensions.kt` (`Ephemeral`), `indispensable/.../agree/KeyAgreementPrivateValue.kt:37-42` |
+| Key agreement: other schemes | **no**: `KeyAgreementPrivateValue.keyAgreement` throws `UnsupportedCryptoException` for anything that isn't ECDH | — | `indispensable/.../agree/KeyAgreementPrivateValue.kt:47` |
 | HPKE | **no**: fixed suites; X25519/X448 KEMs throw `UnsupportedCryptoException` | — | `supreme/.../asymmetric/HPKE.kt:228-229` |
 | JOSE (`indispensable-josef`) | **no**: `JwsAlgorithm`/`JweAlgorithm` are sealed, `entries` are static closed sets, external curves are rejected by JWK mapping | — | `JwsAlgorithm.kt` ("static (closed) set"), `ExternalCurveInitializationTest.kt` |
 | COSE (`indispensable-cosef`) | **no**: `CoseAlgorithm` is a sealed interface, external curves are rejected by COSE mapping | — | `CoseAlgorithm.kt`, `ExternalCurveInitializationTest.kt` |
@@ -505,11 +506,11 @@ Each page owner rewrites their page(s) in place:
   !!! tip "Extensible by design"
       Signum is open for extension: third-party libraries can add <what> that integrate with the rest of Signum just like the built-ins do.
       See [Extensibility](extensibility.md) for how this works, and the [cursory signature scheme](examples.md#bring-your-own-signature-scheme) for a complete walkthrough.
-      <limitation line, only on affected pages (D-18), e.g.: "Symmetric and asymmetric encryption, key agreement and HPKE cannot yet be extended by custom providers; see [current limitations](extensibility.md#current-limitations).">
+      <limitation line, only on affected pages (D-18), e.g.: "Symmetric and asymmetric encryption, HPKE, and key-agreement schemes other than ECDH cannot yet be extended by custom providers; see [current limitations](extensibility.md#current-limitations).">
   ```
 
-  Affected pages and their limitation line (§2.1 "no" rows): `supreme.md` (symmetric/asymmetric encryption, key
-  agreement, HPKE), `indispensable.md` (the corresponding encryption/agreement types), `indispensable-josef.md`
+  Affected pages and their limitation line (§2.1 "no" rows): `supreme.md` (symmetric/asymmetric encryption, HPKE,
+  non-ECDH key agreement), `indispensable.md` (the corresponding encryption/agreement types), `indispensable-josef.md`
   (JOSE algorithms are a closed set), `indispensable-cosef.md` (COSE algorithms are a closed set).
 
 * `indispensable.md` (S-core) carries the main **"Semantic Data Classes vs. Representations"** section, written
@@ -691,7 +692,9 @@ failed with the provider's exception, which proves real execution. Findings that
   supreme/extensibility-test, and the JOSE verifier test plus Supreme's RSA/ECDSA verifier suites (0 failures).
 * Note: the typed `EcdsaAlgorithm.signerFor` casts to `ECDSASigner`, which also requires ECDH. The spike signer
   doesn't implement ECDH, so it uses `SignatureAlgorithm.signerFor`. E14 either implements ECDH via
-  cryptography-kotlin or uses the generic factory and says why.
+  cryptography-kotlin or uses the generic factory and says why. Since the review commit `b614594f6`, a ck signer
+  implementing `UsableECDHPrivateValue` would also make Signum's own ECDH entry points (`EcdsaPrivateKey.keyAgreement`,
+  `KeyAgreementPrivateValue.keyAgreement`) run on cryptography-kotlin. That's a strong optional E14 extension.
 * WebCrypto cannot sign pre-hashed (raw) ECDSA input.
 
 **G4:** the checker is strict for the whole repo. `./gradlew mkDocsBuild` passes on macOS.
@@ -737,6 +740,14 @@ unresolved-link count dropped to zero or that the remaining ones are explained.
    recursion guard, among others), decide whether the change is *ported*, *superseded* (e.g. `JsonWebToken` was
    removed on this branch), or *missing*. Back each decision with evidence (code `path:line` or test). **Missing
    items are flagged to the user and not fixed.**
+1a. **Known contradiction (must fix):** `## NEXT` says the fallback lookup of legacy bundle-id-tagged iOS Keychain
+   keys was dropped (**breaking**). The review commit `b614594f6` **restores** lookup, duplicate detection and
+   deletion of those keys (`IosKeychainProvider.kt`, `PRIVATE_KEY_LOOKUP`/`PUBLIC_KEY_LOOKUP`). The code wins (user,
+   2026-11-30): remove or rewrite that entry. Also add entries for the review commit's other changes (see its
+   commit message): non-built-in-curve SPKI via codecs, ECDH-capable provider selection, the NIST JCA fallback,
+   per-`AESDefinition` enumeration, skipping failing providers in `entries`, ECDSA required-curve identity
+   equality, Android `initKeyGenSpec` decline and rollback, iOS opaque-signer guard and `preAuthenticateOpaque`,
+   and documented registration thread-safety.
 2. Add the 3.25.0 and 3.26.0 release sections verbatim from `main:CHANGELOG.md` below `## NEXT`, in the correct
    order.
 3. Vet `## NEXT` against `git log 2d0546d72..HEAD` (≈ 67 commits) and a public-API diff
