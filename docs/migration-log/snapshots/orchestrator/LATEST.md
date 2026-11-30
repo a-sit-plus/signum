@@ -1,17 +1,21 @@
-# orchestrator snapshot 006: Q-7 resolved (E9 = NIST SP 800-132 + SP 800-38D)
-Branch / commit:     docs/overhaul @ 3e96ce7cb (+ this commit "snapshot(orchestrator): 006 q7-e9-nist")
+# orchestrator snapshot 007: verified extensibility matrix (§2.1), D-18 corrected, Q-9 resolved
+Branch / commit:     docs/overhaul @ d86b05c12 (+ this commit "snapshot(orchestrator): 007 extensibility-matrix")
 Phase / gate:        Phase 0 done (G0 met); pre-handover design with the user; working towards Phase 1 launch
-Completed:           User chose E9 = PBKDF2-HMAC-SHA256 (NIST SP 800-132) + AES-256-GCM (NIST SP 800-38D), salt and
-                     iteration count bound as AAD, fresh salt (thus fresh key) per message; age not chosen. Catalogue
-                     E1–E11 now fully settled (E12 dropped).
-Verified by:         Plan grep: E9 row "settled", Q-7 resolved, no "open (Q-7)" left.
-State of plan:       [x] Phase 0  [x] Q-6  [x] Q-7  [x] Q-8  [x] D-18  [ ] Q-9 (KDF gap)
+Completed:           Plan §2.1: a table of every area with whether a custom provider can extend it, its hook interfaces
+                     and dispatch evidence. D-18 rewritten to "document exactly what can/cannot be extended" with §2.1
+                     as the factual base; KDFs moved to "extensible". Admonition limitation line and affected-page list
+                     updated (no KDFs). Q-9 resolved.
+Verified by:         grep of all ServiceLoader.load<…> sites in */src/*Main (18 sites) and providerEntries<…> (ECCurve,
+                     SignatureAlgorithm); JOSE/COSE entries marked "static (closed) set" in JwsAlgorithm.kt; no provider
+                     hooks in supreme symmetric/asymmetric/agree/HPKE, which throw UnsupportedCryptoException for external
+                     types (Encryptor.kt:114, asymmetric Encryptor.kt:65, Decryptor.kt:74, KeyAgreementExtensions.kt:17,
+                     HPKE.kt:228-229).
+State of plan:       [x] Phase 0  [x] Q-6..Q-9  [x] catalogue E1–E11  [x] D-17  [x] D-18 + §2.1
                      [ ] general-docs snippet list per module  [ ] semantic-vs-representation outline
                      [ ] awesn1 notice page  [ ] feature-matrix rows  [ ] handover briefs  [ ] Phase 1 … G6
-Next step:           Get Q-9; draft the general-docs snippet list per module (table form, same as §5.1 catalogue).
-Decisions made:      Q-7 (user).
-Pending on others:   User: Q-9.
-Gotchas:             E9 prose must quote SP 800-132/800-38D numbers with section refs from the documents, state that the
-                     2010 iteration-count minimum is outdated (revision decided 2023, no draft as of Dec 2025), and
-                     cite a current recommendation.
-Resume reading list: DOCS_MIGRATION_PLAN.md (§1 D-17/D-18, §5.1 catalogue, §8), this snapshot
+Next step:           Draft the general-docs snippet list per module (table form, like §5.1) for discussion with the user.
+Decisions made:      D-18 reframed by the user: an exact can/cannot record, not a fixed list of non-providerized areas.
+Pending on others:   none
+Gotchas:             Certificate validation is "interfaces only" (no built-in implementation on this branch) and is
+                     neither "yes" nor "no"; keep that distinction in the docs.
+Resume reading list: DOCS_MIGRATION_PLAN.md (§1 D-17/D-18, §2.1, §5.1, §5.3, §8), this snapshot

@@ -35,7 +35,7 @@ leave it alone.
 | D-15 | KDoc is in scope (Phase 5). The same rules apply: it must match current behaviour, every `[link]` must resolve, there are no references to removed API, and it uses British English in prose. |
 | D-16 | Nothing is pushed or published. Subagents commit only on their own worktree branches. The orchestrator merges into `docs/overhaul`, which is branched from `fix/providerizedEnum`. Existing untracked files in the main checkout are never touched. |
 | D-17 | **Examples show creation, not validation, and no hand-assembled protocols** (user, 2026-11-30). Certificate chains are only *created* in examples. `indispensable-pkix.md` describes the `CertificateValidator`/`CertificateChainValidator` interfaces as extension points. No example may compose primitives into a protocol a user could copy instead of a vetted construction: no ECDH+KDF+AEAD, no envelope encryption or key wrapping (CMS), no hand-written KDF chains for JOSE. The settled catalogue is in §5.1. |
-| D-18 | **Documented extensibility limitation of this release** (user, 2026-11-30). Full providerization is planned but **not** part of the release these docs target, and the docs must say so plainly, without promising a version. Not fully providerized: **symmetric encryption**, **asymmetric encryption and key agreement** (incl. HPKE), **KDFs**, **`indispensable-josef`** (JOSE) and **`indispensable-cosef`** (COSE). Facts verified on this branch, which agents use as the factual base: (1) external `SymmetricEncryptionAlgorithm`, `AsymmetricEncryptionAlgorithm` and `KeyAgreementPrivateValue` implementations must supply their own operations, because Supreme's built-in entry points throw `UnsupportedCryptoException` for them (`supreme/.../symmetric/Encryptor.kt:114`, `asymmetric/Encryptor.kt:65`, `asymmetric/Decryptor.kt:74`) and there is no operation provider interface; (2) a `KDFOperationProvider` exists (`indispensable/.../kdf/KDF.kt:16`, Supreme registers `SupremeKDFProvider`), but KDFs still count as not fully providerized (exact gap: Q-9); (3) `JwsAlgorithm`, `JweAlgorithm` (sealed classes) and `CoseAlgorithm` (sealed interface) are closed sets, and external curves are rejected by the JWK/COSE mappings (asserted in `extensibility-test/.../ExternalCurveInitializationTest.kt`). Signatures, digests, MACs, curves, key formats, platform key stores and PKIX types **are** extensible. Where it appears: a *Current limitations* section in `extensibility.md`; one line in the extensibility admonition of each affected module page (§5.3); an extensibility column or row in `features.md`; E11 stays within X.509/ASN.1. |
+| D-18 | **Document exactly what a custom provider can and cannot extend in this release** (user, 2026-11-30). The verified matrix in §2.1 is the factual base, and docs must not claim more or less than it. Full providerization of the "not extensible" rows is planned, but **not** part of the release these docs target. Docs say so plainly, without promising a version. Where it appears: the matrix as a table in `extensibility.md` (a *What can be extended* section, plus *Current limitations* for the "no" rows; the existing *Encryption and key agreement* section must be reworded, not just annotated); one limitation line in the extensibility admonition of affected module pages (§5.3); an extensibility row/column in `features.md`; E11 stays within X.509/ASN.1. |
 
 ---
 
@@ -71,6 +71,33 @@ leave it alone.
   on filtered `jvmTest` with `setTestNameIncludePatterns(listOf("examples.*"))`).
 
 ---
+
+
+### 2.1 Extensibility matrix (verified 2026-11-30 on `docs/overhaul`)
+
+"Extensible" means that Signum's own entry points dispatch to registered providers (`ServiceLoader.register`,
+later registrations first). Evidence: the `ServiceLoader.load<…>` / `providerEntries<…>` call sites listed.
+
+| Area | Extensible by a custom provider? | Hooks (interfaces) | Dispatch evidence |
+|------|----------------------------------|--------------------|-------------------|
+| Digests | **yes**: identifiers, ASN.1 mapping, operation | `Asn1DigestAlgorithmProvider`, `DigestOperationProvider` | `indispensable/.../digest/Digest.kt`, `Encodable.kt` |
+| MACs | **yes**: identifiers, ASN.1 mapping, operation | `Asn1MACAlgorithmProvider`, `MessageAuthenticationCodeOperationProvider` | `indispensable/.../mac/MessageAuthenticationCode.kt` |
+| KDFs | **yes**: operation | `KDFOperationProvider` (Supreme registers `SupremeKDFProvider`) | `indispensable/.../kdf/KDF.kt:29` |
+| Signature algorithms and formats | **yes** | `Asn1SignatureAlgorithmProvider` (also feeds `SignatureAlgorithm.entries`), `SignatureFormatProvider`, `SignatureVerifierProvider` | `sign/SignatureAlgorithm.kt:39`, `Signature.kt`, `sign/SignatureVerifier.kt` |
+| Keys (formats, derivation, in-memory signers) | **yes** | `Asn1PublicKeyFormatProvider`, `Asn1PrivateKeyFormatProvider`, `EcdsaPublicKeyDerivationProvider`, `InMemoryKeysProvider` | `PublicKey.kt`, `sign/PrivateKeyFormats.kt`, `sign/Signer.kt`, `Encodable.kt` |
+| Elliptic curves | **yes** (`ECCurve.entries` from providers) | `ECCurveProvider` | `ECCurve.kt:45` |
+| Platform key stores | **yes** | `AndroidKeyStoreOperationsProvider`, `IosKeychainOperationsProvider`, `JavaKeyStoreOperationsProvider` | `supreme/.../os/*Provider.kt` |
+| Platform type mappings | **yes** | `JcaMappingProvider` (JVM/Android), `IosMappingProvider` (iOS) | `JcaExtensions.kt`, `IosNativeExtensions.kt` |
+| PKIX types | **yes** | `CertificateExtensionProvider`, `AttributeTypeAndValueProvider`, `AttributeTypeAndValueAsn1Provider`, `GeneralNameFormatProvider`, `OtherNameAsn1Provider`, `PolicyQualifierAsn1Provider`, `CsrAttributeAsn1Provider` | `pki/RelativeDistinguishedName.kt`, `pki/GeneralName.kt`, `pki/OtherNameAsn1.kt`, `Encodable.kt` |
+| Certificate validation | **interfaces only**: the user implements them, no built-in implementation on this branch | `CertificateValidator`, `CertificateChainValidator`, `ChainConstructor`, `TrustStore` | `indispensable-pkix/.../pki/validate/`, `pki/TrustStore.kt` |
+| Symmetric encryption | **no**: external `SymmetricEncryptionAlgorithm`/`SymmetricKey` types are possible, but must bring their own operations; Supreme's `encrypt`/`decrypt` throw `UnsupportedCryptoException` | — | `supreme/.../symmetric/Encryptor.kt:114` |
+| Asymmetric encryption | **no**: same pattern | — | `supreme/.../asymmetric/Encryptor.kt:65`, `Decryptor.kt:74` |
+| Key agreement | **no**: external `KeyAgreementPrivateValue` must bring its own operation | — | `supreme/.../agree/KeyAgreementExtensions.kt:17` |
+| HPKE | **no**: fixed suites; X25519/X448 KEMs throw `UnsupportedCryptoException` | — | `supreme/.../asymmetric/HPKE.kt:228-229` |
+| JOSE (`indispensable-josef`) | **no**: `JwsAlgorithm`/`JweAlgorithm` are sealed, `entries` are static closed sets, external curves are rejected by JWK mapping | — | `JwsAlgorithm.kt` ("static (closed) set"), `ExternalCurveInitializationTest.kt` |
+| COSE (`indispensable-cosef`) | **no**: `CoseAlgorithm` is a sealed interface, external curves are rejected by COSE mapping | — | `CoseAlgorithm.kt`, `ExternalCurveInitializationTest.kt` |
+
+Agents re-verify any row they write about (rows can drift if the branch moves) and record evidence in their log.
 
 ## 3. Snippet infrastructure spec (Phase 0, orchestrator-owned)
 
@@ -372,12 +399,12 @@ Each page owner rewrites their page(s) in place:
   !!! tip "Extensible by design"
       Signum is open for extension: third-party libraries can add <what> that integrate with the rest of Signum just like the built-ins do.
       See [Extensibility](extensibility.md) for how this works, and the [cursory signature scheme](examples.md#bring-your-own-signature-scheme) for a complete walkthrough.
-      <limitation line, only on affected pages (D-18), e.g.: "Symmetric and asymmetric encryption, key agreement and KDFs are not yet fully providerized; see [current limitations](extensibility.md#current-limitations).">
+      <limitation line, only on affected pages (D-18), e.g.: "Symmetric and asymmetric encryption, key agreement and HPKE cannot yet be extended by custom providers; see [current limitations](extensibility.md#current-limitations).">
   ```
 
-  Affected pages and their limitation line: `supreme.md` (symmetric/asymmetric encryption, key agreement incl.
-  HPKE, KDFs), `indispensable.md` (the corresponding algorithm identifiers), `indispensable-josef.md` (JOSE
-  algorithms are a closed set), `indispensable-cosef.md` (COSE algorithms are a closed set).
+  Affected pages and their limitation line (§2.1 "no" rows): `supreme.md` (symmetric/asymmetric encryption, key
+  agreement, HPKE), `indispensable.md` (the corresponding encryption/agreement types), `indispensable-josef.md`
+  (JOSE algorithms are a closed set), `indispensable-cosef.md` (COSE algorithms are a closed set).
 
 * `indispensable.md` (S-core) carries the main **"Semantic Data Classes vs. Representations"** section. It covers
   what a semantic class is, what a representation/wire model is, source retention and round-tripping, equality
@@ -559,8 +586,7 @@ Resume reading list: <the minimal files to read to resume: plan sections, log, s
 * **Q-4 (X-log output, before G6):** any main-branch change found *missing* on this branch.
 * **Q-5 (G6):** accept or reject each entry in `STYLE_DEVIATIONS.md`.
 * **Q-7 (resolved 2026-11-30):** E9 = PBKDF2 per NIST SP 800-132 + AES-GCM per NIST SP 800-38D.
-* **Q-9 (before Phase 3):** what exactly is missing for KDF providerization, given that `KDFOperationProvider`
-  exists? The limitation text for KDFs depends on it.
+* **Q-9 (resolved 2026-11-30):** KDFs are extensible (`KDFOperationProvider`). The user only wants an exact record of what can and cannot be extended, now in §2.1.
 * **Q-8 (resolved 2026-11-30):** no JWE example. ECDH-ES is skipped (the Concat KDF lives in VC-K). The josef page
   describes JWE modelling/parsing only.
 * **Q-6 (resolved 2026-11-30):** Oxford spelling (`-ize`), see D-10 and `STYLE_GUIDE.md` §5.
