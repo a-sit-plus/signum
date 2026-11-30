@@ -73,7 +73,8 @@ leave it alone.
 ---
 
 
-### 2.1 Extensibility matrix (verified 2026-11-30 on `docs/overhaul`; re-verified on `fix/providerizedEnum-review`: `b614594f6` review fixes + `70c32af0e` `InvalidSignature` move)
+### 2.1 Extensibility matrix (verified 2026-11-30 on `docs/overhaul`; re-verified on `fix/providerizedEnum-review`: `b614594f6` review fixes + `70c32af0e` `InvalidSignature` move;
+`8ab652651` (iOS SecKey rollback) changes no semantics and no cited evidence)
 
 "Extensible" means that Signum's own entry points dispatch to registered providers (`ServiceLoader.register`,
 later registrations first). Evidence: the `ServiceLoader.load<…>` / `providerEntries<…>` call sites listed.

@@ -29,7 +29,7 @@ inputs. Never read them for guidance, and never edit or delete them.
 
 | Item | State |
 |------|-------|
-| Working branch | `docs/overhaul`, rebased onto **`fix/providerizedEnum-review` @ `70c32af0e`**: `62258f5c8` (= `origin/fix/providerizedEnum`) → `b614594f6` ("Fix provider review findings") → `70c32af0e` ("Move InvalidSignature from Supreme to Indispensable"). The user confirmed that the review branch is the right base, and that its bug fixes take precedence over anything older. |
+| Working branch | `docs/overhaul`, rebased onto **`fix/providerizedEnum-review` @ `8ab652651`**: `62258f5c8` (= `origin/fix/providerizedEnum`) → `b614594f6` ("Fix provider review findings") → `70c32af0e` ("Move InvalidSignature from Supreme to Indispensable") → `8ab652651` ("iOS: roll back generated SecKeys by attributes"; an internal fix with no semantic change). The user confirmed that the review branch is the right base, and that its bug fixes take precedence over anything older. |
 | Phase 0 | Done; **G0 met**: docs mode, snippet checker, README sync, mkdocs config, CI workflows, style guide, logs. |
 | Docs targets | JVM, iOS simulator and pixelAVD by default. **JS (Node) is opt-in per module** via `signumConventions { docsExampleTargets(DocsTarget.JS_NODE, …) }`, proven like the others. |
 | Design | Everything is settled with the user: catalogue E1–E14 (E12 dropped, E13 optional), general-docs snippet list, semantic-vs-representation outline, awesn1 page, `features.md` layout, extensibility matrix, spelling (Oxford `-ize`). |
@@ -40,7 +40,7 @@ inputs. Never read them for guidance, and never edit or delete them.
 
 ## 3. Pre-flight (do all before launching Phase 1)
 
-1. **Base check.** The `fix/providerizedEnum-review` tip (`70c32af0e` on 2026-11-30, unless the user has moved it)
+1. **Base check.** The `fix/providerizedEnum-review` tip (`8ab652651` on 2026-11-30, unless the user has moved it)
    must be an ancestor of `docs/overhaul` (`git merge-base --is-ancestor fix/providerizedEnum-review docs/overhaul`) (`git merge-base --is-ancestor fix/providerizedEnum-review docs/overhaul`). If the user has moved
    the library base since, rebase `docs/overhaul` onto the new base, then re-run steps 2–3 and re-verify every
    §2.1 row and every `path:line` the plan cites (all line references resolved on 2026-11-30).
