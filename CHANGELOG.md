@@ -51,6 +51,7 @@ at the cost of introducing breaking changes**
     * Select ECDH-capable provider results for ephemeral ECDH and private-key agreement. Fall back to the built-in NIST JCA mapping when registered providers decline.
     * Let each `AESDefinition` enumerate its own instances and aggregate presets at the root. Skip providers that fail non-fatally while contributing `entries`.
     * Compare ECDSA required curves by identity in equality, matching curve selection
+    * Add `SignatureAlgorithm.equalsCryptographically` and `cryptographicHashCode`, which ignore format-specific metadata such as an ECDSA required curve. Certificates and CSRs compare and hash their signature algorithms this way, so values signed with a curve-bound signer equal their decoded X.509 form, and decoded `TbsCertificate`s can be signed and verified with curve-bound signers and verifiers
     * On Android, treat a throwing `initKeyGenSpec` as a provider decline, keep generation errors terminal, and roll back entries left by failed generation
     * Provider registration must not race with provider lookups
 * Provider-backed `entries` (**breaking**):
