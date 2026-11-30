@@ -59,7 +59,7 @@ Resume reading list: <the minimal files to read to resume>
 
 | Gate | Criterion (plan section) | Status |
 |------|--------------------------|--------|
-| G0 | Docs mode filters correctly on JVM, iOS simulator, pixelAVD; checker and CI wiring in place (§5.0) | **met 2026-11-30** (00-infra.md) |
+| G0 | Docs mode filters correctly on JVM, iOS simulator, pixelAVD; checker and CI wiring in place (§5.0) | **met 2026-11-30** ([Phase 0 evidence](00-infra.md), [preflight](snapshots/orchestrator/020-preflight.md)); GitHub execution pending |
 | G1 | Inventories vetted (≥ 20 % evidence spot-check), `not feasible` flags resolved with the user (§5.1) | open |
 | G2 | `./gradlew docsExamples` green on all three targets from clean (§5.2) | open |
 | G3 | Module pages: strict mkdocs build, checker strict for module pages (§5.3) | open |
