@@ -2,7 +2,7 @@
 
 ## Status
 
-Phase 1 in progress at `docs/overhaul-S-pkix` @ `aa8667a5dcb2f2f7eaa8067f847fdaf7cf92b55e`. The orchestrator requested a worker handoff before the capability inventory was complete. This log is the in-progress checkpoint. G1 is pending.
+Phase 1 complete at `docs/overhaul-S-pkix`; committed snapshots 001–004 preserve the prior worker's findings. G1 responses are recorded below. The signer wiring and E3 fixture route are resolved for Phase 2; no Phase 2 implementation has started.
 
 ## Files touched
 
@@ -141,8 +141,20 @@ This table intentionally excludes JWK, COSE_Key and platform types: they are out
 | `pkix-truststore` | Verified API; no dedicated existing tests | `TrustStore.kt:4-10` exposes the interface and fixed-set factory. A new example test can exercise it. |
 | `pkix-validator-custom` | Verified API; no built-in validator and no dedicated existing tests | `CertificateValidator.kt:20-49` defines `check` and its default `validate`; `AnchoredCertificateChain` and reverse path order are in `ChainConstructor.kt:15-25`; required context in `CertificateChainValidator.kt:31-62`. A custom implementation can accept/reject based on one extension and report the processed critical OID. This is a per-certificate interface demo, not path validation; a parsed fixture certificate suffices, so it does not need Supreme signing. |
 
-The test-only `J509` format was excluded from every catalogue item, as required by the brief. All nine `pkix-*` entries have a viable API path; gaps in test source-set coverage are recorded above and can be covered by the Phase 2 snippet tests. E1/E2 and E3 are the only real-world rows flagged not feasible under current settled constraints.
+The test-only `J509` format was excluded from every catalogue item, as required by the brief. The prior snapshot concluded that all nine `pkix-*` entries have a viable API path, but the required custom-validator test also needs a chain created in-test, so `pkix-validator-custom` is pending the same commonTest signer dependency as E1/E2. E3 remains blocked on portable fixture availability.
+
+### Phase 1 recheck / catalogue correction
+
+The settled `pkix-validator-custom` requirement is a tiny custom `CertificateValidator` run through its default `validate` over a **chain created in the test**, with accepting and rejecting cases (brief §3 and plan §5.1.1). The original common test source set had no `:supreme` dependency, and a parsed certificate alone does not satisfy the settled requirement. Snapshot 004's final sentence/table outcome that marked the row feasible on a fixture is therefore corrected: flag `pkix-validator-custom` **not feasible on all settled targets pending common-target signer wiring**. This does not alter the catalogue.
+
+The plan also says all nine `pkix-*` entries have API paths and directs that each be confirmed in source and tests. Trust anchor/store and validator APIs exist, but their prior entries explicitly noted no dedicated existing tests; the brief permits Phase 2 test source to exercise these APIs. The blocking issue above is the explicit in-test chain creation plus target wiring, not API absence.
+
+## Rechecked requests and contradictions
+
+- **Resolved by orchestrator, commit `71ad0cefc` (`022-supreme-example-dependencies`):** `useSupremeForDocsExamples()` is applied in `indispensable-pkix/build.gradle.kts`; `buildlogic/.../DocsExamples.kt` creates `supremeExamplesTest` with `:supreme`, and makes that source set a parent of `jvmTest`, `androidDeviceTest` and `iosTest`, while excluding the examples package from ordinary `commonTest`. Thus E1, E2 and `pkix-validator-custom` can keep their source in the shared examples directory and compile for the three required targets. The earlier “commonTest dependency” request is resolved by this approved equivalent route. The API/catalogue entries need no change.
+- **Resolved by user/orchestrator, fixture route for E3:** reuse `indispensable/src/jvmTest/resources/certs/xf-unknown-critical-ext.chain.pem`; copy its existing PEM bytes into a fixture declaration outside snippet regions and record that source path. OpenSSL confirms the first certificate has typed KeyUsage and AuthorityKeyIdentifier plus opaque critical OID `2.5.29.15.9.9.9.9`. Assert byte equality between fixture decoded DER and re-encoded DER; use the known malformed fallback from `SignumDerTest` if needed. This addresses the portable fixture concern without changing the settled catalogue. Phase 2 code remains gated on receipt of its instructions.
+- Prior page-owner requests in snapshot 002 remain: S-core review `indispensable.md:99-102`; F-front review `features.md:95-100`; examples owner removes `examples.md:253-346` under D-7/D-17.
 
 ## Phase 1 status
 
-Capability inventory, stale-claim list, semantic representation table and catalogue check are complete as source/test reviews. The Phase 1 deliverables are committed in snapshots 001–004. G1 is pending orchestrator review of the two unresolved blockers: commonTest Supreme dependency for E1/E2 and a portable foreign PEM chain fixture for E3. No example code or page edits were made, and no Gradle/device builds were run.
+Capability inventory, stale-claim list, semantic representation table and catalogue check are complete as source/test reviews. The Phase 1 deliverables and corrections are committed in snapshots 001–005. G1 responses resolve the signer wiring and E3 fixture route; proceed to Phase 2 only when its instructions arrive. No example code or page edits were made, and no Gradle/device builds were run.
