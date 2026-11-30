@@ -174,7 +174,7 @@ Signum's ASN.1 and PEM helpers use `Signum.Der`. Its `maxInputLength` constrains
 including nested byte decoding; it does not constrain encoded output or re-check the byte size of an
 already-parsed TLV element.
 
-A decoded value retains its source, and encoding it to the same type returns that source as received, byte for byte, even if the input was not canonical but was accepted.
+A decoded value retains its source wire model, and encoding it to the same model type returns that model. DER and PEM are serialized from the retained model; for the tested fixtures, this reproduces the received bytes.
 Encoding to another format is computed fresh, never cached, and leaves the retained source unchanged.
 Programmatically constructed values have empty storage, even after encoding. Copies of a decoded value drop its source.
 Getters and serializers do not cache generated models.
@@ -217,7 +217,7 @@ Authors of representations follow these rules:
 --8<-- "at/asitplus/signum/examples/ext/CustomRepresentationExample.kt:ext-representation-retain"
 ```
 
-1. The decoded value hands back exactly the text it was decoded from, including its comment and spacing.
+1. The decoded value hands back its retained source, the very same `String` instance it was decoded from.
 2. A constructed value has no source, so its text is computed fresh.
 
 Equality works across representations:
@@ -281,8 +281,8 @@ Your KDF identifier should implement `KDF`.
 --8<-- "at/asitplus/signum/examples/ext/OperationProviderExamples.kt:ext-kdf-use"
 ```
 
-A provider that throws while deriving counts as a decline for that call, just like one that returns `null`: the loader moves on to the next provider.
-If every provider fails, the call throws `UnsupportedCryptoException`.
+A provider that throws a non-fatal exception while deriving is skipped, just like one that returns `null`: the loader moves on to the next provider.
+If no provider produces a result, the call throws `UnsupportedCryptoException`, which lists each provider's failure and carries the individual exceptions as suppressed exceptions.
 
 ## Signatures
 
@@ -705,7 +705,7 @@ No separate extension registry or contextual semantic serializer is required.
 --8<-- "at/asitplus/signum/examples/ext/PkixProviderExamples.kt:ext-pkix-extension"
 ```
 
-1. Semantic classes keep their source, so that decoded values re-encode as received.
+1. Semantic classes keep their source, so that a decoded value can hand back its retained wire model.
 2. Decline every OID that is not yours.
 
 ```kotlin

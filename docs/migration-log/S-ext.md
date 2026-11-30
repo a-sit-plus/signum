@@ -214,3 +214,7 @@ None. Observation: `IosSigner`'s constructor and `IosKeychainOperationsProvider.
 
 ## Open questions (Phase 3)
 - examples.md anchors `#bring-your-own-signature-scheme` and `#signum-on-the-web-with-cryptography-kotlin` are F-front's; the latter name is a guess.
+
+## Phase 3 fixes
+- Retention sentence reworded to the settled S6 wording (wire model retained; DER/PEM serialized from it; byte-exact only for tested fixtures). E13 annotation 1 and the pkix-extension annotation softened.
+- KDF claim verified: `ServiceProviders.get` (NotQuiteSweetSpi.kt:38-70) skips providers that return null or throw non-fatal exceptions and finally throws UnsupportedCryptoException with failures listed and suppressed. Page reworded accordingly.
