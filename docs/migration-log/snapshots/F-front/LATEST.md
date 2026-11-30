@@ -1,7 +1,7 @@
-# F-front snapshot 003: index-page
-Branch / commit:     docs/overhaul-F-front @ b61c54d47 (+ this commit)
+# F-front snapshot 004: features-page
+Branch / commit:     docs/overhaul-F-front @ 5cf5ce543 (+ this commit)
 Phase / gate:        Phase 4, working towards G4
-Completed:           index.md rewritten (docs/docs/index.md).
+Completed:           features.md rewritten with six tables, log written (docs/docs/features.md, docs/migration-log/F-front.md).
 Verified by:         mkdocs build --strict PASS; check_docs_snippets.py --strict 0 violations
 State of plan:       [x] README [x] examples.md [x] index.md [x] features.md [x] log
 Next step:           Wait for G4 / orchestrator
