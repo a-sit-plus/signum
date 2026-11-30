@@ -152,3 +152,50 @@ The D-18 extension matrix is source-confirmed at the named interface locations i
 ### Next phase boundary
 
 Phase 1 inventory, stale-claim audit, semantic mapping, and owned catalogue checks are recorded. Stop here for G1 review. No example source or page was edited and no Gradle/device build or tests ran.
+
+## Phase 2: examples (2026-11-30)
+
+### Status (Phase 2)
+Regions implemented and green on JVM and iOS simulator (pixelAVD result recorded below). Phase 3 not started.
+
+### Files touched (Phase 2)
+- `indispensable/src/commonTest/kotlin/at/asitplus/signum/examples/core/CoreExampleFixtures.kt` (OpenSSL-generated P-256 key, cert, CSR, DER signature; not a suite)
+- `.../core/SemanticRepresentationExamples.kt`, `KeyExamples.kt`, `SignatureExamples.kt`, `CertificateExamples.kt`, `EcMathExamples.kt`, `SignatureFormatInteropExample.kt` (commonTest)
+- `indispensable/src/jvmTest/kotlin/at/asitplus/signum/examples/core/JcaConversionExamples.kt`
+- `InfraProbeExample.kt` untouched (orchestrator removes at G2).
+
+### Region inventory
+| id | file | source set | asserted outcome |
+|---|---|---|---|
+| core-semantic-decode-retains-source | SemanticRepresentationExamples.kt | commonTest | `sourceFormat == "SubjectPublicKeyInfo"`; re-encoded DER and PEM equal received |
+| core-semantic-construct-no-source | same | commonTest | `<no source>` before and after encoding; encoding differs from decoded (compressed) |
+| core-semantic-equality | same | commonTest | uncompressed vs compressed decoded keys equal, same hashCode, different DER |
+| core-semantic-explicit-vs-provider-conversion | same | commonTest | `EcdsaPublicKey.fromAsn1` == `PublicKey.fromAsn1`; wire model and TLV round trip |
+| core-pubkey-pem-der | KeyExamples.kt | commonTest | P-256 EcdsaPublicKey, DER round trip, PEM identical |
+| core-privkey-pkcs8-sec1 | same | commonTest | PKCS#8 == SEC1 key; both PEMs reproduced |
+| core-pubkey-derive | same | commonTest | derived public key equals fixture public key |
+| core-signature-types | SignatureExamples.kt | commonTest | r/s preserved, p1363 64 bytes, RsaSignature equality |
+| core-algid-x509 | same | commonTest | OID ecdsaWithSHA256, round trip |
+| core-cert-parse | CertificateExamples.kt | commonTest | subject `CN=Signum Docs Example`, validity, key, alg, self-issued |
+| core-cert-signature-check | same | commonTest (Supreme test-only) | `Success` (single signature, not a chain) |
+| core-csr-parse | same | commonTest | subject, key, alg; `csr.verify()` Success outside region |
+| core-ecpoint | EcMathExamples.kt | commonTest | 2G x/y equal the P-256 test vector; `2*g == g+g` |
+| core-e10-signature-interop (E10) | SignatureFormatInteropExample.kt | commonTest | DER -> raw r‖s (64 B) -> DER byte-identical; verifies via Supreme |
+| core-jca-pubkey / privkey / signature / certificate | JcaConversionExamples.kt | jvmTest | round trips equal; JCA verify true; JCA bytes equal DER |
+
+Used on page: not yet (Phase 3). `core-ios-*` belong to S-plat.
+
+### Commands run
+- `./gradlew :indispensable:docsExamplesJvmTest ...` -> PASS (19 tests incl. probe: Certificate 3, EcMath 1, Infra 1, Jca 4, Key 3, Semantic 4, Signature 2, Interop 1; XML in `indispensable/build/test-results/jvmTest/`)
+- `./gradlew :indispensable:docsExamplesIosSimulatorArm64Test ...` (device lock held) -> PASS, 15 tests, 0 failures (same suites minus JCA)
+- pixelAVD: see below.
+
+### Wording / defects
+- No library defects found. Note: example regions call `Signum.installSupreme()` for verification; core tests have no Supreme otherwise.
+- Fixture note: `Name.toString()` is a debug string; examples use `toRfc2253String()`.
+- `./gradlew :indispensable:docsExamplesPixelAVDAndroidDeviceTest ...` (device lock held) -> PASS, 15 tests, 0 failures (`indispensable/build/outputs/androidTest-results/managedDevice/androidmain/pixelAVD/TEST-pixelAVD-_indispensable-.xml`)
+- `./gradlew :indispensable:jvmTest ...` (separate invocation) -> PASS, 4141 tests, 0 failures
+
+### Requests (Phase 2)
+- Orchestrator: add `indispensable/src/jvmTest/kotlin` to `pymdownx.snippets.base_path` for `core-jca-*` (commonTest root already present). Remove `InfraProbeExample.kt` at G2.
+- Note for S-plat/S-ext: shared fixtures are `CoreExampleFixtures` (internal, package `at.asitplus.signum.examples.core`).
