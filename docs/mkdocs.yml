@@ -76,7 +76,21 @@ markdown_extensions:
       check_paths: true
       dedent_subsections: true
       base_path:
+        - ../examples-cryptography-kotlin/src/jsTest/kotlin
+        - ../extensibility-test/src/androidDeviceTest/kotlin
+        - ../extensibility-test/src/commonTest/kotlin
+        - ../extensibility-test/src/iosTest/kotlin
+        - ../extensibility-test/src/jvmTest/kotlin
+        - ../indispensable-cosef/src/commonTest/kotlin
+        - ../indispensable-josef/src/commonTest/kotlin
+        - ../indispensable-pkix/src/commonTest/kotlin
         - ../indispensable/src/commonTest/kotlin
+        - ../indispensable/src/iosTest/kotlin
+        - ../indispensable/src/jvmTest/kotlin
+        - ../supreme/src/androidDeviceTest/kotlin
+        - ../supreme/src/commonTest/kotlin
+        - ../supreme/src/iosTest/kotlin
+        - ../supreme/src/jvmTest/kotlin
   - pymdownx.superfences
   - pymdownx.tabbed:
       alternate_style: true
