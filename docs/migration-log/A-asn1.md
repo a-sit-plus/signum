@@ -200,3 +200,36 @@ None new. The local `@Serializable data class` inside the test lambda works on J
 
 ### Open questions
 None.
+
+## Phase 3 (2026-12-01): serialization seam rework and notice page
+
+### Status
+Done. Seam reworked to source representations; `indispensable-asn1.md` rewritten; strict build and checker clean.
+
+### Files touched
+- `indispensable/src/commonTest/.../examples/core/Asn1InteropExamples.kt` (reworked; same package/file)
+- `docs/docs/indispensable-asn1.md` (rewritten; both dead dokka links gone)
+
+### Commands run
+- PASS `:indispensable:docsExamplesJvmTest` (3 tests), `docsExamplesIosSimulatorArm64Test` (tests=3 failures=0), `docsExamplesPixelAVDAndroidDeviceTest` (tests=3 failures=0), device lock held.
+- PASS `mkdocs build --strict`; checker: no violations for `indispensable-asn1.md` / `Asn1Interop`.
+
+### Region inventory (replaces Phase 2 table)
+| id | asserted outcome | page |
+|---|---|---|
+| asn1-seam-pem | `PublicKey`: toPem starts with BEGIN PUBLIC KEY; toTlv bytes equal toDer; `Signum.Der.encodeToByteArray(wire)` equals DER; fromAsn1 of PEM, DER, TLV, wire all equal key | indispensable-asn1.md#pem-capable-types |
+| asn1-seam-nopem | `EcdsaAlgorithm.withSHA256` (`SignatureAlgorithm`): DER/TLV/wire round trips; `asn1` is not `Asn1Encoders.WithPEM` | #types-without-pem |
+| asn1-seam-builder (kept) | unchanged | #embedding-signum-objects-in-awesn1-structures |
+Removed: `asn1-seam-tlv` (duplicated by asn1-seam-pem), `asn1-seam-kxs` (user decision: kxs only mentioned as property of the wire model; asserted outside regions).
+
+### Wording changes beyond polish
+Old page content replaced wholesale per §5.3.2 (notice page). One wink: "than this page ever had". Nav label rename to "ASN.1 (awesn1)" still requested (mkdocs.yml line 110, orchestrator-owned).
+
+### Requests
+- Orchestrator: rename nav entry to "ASN.1 (awesn1)".
+- S-core (`indispensable.md:180-216`): remove *ASN.1 Engine Addons*; replace with link to `indispensable-asn1.md`; fix links to `indispensable-asn1.md` if any anchors referenced.
+- F-front (`examples.md:131-190`, `features.md:86-110,134`, index demo reels, README): as listed in Phase 1.
+- Anchor to the semantic-type section of `indispensable.md` not linked (not yet present); page links `indispensable.md` unanchored.
+
+### Open questions
+- `Enumerable`/`Enumeration<T>` status shown as `moved to Signum (reworked)`; the new `at.asitplus.signum.Enumeration` has a different shape. Confirm wording.
