@@ -34,7 +34,7 @@ leave it alone.
 | D-14 | Showcase app: a composite build with `includeBuild("..")`, consuming the local Signum through dependency substitution. A new macOS CI workflow builds the Android debug APK and the iOS app for the simulator. |
 | D-15 | KDoc is in scope (Phase 5). The same rules apply: it must match current behaviour, every `[link]` must resolve, there are no references to removed API, and it uses British English in prose. |
 | D-16 | Nothing is pushed or published. Subagents commit only on their own worktree branches. The orchestrator merges into `docs/overhaul`, which is branched from `fix/providerizedEnum`. Existing untracked files in the main checkout are never touched. |
-| D-17 | **Examples show creation, not validation, and no hand-assembled protocols** (user, 2026-11-30). Certificate chains are only *created* in examples. `indispensable-pkix.md` describes the `CertificateValidator`/`CertificateChainValidator` interfaces as extension points. No example may compose primitives into a protocol a user could copy instead of a vetted construction: no ECDH+KDF+AEAD, no envelope encryption or key wrapping (CMS), no hand-written KDF chains for JOSE. The settled catalogue is in §5.1. |
+| D-17 | **Examples show creation, not validation, and no hand-assembled protocols** (user, 2026-11-30). Certificate chains are only *created* in examples. `indispensable-pkix.md` describes the `CertificateValidator`/`CertificateChainValidator` interfaces as extension points, illustrated by one tiny, runnable custom `CertificateValidator` in the general docs (user, 2026-11-30). That is an interface demo, not a chain-validation example. No example may compose primitives into a protocol a user could copy instead of a vetted construction: no ECDH+KDF+AEAD, no envelope encryption or key wrapping (CMS), no hand-written KDF chains for JOSE. The settled catalogue is in §5.1. |
 | D-18 | **Document exactly what a custom provider can and cannot extend in this release** (user, 2026-11-30). The verified matrix in §2.1 is the factual base, and docs must not claim more or less than it. Full providerization of the "not extensible" rows is planned, but **not** part of the release these docs target. Docs say so plainly, without promising a version. Where it appears: the matrix as a table in `extensibility.md` (a *What can be extended* section, plus *Current limitations* for the "no" rows; the existing *Encryption and key agreement* section must be reworded, not just annotated); one limitation line in the extensibility admonition of affected module pages (§5.3); an extensibility row/column in `features.md`; E11 stays within X.509/ASN.1. |
 
 ---
@@ -288,10 +288,10 @@ For the owned module(s), read **all** test sources (listed below) and the public
   `removed API`, each with evidence (`path:line`).
 * **Semantic types ↔ representations table** for the module (e.g. `CryptoPublicKey` ↔ SubjectPublicKeyInfo
   DER/PEM, JWK (josef), COSE_Key (cosef), JCA `PublicKey`, `SecKeyRef`).
-* **Catalogue proposal:** split into **(a)** *general-documentation snippets* (how to do the basic thing, including
-  every platform-specific variant) and **(b)** *real-world examples* for `examples.md` (multi-step workflows a user
-  would actually build). For each one: title, why a user needs it, regions planned, assertions planned, target
-  source set, and the test(s) it is derived from. Mark anything that overlaps awesn1 or Warden Supreme, and drop it.
+* **Catalogue check** (both lists are settled: the §5.1 example catalogue and the §5.1.1 general-documentation
+  snippet list): for every entry the agent owns, confirm the API and behaviour in sources and tests (`path:line`,
+  target source set, test the snippet will be derived from) or flag it as `not feasible` with evidence. Agents never
+  add, drop or redesign entries themselves. Flags go to the orchestrator, who decides with the user.
 
 Test sources to sweep (non-exhaustive, so `find` the rest):
 
@@ -362,9 +362,106 @@ The building blocks behind rejected items (key agreement, KDFs, AEAD, key wrap, 
 key lifecycles, JCA/SecKey conversions) stay in the **general documentation** of their module, each with a short
 note that higher-level protocols should come from vetted constructions, not ad-hoc assembly.
 
+#### 5.1.1 General-documentation snippet list (settled with the user on 2026-11-30)
+
+Snippet IDs are prefixes. Agents may split one entry into several regions (`<id>-<suffix>`) but must not add topics
+beyond this list without approval. **[tabs]** means pymdownx.tabbed JVM | Android | iOS, each tab with its own
+region from the matching source set. "(E*n*)" means a real-world example goes deeper on the same topic: the general
+snippet stays minimal (decision G-2). Phase 1 confirms each API in the sources (`path:line`) or flags the entry.
+
+**`supreme.md`** (S-sup: common and JVM; S-plat: Android and iOS tabs, delivered as blocks)
+
+| Section | Snippets | Source set |
+|---|---|---|
+| Provider initialization | `supreme-init` (`Signum.installSupreme()`), `supreme-init-jks` (JVM `JKSProvider`: file-backed and in-memory) | common, jvm |
+| Key generation **[tabs]** | `supreme-keygen-{jvm,android,ios}`: **one annotated snippet per tab** (G-6) covering the `createSigningKey` DSL: EC/RSA, purposes, hardware backing, auth/biometrics, StrongBox (Android), Secure Enclave (iOS) | jvm, androidDevice, ios |
+| Loading and deleting keys **[tabs]** | `supreme-keyload-*`, `supreme-keydelete-*` (`getSignerForKey`, `deleteSigningKey`) | jvm, androidDevice, ios |
+| Ephemeral signers | `supreme-ephemeral` (`Signer.Ephemeral { ec { … } }`, RSA variant) | common |
+| Private keys | `supreme-privkey-signer`, `supreme-privkey-export` (`exportPrivateKey`) | common |
+| Signing and verification | `supreme-sign`, `supreme-verify` (`Signer.sign`, `SignatureResult` handling, `verifierFor`/`makeVerifier`, success vs. `InvalidSignature`) | common |
+| Digests and HMAC | `supreme-digest`, `supreme-hmac` | common |
+| KDFs | `supreme-kdf-{hkdf,pbkdf2,scrypt}` (`KDF.deriveKey`) | common |
+| Symmetric encryption | `supreme-sym-{gcm,chacha,cbc-hmac,custom-cbc-hmac,import-export,sealedbox-reconstruct}`; keep the existing type-safety/contracts prose. The explicit-nonce API (`discouraged` package) is **mentioned only**, with why it's discouraged, and gets no snippet (G-4). | common |
+| Asymmetric encryption | `supreme-rsa-enc` (`encryptorFor`/`decryptorFor`, RSA-OAEP) | common |
+| Key agreement **[tabs]** | `supreme-ecdh-ephemeral` (common), `supreme-ecdh-platform-{android,ios}`; keep the Android key-agreement bug warning | common, androidDevice, ios |
+| HPKE | `supreme-hpke-base`: **base mode only**; auth/PSK modes in prose (G-5) | common |
+| Attestation | `supreme-attestation-{android,ios}`: **request and read only**; verification links to Warden Supreme (G-3) | androidDevice, ios |
+| RFC 9380 hash-to-curve | prose only | — |
+
+**`indispensable.md`** (S-core; S-plat delivers the iOS tab)
+
+| Section | Snippets |
+|---|---|
+| Semantic data classes vs. representations (D-9) | `core-semantic-{decode-retains-source,construct-no-source,equality,explicit-vs-provider-conversion}` |
+| Keys | `core-pubkey-pem-der`, `core-privkey-pkcs8-sec1`, `core-pubkey-derive` |
+| Signatures and algorithm identifiers | `core-signature-types`, `core-algid-x509` (E10 does format conversions) |
+| X.509 and CSRs (core types) | `core-cert-parse`, `core-cert-signature-check` (`Certificate.verifier`: one signature, not a chain), `core-csr-parse` |
+| EC math | `core-ecpoint` |
+| Platform conversions **[tabs]** | JVM/Android (jvmTest): `core-jca-{pubkey,privkey,signature,certificate}`; iOS (iosTest): `core-ios-{seckey,signature}` |
+
+**`indispensable-pkix.md`** (S-pkix)
+
+| Section | Snippets |
+|---|---|
+| Installation and ordering | `pkix-install` (`Signum.installPkix()` before parsing → typed extensions) |
+| Typed extensions | `pkix-ext-read`, `pkix-ext-build` (one constructor; E1 has the full set) |
+| Names | `pkix-dn-rfc2253`, `pkix-generalnames`, `pkix-san-equality` |
+| Unknown vs. malformed values | `pkix-unknown-retained` |
+| Trust anchors and trust stores | `pkix-trustanchor`, `pkix-truststore` |
+| Validation interfaces | `pkix-validator-custom`: a **tiny custom `CertificateValidator`** that rejects a certificate missing a chosen extension, run through its default `validate` over a chain created in the test (accepting and rejecting case) (G-1) |
+
+**`indispensable-josef.md`** (S-josef)
+
+| Section | Snippets |
+|---|---|
+| JWK | `josef-jwk-{from-key,to-key,thumbprint,symmetric}` |
+| Algorithm mapping | `josef-alg-mapping` |
+| JWS representations | `josef-jws-{raw-parse,typed,convert}` |
+| Custom headers | `josef-jws-custom-header` |
+| Signing | `josef-jws-sign-minimal` (E4/E5 deeper) |
+| JWKS | `josef-jwks-serialize` (E6 does rotation) |
+| JWE scope | `josef-jwe-parse` + prose: modelling/parsing only, no encryption flow |
+
+**`indispensable-cosef.md`** (S-cosef)
+
+| Section | Snippets |
+|---|---|
+| COSE_Key | `cose-key-{from-key,to-key,symmetric}` |
+| Algorithm mapping | `cose-alg-mapping` |
+| COSE_Sign1 | `cose-sign1-{prepare,create,verify}` (E7 adds CWT) |
+| Headers | `cose-header-{x5chain,x5t,crit}` |
+| Protected-header retention | `cose-raw-protected-header` |
+| COSE_Mac0 | none here; E8 covers it |
+
+**`extensibility.md`** (S-ext; only the "yes" rows of §2.1)
+
+| Section | Snippets (based on `extensibility-test`) |
+|---|---|
+| Registration and ordering | `ext-register-order` |
+| Digest, MAC, KDF providers | `ext-digest-provider`, `ext-mac-provider`, `ext-kdf-provider` |
+| Signatures | the shared E11 cursory regions |
+| Curves | `ext-curve-provider` |
+| Key stores **[tabs]** | `ext-keystore-{jks,android,ios}` |
+| Platform mappings **[tabs]** | `ext-mapping-{jca,ios}` |
+| PKIX types | `ext-pkix-{extension,attribute,othername}` |
+| DSL extensibility | `ext-dsl` |
+| What can be extended / current limitations | the §2.1 table, prose only |
+
+**Elsewhere**
+* `indispensable-asn1.md` (A-asn1): `asn1-seam-tlv` (Signum object → `.asn1.toTlv()` → DER and back),
+  `asn1-seam-builder` (awesn1 builder embedding a Signum public key), `asn1-seam-kxs` (`@Serializable` model with a
+  Signum type, encoded through `Signum.Der`).
+* `index.md` (F-front): no new snippets; reuses `readme-slice` and module regions.
+* `README.md`: `readme-slice` (ephemeral signer, sign and verify; common, so it runs on all three targets), written by
+  S-sup.
+
+Decisions behind this list (user, 2026-11-30): **G-1** tiny runnable custom validator; **G-2** keep minimal general
+snippets even where an example goes deeper; **G-3** attestation request and read only; **G-4** explicit-nonce API
+mentioned, no snippet; **G-5** HPKE base mode only; **G-6** one annotated key-generation snippet per platform tab.
+
 **G1:** the orchestrator vets every inventory against the sources (spot-checking ≥ 20 % of the cited `path:line`
-evidence) and merges the catalogues into `docs/migration-log/EXAMPLE_CATALOGUE.md`. **The user approves the
-catalogue** before Phase 2 starts.
+evidence) and resolves every `not feasible` flag with the user. The settled lists in §5.1/§5.1.1 are then final for
+Phase 2.
 
 ### 5.2 Phase 2: implement examples (S-*, A-asn1)
 
@@ -424,7 +521,8 @@ Each page owner rewrites their page(s) in place:
   (`validate` with `CertificateValidationContext`), `ChainConstructor`/`AnchoredCertificateChain`, and the
   `CertificateValidationResult` outcomes (`Success`, `Failure`, `BuildPathFailure`). These are described as
   extension points. This branch ships no concrete chain validator, so the page must not claim path validation is
-  performed, and there is no validation example (D-17). Only claims backed by sources and tests.
+  performed. There is no validation *example* on `examples.md` (D-17), but the general docs contain the tiny custom
+  `CertificateValidator` from §5.1.1 (`pkix-validator-custom`). Only claims backed by sources and tests.
 * `app.md` (X-app): see §5.6.
 
 **G3:** `mkdocs build --strict` passes. The checker passes in strict mode for module pages. The orchestrator

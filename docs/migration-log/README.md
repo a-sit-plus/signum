@@ -11,7 +11,7 @@ published manual (mkdocs only builds `docs/docs/`).
 | [00-infra.md](00-infra.md) | orchestrator | Phase 0: baseline, TestBalloon filter spike, Gradle/CI wiring, exact commands |
 | `<agent-id>.md` | each agent | Main log (template below) |
 | `snapshots/<agent-id>/NNN-*.md`, `LATEST.md` | each agent | Resume points after every completed task (plan §6.1) |
-| `EXAMPLE_CATALOGUE.md` | orchestrator (G1) | Merged, user-approved example list |
+| (catalogues) | orchestrator | Settled in DOCS_MIGRATION_PLAN.md §5.1 (examples) and §5.1.1 (general-docs snippets) |
 | `STYLE_DEVIATIONS.md` | orchestrator (G6) | All wording changes beyond polish, for user review |
 | `DEFECTS.md` | orchestrator (G6) | Library defects found while writing examples |
 | `changelog-vet.md`, `changelog.patch` | X-log | CHANGELOG vetting (plan §5.7) |
@@ -59,7 +59,7 @@ Resume reading list: <the minimal files to read to resume>
 | Gate | Criterion (plan section) | Status |
 |------|--------------------------|--------|
 | G0 | Docs mode filters correctly on JVM, iOS simulator, pixelAVD; checker and CI wiring in place (§5.0) | **met 2026-11-30** (00-infra.md) |
-| G1 | Inventories vetted (≥ 20 % evidence spot-check), catalogue approved by the user (§5.1) | open |
+| G1 | Inventories vetted (≥ 20 % evidence spot-check), `not feasible` flags resolved with the user (§5.1) | open |
 | G2 | `./gradlew docsExamples` green on all three targets from clean (§5.2) | open |
 | G3 | Module pages: strict mkdocs build, checker strict for module pages (§5.3) | open |
 | G4 | Front pages, README; checker strict repo-wide (§5.4) | open |
