@@ -12,6 +12,8 @@ theme:
     - navigation.sections
     - search.suggest
     - search.highlight
+    - content.code.annotate
+    - content.tabs.link
   icon:
     repo: fontawesome/brands/github
 
@@ -68,8 +70,16 @@ markdown_extensions:
       line_spans: __span
       pygments_lang_class: true
   - pymdownx.inlinehilite
-  - pymdownx.snippets
+  # Code in the manual comes only from compiled, executed example sources (DOCS_MIGRATION_PLAN.md §3).
+  # Every source root holding `at/asitplus/signum/examples/` must be listed here (checked by checkDocsSnippets).
+  - pymdownx.snippets:
+      check_paths: true
+      dedent_subsections: true
+      base_path:
+        - ../indispensable/src/commonTest/kotlin
   - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
   - admonition
   - pymdownx.details
   - pymdownx.tilde

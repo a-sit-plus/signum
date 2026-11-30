@@ -5,7 +5,23 @@ permissions:
   pages: write
   id-token: write
 jobs:
+  android-examples:
+    # Docs examples on the pixelAVD managed device; macOS runners cannot run the emulator (DOCS_MIGRATION_PLAN.md §3.5)
+    name: Docs examples - pixelAVD
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CI: true
+    steps:
+      - name: Common setup
+        uses: a-sit-plus/internal-workflows/.github/actions/common-setup@main
+        with:
+          enable-kvm: true
+      - name: Run documentation examples on pixelAVD
+        run: ./gradlew docsExamplesPixelAVDAndroidDeviceTest
+
   deploy-docs:
+    needs: android-examples
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -35,7 +51,7 @@ jobs:
       - name: Build Dokka HTML
         run: |
           export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib
-          ./gradlew mkDocsSite
+          ./gradlew mkDocsSite -Psignum.docs.androidDeviceExamplesVerified=true
       - name: Setup Pages
         uses: actions/configure-pages@v3
       - name: Upload artifact

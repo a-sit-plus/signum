@@ -64,6 +64,7 @@ class SignumConventionsExtension(private val project: Project) {
             }
         }
         project.silence()
+        project.configureDocsExamples()
 
         project.extensions.getByType<KotlinMultiplatformExtension>().apply {
             compilerOptions.freeCompilerArgs.add("-Xexpect-actual-classes")
@@ -199,6 +200,8 @@ class SignumConventionsExtension(private val project: Project) {
                     sourceSetTreeName = "test"
                 }.configure {
                     instrumentationRunnerArguments["timeout_msec"] = "2400000"
+                    if (project.docsExamplesMode)
+                        instrumentationRunnerArguments["TESTBALLOON_INCLUDE_PATTERNS"] = DOCS_EXAMPLES_PATTERN
                     managedDevices {
                         localDevices {
                             create("pixelAVD").apply {
