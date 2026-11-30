@@ -146,3 +146,6 @@ Phase 2 done (examples), waiting for G2. Phase 3 not started. Decisions applied 
 
 ### Open questions (Phase 2)
 - Authentication/biometric key creation (`protection {}`) could not be demonstrated successfully on pixelAVD or the simulator. Needs a real device to be meaningful; accept the failure-assertion approach, or drop `protection` from the snippets (which would drop auth from G-6)?
+
+## Phase 3 (2026-11-30)
+Phase 3 blocks delivered in `docs/migration-log/S-plat-sections.md` (Part A for supreme.md: A1-A5; Part B for indispensable.md: B1). Regions used: all 12. Checked via a temporary page with the checker: no violations. Requests: S-sup merge Part A, S-core merge Part B verbatim.
