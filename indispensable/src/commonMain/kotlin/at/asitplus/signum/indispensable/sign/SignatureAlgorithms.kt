@@ -29,9 +29,12 @@ class EcdsaAlgorithm(
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is EcdsaAlgorithm) return false
-        return (digest == other.digest) && (requiredCurve == other.requiredCurve)
+        // Curves are compared by identity, consistent with [matchesRequiredCurve]: algorithms on distinct but
+        // structurally equal curve instances accept different keys and must therefore not be merged.
+        return (digest == other.digest) && (requiredCurve === other.requiredCurve)
     }
 
+    // Identity-equal curves always share a hash code, so this stays consistent with [equals].
     override fun hashCode() = (31 * digest.hashCode()) + requiredCurve.hashCode()
 
     companion object : Enumeration<EcdsaAlgorithm> {

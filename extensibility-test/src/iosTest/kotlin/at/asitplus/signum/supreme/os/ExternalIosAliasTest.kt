@@ -22,7 +22,13 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.memScoped
 import kotlinx.serialization.json.JsonPrimitive
+import platform.CoreFoundation.CFDictionaryRef
+import platform.CoreFoundation.CFRelease
+import platform.CoreFoundation.CFRetain
 import platform.CoreFoundation.CFStringRef
+import platform.Foundation.CFBridgingRelease
+import platform.Foundation.CFBridgingRetain
+import platform.Foundation.NSBundle
 import platform.Foundation.NSData
 import platform.LocalAuthentication.LAContext
 import platform.Security.*
@@ -183,6 +189,31 @@ private object ExternalOpaqueProvider : IosKeychainOperationsProvider {
     }
 }
 
+/** Moves a freshly created key pair to the bundle-id-scoped tags Supreme used before #442. */
+private fun retagAsLegacy(alias: String) {
+    fun CFStringRef?.string() = CFBridgingRelease(CFRetain(this)) as String
+    val bundleId = checkNotNull(NSBundle.mainBundle.bundleIdentifier)
+    for ((keyClass, tag) in listOf(
+        kSecAttrKeyClassPublic to "supreme.publickey",
+        kSecAttrKeyClassPrivate to "supreme.privatekey",
+    )) {
+        val query = CFBridgingRetain(mapOf(
+            kSecClass.string() to kSecClassKey.string(),
+            kSecAttrKeyClass.string() to keyClass.string(),
+            kSecAttrApplicationLabel.string() to alias,
+            kSecAttrApplicationTag.string() to tag,
+        )) as CFDictionaryRef
+        val update = CFBridgingRetain(mapOf(kSecAttrApplicationTag.string() to "$tag-$bundleId")) as CFDictionaryRef
+        try {
+            val status = SecItemUpdate(query, update)
+            check(status == errSecSuccess) { "Retagging the legacy alias fixture failed with status $status" }
+        } finally {
+            CFRelease(query)
+            CFRelease(update)
+        }
+    }
+}
+
 val ExternalIosAliasTest by matrixSuite {
     Signum.installSupreme()
     ServiceLoader.register<IosKeychainOperationsProvider>(ExternalSha224Provider)
@@ -205,6 +236,30 @@ val ExternalIosAliasTest by matrixSuite {
             provider.deleteSigningKey(alias)
         }
         shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
+    }
+
+    "legacy bundle-tagged aliases still load, sign, block duplicates, and delete" {
+        val provider = PlatformSigningProvider
+        val alias = "external-ios-legacy-${Uuid.random()}"
+        try {
+            val original = provider.createSigningKey(alias)
+            retagAsLegacy(alias)
+            shouldThrow<NoSuchElementException> { provider.createSigningKey(alias) }
+            val loaded = provider.getSignerForKey(alias)
+            loaded.publicKey shouldBe original.publicKey
+            val data = byteArrayOf(1, 2, 3)
+            loaded.signatureAlgorithm.verifierFor(loaded.publicKey).verify(data, loaded.sign(data).signature) shouldBe
+                SignatureVerifier.Success
+        } finally {
+            provider.deleteSigningKey(alias)
+        }
+        shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
+        // deletion removed the legacy records, so the alias is free again
+        try {
+            provider.createSigningKey(alias)
+        } finally {
+            provider.deleteSigningKey(alias)
+        }
     }
 
     "external SHA-224 reuses native generation, metadata, key lookup, and signing" {
