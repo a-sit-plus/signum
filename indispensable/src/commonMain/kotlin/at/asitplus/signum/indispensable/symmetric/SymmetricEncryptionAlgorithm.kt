@@ -45,17 +45,8 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
         @OptIn(HazardousMaterials::class)
         override val entries: Set<SymmetricEncryptionAlgorithm<*, *>> by lazy {
             linkedSetOf<SymmetricEncryptionAlgorithm<*, *>>(ChaCha20Poly1305).apply {
-                for (aes in listOf(AES_128, AES_192, AES_256)) {
-                    add(aes.GCM)
-                    add(aes.ECB)
-                    add(aes.ECB_NOPADDING)
-                    add(aes.CBC.PLAIN)
-                    add(aes.CBC.HMAC.SHA_256)
-                    add(aes.CBC.HMAC.SHA_384)
-                    add(aes.CBC.HMAC.SHA_512)
-                    add(aes.CBC.HMAC.SHA_1)
-                    add(aes.WRAP.RFC3394)
-                }
+                // Aggregates the canonical presets; each definition enumerates its own instances.
+                for (aes in listOf(AES_128, AES_192, AES_256)) addAll(aes.entries)
             }
         }
 
@@ -70,11 +61,11 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
          */
         class AESDefinition(val keySize: BitLength) : Enumeration<AES<*, *>> {
 
-            /** View of [SymmetricEncryptionAlgorithm.entries]: all AES algorithms with this [keySize]. */
+            /** All AES algorithms of this definition (built from this instance's own members). */
             // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+            @OptIn(HazardousMaterials::class)
             override val entries: Set<AES<*, *>> by lazy {
-                SymmetricEncryptionAlgorithm.entries.filterIsInstance<AES<*, *>>()
-                    .filterTo(LinkedHashSet()) { it.keySize == keySize }
+                linkedSetOf<AES<*, *>>(GCM, ECB, ECB_NOPADDING).apply { addAll(CBC.entries); addAll(WRAP.entries) }
             }
 
             /**
@@ -105,21 +96,18 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
             val WRAP = WrapDefinition(keySize)
 
             class WrapDefinition(private val keySize: BitLength) : Enumeration<AES.WRAP> {
-                /** View of [SymmetricEncryptionAlgorithm.entries]: all AES key wrapping algorithms with this key size. */
+                /** All AES key wrapping algorithms of this definition. */
                 // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
-                override val entries: Set<AES.WRAP> by lazy {
-                    SymmetricEncryptionAlgorithm.entries.filterIsInstance<AES.WRAP>()
-                        .filterTo(LinkedHashSet()) { it.keySize == keySize }
-                }
+                override val entries: Set<AES.WRAP> by lazy { linkedSetOf(RFC3394) }
                 val RFC3394 = AES.WRAP.RFC3394(keySize)
             }
 
             class CbcDefinition(private val keySize: BitLength) : Enumeration<AES.CBC<*>> {
-                /** View of [SymmetricEncryptionAlgorithm.entries]: all AES-CBC algorithms with this key size. */
+                /** All AES-CBC algorithms of this definition. */
                 // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+                @OptIn(HazardousMaterials::class)
                 override val entries: Set<AES.CBC<*>> by lazy {
-                    SymmetricEncryptionAlgorithm.entries.filterIsInstance<AES.CBC<*>>()
-                        .filterTo(LinkedHashSet()) { it.keySize == keySize }
+                    linkedSetOf<AES.CBC<*>>(PLAIN).apply { addAll(HMAC.entries) }
                 }
 
                 /**
@@ -140,12 +128,10 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
                  */
                 class HmacDefinition(private val innerCipher: AES.CBC.Unauthenticated) :
                     Enumeration<AES.CBC.HMAC> {
-                    /** View of [SymmetricEncryptionAlgorithm.entries]: all AES-CBC-HMAC algorithms over this inner cipher. */
+                    /** All AES-CBC-HMAC algorithms of this definition. */
                     // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
-                    override val entries: Set<AES.CBC.HMAC> by lazy {
-                        SymmetricEncryptionAlgorithm.entries.filterIsInstance<AES.CBC.HMAC>()
-                            .filterTo(LinkedHashSet()) { it.innerCipher === innerCipher }
-                    }
+                    @OptIn(HazardousMaterials::class)
+                    override val entries: Set<AES.CBC.HMAC> by lazy { linkedSetOf(SHA_256, SHA_384, SHA_512, SHA_1) }
 
                     /**
                      * AES-CBC-HMAC as per [RFC 7518](https://datatracker.ietf.org/doc/html/rfc7518#section-5.2.2.1)

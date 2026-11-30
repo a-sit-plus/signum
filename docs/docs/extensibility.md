@@ -32,6 +32,7 @@ Companion objects implementing `Enumeration<T>` expose `entries: Set<T>`. These 
 *currently known*: Signum's built-ins plus whatever registered providers contribute. The set is a snapshot,
 not exhaustive, and may grow as providers are registered. Duplicates are removed by equality.
 Provider-backed entries are computed on each access, so providers registered later are included.
+A provider that fails non-fatally while contributing entries is skipped; the other providers' entries remain available.
 
 * `SignatureAlgorithm.entries` collects `Asn1SignatureAlgorithmProvider.knownAlgorithms` from all registered
   providers. `knownAlgorithms` defaults to an empty list; override it to make your algorithms known.
@@ -113,6 +114,9 @@ The two registries have independent lifecycles:
 
 Perform startup configuration on one thread. Calling a Signum encoding or decoding helper can access
 `Signum.Der`, so complete Signum serializer registration before using those helpers.
+`ServiceLoader` registration is not synchronized: register all providers before other threads use Signum,
+and never register from inside a provider callback. Registering while another thread looks up providers
+or enumerates `entries` is unsupported and may fail (e.g., with a `ConcurrentModificationException` on the JVM).
 Contribute wire serializers before first access to `Signum.Der`. Provider-only registration remains mutable,
 including attribute names, aliases, and text construction. Later providers take precedence; previous
 lookups do not freeze registration.
@@ -305,7 +309,9 @@ private object ExternalTeeProvider : AndroidKeyStoreOperationsProvider {
 }
 ```
 
-After `Signum.installSupreme()`, register your provider with `ServiceLoader.register<AndroidKeyStoreOperationsProvider>(...)`. Key generation tries the most recently registered provider first. A `null` result lets the next provider try. Generation exceptions propagate to the caller. The alias lookup calls `getAndroidKeystoreSigner` with native metadata and the attestation chain when available.
+After `Signum.installSupreme()`, register your provider with `ServiceLoader.register<AndroidKeyStoreOperationsProvider>(...)`. Key generation tries the most recently registered provider first. A `null` result lets the next provider try. With the default `generateKeyPair`, an `initKeyGenSpec` that throws
+also declines, so it must not have side effects. Any other generation exception propagates to the caller, and Supreme
+removes whatever entry the failed attempt created for the alias. The alias lookup calls `getAndroidKeystoreSigner` with native metadata and the attestation chain when available.
 
 `AndroidKeystoreSigner` supplies the authenticated signing flow. Pass the JCA signature name accepted by Android Keystore and map native signature bytes with `parseJCASignature`. This example uses a P-256 test key and an alias prefix to select the fixture. An extension can select its signer using its own public-key type.
 
@@ -365,8 +371,10 @@ The signer overrides `signNative`. It reads its bytes with `loadOpaqueKeyBlob()`
 operation inside `withUnlockContext`. That function supplies the `LAContext` the native key must use
 (`null` if no unlock is needed). It records the authentication for timed reuse only after the operation
 succeeds. The signer must check that the restored key matches `publicKey`, and it must throw
-`UnlockFailed` for cancelled or failed authentication. For keys with a reuse timeout, override
-`trySetupUninterruptedSigning` to perform an authenticated native operation the same way.
+`UnlockFailed` for cancelled or failed authentication. Opaque signers never reach the Keychain `SecKey` path; doing so
+fails with `UnsupportedCryptoException`. For keys with a reuse timeout, `trySetupUninterruptedSigning` evaluates the
+device-owner authentication policy on the context through `preAuthenticateOpaque`. Override `preAuthenticateOpaque`
+(or `trySetupUninterruptedSigning`) to perform an authenticated native operation instead.
 
 The [external iOS testcase](https://github.com/a-sit-plus/signum/blob/feature/providerReuse/extensibility-test/src/iosTest/kotlin/at/asitplus/signum/supreme/os/ExternalIosAliasTest.kt)
 exercises creation, fresh signer lookup, signing, verification, and deletion for both kinds of adapter.

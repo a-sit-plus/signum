@@ -243,7 +243,13 @@ private inline fun <reified Key, Result : Any> mapTypedEcKey(
 ): Result {
     val providers = ServiceLoader.load<JcaMappingProvider>()
     if (providers.none()) IndispensableJcaExtensionProvider.mapping(key)?.let { return it }
-    return providers.get(key, mapping)
+    // Registered providers take precedence. If all of them decline (e.g. only an add-on is registered because the
+    // built-ins were never installed), still try the built-in NIST mapping before failing.
+    return try {
+        providers.get(key, mapping)
+    } catch (failure: UnsupportedCryptoException) {
+        IndispensableJcaExtensionProvider.mapping(key) ?: throw failure
+    }
 }
 
 fun EcdsaPublicKey.toJcaPublicKey(): ECPublicKey =
