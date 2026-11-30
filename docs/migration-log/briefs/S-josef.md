@@ -187,7 +187,8 @@ Test sources to sweep (plan §5.1, verbatim; `find` the rest):
    `JweHeader`, `JwsAlgorithm`/`JweAlgorithm`). Done means: capability inventory logged.
 2. Stale-claim list for `docs/docs/indispensable-josef.md`. Removed API must be called out: `JwsSigned` (use
    `JwsCompact`), the monolithic `JwsHeader` implementation, `JsonWebToken` and the related JWT/attestation models
-   (check the CHANGELOG's `## NEXT` and the source). Keep the page's *Migration* section accurate. Done means: logged.
+   (check the CHANGELOG's `## NEXT` and the source). Remove the page's *Migration* section in Phase 3 and describe
+   current APIs in their corresponding sections. Done means: logged.
 3. Semantic types ↔ representations table (JWK retains no source, S5/S13). Done means: logged.
 4. Catalogue check for E4–E6 and every `josef-*` entry. Done means: each verified or flagged.
 5. Snapshot after each step; G1 waits for the orchestrator.

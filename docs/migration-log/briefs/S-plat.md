@@ -34,7 +34,7 @@ Your row of plan §4.1 (**verbatim**):
 
 | Agent    | Pages owned | Code owned | May request (via log) |
 |----------|-------------|------------|-----------------------|
-| S-plat   | `supreme.md` platform sections (Android KeyStore, iOS Keychain/Secure Enclave, biometrics, attestation *configuration*, provider init per platform); the iOS tab of the platform-conversion section in `indispensable.md` (delivered as a block to S-core, who writes the JVM/Android tab from `jvmTest`) | `supreme/src/{androidDeviceTest,iosTest}/…/examples/supreme/**`, `indispensable/src/iosTest/…/examples/core/**` | — |
+| S-plat   | `supreme.md` platform sections (Android KeyStore, iOS Keychain/Secure Enclave, biometrics, attestation *configuration*, mobile provider initialization in prose); the iOS tab of the platform-conversion section in `indispensable.md` (delivered as a block to S-core, who writes the JVM/Android tab from `jvmTest`) | `supreme/src/{androidDeviceTest,iosTest}/…/examples/supreme/**`, `indispensable/src/iosTest/…/examples/core/**` | — |
 
 `supreme.md` is shared by S-sup and S-plat. S-sup owns the file. S-plat delivers its sections as finished Markdown
 blocks in `docs/migration-log/S-plat-sections.md`, and S-sup merges them verbatim during Phase 3.
@@ -72,7 +72,7 @@ redesign entries.**
 | Asymmetric encryption | `supreme-rsa-enc` (`encryptorFor`/`decryptorFor`, RSA-OAEP) | common |
 | Key agreement **[tabs]** | `supreme-ecdh-ephemeral` (common), `supreme-ecdh-platform-{android,ios}`; keep the Android key-agreement bug warning | common, androidDevice, ios |
 | HPKE | `supreme-hpke-base`: **base mode only**; auth/PSK modes in prose (G-5) | common |
-| Attestation | `supreme-attestation-{android,ios}`: **request and read only**; verification links to Warden Supreme (G-3) | androidDevice, ios |
+| Attestation | `supreme-attestation-{android,ios}`: **request and read only**. On the iOS simulator the runnable test asserts attestation is unavailable. The prose describes device requirements and links to Warden Supreme for verification (G-3). | androidDevice, ios |
 | RFC 9380 hash-to-curve | prose only | — |
 
 Your entries in this table: the `android`/`ios` tabs of *Key generation* (`supreme-keygen-android`,

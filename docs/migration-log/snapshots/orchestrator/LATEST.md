@@ -1,21 +1,21 @@
-# Orchestrator snapshot 022: Supreme dependencies for data-module examples
+# Orchestrator snapshot 023: Documentation scope and platform decisions
 
-Branch / commit: `docs/overhaul` @ `3d52b5a91` (+ this snapshot)
+Branch / commit: `docs/overhaul` @ `71ad0cefc` (+ this snapshot)
 
-Phase / gate: Phase 1, G1 pending.
+Phase / gate: Phase 1, preparing G1 integration.
 
-Completed: Connected test-only Supreme dependencies in Indispensable, PKIX, Josef and Cosef. Kept shared example files under `src/commonTest/kotlin` and compiled them through a source set for JVM, iOS and Android. Built a declaration inventory for the awesn1 comparison and matched all 2,759 old generated OIDs by value against 0.10.1. Of those, 2,737 also retain their names.
+Completed: Applied the user's current-documentation scope to the plan and briefs. Removed upgrade directives from `CHANGELOG.md`'s NEXT section. Recorded user approval for source-accurate ASN.1 round-trip wording and for the runnable iOS attestation example to assert simulator unavailability.
 
-Verified by: `./gradlew :indispensable:docsExamplesJvmTest :indispensable:compileTestKotlinJs :indispensable-josef:compileTestKotlinJs :indispensable-pkix:compileTestKotlinJs :indispensable-cosef:compileTestKotlinJs --no-daemon --console=plain --no-watch-fs --max-workers=3 -Pkotlin.compiler.execution.strategy=in-process --continue` — PASS. The native and Android wiring was exercised with the shared-source-set probe in snapshot 021. The ASN.1 source comparison used the 3.26.0 published sources and pinned 0.10.1 source jars. Working data is under `/private/tmp/signum-A-asn1-audit/`.
+Verified by: Reviewed `Encodable.kt:62–76,114–121`, `X509Representations.kt:90–98,191–224`, `Enumeration.kt:7–10`, and `IosKeychainProvider.kt:836–886`. `git diff --check` — PASS. `./gradlew dokkaGenerate --no-daemon --no-watch-fs --console=plain --max-workers=3 -Pkotlin.compiler.execution.strategy=in-process` — PASS, 33 distinct unresolved-link diagnostics (18 Supreme, 7 Indispensable, 3 Josef, 3 Cosef, 2 PKIX) recorded in `/tmp/signum-kdoc-audit/dokka-link-diagnostics.txt`.
 
-State of plan: [x] G0 [ ] G1 inventories [ ] examples [ ] manual [ ] front pages [ ] KDoc [ ] integration. X-log changes applied.
+State of plan: [x] G0 [ ] G1 merge and evidence review [ ] examples [ ] manual [ ] front pages [ ] KDoc [ ] integration.
 
-Next step: Finish the outstanding Phase 1 catalogues and parity comparisons, then merge the gate.
+Next step: Merge the eight completed Phase 1 inventories and record the gate result. Launch Phase 2 using the updated plan.
 
-Decisions made: On 2026-11-30 the user approved keeping the round-trip wording source-accurate. `Encodable.kt:62–76,114–121` retains and returns the decoded wire model. `X509Representations.kt:90–98,191–224` parses and serializes DER and PEM around that model. Document byte equality for tested fixtures, and avoid a blanket guarantee for arbitrary accepted input or PEM formatting. Keep the same scope in the overview, Indispensable and Extensibility.
+Decisions made: Limit published historical context to ASN.1 and OIDs. Keep the unrelated enumeration API changes in the internal audit and changelog. Defer all upgrade instructions. Document mobile provider initialization in prose. Keep an iOS attestation example that requests and reads optional evidence, and assert unavailability on the simulator. Describe supported-device requirements in the manual.
 
-Pending on others: ASN.1 declaration parity and the remaining Phase 1 logs. Resumed two Luna workers after earlier rate limits.
+Pending on others: Showcase app port and verification. Q-4 missing main-branch CI changes remain flagged in `changelog-vet.md`.
 
-Gotchas: The PKIX and Josef pre-existing `:supreme` test dependencies were JVM-only. Cosef and Indispensable had none. The shared source set avoids asking JS, Wasm or unrelated native test targets to resolve unavailable Supreme variants.
+Gotchas: The changelog patch in the audit records snapshot 021. This scope adjustment follows that patch. The historical releases are preserved verbatim.
 
-Resume reading list: `DOCS_MIGRATION_PLAN.md` D-1, D-4 and §5.1, `docs/migration-log/snapshots/orchestrator/021-changelog-and-docs-targets.md` and the worker logs.
+Resume reading list: The scope clarification and §5.1.1 in `DOCS_MIGRATION_PLAN.md`, `docs/migration-log/briefs/S-plat.md` and the worker Phase 1 snapshots.

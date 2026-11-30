@@ -7,6 +7,9 @@ work, and keep the user informed. You do not write pages or examples yourself un
 current state, pre-flight checks, the phase procedure, verification and escalation. Where this brief and the plan
 disagree, the plan wins. Report the disagreement to the user.
 
+The user clarified the publishing scope on 2026-11-30. Describe current APIs and behaviour in the manual, README
+and KDoc. Historical comparisons are limited to ASN.1 and OIDs. Upgrade instructions are deferred.
+
 ---
 
 ## 1. Read first (in this order)
