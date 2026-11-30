@@ -1,6 +1,9 @@
 # Signum Documentation Migration Plan
 
-Status: **draft for approval** · Author: orchestrator · Base branch: `fix/providerizedEnum`
+Status: **final, handover-ready (2026-11-30)** · Working branch: `docs/overhaul` · Library base: `fix/providerizedEnum-review` @ `8ab652651`
+
+How to run this plan: [`DOCS_ORCHESTRATOR_BRIEF.md`](DOCS_ORCHESTRATOR_BRIEF.md) (orchestrator) and
+`docs/migration-log/briefs/<agent-id>.md` (one self-contained brief per worker agent).
 
 This plan brings the manual (`docs/docs/**`), `README.md`, KDoc, the feature matrix, the showcase app and the
 CHANGELOG up to date with the current source. Every Kotlin code sample shown in the manual comes from test
@@ -22,7 +25,7 @@ leave it alone.
 | D-2  | **No verbatim code in the manual.** The only exceptions are inline identifiers in prose (`` `CryptoPublicKey` ``, `` `Signer.sign()` ``) and Maven coordinates written as inline code in prose or tables. Every fenced block contains only `--8<--` includes. This also covers Gradle, Swift, plist and manifest snippets: drop them, write the content as prose or a table, or include them from a real file that CI builds (e.g. the showcase app's `Info.plist`/`AndroidManifest.xml`). The only fence outside the manual is the README's generated `readme-slice` (D-12). |
 | D-3  | Assertions live **outside** the included regions, in the same test, right after the region's end marker. |
 | D-4  | Examples live in the **test sources of the owning module**. Each module has its own package, `at.asitplus.signum.examples.<module>`. Common code goes in `commonTest`. JCA-specific code goes in `jvmTest`, iOS-specific code in `iosTest`, and Android-specific code in `androidDeviceTest`. Cross-module examples go in the module that already has every needed test dependency (e.g. pkix and josef tests already depend on `:supreme`). Adding a *test-only* project dependency is allowed when it's needed and must be logged. Example agents never edit `*Main` sources. |
-| D-5  | The docs build **runs** all examples on three targets: **JVM**, **iOS simulator** and **Android device**. The Android device target is the Gradle managed device `pixelAVD` (Pixel 9 Pro, API 35, `aosp-atd`, defined in `buildlogic/…/SignumConventionsPlugin.kt`) via `pixelAVDAndroidDeviceTest`. `commonTest` is part of the device-test source-set tree, so common examples run on Android as well. **An example is done only once it's green on all three.** The docs build does **not** run the full test suites. Locally, `./gradlew mkDocsBuild` on a Mac runs everything. For CI, see §3.5. |
+| D-5  | The docs build **runs** all examples on three targets: **JVM**, **iOS simulator** and **Android device**. The Android device target is the Gradle managed device `pixelAVD` (Pixel 9 Pro, API 35, `aosp-atd`, defined in `buildlogic/…/SignumConventionsPlugin.kt`) via `pixelAVDAndroidDeviceTest`. `commonTest` is part of the device-test source-set tree, so common examples run on Android as well. **An example is done only once it's green on all three.** The docs build does **not** run the full test suites. Locally, `./gradlew mkDocsBuild` on a Mac runs everything. For CI, see §3.5. | **Per-module targets (added for E14):** a module may declare a different set via `docsExampleTargets(...)` (§3.3 note), so "all targets" always means *every target the module declares*.
 | D-6  | `indispensable-asn1.md` stays at its URL as a **notice page**: *ASN.1 is now handled by Awesome Syntax Notation 1 (awesn1)*, linking to <https://a-sit-plus.github.io/awesn1/>. It has a feature-parity table and a few compiled snippets *only where awesn1 meets Signum*. It doesn't replicate awesn1's own examples. It links to them instead. |
 | D-7  | **No examples that Warden Supreme or awesn1 already cover.** The existing "Issuing Binding Certificates" attestation example is **deleted**. End-to-end attestation is Warden Supreme's job, and the docs link there. A CSR → certificate issuance example *without* attestation may stay as a pkix example if the sweep supports it. |
 | D-8  | Every module page gets the **extensibility admonition** right after its overview and *Using it in your Projects* (coordinates) section. The exact text is fixed in §5.3. |
@@ -33,13 +36,18 @@ leave it alone.
 | D-13 | **Warden → Warden Supreme** everywhere (<https://a-sit-plus.github.io/warden-supreme/>). Old WARDEN repo links go. |
 | D-14 | Showcase app: a composite build with `includeBuild("..")`, consuming the local Signum through dependency substitution. A new macOS CI workflow builds the Android debug APK and the iOS app for the simulator. |
 | D-15 | KDoc is in scope (Phase 5). The same rules apply: it must match current behaviour, every `[link]` must resolve, there are no references to removed API, and it uses British English in prose. |
-| D-16 | Nothing is pushed or published. Subagents commit only on their own worktree branches. The orchestrator merges into `docs/overhaul`, which is branched from `fix/providerizedEnum`. Existing untracked files in the main checkout are never touched. |
+| D-16 | Nothing is pushed or published. Subagents commit only on their own worktree branches. The orchestrator merges into `docs/overhaul`, which is based on `fix/providerizedEnum-review` (`8ab652651` at handover). Existing untracked files in the main checkout are never touched. |
 | D-17 | **Examples show creation, not validation, and no hand-assembled protocols** (user, 2026-11-30). Certificate chains are only *created* in examples. `indispensable-pkix.md` describes the `CertificateValidator`/`CertificateChainValidator` interfaces as extension points, illustrated by one tiny, runnable custom `CertificateValidator` in the general docs (user, 2026-11-30). That is an interface demo, not a chain-validation example. No example may compose primitives into a protocol a user could copy instead of a vetted construction: no ECDH+KDF+AEAD, no envelope encryption or key wrapping (CMS), no hand-written KDF chains for JOSE. The settled catalogue is in §5.1. |
 | D-18 | **Document exactly what a custom provider can and cannot extend in this release** (user, 2026-11-30). The verified matrix in §2.1 is the factual base, and docs must not claim more or less than it. Full providerization of the "not extensible" rows is planned, but **not** part of the release these docs target. Docs say so plainly, without promising a version. Where it appears: the matrix as a table in `extensibility.md` (a *What can be extended* section, plus *Current limitations* for the "no" rows; the existing *Encryption and key agreement* section must be reworded, not just annotated); one limitation line in the extensibility admonition of affected module pages (§5.3); an extensibility row/column in `features.md`; E11 stays within X.509/ASN.1. |
 
 ---
 
 ## 2. Current state (survey facts, 2026-11-30)
+
+> Survey taken **before** Phase 0. Phase 0 has since changed `docs/mkdocs.yml`, the root build, `buildlogic/` and
+> the workflows (see `docs/migration-log/00-infra.md`). The checker counts 85 verbatim fences in the manual and 21 in the
+> README (the "79" below is the earlier manual estimate for Kotlin fences only). The base has since moved to
+> `fix/providerizedEnum-review`.
 
 * Manual pages: `index`, `indispensable`, `indispensable-asn1`, `indispensable-josef`, `indispensable-cosef` (28
   lines, practically empty), `supreme`, `examples`, `extensibility`, `features`, `app`, plus `CHANGELOG.md`, which is
@@ -64,7 +72,7 @@ leave it alone.
   that aren't on this branch, including the **3.25.0** (`JsonWebToken.challenge`) and **3.26.0** (StrongBox
   `PREFERRED` fix, AndroidKeyStore security-level check, dependency bumps) releases. The branch CHANGELOG has no
   3.25.0/3.26.0 sections. Some main changes appear to have been carried over by hand
-  (`AndroidKeyStorePreferenceTests.kt` exists here). Phase 7 must establish the port status of each one.
+  (`AndroidKeyStorePreferenceTests.kt` exists here). X-log (§5.7) must establish the port status of each one.
 * Sibling reference implementations of the snippet approach:
   `../awesn1/docs/mkdocs.yml` (multiple `base_path` source roots, `check_paths`, `dedent_subsections`;
   `core/build.gradle.kts` → `jvmDocsSamplesTest`) and `../warden-supreme/build.gradle.kts` (`mkDocsPrepare` depends
@@ -142,6 +150,11 @@ Agents re-verify any row they write about (rows can drift if the branch moves) a
 > tasks. Docs mode refuses to be combined with plain test tasks in the same invocation. `mkDocsBuild` honours a
 > `MKDOCS` env var. TestBalloon patterns need a trailing `*` (the element path includes test names).
 >
+> **mkdocs-material installation (local):** the virtualenv at `~/pyenv/mkdocs-material` (mkdocs 1.6.1,
+> mkdocs-material 9.7.0; CI pins 9.5.40). Run `./gradlew --stop`, then
+> `source ~/pyenv/mkdocs-material/bin/activate`, then Gradle, or export
+> `MKDOCS=~/pyenv/mkdocs-material/bin/mkdocs`. Don't install another copy.
+>
 > **Per-module docs targets (added 2026-11-30 for E14):** each examples module runs its examples on a set of
 > `DocsTarget`s: `JVM`, `IOS_SIMULATOR`, `ANDROID_DEVICE` (pixelAVD), `JS_NODE`. The default is the first three
 > (D-5). A module declares another set with `signumConventions { docsExampleTargets(DocsTarget.JS_NODE, …) }`. The
@@ -184,6 +197,9 @@ across module scripts.
 
 ### 3.4 mkdocs.yml changes
 
+> **Done in Phase 0**, except the `nav` changes and later `base_path` additions, which the orchestrator makes when
+> the pages and source roots exist.
+
 ```
 theme.features += content.code.annotate, content.tabs.link
 markdown_extensions:
@@ -199,6 +215,8 @@ the same as in awesn1. Check that mkdocs-material 9.5.40 supports all of this. I
 workflows and log it.
 
 ### 3.5 CI
+
+> **Done in Phase 0** (files written, `actionlint`-clean for `docs-check.yml`). **Never run on GitHub yet.**
 
 GitHub's `macos-latest` runners are Apple Silicon VMs without nested virtualization, so they can't run the Android
 emulator. The existing test matrix (`.github/config/test-strategy-matrix.json`) runs `pixelAVDAndroidDeviceTest` on
@@ -222,9 +240,9 @@ emulator. The existing test matrix (`.github/config/test-strategy-matrix.json`) 
 
 ```
 Phase 0  infra + spike + style guide + baseline            (orchestrator)             ── Gate G0
-Phase 1  sweep tests → capability inventory → example      (A-asn1, S-core, S-pkix,
-         catalogue proposal; demoapp port; changelog vet    S-josef, S-cosef, S-sup,
-                                                            S-plat, S-ext, X-app, X-log) ── Gate G1 (user approves catalogue)
+Phase 1  sweep tests → capability inventory → check of the   (A-asn1, S-core, S-pkix,
+         settled lists; demoapp port; changelog vet    S-josef, S-cosef, S-sup,
+                                                            S-plat, S-ext, X-app, X-log) ── Gate G1 (not-feasible flags → user)
 Phase 2  implement examples + general-doc snippets          (same S-* agents, continued) ── Gate G2 (docsExamples green, macOS)
 Phase 3  rewrite module pages                               (same S-* agents, continued) ── Gate G3
 Phase 4  front pages: index, examples, features, README     (F-front)                    ── Gate G4
@@ -252,6 +270,7 @@ context carries over.
 | S-sup    | `supreme.md` (common + JVM parts, HPKE, symmetric, KDF, MAC, digest, asymmetric enc., key agreement) | `supreme/src/{commonTest,jvmTest}/kotlin/at/asitplus/signum/examples/supreme/**` | — |
 | S-plat   | `supreme.md` platform sections (Android KeyStore, iOS Keychain/Secure Enclave, biometrics, attestation *configuration*, provider init per platform); the iOS tab of the platform-conversion section in `indispensable.md` (delivered as a block to S-core, who writes the JVM/Android tab from `jvmTest`) | `supreme/src/{androidDeviceTest,iosTest}/…/examples/supreme/**`, `indispensable/src/iosTest/…/examples/core/**` | — |
 | S-ext    | `extensibility.md` | `extensibility-test/src/*Test/kotlin/at/asitplus/signum/examples/ext/**` | — |
+| S-ext (E14) | — | test sources of the unpublished module `examples-cryptography-kotlin` (created and wired into `settings.gradle.kts` by the orchestrator on S-ext's request; `signumConventions { docsExampleTargets(DocsTarget.JS_NODE) }`), package `at.asitplus.signum.examples.ck` | the module's creation |
 | F-front  | `index.md`, `examples.md`, `features.md`, `README.md` | none; uses regions from the others | new regions (filed as requests) |
 | K-data   | — | KDoc in `indispensable*/src/*Main/**` | — |
 | K-sup    | — | KDoc in `supreme/src/*Main/**`, `internals/src/*Main/**` | — |
@@ -268,6 +287,9 @@ blocks in `docs/migration-log/S-plat-sections.md`, and S-sup merges them verbati
 Every brief **includes** §1, §3, §6 (including the §6.1 snapshot duty) and §7 by reference. Each agent reads them first.
 
 ### 5.0 Phase 0: orchestrator
+
+> **Done; G0 met** (see `docs/migration-log/00-infra.md`, including the JS-target addendum, and orchestrator
+> snapshots 001–019).
 
 1. Create `docs/overhaul` from `fix/providerizedEnum`.
 2. Run the baseline: `./gradlew mkDocsBuild` as-is, and record the warnings/failures in `00-infra.md`.
@@ -358,7 +380,7 @@ the item is flagged to the orchestrator. Nothing is added beyond this list witho
 | E11 | **Bring your own signature scheme** | The cursory scheme from `extensibility-test`, annotated step by step: registration, key/signature formats, signer, verifier, use in X.509/ASN.1. **No JOSE/COSE** (closed algorithm sets, D-18), and the example says so in one sentence linking to the limitations. Regions are shared with `extensibility.md`. | S-ext | settled, required |
 | E12 | ~~JWE~~ | **No JWE example** (Q-8 resolved). Josef models and parses JWEs (incl. `epk`/`apu`/`apv` and `HPKE-*` identifiers) but ships no JWE encryption flow. ECDH-ES needs the RFC 7518 Concat KDF, which lives in VC-K, not Signum. `indispensable-josef.md` describes exactly this scope. | S-josef | settled: dropped |
 | E13 | **Custom representation** (optional, feasibility-gated) | A **reduced** custom representation of one `indispensable`/`indispensable-pkix` semantic class, inspired by the test-only `J509` JSON format (`indispensable-pkix/src/commonTest/kotlin/J509.kt`, 229 LoC, too exhaustive to show). Uses `SignumEncodingHelpers.decodeFrom`/`encodeTo`, shows source retention (S6–S9) in the new format and equality across formats (S10). **Hard limits:** under 100 LoC including the model; public API only, so **no `@SignumInternals` opt-in** (J509 needs one for its unknown carriers, so leave those out); runs on all three targets. If either limit can't be met, S-ext flags `not feasible` at G1 and E13 is dropped without replacement. Lives in `extensibility-test` (`examples/ext`) and is cross-referenced from `extensibility.md#representations-and-encoding` and §5.3.1 S16. | S-ext | optional |
-| E14 | **Signum on the web with cryptography-kotlin** (separate example block, user 2026-11-30) | A cryptography-kotlin provider (about 90 code lines) implementing `SignatureVerifierProvider` and `InMemoryKeysProvider` on top of cryptography-kotlin's WebCrypto backend. Shown, annotated: registration; the provider's own `ec { }` block via `EphemeralSignerConfiguration._algSpecific.defaultOption(...)`; ephemeral sign and verify; tampering rejected with Indispensable's `InvalidSignature`; signer for an existing key (sync factory, async import on first `sign`); private-key export; X.509 certificate signature verification on the web. Prose stresses that **no Signum source changes were needed**: the public provider API was enough. Source: spike branch `spike/ck-provider` (`16d823962`), to be turned into examples (package `at.asitplus.signum.examples.ck`, test sources) in a new unpublished module with a JS target. Wasm optional if it works unchanged. Cross-referenced from `extensibility.md` and from "Signum vs. cryptography-kotlin" in `features.md`. Its module declares `docsExampleTargets(DocsTarget.JS_NODE)` (§3.3; infra in place and proven). | S-ext | settled |
+| E14 | **Signum on the web with cryptography-kotlin** (separate example block, user 2026-11-30) | A cryptography-kotlin provider (about 90 code lines) implementing `SignatureVerifierProvider` and `InMemoryKeysProvider` on top of cryptography-kotlin's WebCrypto backend. Shown, annotated: registration; the provider's own `ec { }` block via `EphemeralSignerConfiguration._algSpecific.defaultOption(...)`; ephemeral sign and verify; tampering rejected with Indispensable's `InvalidSignature`; signer for an existing key (sync factory, async import on first `sign`); private-key export; X.509 certificate signature verification on the web. Prose stresses that **no Signum source changes were needed**: the public provider API was enough. Source: spike branch `spike/ck-provider` (`16d823962`), to be turned into examples (package `at.asitplus.signum.examples.ck`, test sources) in the new unpublished module `examples-cryptography-kotlin` with a JS target. Wasm optional if it works unchanged. Cross-referenced from `extensibility.md` and from "Signum vs. cryptography-kotlin" in `features.md`. Its module declares `docsExampleTargets(DocsTarget.JS_NODE)` (§3.3; infra in place and proven). | S-ext | settled |
 
 Rejected, and **must not reappear** as examples:
 * hand-rolled ECDH + HKDF + AEAD, or ECIES-style public-key encryption (tempts people into rolling their own
@@ -477,7 +499,7 @@ Phase 2.
 ### 5.2 Phase 2: implement examples (S-*, A-asn1)
 
 * Write the regions per §3, following the approved catalogue only.
-* Run the filtered example tasks for your module on **all three targets**: `docsExamplesJvmTest`,
+* Run the filtered example tasks for your module on **every target the module declares** (default: all three): `docsExamplesJvmTest`,
   `docsExamplesIosSimulatorArm64Test` and `docsExamplesPixelAVDAndroidDeviceTest`. Record the exact commands and
   results in the log. A region that is green on only some targets is not done. If a common example legitimately
   can't run on a target (e.g. a JCA-only API), it belongs in that target's source set, not in `commonTest`.
@@ -531,6 +553,50 @@ Each page owner rewrites their page(s) in place:
 * `app.md` (X-app): see §5.6.
 
 
+#### 5.3.1 "Semantic Data Classes vs. Representations": settled outline (user, 2026-11-30)
+
+**Terminology (binding for every page and for KDoc):**
+* **semantic class**: what a value means, independent of encoding;
+* **representation**: an encoded form;
+* **wire model**: a serializable format class (awesn1 models, `JwsRaw`, `CoseBytes`, …);
+* **platform type**: JCA/SecKey objects. These are never called representations.
+
+**Scope (binding):** in this release, **only `indispensable` and `indispensable-pkix`** follow the semantic class ↔
+representation design with the shared `sourceRepresentation` machinery. JOSE and COSE do not. The docs state
+this plainly as current behaviour, without promising a version (D-18 style). Internal background, not for the docs:
+JOSE/COSE are expected to adopt it later and only partly (public keys, algorithm identifiers, signatures), staying
+separate modules.
+
+Statements, in page order. Each one is written only if its evidence holds on the branch. Re-verify and cite
+`path:line` or the test name in the log.
+
+| # | Statement | Evidence | Snippet |
+|---|-----------|----------|---------|
+| S1 | Semantic classes (e.g. `PublicKey`, `PrivateKey`, `Signature`, `SignatureAlgorithm`, `Digest`, `MessageAuthenticationCode`, `Certificate`/`TbsCertificate`, `CertificationRequest`, `CertificateExtension`, `AttributeTypeAndValue`, `GeneralName`, `CsrAttribute`) implement `WithSourceRepresentation` | interface declarations in `indispensable`/`indispensable-pkix` `commonMain` | — |
+| S2 | Representations in this release: awesn1 wire models, TLV, DER, PEM | `X509Representations.kt` | `core-semantic-explicit-vs-provider-conversion` |
+| S3 | Public constructors take semantic values. Semantic classes need no contextual serializer registration | `extensibility.md` (current), constructors | same |
+| S4 | ASN.1 accessors `.asn1.toRepresentation()/toTlv()/toDer()/toPem()` and `fromAsn1(...)` overloads all use the single `Signum.Der` | `X509Representations.kt:67-98` | same |
+| S5 | JWK/COSE_Key and JCA/SecKey conversions exist but retain no source | `JcaExtensions.kt` (no `decodeFrom`), josef/cosef `SourceRepresentationIsolationTest` | — |
+| S6 | A decoded value retains its source, and encoding to the same type returns it as received (byte-exact, including non-canonical but accepted input) | `Encodable.kt` `encodeTo` | `core-semantic-decode-retains-source` |
+| S7 | Encoding to another format is computed fresh, never cached, and doesn't replace the source | pkix test "A different source representation converts … without being replaced" | same |
+| S8 | Constructed values have no source, even after encoding; copies drop the source | pkix tests "Programmatic … retain no source …", "Copying a decoded extension encodes the new fields …" | `core-semantic-construct-no-source` |
+| S9 | `sourceFormat` reports the source type or `<no source>` | `Encodable.kt` | either snippet |
+| S10 | Equality compares meaning, not retained bytes | pkix test "Provider-decoded and constructed names agree on equality and hash codes" | `core-semantic-equality` |
+| S11 | `Signature` equality short-cuts when both carry the same retained source (optimization only) | `Signature.kt:50` | — |
+| S12 | Unknown/malformed values become unknown carriers that keep value and reason, round-trip, and don't hide the enclosing structure | pkix tests "Malformed recognized extension bodies are unknown and round-trip", "Unknown ASN.1 qualifiers remain nested opaque values …" | cross-ref `pkix-unknown-retained` |
+| S13 | JOSE/COSE decoding does not write the semantic source slot | josef/cosef `SourceRepresentationIsolationTest` | — |
+| S14 | JOSE/COSE keep received bytes in their own wire models (`JwsRaw`/`.Raw`, `CoseBytes.rawProtectedHeader`) so signatures verify over what was received | josef `JwsVerifierTest`, cosef `CoseProtectedHeaderVerificationTest` | — |
+| S15 | Platform types are converted on demand and keep no source | `JcaExtensions.kt`, iOS conversions | — |
+| S16 | Because meaning isn't tied to an encoding, new representations plug in via providers without changing semantic classes. Rules for authors live in `extensibility.md#representations-and-encoding` (fresh instances from decoders, `ImplementationError` on reuse; sources out of equality; format tags on wire models) | `Encodable.kt` `decodeFrom` | E13 if feasible |
+| S17 | C509 is not implemented | `extensibility.md` (current) | — |
+
+* `index.md` summary (2–3 sentences, F-front): what a value *means* is separate from how it's *encoded*. Decoded
+  values round-trip byte-exact, and new encodings can be added without touching the semantic classes. Link here.
+* Per-module table on each module page: semantic type → its representations in that module, plus a "retains
+  source" column (yes only for `indispensable`/`indispensable-pkix` ASN.1 representations).
+* Not in the docs: the test-only `J509` JSON certificate format. It is too exhaustive. A reduced custom-representation
+  example (E13) may be derived from it instead.
+
 #### 5.3.2 awesn1 notice page (`indispensable-asn1.md`): settled spec (user, 2026-11-30)
 
 The URL stays the same. The nav label becomes **"ASN.1 (awesn1)"**. No code fences except the three seam includes.
@@ -580,50 +646,6 @@ Approved tone samples (one wink on the whole page: "than this page ever had"):
 > If you are using _Indispensable_, awesn1 is already on your classpath. In most cases, migrating means updating
 > imports.
 
-#### 5.3.1 "Semantic Data Classes vs. Representations": settled outline (user, 2026-11-30)
-
-**Terminology (binding for every page and for KDoc):**
-* **semantic class**: what a value means, independent of encoding;
-* **representation**: an encoded form;
-* **wire model**: a serializable format class (awesn1 models, `JwsRaw`, `CoseBytes`, …);
-* **platform type**: JCA/SecKey objects. These are never called representations.
-
-**Scope (binding):** in this release, **only `indispensable` and `indispensable-pkix`** follow the semantic class ↔
-representation design with the shared `sourceRepresentation` machinery. JOSE and COSE do not. The docs state
-this plainly as current behaviour, without promising a version (D-18 style). Internal background, not for the docs:
-JOSE/COSE are expected to adopt it later and only partly (public keys, algorithm identifiers, signatures), staying
-separate modules.
-
-Statements, in page order. Each one is written only if its evidence holds on the branch. Re-verify and cite
-`path:line` or the test name in the log.
-
-| # | Statement | Evidence | Snippet |
-|---|-----------|----------|---------|
-| S1 | Semantic classes (e.g. `PublicKey`, `PrivateKey`, `Signature`, `SignatureAlgorithm`, `Digest`, `MessageAuthenticationCode`, `Certificate`/`TbsCertificate`, `CertificationRequest`, `CertificateExtension`, `AttributeTypeAndValue`, `GeneralName`, `CsrAttribute`) implement `WithSourceRepresentation` | interface declarations in `indispensable`/`indispensable-pkix` `commonMain` | — |
-| S2 | Representations in this release: awesn1 wire models, TLV, DER, PEM | `X509Representations.kt` | `core-semantic-explicit-vs-provider-conversion` |
-| S3 | Public constructors take semantic values. Semantic classes need no contextual serializer registration | `extensibility.md` (current), constructors | same |
-| S4 | ASN.1 accessors `.asn1.toRepresentation()/toTlv()/toDer()/toPem()` and `fromAsn1(...)` overloads all use the single `Signum.Der` | `X509Representations.kt:67-98` | same |
-| S5 | JWK/COSE_Key and JCA/SecKey conversions exist but retain no source | `JcaExtensions.kt` (no `decodeFrom`), josef/cosef `SourceRepresentationIsolationTest` | — |
-| S6 | A decoded value retains its source, and encoding to the same type returns it as received (byte-exact, including non-canonical but accepted input) | `Encodable.kt` `encodeTo` | `core-semantic-decode-retains-source` |
-| S7 | Encoding to another format is computed fresh, never cached, and doesn't replace the source | pkix test "A different source representation converts … without being replaced" | same |
-| S8 | Constructed values have no source, even after encoding; copies drop the source | pkix tests "Programmatic … retain no source …", "Copying a decoded extension encodes the new fields …" | `core-semantic-construct-no-source` |
-| S9 | `sourceFormat` reports the source type or `<no source>` | `Encodable.kt` | either snippet |
-| S10 | Equality compares meaning, not retained bytes | pkix test "Provider-decoded and constructed names agree on equality and hash codes" | `core-semantic-equality` |
-| S11 | `Signature` equality short-cuts when both carry the same retained source (optimization only) | `Signature.kt:50` | — |
-| S12 | Unknown/malformed values become unknown carriers that keep value and reason, round-trip, and don't hide the enclosing structure | pkix tests "Malformed recognized extension bodies are unknown and round-trip", "Unknown ASN.1 qualifiers remain nested opaque values …" | cross-ref `pkix-unknown-retained` |
-| S13 | JOSE/COSE decoding does not write the semantic source slot | josef/cosef `SourceRepresentationIsolationTest` | — |
-| S14 | JOSE/COSE keep received bytes in their own wire models (`JwsRaw`/`.Raw`, `CoseBytes.rawProtectedHeader`) so signatures verify over what was received | josef `JwsVerifierTest`, cosef `CoseProtectedHeaderVerificationTest` | — |
-| S15 | Platform types are converted on demand and keep no source | `JcaExtensions.kt`, iOS conversions | — |
-| S16 | Because meaning isn't tied to an encoding, new representations plug in via providers without changing semantic classes. Rules for authors live in `extensibility.md#representations-and-encoding` (fresh instances from decoders, `ImplementationError` on reuse; sources out of equality; format tags on wire models) | `Encodable.kt` `decodeFrom` | E13 if feasible |
-| S17 | C509 is not implemented | `extensibility.md` (current) | — |
-
-* `index.md` summary (2–3 sentences, F-front): what a value *means* is separate from how it's *encoded*. Decoded
-  values round-trip byte-exact, and new encodings can be added without touching the semantic classes. Link here.
-* Per-module table on each module page: semantic type → its representations in that module, plus a "retains
-  source" column (yes only for `indispensable`/`indispensable-pkix` ASN.1 representations).
-* Not in the docs: the test-only `J509` JSON certificate format. It is too exhaustive. A reduced custom-representation
-  example (E13) may be derived from it instead.
-
 **G3:** `mkdocs build --strict` passes. The checker passes in strict mode for module pages. The orchestrator
 reviews each page diff against the old page, focusing on wording drift (§7).
 
@@ -639,7 +661,8 @@ reviews each page diff against the old page, focusing on wording drift (§7).
 * `README.md`: rewrite per D-12. The `readme-slice` region is written by S-sup in Phase 2
   (`supreme/src/commonTest/…/examples/supreme/ReadmeExample.kt`, also used as the first snippet of `index.md`).
   Wording for the pitch and *Why Signum* bullets comes from the current `index.md`, shortened, not rewritten.
-* Warden sweep (D-13) across all pages and the README.
+* Warden sweep (D-13): F-front edits its own pages and the README directly and files Requests to the page owners
+  for every hit on their pages.
 
 #### 5.4.1 `features.md`: settled layout (user, 2026-11-30)
 
@@ -837,12 +860,15 @@ Resume reading list: <the minimal files to read to resume: plan sections, log, s
 
 ## 8. Open items (resolve before or at the named gate)
 
-* **Q-1 (G0):** only if the `pixelAVD` managed device can't run the filtered examples on the Linux/KVM CI runner
-  (§3.5). Compile-only is not an acceptable fallback.
-* **Q-2 (G1):** the user approves the example catalogue.
+* **Q-1 (first CI run):** the docs workflows have never run on GitHub. If the `pixelAVD` managed device can't run the
+  filtered examples on the Linux/KVM runner (§3.5), escalate. Compile-only is not an acceptable fallback.
+* **Q-2 (G1):** every `not feasible` flag against the settled lists (§5.1, §5.1.1) is decided by the user.
 * **Q-3 (G1):** any awesn1 parity gap (`dropped` row).
 * **Q-4 (X-log output, before G6):** any main-branch change found *missing* on this branch.
 * **Q-5 (G6):** accept or reject each entry in `STYLE_DEVIATIONS.md`.
+* **Q-11 (before touching publish workflows):** `actionlint` reports pre-existing findings in `publish-pages-only.yml`
+  and `publish-dry-run.yml` (`checkout`/`setup-java`/`configure-pages` @v3 "too old", SC2102, SC2295). Whether to fix
+  them is the user's call.
 * **Q-7 (resolved 2026-11-30):** E9 = PBKDF2 per NIST SP 800-132 + AES-GCM per NIST SP 800-38D.
 * **Q-10 (resolved 2026-11-30):** the spike becomes E14 (separate example block). "Signum vs. cryptography-kotlin"
   is reframed as complementary and cross-references E14. `InvalidSignature` moved to Indispensable. Sync factories

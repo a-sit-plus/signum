@@ -20,6 +20,7 @@ disagree, the plan wins. Report the disagreement to the user.
 4. `docs/migration-log/00-infra.md` (Phase 0 record, exact commands, gotchas, JS target section).
 5. `docs/migration-log/STYLE_GUIDE.md`.
 6. `docs/migration-log/snapshots/orchestrator/LATEST.md`.
+7. Skim `docs/migration-log/briefs/*.md`. These are what you hand to the worker agents.
 
 **Ignore every other plan or review file in the repository** (`docs/OVERHAUL_PLAN.md`, `mergeplan.md`,
 `*_PLAN.md` other than `DOCS_MIGRATION_PLAN.md`, `docs/provider-opening/**`, `review/**`, `.codex/**`). They are not
@@ -60,9 +61,10 @@ The phase and gate structure is in plan §4. Per phase:
 * One **git worktree per agent**, branch `docs/overhaul-<agent-id>` from the current `docs/overhaul` HEAD.
 * An agent edits only its row in plan §4.1 (file ownership). Shared files (`docs/mkdocs.yml`, build files,
   workflows, `CHANGELOG.md`) are yours. Agents **request** changes through their log's *Requests* section.
-* Each agent's brief = plan §1, §3, §6, §6.1, §7, `STYLE_GUIDE.md`, plus its own §5 section **and the settled list
-  entries it owns** (§5.1 rows, §5.1.1 rows, §5.3.1/§5.3.2/§5.4.1 where applicable), plus the resume protocol.
-  Say explicitly: "the lists are settled. Verify or flag `not feasible`; never add, drop or redesign."
+* **Each agent gets its ready-made, self-contained brief: `docs/migration-log/briefs/<agent-id>.md`** (A-asn1,
+  S-core, S-pkix, S-josef, S-cosef, S-sup, S-plat, S-ext, F-front, K-data, K-sup, X-app, X-log). Hand the worker
+  that file plus "work in worktree `docs/overhaul-<agent-id>`". The briefs restate the plan's settled lists
+  verbatim. If a brief and the plan ever disagree, the plan wins: fix the brief before launching.
 * Concurrency limits, which apply on one machine:
   * **Device runs are serialized.** Only one pixelAVD run and one iOS-simulator run may happen at a time, across all
     worktrees: they share the managed AVD, the simulator and the Keychain. Agents take the lock with
