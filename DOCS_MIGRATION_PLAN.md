@@ -316,10 +316,10 @@ the item is flagged to the orchestrator. Nothing is added beyond this list witho
 | E6 | **JWKS and key rotation** | Publish a JWKS from Signum keys, use the RFC 7638 thumbprint as `kid`, select by `kid` and verify, reject an unknown `kid`. Phase 1 must confirm the `JsonWebKeySet` API. | S-josef | settled |
 | E7 | **COSE_Sign1 as a CWT** | CBOR payload, CWT claims and `x5chain` in the protected header; sign, serialize, verify. Shows that received protected-header bytes are retained for verification. | S-cosef | settled |
 | E8 | **COSE_Mac0** | Same flow with an HMAC key. | S-cosef | settled |
-| E9 | **Password-protected secrets** | scrypt/PBKDF2 → AES-GCM sealed box → serialize → decrypt; a wrong password fails. | S-sup | **open (Q-7)** |
+| E9 | **Password-protected token (Fernet)** | Proposed: the [Fernet spec](https://github.com/fernet/spec) (`0x80` ‖ timestamp ‖ IV ‖ AES-128-CBC ciphertext ‖ HMAC-SHA256) via Supreme's `AES_128.CBC.HMAC.SHA_256.Custom` MAC input; key from the password via PBKDF2-HMAC-SHA256 (documented, high iteration count, random salt), as in the widely documented pyca recipe. Decrypt the spec's `verify.json` vectors, reject every `invalid.json` vector, round-trip and wrong password. Alternative: age scrypt recipient (C2SP age v1). | S-sup | **open (Q-7)** |
 | E10 | **Signature format interop** | One ECDSA signature as raw r‖s (JOSE/COSE) and as DER (X.509/JCA), converting between them. | S-core | settled |
 | E11 | **Bring your own signature scheme** | The cursory scheme from `extensibility-test`, annotated step by step. Regions are shared with `extensibility.md`. | S-ext | settled, required |
-| E12 | **JWE** | Not possible on this branch: there is no JWE encryption flow. ECDH-ES needs the JOSE Concat KDF (RFC 7518 §4.6), which is absent. Josef only models and parses JWEs. | S-josef | **open (Q-8)** |
+| E12 | ~~JWE~~ | **No JWE example** (Q-8 resolved). Josef models and parses JWEs (incl. `epk`/`apu`/`apv` and `HPKE-*` identifiers) but ships no JWE encryption flow. ECDH-ES needs the RFC 7518 Concat KDF, which lives in VC-K, not Signum. `indispensable-josef.md` describes exactly this scope. | S-josef | settled: dropped |
 
 Rejected, and **must not reappear** as examples:
 * hand-rolled ECDH + HKDF + AEAD, or ECIES-style public-key encryption (tempts people into rolling their own
@@ -552,9 +552,9 @@ Resume reading list: <the minimal files to read to resume: plan sections, log, s
 * **Q-3 (G1):** any awesn1 parity gap (`dropped` row).
 * **Q-4 (X-log output, before G6):** any main-branch change found *missing* on this branch.
 * **Q-5 (G6):** accept or reject each entry in `STYLE_DEVIATIONS.md`.
-* **Q-7 (before G1):** keep or drop E9 (password-based encryption composes KDF + AEAD by hand, which is the
-  same risk class as the rejected items).
-* **Q-8 (before G1):** JWE. Either the josef page only describes JWE modelling/parsing and there is no example,
-  or JOSE ECDH-ES (Concat KDF + a `JweEncrypted` build/decrypt flow) is implemented as library work first, outside
-  this migration.
+* **Q-7 (before G1):** the user allows KDF-derived symmetric keys when they follow a well-documented scheme without
+  footguns that fits in under 200 LoC as a self-contained example. Candidates: Fernet + PBKDF2 (proposed), age scrypt
+  recipient (alternative). Awaiting the user's choice.
+* **Q-8 (resolved 2026-11-30):** no JWE example. ECDH-ES is skipped (the Concat KDF lives in VC-K). The josef page
+  describes JWE modelling/parsing only.
 * **Q-6 (resolved 2026-11-30):** Oxford spelling (`-ize`), see D-10 and `STYLE_GUIDE.md` §5.
