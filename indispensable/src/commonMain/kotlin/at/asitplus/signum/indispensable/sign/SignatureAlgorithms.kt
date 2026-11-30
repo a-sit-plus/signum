@@ -37,6 +37,17 @@ class EcdsaAlgorithm(
     // Identity-equal curves always share a hash code, so this stays consistent with [equals].
     override fun hashCode() = (31 * digest.hashCode()) + requiredCurve.hashCode()
 
+    /**
+     * Whether [other] is ECDSA with the same [digest], irrespective of [requiredCurve].
+     *
+     * A required curve restricts which keys an identifier admits (as JOSE's `ES256` or COSE's `ESP256` do). X.509
+     * identifies ECDSA by its digest only, and the signature operation itself is the same.
+     */
+    override fun equalsCryptographically(other: SignatureAlgorithm): Boolean =
+        other is EcdsaAlgorithm && digest == other.digest
+
+    override fun cryptographicHashCode() = 31 * digest.hashCode() + EcdsaAlgorithm::class.hashCode()
+
     companion object : Enumeration<EcdsaAlgorithm> {
         /** View of [SignatureAlgorithm.entries]: all currently known ECDSA algorithms. */
         override val entries: Set<EcdsaAlgorithm>

@@ -23,6 +23,22 @@ interface SignatureAlgorithm : WithSourceRepresentation {
     /** The signature input format in which this algorithm accepts pre-hashed input, if any */
     val preHashedSignatureFormat: SignatureInputFormat get() = null
 
+    /**
+     * Whether [other] denotes the same signature operation, irrespective of identifier-specific metadata.
+     *
+     * Defaults to [equals]. Algorithms that carry metadata which only some formats can express override this.
+     * For example, [EcdsaAlgorithm.requiredCurve] is expressed by JOSE and COSE identifiers, but not by X.509.
+     * Signum compares the signature algorithms of certificates and certification requests this way, so that a
+     * value signed with a curve-bound signer equals its decoded X.509 form.
+     *
+     * Implementations must be an equivalence relation, and must hold whenever [equals] holds. Override
+     * [cryptographicHashCode] together with this function.
+     */
+    fun equalsCryptographically(other: SignatureAlgorithm): Boolean = this == other
+
+    /** A hash code consistent with [equalsCryptographically]. Defaults to [hashCode]. */
+    fun cryptographicHashCode(): Int = hashCode()
+
     @OptIn(SignumInternals::class)
     class Unknown internal constructor(
         source: X509AlgorithmIdentifier,

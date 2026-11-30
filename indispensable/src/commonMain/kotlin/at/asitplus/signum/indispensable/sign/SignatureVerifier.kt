@@ -53,7 +53,9 @@ suspend fun SignatureVerifier.verify(input: TbsCertificate, signature: Signature
 
 @IgnorableReturnValue
 suspend fun SignatureVerifier.verify(input: Certificate): SignatureVerifier.Success {
-    require(this.signatureAlgorithm == input.signatureAlgorithm)
+    require(this.signatureAlgorithm.equalsCryptographically(input.signatureAlgorithm)) {
+        "The verifier's signature algorithm ${this.signatureAlgorithm} does not match ${input.signatureAlgorithm}"
+    }
     return verify(input.tbsCertificate.asn1.toDer(), input.signature)
 }
 
@@ -67,7 +69,9 @@ suspend fun CertificationRequest.verify() =
 /** Verify the proof of possession of the contained public key. Asserts that [this] matches the encoded [CertificationRequest.publicKey].
  * @see SignatureVerifier.verify */
 suspend fun SignatureVerifier.verify(input: CertificationRequest): SignatureVerifier.Success {
-    require(this.signatureAlgorithm == input.signatureAlgorithm)
+    require(this.signatureAlgorithm.equalsCryptographically(input.signatureAlgorithm)) {
+        "The verifier's signature algorithm ${this.signatureAlgorithm} does not match ${input.signatureAlgorithm}"
+    }
     require(this.publicKey == input.publicKey)
     return verify(input.tbsCsr.asn1.toDer(), input.signature)
 }
