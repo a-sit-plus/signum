@@ -10,3 +10,10 @@ Decisions made:      Record the initial Gradle failure before changing build fil
 Pending on others:   None.
 Gotchas:             The app wrapper controls the Kotlin version used to compile the included build's Gradle logic. The default sandbox denied worktree and Git metadata writes.
 Resume reading list: docs/migration-log/briefs/X-app.md §5.2, docs/migration-log/X-app.md, demoapp/gradle/libs.versions.toml, gradle/libs.versions.toml
+
+---
+
+## Latest snapshot
+
+Current snapshot: [002 — composite port and build blocker](002-composite-port-and-build-blocker.md)
+Baseline history: [001 — baseline](001-baseline.md)
