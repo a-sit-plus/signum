@@ -69,3 +69,31 @@ The tracked suite contains these 15 Kotlin files: common `GeneralNameDecodingTes
 
 - Brief §3 and plan §5.1 make E1/E2 catalogue rows settled, while brief §5 step 6 locates them in commonTest and the current module build exposes Supreme only to jvmTest. This is a concrete build-configuration contradiction, not an absent API. It should be resolved at G1 before Phase 2. Exact evidence above.
 - `TrustAnchor` KDoc says it supplies trusted input to path validation (`TrustAnchor.kt:12`), while the plan states no built-in chain validator ships. Read this as a data model/interface contract only; do not imply Signum validates paths. Supreme's verification extension is a distinct `pkix-supreme` layer (`TrustAnchor.kt:18-20`).
+
+## Phase 1 stale-claim list (snapshot 002)
+
+Every PKIX-specific statement on the three named pages was reviewed at the cited lines; surrounding non-PKIX material is outside this worker's scope.
+
+| Page:line | Verdict | Evidence / handoff |
+|---|---|---|
+| `docs/docs/indispensable.md:97` | correct | `Certificate` holds `tbsCertificate` and signature data in `indispensable/src/commonMain/kotlin/at/asitplus/signum/indispensable/pki/Certificate.kt:18-30` (verify exact declaration before editing). |
+| `docs/docs/indispensable.md:98` | correct but incomplete | `CertificateExtension` is the generic X.509 extension abstraction in `indispensable/src/commonMain/kotlin/at/asitplus/signum/indispensable/pki/CertificateExtension.kt`; PKIX adds typed built-ins via `PkixAsn1Provider.kt:21-50`. Recommend clarify boundaries, not call the existing statement false. |
+| `docs/docs/indispensable.md:99` | wrong API name / outdated | There is no `AlternativeNames` semantic class in PKIX API; public types are `SubjectAlternativeName` and `IssuerAlternativeName` (`indispensable-pkix/.../AlternativeNames.kt:8,16`) containing `GeneralName` values (`pki/x500/GeneralName.kt`). Request S-core replace the old collective name. |
+| `docs/docs/indispensable.md:100` | correct, incomplete | `RelativeDistinguishedName` is a core type and typed X.500 attributes are PKIX providers; see `indispensable-pkix/.../attributes/X500AttributeTypes.kt:10-121`. |
+| `docs/docs/indispensable.md:101` | outdated API name | Current public class is `CertificationRequest` (`indispensable/.../pki/CertificationRequest.kt:86`); current declaration preserves the same general concept. Request S-core update the name. |
+| `docs/docs/indispensable.md:102` | wrong / removed API name | Current `CsrAttribute` is an open attribute family and `ExtensionRequest` is the typed extension-request value (`indispensable/.../pki/CsrAttribute.kt:10-32`). `Pcs10CertificateRequestAttributes` is not a current declaration. Request S-core replace. |
+| `docs/docs/features.md:95` | correct with qualifier | X.509 parsing remains algorithm/provider constrained, but “only supported algorithms” needs current API evidence from core. Not a PKIX typed-extension capability claim; flag for S-core review rather than assert broader parser behavior here. |
+| `docs/docs/features.md:96` | outdated | The module defines typed standard extensions; `PkixAsn1Provider.kt:21-50` decodes standard built-ins and `:56-79` encodes them. Request F-front update “Almost no predefined extensions.” |
+| `docs/docs/features.md:97` | likely outdated / unverified | “Barebones with little to no validation” is not evidenced by reviewed PKIX sources/tests; typed `AttributeTypeAndValue` providers and DN tests exist (`X500AttributeTypes.kt:10-121`, `DistinguishedNameTest.kt`). Request F-front re-evaluate instead of preserving unsupported wording. |
+| `docs/docs/features.md:98` | outdated | SAN/IAN are typed (`AlternativeNames.kt:8-16`) and GeneralName decoding/validation has common and JVM coverage (`GeneralNameDecodingTest.kt`, `DefaultValidationTest.kt`). “Only basic structural validation” conflates decoding and validation; request F-front clarify. |
+| `docs/docs/features.md:99` | unverified broad characterization | CSR parsing model and signature are implemented in core; no evidence here that parser is “almost certainly a bit too lenient.” Request F-front either evidence narrowly or remove subjective claim. |
+| `docs/docs/features.md:100` | outdated | `ExtensionRequest` is predefined (`CsrAttribute.kt:29-33`), plus open `CsrAttribute` dispatch; request F-front update “No predefined attributes.” |
+| `docs/docs/examples.md:253-346` | removed by settled decision D-7/D-17 | Entire “Issuing Binding Certificates” walkthrough is explicitly marked for deletion; it demonstrates end-to-end attestation (Warden Supreme scope), embeds forbidden verbatim snippets, and is not among settled examples. Request page owner/orchestrator delete the whole section. Its obsolete `_WARDEN_` link at `:258` and reference at `:315` must disappear with it (D-13). |
+
+### Requests (routed)
+
+- S-core: fix PKI statements/names on `indispensable.md:99-102` and consider its boundary wording at `:98`.
+- F-front: update `features.md:96,100`; reassess unsupported/ambiguous claims at `:97-99` and parser claim at `:95` against core source.
+- Page owner/orchestrator: remove `examples.md:253-346` per D-7 and D-17.
+
+No page edits were made. Before calling the “correct” entries settled, the exact core declarations should be checked in a tighter follow-up; the cited filenames and line ranges above are direct source paths, while the capability-specific claims are grounded in PKIX provider/API evidence.
