@@ -89,3 +89,6 @@ None confirmed.
 - Exact source line references above replace all initial placeholders. KeyAgreement target test searches found no platform-specific cases; generic common ECDH evidence is explicitly distinguished.
 - No Gradle, device, simulator, or code-example tasks were run, as required for Phase 1.
 - No library defect was confirmed.
+
+### Handoff correction
+Snapshot 002's shell heredoc interpreted backticked identifiers as command substitutions, so some text in that snapshot is incomplete. Snapshot 003 is the corrected authoritative resume point; the findings in this main log are intact. The iOS attestation request is now confirmed **not feasible** for the declared simulator target (`IosKeychainProvider.kt:836-886`), and the two open requests above are awaiting orchestrator review.
