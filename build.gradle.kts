@@ -70,7 +70,7 @@ tasks.register<Copy>("copyAppLegend") {
     from("demoapp/app.png")
 }
 
-// --- Documentation examples (DOCS_MIGRATION_PLAN.md §3.3) -------------------------------------------------------
+// --- Documentation examples (see buildlogic DocsExamples.kt) -------------------------------------------------------
 // Running any docs task switches the build into docs mode (see buildlogic DocsExamples.kt): all test tasks are
 // filtered to the example suites in `at.asitplus.signum.examples`, which then run on JVM, iOS simulator and pixelAVD.
 val androidDeviceExamplesVerified =

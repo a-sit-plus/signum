@@ -77,7 +77,7 @@ jobs:
               done
 
   android-examples:
-    # Docs examples on the pixelAVD managed device; macOS runners cannot run the emulator (DOCS_MIGRATION_PLAN.md §3.5)
+    # Docs examples on the pixelAVD managed device; macOS runners cannot run the emulator
     name: Docs examples - pixelAVD
     runs-on: ubuntu-latest
     timeout-minutes: 120

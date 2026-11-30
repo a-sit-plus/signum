@@ -1,7 +1,7 @@
 name: Docs Check
 # Builds the manual exactly as it would be published, which forces all documentation examples
 # (at.asitplus.signum.examples.*) to compile and run on JVM, iOS simulator and the pixelAVD managed device.
-# See DOCS_MIGRATION_PLAN.md §3.5. macOS runners cannot run the Android emulator (no nested virtualization),
+# macOS runners cannot run the Android emulator (no nested virtualization),
 # so the device examples run on Linux/KVM first and the macOS job only starts once they passed.
 on:
   pull_request:

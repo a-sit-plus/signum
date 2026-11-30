@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Documentation snippet checker for Signum (DOCS_MIGRATION_PLAN.md §3.3).
+"""Documentation snippet checker for Signum.
 
 Enforces that the manual contains no verbatim code: every fence in docs/docs/*.md consists solely of
 pymdownx.snippets include lines that point at named regions inside `at/asitplus/signum/examples/` test sources.

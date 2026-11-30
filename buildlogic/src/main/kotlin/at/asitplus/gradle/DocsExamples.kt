@@ -7,7 +7,7 @@ import org.gradle.kotlin.dsl.extra
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 /*
- * Documentation examples wiring (see DOCS_MIGRATION_PLAN.md §3.3).
+ * Documentation examples wiring.
  *
  * Examples are TestBalloon suites in the package `at.asitplus.signum.examples.<module>` inside regular test source
  * sets. When a docs task is requested (`docsExamples*`, `mkDocs*`) or `-Psignum.docs.examplesOnly=true` is set, the
@@ -30,7 +30,7 @@ enum class DocsTarget(val alias: String, val testTask: String, val requirement: 
     JS_NODE("docsExamplesJsNodeTest", "jsNodeTest", "a JS target with nodejs()"),
 }
 
-/** Targets used when a module declares nothing (DOCS_MIGRATION_PLAN.md D-5). */
+/** Targets used when a module declares nothing: JVM, iOS simulator and the pixelAVD managed device. */
 val DEFAULT_DOCS_TARGETS = setOf(DocsTarget.JVM, DocsTarget.IOS_SIMULATOR, DocsTarget.ANDROID_DEVICE)
 
 private const val DOCS_TARGETS_KEY = "signum.docs.targets"
