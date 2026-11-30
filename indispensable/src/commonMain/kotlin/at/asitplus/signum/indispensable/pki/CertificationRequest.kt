@@ -103,7 +103,7 @@ class CertificationRequest(
 
     override fun hashCode(): Int {
         var result = tbsCsr.hashCode()
-        result = 31 * result + signatureAlgorithm.hashCode()
+        result = 31 * result + signatureAlgorithm.cryptographicHashCode()
         return result
     }
 

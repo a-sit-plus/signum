@@ -44,7 +44,7 @@ interface Signature : WithSourceRepresentation, AbstractSignature {
             fromAsn1(X509SignatureValue(sigBytes))
 
         fun signaturesEqual(leftAlg: SignatureAlgorithm, left: AbstractSignature, rightAlg: SignatureAlgorithm, right: AbstractSignature): Boolean {
-            if (leftAlg != rightAlg) return false
+            if (!leftAlg.equalsCryptographically(rightAlg)) return false
             if (left is Signature && right is Signature) return (left == right)
             // this covers unparsed signatures on both sides
             if (left.sourceRepresentation presentAndEquals right.sourceRepresentation) return true

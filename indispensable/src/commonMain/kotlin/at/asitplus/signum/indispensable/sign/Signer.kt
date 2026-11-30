@@ -103,8 +103,12 @@ suspend inline fun Signer.sign(data: Sequence<ByteArray>) =
 
 /** Shorthand helper to create an [Certificate] by signing [tbsCertificate] */
 suspend fun Signer.sign(tbsCertificate: TbsCertificate): Certificate {
-    if (signatureAlgorithm != tbsCertificate.signatureAlgorithm)
+    val tbsAlgorithm = tbsCertificate.signatureAlgorithm
+    if (!signatureAlgorithm.equalsCryptographically(tbsAlgorithm))
         throw Asn1StructuralException("The signer's signature algorithm does not match the TbsCertificate's.")
+    val signingKey = publicKey
+    if (tbsAlgorithm is EcdsaAlgorithm && signingKey is EcdsaPublicKey && !tbsAlgorithm.matchesRequiredCurve(signingKey.curve))
+        throw Asn1StructuralException("The TbsCertificate's signature algorithm requires ${tbsAlgorithm.requiredCurve}, the signer uses ${signingKey.curve}.")
     return Certificate(
         tbsCertificate = tbsCertificate,
         signatureValue = sign(tbsCertificate.asn1.toDer()).signature
