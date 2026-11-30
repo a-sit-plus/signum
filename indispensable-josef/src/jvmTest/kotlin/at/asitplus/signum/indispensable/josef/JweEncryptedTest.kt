@@ -17,6 +17,8 @@ import com.nimbusds.jose.jwk.Curve
 import com.nimbusds.jose.jwk.gen.ECKeyGenerator
 import com.nimbusds.jose.util.Base64URL
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import io.matthewnelson.encoding.base16.Base16
 import io.matthewnelson.encoding.core.Encoder.Companion.encodeToString
 import org.kotlincrypto.random.CryptoRand
@@ -98,6 +100,10 @@ val JweEncryptedTest by matrixSuite {
             val key = alg.randomKey(random = object : CryptoRand() {
                 override fun nextBytes(buf: ByteArray) = Random.nextBytes(buf)
             }).toJsonWebKey()
+            // regression: both symmetric overloads must emit kty=oct
+            key.type shouldBe JwkType.SYM
+            key.toSymmetricKey().toJsonWebKey(key.keyId, "encrypt").type shouldBe JwkType.SYM
+            joseCompliantSerializer.encodeToString(JsonWebKey.serializer(), key) shouldContain "\"kty\":\"oct\""
             val ciphertext = key.encrypt(plain)
             ciphertext.decrypt(key) shouldBe plain
         }
