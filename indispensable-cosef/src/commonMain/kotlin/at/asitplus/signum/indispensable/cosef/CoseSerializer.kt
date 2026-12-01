@@ -4,7 +4,7 @@ import kotlinx.serialization.decodeFromByteArray
 
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.fromAsn1
-import at.asitplus.signum.indispensable.cosef.io.ByteStringWrapperSerializer
+import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.signum.indispensable.io.Base64Strict
 import at.asitplus.signum.indispensable.io.TransformingSerializerTemplate
@@ -91,10 +91,12 @@ class CoseMacSerializer<P : Any?>(
     }
 )
 
-private fun <P : Any?> ByteArray?.toNullablePayload(serializer: KSerializer<P>): P? = when {
-    this == null || this.isEmpty() -> null
-    else -> toTypedPayload(serializer)
-}
+/**
+ * `nil` stays `null`, while an empty byte string is passed on (and decodes to an empty [ByteArray], but fails for
+ * typed payloads, as zero bytes are no CBOR data item).
+ */
+private fun <P : Any?> ByteArray?.toNullablePayload(serializer: KSerializer<P>): P? =
+    this?.toTypedPayload(serializer)
 
 private fun ByteArray.toSignature(
     protectedHeader: CoseHeader,
@@ -105,23 +107,31 @@ private fun ByteArray.toSignature(
     else
         RsaSignature(this)
 
-private fun <P : Any?> ByteArray.toTypedPayload(serializer: KSerializer<P>): P =
-    if (serializer == ByteArraySerializer()) {
-        @Suppress("UNCHECKED_CAST")
-        (this as P)
-    } else {
-        runCatching { fromBytes(serializer) }
-            .getOrElse { fromByteStringWrapper(serializer) }
+/**
+ * Decodes the content of the payload byte string deterministically:
+ * - [ByteArraySerializer]: the bytes as they are (they need not be CBOR at all),
+ * - [CborRaw.ByteStringSerializer]: the bytes as a [CborRaw] (the payload bytes are the CBOR data item, no further
+ *   byte string layer is expected),
+ * - any other serializer: an embedded CBOR data item (a byte string tagged with 24, as written by
+ *   [CoseSigned.create]/[CoseMac.create]) is decoded from the content of that byte string, everything else is
+ *   decoded directly.
+ */
+private fun <P : Any?> ByteArray.toTypedPayload(serializer: KSerializer<P>): P {
+    @Suppress("UNCHECKED_CAST")
+    return when (serializer) {
+        ByteArraySerializer() -> this as P
+        CborRaw.ByteStringSerializer -> CborRaw.deserialize(this) as P
+        else -> {
+            val raw = CborRaw.deserialize(this)
+            if (raw.tags == EMBEDDED_CBOR_TAGS && raw.type == CborRaw.Type.BYTE_STRING)
+                coseCompliantSerializer.decodeFromByteArray(serializer, raw.untagged.bytes())
+            else
+                coseCompliantSerializer.decodeFromByteArray(serializer, this)
+        }
     }
+}
 
-private fun <P : Any?> ByteArray.fromBytes(serializer: KSerializer<P>): P =
-    coseCompliantSerializer.decodeFromByteArray(serializer, this)
-
-private fun <P : Any?> ByteArray.fromByteStringWrapper(serializer: KSerializer<P>): P =
-    coseCompliantSerializer.decodeFromByteArray(
-        ByteStringWrapperSerializer(serializer),
-        this
-    ).value
+private val EMBEDDED_CBOR_TAGS = listOf(24uL)
 
 private fun CoseHeader.usesEC(): Boolean? = when (algorithm) {
     null -> certificateChain?.firstOrNull()

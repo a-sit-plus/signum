@@ -1,10 +1,11 @@
 package at.asitplus.signum.indispensable.cosef
 
-import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.cosef.io.Base16Strict
+import at.asitplus.signum.indispensable.cosef.io.FirstOf
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
+import at.asitplus.signum.indispensable.cosef.io.decodeElementFirstOf
 import at.asitplus.signum.indispensable.mac.MessageAuthenticationCode
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
@@ -580,17 +581,12 @@ object CoseKeySerializer : KSerializer<CoseKey> {
                                     )
                                 } else {
                                     // We don't know yet if its EC2 or RSA, so try bytes first, then Curve
-                                    nKCrv = catchingUnwrapped {
-                                        decodeNullableSerializableElement(
-                                            mapDescriptor,
-                                            index,
-                                            ByteArraySerializer()
-                                        )
-                                    }.getOrNull() ?: decodeNullableSerializableElement(
+                                    nKCrv = decodeElementFirstOf(
                                         mapDescriptor,
                                         index,
+                                        ByteArraySerializer(),
                                         CoseEllipticCurveSerializer
-                                    )
+                                    ).decoded
                                 }
                             }
 
@@ -601,19 +597,18 @@ object CoseKeySerializer : KSerializer<CoseKey> {
                                     ByteArraySerializer()
                                 )
 
-                            labels["y"] -> catchingUnwrapped {
-                                y = decodeNullableSerializableElement(
-                                    mapDescriptor,
-                                    index,
-                                    ByteArraySerializer()
-                                )
-                            }.getOrElse {
-                                isCompressed = true
-                                yBool = decodeNullableSerializableElement(
-                                    mapDescriptor,
-                                    index,
-                                    Boolean.serializer()
-                                )
+                            // byte string for uncompressed, boolean (sign bit) for compressed EC keys
+                            labels["y"] -> when (val decoded = decodeElementFirstOf(
+                                mapDescriptor,
+                                index,
+                                ByteArraySerializer(),
+                                Boolean.serializer()
+                            )) {
+                                is FirstOf.First -> y = decoded.value
+                                is FirstOf.Second -> {
+                                    isCompressed = true
+                                    yBool = decoded.value
+                                }
                             }
 
                             labels["d"] -> d =
