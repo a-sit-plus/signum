@@ -14,6 +14,12 @@ listOf("iphoneos", "iphonesimulator").forEach { sdk ->
         group = "build"
         workingDir = projectDir
 
+        // When Gradle itself runs inside an Xcode build (the showcase app's "Run Script" phase), the environment carries
+        // the outer build's settings (SDKROOT, ARCHS, TOOLCHAINS, …). A nested xcodebuild picks them up and crashes
+        // ("The Xcode build system has crashed"), so start it with only the basics.
+        val keep = setOf("PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", "LC_ALL", "DEVELOPER_DIR")
+        environment = System.getenv().filterKeys { it in keep }
+
         commandLine(
             "xcodebuild",
             "-project", "AESwift.xcodeproj",
