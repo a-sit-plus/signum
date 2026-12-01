@@ -27,10 +27,10 @@ interface Signature : WithSourceRepresentation, AbstractSignature {
     val humanReadableString: String get() = "${this::class.simpleName ?: "Signature"}(signature=${this@Signature.asn1.toTlv().prettyPrint()})"
 
     @Deprecated(message = "Signature types migrated out of Signature as part of providerization",
-        replaceWith = ReplaceWith("EcdsaSignature"))
+        replaceWith = ReplaceWith("EcdsaSignature", "at.asitplus.signum.indispensable.sign.EcdsaSignature"))
     typealias EC = EcdsaSignature
     @Deprecated(message = "Signature types migrated out of Signature as part of providerization",
-        replaceWith = ReplaceWith("RsaSignature"))
+        replaceWith = ReplaceWith("RsaSignature", "at.asitplus.signum.indispensable.sign.RsaSignature"))
     typealias RSA = RsaSignature
 
     companion object {

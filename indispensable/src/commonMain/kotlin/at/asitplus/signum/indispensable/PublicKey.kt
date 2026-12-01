@@ -67,10 +67,10 @@ interface PublicKey : WithSourceRepresentation {
     }
 
     @Deprecated(message = "Public key types migrated out of PublicKey as part of providerization",
-        replaceWith = ReplaceWith("EcdsaPublicKey"))
+        replaceWith = ReplaceWith("EcdsaPublicKey", "at.asitplus.signum.indispensable.sign.EcdsaPublicKey"))
     typealias EC = EcdsaPublicKey
     @Deprecated(message = "Public key types migrated out of PublicKey as part of providerization",
-        replaceWith = ReplaceWith("RsaPublicKey"))
+        replaceWith = ReplaceWith("RsaPublicKey", "at.asitplus.signum.indispensable.sign.RsaPublicKey"))
     typealias RSA = RsaPublicKey
 }
 
