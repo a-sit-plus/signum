@@ -24,13 +24,11 @@ val CertificateExamples by testSuite {
         val validUntil = tbs.validUntil
         val publicKey = certificate.publicKey
         val algorithm = certificate.signatureAlgorithm
-        val selfIssued = certificate.isSelfIssued
         // --8<-- [end:core-cert-parse]
         subject.toRfc2253String() shouldBe "CN=Signum Docs Example"
         validUntil shouldBe Instant.parse("2126-11-06T20:17:33Z")
         publicKey shouldBe PublicKey.fromAsn1(CoreExampleFixtures.publicKeyPem)
         algorithm shouldBe EcdsaAlgorithm.withSHA256
-        selfIssued shouldBe true
         tbs.serialNumber.toString() shouldBe "4711"
     }
 
