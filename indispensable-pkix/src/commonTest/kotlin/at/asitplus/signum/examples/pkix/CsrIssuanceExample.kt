@@ -39,46 +39,46 @@ val CsrIssuanceExample by testSuite {
         Signum.installPkix()
 
         // --8<-- [start:pkix-csr-create]
-        val clientSigner = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1; digest = Digest.SHA256 } }
+        /* (1)! */ val clientSigner = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1; digest = Digest.SHA256 } }
 
-        val csr = clientSigner.sign(
+        /* (2)! */ val csr = clientSigner.sign(
             TbsCertificationRequest(
                 subjectName = Name(listOf(RelativeDistinguishedName(CommonName("device-4711.example.com")))),
-                publicKey = clientSigner.publicKey,
-                extensions = listOf(
+                /* (3)! */ publicKey = clientSigner.publicKey,
+                /* (4)! */ extensions = listOf(
                     SubjectAlternativeName(listOf(DNSName("device-4711.example.com"), DNSName("device.example.com")))
                 ),
             )
         )
-        val csrPem = csr.asn1.toPem()
+        /* (5)! */ val csrPem = csr.asn1.toPem()
         // --8<-- [end:pkix-csr-create]
         csrPem.lines().first() shouldBe "-----BEGIN CERTIFICATE REQUEST-----"
 
         // --8<-- [start:pkix-csr-issue]
-        val received = CertificationRequest.fromAsn1(csrPem)
-        received.verify() // throws if the signature does not match the contained public key
+        /* (1)! */ val received = CertificationRequest.fromAsn1(csrPem)
+        /* (2)! */ received.verify()
 
-        val requestedSan = received.tbsCsr.extensions.filterIsInstance<SubjectAlternativeName>().single()
+        /* (3)! */ val requestedSan = received.tbsCsr.extensions.filterIsInstance<SubjectAlternativeName>().single()
 
-        val caSigner = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1; digest = Digest.SHA256 } }
+        /* (4)! */ val caSigner = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1; digest = Digest.SHA256 } }
         val caName = Name(listOf(
             RelativeDistinguishedName(Organization("Example PKI")),
             RelativeDistinguishedName(CommonName("Example Device CA")),
         ))
 
-        val certificate = caSigner.sign(
+        /* (5)! */ val certificate = caSigner.sign(
             TbsCertificate(
                 serialNumber = BigInteger.fromInt(42),
                 signatureAlgorithm = caSigner.signatureAlgorithm,
                 issuerName = caName,
                 validFrom = Instant.parse("2025-01-01T00:00:00Z"),
                 validUntil = Instant.parse("2026-01-01T00:00:00Z"),
-                subjectName = received.tbsCsr.subjectName,
-                publicKey = received.publicKey,
+                /* (6)! */ subjectName = received.tbsCsr.subjectName,
+                /* (7)! */ publicKey = received.publicKey,
                 extensions = listOf(
                     BasicConstraints(ca = false),
                     KeyUsage(UsageBit.DIGITAL_SIGNATURE),
-                    SubjectAlternativeName(requestedSan.generalNames),
+                    /* (8)! */ SubjectAlternativeName(requestedSan.generalNames),
                 ),
             )
         )
