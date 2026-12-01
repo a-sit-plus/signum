@@ -37,7 +37,6 @@ exportXCFramework(
     transitiveExports = false,
     static = false,
     serialization("cbor"),
-    datetime(),
     project(":indispensable"),
     libs.awesn1.crypto,
     libs.awesn1.oids,

@@ -46,7 +46,6 @@ exportXCFramework(
     transitiveExports = false,
     static = false,
     serialization("json"),
-    datetime(),
     project(":indispensable"),
     libs.awesn1.crypto,
     libs.awesn1.oids,
