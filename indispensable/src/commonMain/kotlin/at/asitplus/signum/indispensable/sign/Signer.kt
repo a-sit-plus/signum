@@ -56,11 +56,11 @@ interface Signer {
     val mayRequireUserUnlock: Boolean get() = true
 
     @Deprecated(message = "Concrete algorithm types migrated out of Signer as part of providerization",
-        replaceWith = ReplaceWith("EcdsaSigner"))
+        replaceWith = ReplaceWith("ECDSASigner"))
     typealias ECDSA = ECDSASigner
 
     @Deprecated(message = "Concrete algorithm types migrated out of Signer as part of providerization",
-        replaceWith = ReplaceWith("RsaSigner"))
+        replaceWith = ReplaceWith("RSASigner"))
     typealias RSA = RSASigner
 
     interface WithExportableKey : Signer {
