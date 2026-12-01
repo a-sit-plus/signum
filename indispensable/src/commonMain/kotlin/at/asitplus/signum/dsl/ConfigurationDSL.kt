@@ -77,7 +77,7 @@ object DSL {
          * - [S] configured with [defaultConfiguration] if no option was configured
          *
          * Note that any given generalized storage should only have one default option.
-         * If multiple default options are added, behavior will be unpredictable if not explicitly configured by the user.
+         * If multiple default options are added, behaviour will be unpredictable if not explicitly configured by the user.
          */
         fun <S:T> defaultOption(key: String, factory: ()->S, defaultConfiguration: S.()->Unit = {}): Invokable<S?, S> =
             ChildOrNull(
