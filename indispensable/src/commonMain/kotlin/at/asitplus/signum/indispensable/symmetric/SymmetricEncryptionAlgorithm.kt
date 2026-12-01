@@ -183,7 +183,9 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
         override val keySize: BitLength
     ) : SymmetricEncryptionAlgorithm<A, I>, BlockCipher<A, I> {
         override val mode: BlockCipher.ModeOfOperation = modeOfOps
-        override val blockSize: BitLength = AES.blockSize
+        // A getter, not a field: instances may be constructed while `AES` itself is still initializing (e.g. the global
+        // constants, when an `AESDefinition` is the first thing touched), and `AES.blockSize` reads null then.
+        override val blockSize: BitLength get() = AES.blockSize
         override val name: String = "AES-${keySize.bits} ${modeOfOps.acronym}"
 
         override fun toString(): String = name
@@ -207,7 +209,7 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
             override val authCapability = AuthCapability.authenticatedIntegrated
             override val nonceTrait = NonceTrait.required
             override val requiredNonceSize = 96u.bit
-            override val authenticationTagSize = blockSize
+            override val authenticationTagSize: BitLength get() = blockSize
             override val oid: ObjectIdentifier = when (keySize.bits) {
                 128u -> KnownOIDs.aes128_GCM
                 192u -> KnownOIDs.aes192_GCM

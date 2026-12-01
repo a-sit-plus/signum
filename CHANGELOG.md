@@ -45,6 +45,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Remove `JwsHeader.publicKey`, `keyAttestationParsed` and `verifierAttestationParsed`
     * Deprecate `JweEncryption.text` in favour of `identifier`
     * JWK `crv` serialization supports P-256, P-384 and P-521; encoding a custom curve throws
+* Fix `SymmetricEncryptionAlgorithm.AES_128`/`AES_192`/`AES_256` GCM instances reporting no `authenticationTagSize` (and AES instances no `blockSize`) when an `AESDefinition` or `SymmetricEncryptionAlgorithm.AES` was the first symmetric type used in a process; encryption then failed with "Authenticated algorithms must provide their tag size"
 * COSE: `ECCurve.toCoseCurve()` throws `UnsupportedCryptoException` for curves without a COSE identifier
 * COSE: Add `CborRaw`, a read-only, byte-exact view of a single CBOR data item that retains all tags, for data of unknown structure
     * `CborRaw.deserialize()` validates the input strictly (definite lengths only, valid UTF-8, bounded nesting); `type`, `tags`, typed accessors, `items()`, `entries()` (order and duplicates preserved), `get()` and `unwrapEmbedded()` navigate it, and `decodeAs()` hands any part to a typed serializer
