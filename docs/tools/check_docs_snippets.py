@@ -7,7 +7,8 @@ pymdownx.snippets include lines that point at named regions in the current examp
 Usage:
     python3 -I docs/tools/check_docs_snippets.py [--root DIR] [--strict] [--sync-readme]
 
-Without --strict, violations are reported but the exit code is 0 (report-only mode, used until Gate G4).
+Without --strict, violations are reported but the exit code is 0 (report-only mode). The Gradle task
+checkDocsSnippets passes --strict unless -Psignum.docs.strictSnippets=false is given.
 --sync-readme rewrites the README fence between the readme-slice markers from region `readme-slice` before checking.
 Standard library only.
 """

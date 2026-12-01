@@ -75,7 +75,9 @@ tasks.register<Copy>("copyAppLegend") {
 // filtered to the example suites in `at.asitplus.signum.examples`, which then run on JVM, iOS simulator and pixelAVD.
 val androidDeviceExamplesVerified =
     providers.gradleProperty("signum.docs.androidDeviceExamplesVerified").orNull == "true"
-val strictSnippets = providers.gradleProperty("signum.docs.strictSnippets").orNull == "true"
+// Strict by default: any verbatim code or dangling region fails the docs build. `-Psignum.docs.strictSnippets=false`
+// only reports violations (useful while restructuring pages locally; never in CI).
+val strictSnippets = providers.gradleProperty("signum.docs.strictSnippets").orNull != "false"
 
 val migrationLegacyExamples by tasks.registering(Exec::class) {
     group = "documentation"
