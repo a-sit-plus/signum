@@ -67,9 +67,9 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Signing and verification types (`Signer`, `SignatureVerifier`, `SignatureResult`, `SignatureInput`, `verifierFor`, `signerFor`, `makeVerifier`, signing of `TbsCertificate`s and `TbsCertificationRequest`s) move from Supreme to `at.asitplus.signum.indispensable.sign`; deprecated typealiases remain in Supreme for `Signer`, `SignatureResult`, `UserInitiatedCancellation` and `UnlockFailed`
     * Remove `SignatureResult.Error`: unexpected signing failures are thrown. `UserInitiatedCancellationReason` becomes `UserInitiatedCancellation`
     * `exportPrivateKey()` is only available on `Signer.WithExportableKey`
-    * Remove `PlatformVerifier`, `KotlinVerifier` and their configuration; verifiers are selected through providers and configured with `VerifierConfiguration`
+    * Remove `PlatformVerifier`, `KotlinVerifier`, their configuration and `Signer.makePlatformVerifier`; verifiers are selected through providers and configured with `VerifierConfiguration`, and `platformVerifierFor` is a deprecated alias of `verifierFor`
     * Digest, MAC, KDF and key-agreement operations move from Supreme to `at.asitplus.signum.indispensable.digest`, `.mac`, `.kdf` and `.agree`
-    * `Signer.Ephemeral`, signing of `TbsCertificate`s and `TbsCertificationRequest`s, `SignatureVerifier.verify`, `digest`, `mac`, `deriveKey`, `keyAgreement`, `ECDH.Ephemeral` and the HPKE operations are now `suspend`
+    * `Signer.Ephemeral`, `Signer.WithExportableKey.exportPrivateKey`, `SignatureVerifier.verify`, `SignatureInput.convertTo`, `digest`, `mac`, `ECDH.Ephemeral` and the HPKE operations are now `suspend` (signing of `TbsCertificate`s and `TbsCertificationRequest`s, `deriveKey` and `keyAgreement` already were)
     * DSL types move to `at.asitplus.signum.dsl`, and the DSL accessors (`ec`, `rsa`, `hardware`, `purposes`, …) are extension properties that need to be imported from there
     * `Signum.installSupreme()` must be called before using any Supreme operation
     * `JKSProvider` is now also available on Android
