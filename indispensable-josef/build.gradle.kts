@@ -21,7 +21,6 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":indispensable"))
-            implementation(kmmresult())
             implementation(project(":internals"))
             api(libs.multibase)
             implementation(libs.bignum) //Intellij bug work-around
@@ -40,6 +39,7 @@ exportXCFramework(
     transitiveExports = false,
     static = false,
     serialization("json"),
+    kmmresult(),
     project(":indispensable"),
     libs.awesn1.crypto,
     libs.awesn1.oids,
