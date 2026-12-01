@@ -35,8 +35,8 @@ The table is exact for this release. It lists what a custom provider can and can
 ## Current Limitations
 
 !!! info "Not everything is a provider yet"
-    The rows marked **No** above are closed to provider-based extension. Opening these areas to providers as well is a goal, but nothing on this page depends on it:
-    the page describes this release as it is, and the list below is its boundary.
+    The areas marked **No** above are not open to providers in this release. Opening them up, too, is planned.
+    Until then, the list below shows exactly where the boundaries are.
 
 - **Symmetric and asymmetric encryption** are closed to _Supreme_'s built-in algorithms. You can define your own `SymmetricEncryptionAlgorithm`, `AsymmetricEncryptionAlgorithm` or `SymmetricKey` types, but _Supreme_ will not run them: its `encrypt` and `decrypt` operations throw `UnsupportedCryptoException`, so such types must bring their own operations. See [Encryption and Key Agreement](#encryption-and-key-agreement).
 - **Key agreement** is extensible for ECDH only. Any other `KeyAgreementPrivateValue` makes `keyAgreement` throw `UnsupportedCryptoException`.
