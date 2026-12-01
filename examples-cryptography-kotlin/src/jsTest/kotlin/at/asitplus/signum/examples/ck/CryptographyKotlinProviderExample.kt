@@ -48,113 +48,113 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 
 // --8<-- [start:ck-config-dsl]
-class CkEcdsaConfiguration : EphemeralSignerConfiguration.AlgorithmSpecific() { /* (1)! */
-    var curve: ECCurve = ECCurve.SECP_256_R_1
+/* (1)! */ class CkEcdsaConfiguration : EphemeralSignerConfiguration.AlgorithmSpecific() {
+    /* (2)! */ var curve: ECCurve = ECCurve.SECP_256_R_1
 }
 
-val EphemeralSignerConfiguration.ec get() = _algSpecific.defaultOption("CK_ECDSA", ::CkEcdsaConfiguration) /* (2)! */
+/* (3)! */ val EphemeralSignerConfiguration.ec get() = _algSpecific.defaultOption("CK_ECDSA", ::CkEcdsaConfiguration)
 // --8<-- [end:ck-config-dsl]
 
 // --8<-- [start:ck-signer]
-private class CkSigner(
+/* (1)! */ private class CkSigner(
     override val publicKey: EcdsaPublicKey,
     override val signatureAlgorithm: EcdsaAlgorithm,
-    private val loadKey: suspend () -> ECDSA.PrivateKey, /* (1)! */
+    /* (2)! */ private val loadKey: suspend () -> ECDSA.PrivateKey,
 ) : Signer.WithExportableKey {
-    override val mayRequireUserUnlock = false
-    private var key: ECDSA.PrivateKey? = null
-    private suspend fun key() = key ?: loadKey().also { key = it }
+    /* (3)! */ override val mayRequireUserUnlock = false
+    /* (4)! */ private var key: ECDSA.PrivateKey? = null
+    /* (5)! */ private suspend fun key() = key ?: loadKey().also { key = it }
 
-    override suspend fun sign(data: SignatureInput) = SignatureResult.make { /* (2)! */
-        val raw = key().signatureGenerator(signatureAlgorithm.digest.toCk(), ECDSA.SignatureFormat.RAW)
+    /* (6)! */ override suspend fun sign(data: SignatureInput) = SignatureResult.make {
+        /* (7)! */ val raw = key().signatureGenerator(signatureAlgorithm.digest.toCk(), ECDSA.SignatureFormat.RAW)
             .generateSignature(data.bytes())
-        EcdsaSignature.fromP1363Bytes(publicKey.curve, raw)
+        /* (8)! */ EcdsaSignature.fromP1363Bytes(publicKey.curve, raw)
     }
 
-    @SecretExposure
-    override suspend fun exportPrivateKey() = /* (3)! */
-        PrivateKey.fromAsn1(key().encodeToByteArray(EC.PrivateKey.Format.DER)) as PrivateKey.WithPublicKey
+    /* (9)! */ @SecretExposure
+    override suspend fun exportPrivateKey() =
+        /* (10)! */ PrivateKey.fromAsn1(key().encodeToByteArray(EC.PrivateKey.Format.DER)) as PrivateKey.WithPublicKey
 }
 // --8<-- [end:ck-signer]
 
 // --8<-- [start:ck-helpers]
-private fun ECCurve.toCk() = when (this) {
+/* (1)! */ private fun ECCurve.toCk() = when (this) {
     ECCurve.SECP_256_R_1 -> EC.Curve.P256
     ECCurve.SECP_384_R_1 -> EC.Curve.P384
     ECCurve.SECP_521_R_1 -> EC.Curve.P521
-    else -> null
+    /* (2)! */ else -> null
 }
 
-private fun Digest?.toCk(): CryptographyAlgorithmId<dev.whyoleg.cryptography.algorithms.Digest>? = when (this) {
+/* (3)! */ private fun Digest?.toCk(): CryptographyAlgorithmId<dev.whyoleg.cryptography.algorithms.Digest>? = when (this) {
     Digest.SHA256 -> SHA256
     Digest.SHA384 -> SHA384
     Digest.SHA512 -> SHA512
-    else -> null /* (1)! */
+    /* (4)! */ else -> null
 }
 
-private fun SignatureInput.bytes(): ByteArray {
-    require(format == null) { "Pre-hashed input is not supported by this provider" }
-    return data.fold(ByteArray(0)) { acc, chunk -> acc + chunk }
+/* (5)! */ private fun SignatureInput.bytes(): ByteArray {
+    /* (6)! */ require(format == null) { "Pre-hashed input is not supported by this provider" }
+    /* (7)! */ return data.fold(ByteArray(0)) { acc, chunk -> acc + chunk }
 }
 // --8<-- [end:ck-helpers]
 
 // --8<-- [start:ck-provider]
-object CryptographyKotlinProvider : SignatureVerifierProvider, InMemoryKeysProvider { /* (1)! */
-    private val ecdsa get() = CryptographyProvider.Default.get(ECDSA)
-
-    fun install() {
-        Signum.installIndispensable() /* (2)! */
-        ServiceLoader.register<SignatureVerifierProvider>(this)
-        ServiceLoader.register<InMemoryKeysProvider>(this)
-    }
+/* (1)! */ object CryptographyKotlinProvider : SignatureVerifierProvider, InMemoryKeysProvider {
+    /* (2)! */ private val ecdsa get() = CryptographyProvider.Default.get(ECDSA)
 
     override fun verifierFor(
         algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration
     ): SignatureVerifier? {
-        if (algorithm !is EcdsaAlgorithm) return null /* (3)! */
-        require(key is EcdsaPublicKey) { "ECDSA needs an EC public key, got ${key::class.simpleName}" }
-        val curve = key.curve.toCk() ?: return null
+        /* (3)! */ if (algorithm !is EcdsaAlgorithm) return null
+        /* (4)! */ require(key is EcdsaPublicKey) { "ECDSA needs an EC public key, got ${key::class.simpleName}" }
+        /* (5)! */ val curve = key.curve.toCk() ?: return null
         val digest = algorithm.digest.toCk() ?: return null
-        return object : SignatureVerifier {
+        /* (6)! */ return object : SignatureVerifier {
             override val signatureAlgorithm = algorithm
             override val publicKey = key
             override suspend fun verify(data: SignatureInput, sig: Signature): SignatureVerifier.Success {
-                val raw = when (sig) {
+                /* (7)! */ val raw = when (sig) {
                     is EcdsaSignature.DefiniteLength -> sig.p1363Bytes
                     is EcdsaSignature.IndefiniteLength -> sig.withCurve(key.curve).p1363Bytes
                     else -> throw IllegalArgumentException("Not an ECDSA signature: ${sig::class.simpleName}")
                 }
-                val ckKey = ecdsa.publicKeyDecoder(curve) /* (4)! */
+                /* (8)! */ val ckKey = ecdsa.publicKeyDecoder(curve)
                     .decodeFromByteArray(EC.PublicKey.Format.RAW, key.toAnsiX963Encoded(useCompressed = false))
-                val valid = ckKey.signatureVerifier(digest, ECDSA.SignatureFormat.RAW)
+                /* (9)! */ val valid = ckKey.signatureVerifier(digest, ECDSA.SignatureFormat.RAW)
                     .tryVerifySignature(data.bytes(), raw)
-                if (!valid) throw InvalidSignature("ECDSA signature does not verify") /* (5)! */
+                /* (10)! */ if (!valid) throw InvalidSignature("ECDSA signature does not verify")
                 return SignatureVerifier.Success
             }
         }
     }
 
     override suspend fun makeEphemeralSigner(config: EphemeralSignerConfiguration): Signer.WithExportableKey? {
-        val ec = DSL.options(config.ec) ?: return null /* (6)! */
+        /* (11)! */ val ec = DSL.options(config.ec) ?: return null
         val curve = ec.curve.toCk() ?: return null
-        val pair = ecdsa.keyPairGenerator(curve).generateKey()
-        val publicKey = PublicKey.fromAsn1(pair.publicKey.encodeToByteArray(EC.PublicKey.Format.DER)) as EcdsaPublicKey
-        return CkSigner(publicKey, EcdsaAlgorithm(ec.curve.nativeDigest)) { pair.privateKey }
+        /* (12)! */ val pair = ecdsa.keyPairGenerator(curve).generateKey()
+        /* (13)! */ val publicKey = PublicKey.fromAsn1(pair.publicKey.encodeToByteArray(EC.PublicKey.Format.DER)) as EcdsaPublicKey
+        /* (14)! */ return CkSigner(publicKey, EcdsaAlgorithm(ec.curve.nativeDigest)) { pair.privateKey }
     }
 
-    @OptIn(SecretExposure::class)
-    override fun createSignerForKey( /* (7)! */
+    /* (15)! */ @OptIn(SecretExposure::class)
+    override fun createSignerForKey(
         algorithm: SignatureAlgorithm, privateKey: PrivateKey.WithPublicKey, config: InMemorySignerConfiguration
     ): Signer.WithExportableKey? {
         if (algorithm !is EcdsaAlgorithm) return null
         require(privateKey is EcdsaPrivateKey.WithPublicKey) { "ECDSA needs an EC private key" }
         val curve = privateKey.publicKey.curve.toCk() ?: return null
-        algorithm.digest.toCk() ?: return null
-        val der = privateKey.asn1.toDer()
-        return CkSigner(privateKey.publicKey, algorithm) {
-            ecdsa.privateKeyDecoder(curve).decodeFromByteArray(EC.PrivateKey.Format.DER, der) /* (8)! */
+        /* (16)! */ algorithm.digest.toCk() ?: return null
+        /* (17)! */ val der = privateKey.asn1.toDer()
+        /* (18)! */ return CkSigner(privateKey.publicKey, algorithm) {
+            /* (19)! */ ecdsa.privateKeyDecoder(curve).decodeFromByteArray(EC.PrivateKey.Format.DER, der)
         }
     }
+}
+
+/* (20)! */ fun Signum.installCK() {
+    /* (21)! */ installIndispensable()
+    /* (22)! */ ServiceLoader.register<SignatureVerifierProvider>(CryptographyKotlinProvider)
+    ServiceLoader.register<InMemoryKeysProvider>(CryptographyKotlinProvider)
 }
 // --8<-- [end:ck-provider]
 
@@ -175,7 +175,7 @@ val CryptographyKotlinProviderExample by testSuite {
 
     test("ck-register: registration makes Signum dispatch to cryptography-kotlin") {
         // --8<-- [start:ck-register]
-        CryptographyKotlinProvider.install()
+        /* (1)! */ Signum.installCK()
         // --8<-- [end:ck-register]
         // an ephemeral signer without any configuration is served by the new provider (P-256, SHA-256 defaults)
         val signer = Signer.Ephemeral()
@@ -184,17 +184,17 @@ val CryptographyKotlinProviderExample by testSuite {
     }
 
     test("ck-ephemeral: ephemeral sign and verify, tampering rejected") {
-        CryptographyKotlinProvider.install()
+        Signum.installCK()
         // --8<-- [start:ck-ephemeral]
-        val data = "Signum on the web".encodeToByteArray()
+        /* (1)! */ val data = "Signum on the web".encodeToByteArray()
 
-        val signer = Signer.Ephemeral() /* (1)! */
-        val signature = signer.sign(data).signature
+        /* (2)! */ val signer = Signer.Ephemeral()
+        /* (3)! */ val signature = signer.sign(data).signature
 
-        val verifier = signer.makeVerifier() /* (2)! */
-        verifier.verify(data, signature)
+        /* (4)! */ val verifier = signer.makeVerifier()
+        /* (5)! */ verifier.verify(data, signature)
 
-        shouldThrow<InvalidSignature> { /* (3)! */
+        /* (6)! */ shouldThrow<InvalidSignature> {
             verifier.verify("tampered".encodeToByteArray(), signature)
         }
         // --8<-- [end:ck-ephemeral]
@@ -204,9 +204,9 @@ val CryptographyKotlinProviderExample by testSuite {
     }
 
     test("ck-curve-block: the provider's own ec { } block selects the curve") {
-        CryptographyKotlinProvider.install()
+        Signum.installCK()
         // --8<-- [start:ck-curve-block]
-        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } } /* (1)! */
+        /* (1)! */ val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
         // --8<-- [end:ck-curve-block]
         (signer.publicKey as EcdsaPublicKey).curve shouldBe ECCurve.SECP_384_R_1
         (signer.signatureAlgorithm as EcdsaAlgorithm).digest shouldBe Digest.SHA384
@@ -215,18 +215,18 @@ val CryptographyKotlinProviderExample by testSuite {
     }
 
     test("ck-existing-key: sync factory, async import on first sign; ck-export: private key export") {
-        CryptographyKotlinProvider.install()
+        Signum.installCK()
         val original = Signer.Ephemeral()
         // --8<-- [start:ck-export]
-        val privateKey = original.exportPrivateKey() /* (1)! */
+        /* (1)! */ val privateKey = original.exportPrivateKey()
         // --8<-- [end:ck-export]
         privateKey.publicKey shouldBe original.publicKey
 
         // --8<-- [start:ck-existing-key]
-        val signer = (EcdsaAlgorithm.withSHA256 as SignatureAlgorithm).signerFor(privateKey) /* (1)! */
+        /* (1)! */ val signer = (EcdsaAlgorithm.withSHA256 as SignatureAlgorithm).signerFor(privateKey)
 
-        val data = "imported key".encodeToByteArray()
-        val signature = signer.sign(data).signature /* (2)! */
+        /* (2)! */ val data = "imported key".encodeToByteArray()
+        /* (3)! */ val signature = signer.sign(data).signature
         // --8<-- [end:ck-existing-key]
         signer.publicKey shouldBe original.publicKey
         signer::class.simpleName shouldBe "CkSigner"
@@ -235,10 +235,10 @@ val CryptographyKotlinProviderExample by testSuite {
     }
 
     test("ck-x509-verify: Signum verifies an X.509 certificate signature through cryptography-kotlin") {
-        CryptographyKotlinProvider.install()
+        Signum.installCK()
         // --8<-- [start:ck-x509-verify]
-        val certificate = Certificate.fromAsn1(certPem)
-        certificate.verifier().verify(certificate.tbsCertificate, certificate.signature) /* (1)! */
+        /* (1)! */ val certificate = Certificate.fromAsn1(certPem)
+        /* (2)! */ certificate.verifier().verify(certificate.tbsCertificate, certificate.signature)
         // --8<-- [end:ck-x509-verify]
         certificate.verifier().verify(certificate.tbsCertificate, certificate.signature) shouldBe SignatureVerifier.Success
         shouldThrow<InvalidSignature> {

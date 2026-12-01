@@ -161,12 +161,27 @@ You can do this using `Signer.Ephemeral` to create a signer for a throwaway keyp
 --8<-- "at/asitplus/signum/examples/supreme/ReadmeExample.kt:readme-slice"
 ```
 
+1. `Signer.Ephemeral` creates a signer for a freshly generated key pair that lives in memory only. The `ec { }` block selects an elliptic curve key on P-256.
+2. Signing works on bytes.
+3. `sign` returns a `SignatureResult`, and `.signature` unwraps it, throwing if signing failed.
+4. A signer knows its public key and algorithm, so it can hand out a matching verifier.
+5. `verify` returns `SignatureVerifier.Success` if the signature matches the data. Otherwise, it throws `InvalidSignature`.
+
 The instances can be configured using the configuration DSL.
 Any unspecified parameters use sensible, secure defaults:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/SignerExamples.kt:supreme-ephemeral"
 ```
+
+1. `Signer.Ephemeral` creates a signer for a throwaway key pair that exists in memory only. Whatever the block does not configure falls back to a secure default.
+2. `ec { }` selects an elliptic curve key. It is the default, so an empty `Signer.Ephemeral { }` yields a P-256 signer.
+3. The curve the key is generated on.
+4. The digest used for signing. For EC keys, it is optional and defaults to the curve's native digest, which is SHA-384 for P-384. It is spelled out here for illustration.
+5. Signers for other key types are configured in the same way.
+6. `rsa { }` selects an RSA key instead.
+7. The size of the RSA modulus in bits.
+8. PSS is the modern RSA signature padding. It is the default, and PKCS#1 v1.5 is the legacy alternative.
 
 To verify a signature, obtain a verifier using `verifierFor(k: PublicKey)`, either directly on a
 `SignatureAlgorithm`, or on one of the specialized algorithms (`X509SignatureAlgorithm`, `CoseAlgorithm`, ...).
@@ -175,6 +190,13 @@ A variety of constants, resembling the well-known JCA names, are also available 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/SignerExamples.kt:supreme-verify"
 ```
+
+1. `signer` is the signer that created the signature, `message` holds the bytes that were signed and `signature` is the signature over them. The verifier is bound to a signature algorithm and a public key.
+2. `verify` returns `SignatureVerifier.Success` if the signature is valid for the message.
+3. The same signature must not verify for any other message.
+4. A message that differs by a single character...
+5. ...cannot be accepted, so this line is never reached.
+6. A failed verification throws `InvalidSignature`. Catching it means that the tampering was detected.
 
 See [_Supreme_](supreme.md#signature-creation) for more.
 
@@ -185,6 +207,11 @@ This is supported across all _Supreme_ targets and works as follows:
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/SymmetricExamples.kt:supreme-sym-gcm"
 ```
+
+1. AES-256-GCM is an authenticated cipher. `randomKey()` generates a fresh key from the platform's secure random number generator.
+2. `secret` holds the plaintext bytes and `context` the associated data, which is authenticated but not encrypted. A fresh nonce is generated automatically. The resulting `SealedBox` holds nonce, ciphertext and authentication tag.
+3. Decryption needs the same key and the same associated data. It throws if the key is wrong, if the ciphertext or the tag were modified or if the associated data differ.
+4. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
 
 ### Certificates (Indispensable PKIX)
 
