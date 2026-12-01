@@ -167,16 +167,25 @@ This is supported across all _Supreme_ targets and works as follows:
 
 ### Certificates (Indispensable PKIX)
 
-With _Indispensable PKIX_ installed, certificates come with typed extensions and names. Parsing a foreign certificate chain and reading it looks like this
-(the PEM itself is test data declared outside the snippets):
+With _Indispensable PKIX_ installed, certificates come with typed extensions and names. Parsing a foreign certificate chain and reading it, including a name's common name, looks like this:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/ForeignPkiExample.kt:pkix-foreign-parse"
 ```
 
+1. Registers the PKIX decoders, so that extensions and names are decoded into their typed classes.
+2. `foreignChainPem` holds a PEM-encoded certificate chain issued by a third party. `Certificate.fromAsn1.list` parses every certificate in it.
+3. `CertificateChain.leaf` is the first certificate of the chain: the end-entity certificate.
+4. `CertificateChain.root` is the last certificate of the chain. In this chain, it is self-issued and hence the trust anchor.
+
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/ForeignPkiExample.kt:pkix-foreign-typed"
 ```
+
+1. Returns the typed `KeyUsage` extension of the leaf, or `null` if the leaf has none. The next line does the same for the authority key identifier.
+2. The same lookup works on any certificate, here on the root. The next line reads the root's subject key identifier.
+3. `commonNames` lists all `CommonName` attributes of the subject. `single()` asserts that there is exactly one.
+4. Renders the issuer name as an RFC 2253 string, with the most specific RDN first.
 
 Creating certificates works the other way around; see [Mini PKI: Certificate Chain Creation](examples.md#mini-pki-certificate-chain-creation).
 
