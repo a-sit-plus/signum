@@ -57,6 +57,24 @@ No Signum API returns `KmmResult` anymore. Former `KmmResult` APIs now return th
 * HPKE operations already returned values directly and became `suspend`.
 * Platform-specific operations, including provider key lifecycle calls.
 
+=== "Signum 3.x / Supreme 0.x"
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/legacy/core/LegacyJvmMigrationExamples.kt:legacy-kmmresult"
+    ```
+
+    1. `toJcaPublicKey()` returned a `KmmResult` wrapping the JCA public key.
+    2. `verifierFor(key)` also returned a `KmmResult`. It now returns the verifier directly.
+
+=== "Signum 4 / Supreme 1"
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/migration/MigrationJvmExamples.kt:migration-kmmresult"
+    ```
+
+    1. `toJcaPublicKey()` returns the JCA public key directly and throws if conversion fails.
+    2. `verifierFor(key)` returns the verifier directly and throws if no provider can create one.
+
 ## Renamed Types
 
 The redundant `Crypto` prefixes are gone, and keys, signatures, and algorithms are interfaces that allow provider-defined implementations. Concrete key, signature, and signature-algorithm types moved to `at.asitplus.signum.indispensable.sign`. Several deprecated aliases remain to ease migration.
