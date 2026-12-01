@@ -20,7 +20,7 @@ kotlin {
         commonMain {
             dependencies {
                 api(project(":indispensable"))
-                api(kmmresult())
+                implementation(kmmresult())
                 implementation(project(":internals"))
                 api(serialization("cbor"))
                 implementation(libs.multibase)
@@ -38,7 +38,6 @@ exportXCFramework(
     static = false,
     serialization("cbor"),
     datetime(),
-    kmmresult(),
     project(":indispensable"),
     libs.awesn1.crypto,
     libs.awesn1.oids,

@@ -2,7 +2,7 @@ package at.asitplus.signum.indispensable.pki
 
 import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.awesn1.allDistinctByOids
-import at.asitplus.signum.runCatchingNonFatal
+import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
@@ -91,7 +91,7 @@ class Certificate(
     override fun hashCode(): Int =
         31 * tbsCertificate.hashCode()
 
-    override fun toString(): String = runCatchingNonFatal {
+    override fun toString(): String = catchingUnwrapped {
         "Certificate(tbsCertificate=$tbsCertificate, signature=$signature)"
     }.getOrElse { "Certificate(semantic content unavailable)" }
 
