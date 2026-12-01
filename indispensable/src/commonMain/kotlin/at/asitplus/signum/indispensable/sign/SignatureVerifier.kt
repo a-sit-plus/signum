@@ -102,7 +102,7 @@ fun SignatureAlgorithm.verifierFor(key: PublicKey, configure: DSLConfigureFn<Ver
     return ServiceLoader.load<SignatureVerifierProvider>().get(this) { verifierFor(it, key, config) }
 }
 
-/** Creates a [SignatureVerifier] for [key] using [algorithm]. */
+/** Creates a [SignatureVerifier] for [key] using `algorithm`. */
 fun SpecializedSignatureAlgorithm.verifierFor(key: PublicKey) = this.algorithm.verifierFor(key)
 
 /** Creates a verifier for the signature algorithm and public key of this TBS certificate, i.e. for self-signed certificates. [configure] adjusts the [VerifierConfiguration]. */

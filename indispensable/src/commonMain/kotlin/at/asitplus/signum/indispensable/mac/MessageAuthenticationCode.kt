@@ -57,14 +57,14 @@ suspend fun MessageAuthenticationCode.mac(key: ByteArray, msg: Sequence<ByteArra
 suspend fun MessageAuthenticationCode.mac(key: ByteArray, msg: ByteArray) = mac(key, sequenceOf(msg))
 /** Computes this MAC over the concatenation of [msg] using [key]. */
 suspend fun MessageAuthenticationCode.mac(key: ByteArray, msg: Iterable<ByteArray>) = mac(key, msg.asSequence())
-/** Computes the MAC of [algorithm] over the concatenation of [msg] using [key]. */
+/** Computes the MAC of `algorithm` over the concatenation of [msg] using [key]. */
 suspend fun SpecializedMessageAuthenticationCode.mac(key: ByteArray, msg: Sequence<ByteArray>) = algorithm.mac(key, msg)
-/** Computes the MAC of [algorithm] over [msg] using [key]. */
+/** Computes the MAC of `algorithm` over [msg] using [key]. */
 suspend fun SpecializedMessageAuthenticationCode.mac(key: ByteArray, msg: ByteArray) = algorithm.mac(key, sequenceOf(msg))
-/** Computes the MAC of [algorithm] over the concatenation of [msg] using [key]. */
+/** Computes the MAC of `algorithm` over the concatenation of [msg] using [key]. */
 suspend fun SpecializedMessageAuthenticationCode.mac(key: ByteArray, msg: Iterable<ByteArray>) = algorithm.mac(key, msg.asSequence())
 
-/** Implemented by types that wrap a [MessageAuthenticationCode] in [algorithm]. */
+/** Implemented by types that wrap a [MessageAuthenticationCode] in `algorithm`. */
 interface SpecializedMessageAuthenticationCode {
     val algorithm: MessageAuthenticationCode
 }

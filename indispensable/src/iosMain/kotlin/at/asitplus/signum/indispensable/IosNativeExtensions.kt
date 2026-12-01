@@ -63,7 +63,7 @@ val SignatureAlgorithm.secKeyAlgorithm: SecKeyAlgorithm get() =
     ServiceLoader.load<IosMappingProvider>()
         .get(this, IosMappingProvider::signatureAlgorithmToSecKeyAlgorithm)
 
-/** The [SecKeyAlgorithm] corresponding to [algorithm]. */
+/** The [SecKeyAlgorithm] corresponding to `algorithm`. */
 val SpecializedSignatureAlgorithm.secKeyAlgorithm get() = this.algorithm.secKeyAlgorithm
 
 /**
@@ -78,7 +78,7 @@ val SignatureAlgorithm.secKeyAlgorithmPreHashed: SecKeyAlgorithm get() =
     ServiceLoader.load<IosMappingProvider>()
         .get(this, IosMappingProvider::signatureAlgorithmToSecKeyAlgorithmPreHashed)
 
-/** The [SecKeyAlgorithm] corresponding to [algorithm] for pre-hashed data. */
+/** The [SecKeyAlgorithm] corresponding to `algorithm` for pre-hashed data. */
 val SpecializedSignatureAlgorithm.secKeyAlgorithmPreHashed get() = this.algorithm.secKeyAlgorithmPreHashed
 
 /** On iOS, pre-hashing is recommended when possible, because the digest methods take a sequence well, while the
