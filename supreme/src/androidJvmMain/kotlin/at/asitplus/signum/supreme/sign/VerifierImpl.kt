@@ -15,6 +15,10 @@ import at.asitplus.signum.indispensable.sign.RsaAlgorithm
 import at.asitplus.signum.indispensable.sign.RsaPublicKey
 import java.security.Signature as JCASignature
 
+/**
+ * [SignatureVerifier] using the JCA. Fails fast on construction if the JCA cannot verify with the given algorithm and key.
+ * Verification throws [InvalidSignature] if the signature is invalid.
+ */
 abstract class SupremeJVMVerifier(algorithm: SignatureAlgorithm, key: PublicKey, protected val provider: JCAProviderRef) : SignatureVerifier {
     private val jcaPublicKey = key.toJcaPublicKey()
     // fail fast
@@ -52,6 +56,7 @@ abstract class SupremeJVMVerifier(algorithm: SignatureAlgorithm, key: PublicKey,
         : SupremeJVMVerifier(signatureAlgorithm, publicKey, provider), at.asitplus.signum.indispensable.sign.RsaVerifier
 }
 
+/** Built-in [SignatureVerifierProvider] for JVM and Android: ECDSA on built-in curves and RSA, using the JCA. */
 object SupremeJVMVerifierProvider : SignatureVerifierProvider {
     override fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration) =
         when (algorithm) {

@@ -16,6 +16,7 @@ signumConventions {
 
 kotlin {
     indispensableTargets()
+    useSupremeForDocsExamples()
 
     sourceSets {
         commonMain.dependencies {

@@ -8,6 +8,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 
+/** Serializes a [JweEncrypted] as its compact string form. */
 object JweEncryptedSerializer : KSerializer<JweEncrypted> {
 
     override val descriptor: SerialDescriptor =

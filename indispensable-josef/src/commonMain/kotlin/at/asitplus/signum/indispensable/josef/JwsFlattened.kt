@@ -28,7 +28,7 @@ import kotlinx.serialization.serializer
  * no unprotected header.
  * Create signed values through [JwsSigner]. Component construction and copying are internal.
  *
- * Decoding does not verify the signature. To verify it, use [signature] and `jws.signatureInput`.
+ * Decoding does not verify the signature. To verify it, use [signature] and [signatureInput].
  */
 @ConsistentCopyVisibility
 data class JwsFlattened<out H : JwsHeader, out P> internal constructor(

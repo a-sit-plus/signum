@@ -1,346 +1,629 @@
 # Signum Examples
 
 This page demonstrates how to accomplish common tasks using _Signum_.
+Every example is compiled and executed as part of the documentation build, and the sentence at the end of each walkthrough says what the example asserts.
+Setup that is not part of an example, such as fixed test data, is called out in the text.
 
-## Creating a Signed JSON Web Signature Object (`JwsSigned`)
+| Example                                                                              | Modules                                       |
+|--------------------------------------------------------------------------------------|-----------------------------------------------|
+| [Mini PKI: Certificate Chain Creation](#mini-pki-certificate-chain-creation)         | _Supreme_, _Indispensable PKIX_               |
+| [CSR to Certificate](#csr-to-certificate)                                            | _Supreme_, _Indispensable PKIX_               |
+| [Working with Someone Else's PKI](#working-with-someone-elses-pki)                   | _Indispensable PKIX_                          |
+| [Issue and Verify a JWT](#issue-and-verify-a-jwt)                                    | _Supreme_, _Indispensable Josef_              |
+| [Multi-Signer JWS](#multi-signer-jws)                                                | _Supreme_, _Indispensable Josef_              |
+| [JWKS and Key Rotation](#jwks-and-key-rotation)                                      | _Supreme_, _Indispensable Josef_              |
+| [COSE_Sign1 as a CWT](#cose_sign1-as-a-cwt)                                          | _Supreme_, _Indispensable Cosef_              |
+| [COSE_Mac0](#cose_mac0)                                                              | _Supreme_, _Indispensable Cosef_              |
+| [Password-Protected Data at Rest (NIST)](#password-protected-data-at-rest-nist)      | _Supreme_                                     |
+| [Signature Format Interop](#signature-format-interop)                                | _Indispensable_, _Supreme_                    |
+| [Bring Your Own Signature Scheme](#bring-your-own-signature-scheme)                  | _Indispensable_, _Supreme_                    |
+| [Signum on the Web with cryptography-kotlin](#signum-on-the-web-with-cryptography-kotlin) | _Indispensable_                          |
 
-!!! info  inline end
-    This example requires the _Supreme_ KMP crypto provider and _Indispensable Josef_.
+Looking for ASN.1 examples? ASN.1 is handled by awesn1, and the [ASN.1 (awesn1)](indispensable-asn1.md) page shows how it fits together with _Signum_.
+End-to-end attestation flows, such as issuing binding certificates, are the job of [_Warden Supreme_](https://a-sit-plus.github.io/warden-supreme/).
 
-In this example, we'll start with an ephemeral P-256 signer: 
-
-```kotlin
-val signer = Signer.Ephemeral {
-    ec { curve = ECCurve.SECP_256_R_1 }
-}
-```
-
-Next up, we'll create a header and payload:
-
-```kotlin
-val header = JwsHeader(
-    algorithm = signer.signatureAlgorithm.toJwsAlgorithm(),
-    jsonWebKey = signer.publicKey.toJsonWebKey()
-)
-val payload = byteArrayOf(1, 3, 3, 7)
-```
-
-Since both header and payload are fed into the signature, we need to prepare this signature input:
-
-```kotlin
-val plainSignatureInput = JwsSigned.prepareJwsSignatureInput(header, payload)
-```
-
-Now, everything is ready to be signed:
-
-```kotlin
-val signature = signer.sign(plainSignatureInput).signature //TODO: handle error
-JwsSigned(header, payload, signature, plainSignatureInput).serialize() // this we can verify on jwt.io 
-```
-
-As can be seen, a `JwsSigned` takes header, payload, signature, and the plain signature input as parameters.
-The reason for keeping this fourth parameter is convenience and efficiency: For one, you need this input to serialize a
-`JwsSigned`, so it would be a waste to discard it. After parsing a `JswSigned` from its serialized form, you also need the 
-`plainSignatureInput` to verify everything was signed correctly.
-
-## Verifying a `JwsSigned` Object
-Verifying a singed JSON web token is usually a straight-forward affair:
-1. Parse the string and check if a sensible algorithm is set
-2. Extract the public key from the header
-3. Check the trust of the key (depends on the application at hand)
-4. Verify the signature
-5. Check timing-related and other constraints
-
-```kotlin
-//parse serialized JWS
-val jwsObject = JwsSigned.deserialize(jws)
-
-//check if a sensible algorithm is set
-val jwsAlgorithm = jwsObject.header.algorithm
-
-//JWS is very permissive, so we need to check that the alg makes sense
-require(jwsAlgorithm is JwsAlgorithm.Signature) { "Algorithm not supported: $jwsAlgorithm" }
-
-//establishing trust is out of scope; assuming a map of trusted public keys
-val publicKey = trustedPublicKeys[jwsObject.header.keyId] ?: TODO("Fail on untrusted key")
-
-//Create  verifier instance
-val verifier = jwsAlgorithm.verifierFor(publicKey)
-
-//Verify cryptographically
-val verified = verifier.verify(jwsObject.plainSignatureInput, jwsObject.signature).isSuccess
-
-//Now we know the JWS holds up **cryptographically**
-
-//TODO check the following for temporal validity
-jwsObject.header.issuedAt
-jwsObject.header.expiration
-
-//TODO check any other constraints
-```
-
-## Creating a `CoseSigned` Object
-
-!!! info  inline end
-    This example requires the _Supreme_ KMP crypto provider and _Indispensable Cosef_.
-
-In this example, we'll again start with an ephemeral P-256 signer:
-
-```kotlin
-val signer = Signer.Ephemeral {
-    ec { curve = ECCurve.SECP_256_R_1 }
-}
-```
-
-Next up, we'll create a header and payload:
-
-```kotlin
-//set KID + algorithm
-val protectedHeader = CoseHeader(
-    algorithm = signer.signatureAlgorithm.toCoseAlgorithm(),
-    kid = signer.publicKey.didEncoded.encodeToByteArray()
-)
-
-val payload = byteArrayOf(0xC, 0xA, 0xF, 0xE)
-```
-
-Both of these are signature inputs, so we can construct the signature input:
-
-```kotlin
-val signatureInput = CoseSigned.prepareCoseSignatureInput(
-    protectedHeader = protectedHeader,
-    payload = payload,
-    externalAad = byteArrayOf()
-)
-```
-
-Now, everything is ready to be signed:
-
-```kotlin
-val signature = signer.sign(signatureInput).signature //TODO handle error
-
-CoseSigned(
-    protectedHeader = ByteStringWrapper(protectedHeader),
-    unprotectedHeader = unprotectedHeader,
-    payload = payload,
-    signature = signature
-)
-// sadly, there's no cwt.io, but you can use cbor.me to explore the signed data
-```
-
-## Create and Parse a Custom-Tagged ASN.1 Structure
+## Mini PKI: Certificate Chain Creation
 
 !!! info inline end
-    This example requires only the _Indispensable_ module.
+    This example requires _Supreme_ and _Indispensable PKIX_. It **creates** certificates; it does not validate chains.
 
-This example illustrates how to encapsulate a custom ASN.1 encoding scheme to make it reusable and composable.
+In this example, we set up a small PKI: a self-signed root CA, an intermediate CA below it, and a TLS leaf certificate.
+All certificates are issued with _Supreme_ signers, using the typed extension constructors from _Indispensable PKIX_.
+Chain validation is deliberately out of scope here. It is covered by the [validation interfaces](indispensable-pkix.md#validation-interfaces), which you implement yourself.
 
-### Definitions
-
-Let's say you are using ASN.1 as your wire format for interoperability with different frameworks and languages.
-This particular example demonstrates how log messages, i.e. the status of an operation, maybe from a smartcard, are sent off-device.
-
-!!! note inline end
-    Such constraints may seem artificial, but when bandwidth is low, a compact representation is key.
-
-A log message is an implicitly tagged ASN.1 structure with APPLICATION tag `26` and sequence semantics.
-It contains the number of times an operation was run, and a timestamp, which can be either relative (in whole seconds since the last operation)
-or absolute (UTC Time).
-This relative/absolute flag uses the implicit APPLICATION tag `42` and the tuple of flag and time
-is encoded into an ANS.1 OCTET STRING. This allows for two possible encodings, as illustrated below:
-
-<table>
-<tr>
-<th>
-Absolute Time
-</th>
-<th>
-Relative Time
-</th>
-</tr>
-<tr>
-<td>
-
-```asn1
-Application 26 (2 elem)
-  INTEGER 1
-  OCTET STRING (19 byte)
-    Application 42 (1 byte) 00
-    UTCTime 2024-09-30 18:11:59 UTC
-```
-
-</td>
-
-<td>
-
-```asn1
-Application 26 (2 elem)
-  INTEGER 3
-  OCTET STRING (7 byte)
-    Application 42 (1 byte) FF
-    INTEGER 39
-```
-
-</td>
-</tr>
-</table>
-
-### Encoding
-
-We'll be assuming absolute time to keep things simple.
-Hence, the structure containing an absolute time can be created using the _Indispensable_ ASN.1 engine as follows:
+Both _Supreme_ and the PKIX types need to be installed once at startup. Then we create three ephemeral P-256 signers and fix the validity period,
+so that the example is deterministic:
 
 ```kotlin
-val TAG_TIME_RELATIVE = 42uL withClass TagClass.APPLICATION
-
-Asn1.Sequence {
-    +Asn1.Int(1)
-    +OctetStringEncapsulating {
-        +(Bool(false) withImplicitTag TAG_TIME_RELATIVE)
-        +Asn1Time(Clock.System.now())
-    }
-} withImplicitTag (26uL withClass TagClass.APPLICATION) 
-//                ↑ in reality this would be a constant ↑ 
+--8<-- "at/asitplus/signum/examples/pkix/CertificateChainExample.kt:pkix-chain-keys"
 ```
 
-The HEX-equivalent of this structure (which can be obtained by calling `.toDerHexString()`) is
-[7F8A391802010104135F2A0100170D3234303933303138313135395A](https://lapo.it/asn1js/#f4o5GAIBAQQTXyoBABcNMjQwOTMwMTgxMTU5Wg).
+The root certificate is self-issued: issuer and subject are the same name, and the root signs its own `TbsCertificate`.
+`BasicConstraints` marks it as a CA that may sign at most one more level of CAs, and `KeyUsage` restricts what its key may be used for.
 
-### Parsing and Validating Tags
-
-Basic parsing is straight-forward: You have DER-encoded bytes, and feed them into `AsnElement.parse()`.
-In this example, you examine the first child to get the number of times the operation was carried out;
-then, you decode the first child of the OCTET STRING that follows to decide how to decode the second child.
-
-Usually, though (and especially when using implicit tags), you really want to verify those tags too.
-Hence, parsing and properly validating is a bit more elaborate. The use of `decodeRethrowing`,
-by default, ensures that all elements have been parsed, such that no trailing elements can be overlooked:
-
-```kotlin linenums="1"
-Asn1Element.parse(customSequence.derEncoded).asStructure().decodeRethrowing {
-
-  //↓↓↓ In reality, this would be a global constant; the same as in the previous snippet ↓↓↓
-  val rootTag = Asn1Element.Tag(26uL, tagClass = TagClass.APPLICATION, constructed = true)
-  containingStructure.assertTag(rootTag) //throws on tag mismatch
-
-  val numberOfOps = next().asPrimitive().decodeToUInt()
-  next().asEncapsulatingOctetString().decodeRethrowing {
-    val isRelative = next().asPrimitive()
-      .decodeToBoolean(TAG_TIME_RELATIVE)
-
-    val time = if (isRelative) next().asPrimitive().decodeToUInt()
-    else next().asPrimitive().decodeToInstant()
-
-    // Everything is parsed and validated
-    TODO("Create domain object from $numberOfOps, $isRelative, and $time")
-  }
-}
-```
-
-The above snippet performs the following validations:
-
-1. Line 5 asserts the tag of the root structure
-2. Line 7 ensures that the first child is an ASN.1 primitive tagged as INT, containing an unsigned integer
-3. Line 8 execution successfully guarantees that the second child is indeed an ASN.1 OCTET STRING encapsulating
-another ASN.1 structure.
-4. Lines 9-10 verify that the first child contained in the ASN.1 OCTET STRING
-    * is an ASN.1 primitive
-    * tagged with `TAG_TIME_RELATIVE`
-    * containing an ASN.1 boolean
-5. Line 12 ensures that the next child is an ASN.1 primitive, encoding an unsigned integer (in case an `UInt` is expected)
-6. Line 13 tackles the alternative and ensures that the next child contains a properly encoded ASN.1 time
-
-## Issuing Binding Certificates
-
-!!! info  inline end
-    This example requires the _Supreme_ KMP crypto provider. Only _Signum_-specifics are illustrated using code snippets.
-
-We'll assume a JVM backend using _[WARDEN](https://github.com/a-sit-plus/warden)_ and trust anchors all set up correctly
-on the client apps.
-A common pattern in a mobile client setting in the context of banking or eID are so-called _binding certificates_ (or binding keys, but we'll stick to certificates here).
-Just assume a bank with a mobile client application: Customers are typically issued an activation token out-of-band
-(via mail, by the teller, …). This token is used to activate the app and transactions can then be authorized using biometrics.
-
-In settings as critical as eID and banking, the service operator typically wants to ensure that only uncompromised clients
-may access a service. To ensure this, the example described here relies on attestation.
-
-This process works more or less as follows:
-
-1. The client contacts the back-end to start the binding process
-2. The back-end authenticates the binding request, identifying the customer. This could be a traditional authentication process, some out-of-band personalized token, etc.
-3. The user enters this information into the client app and the app transmits this information to the back-end.
-4. The back-end sends a challenge to the client
-5. The client creates a new public-private key pair, using the challenge to also attest app, key, and the biometric authorization requirement (see [Attestation](supreme.md#attestation)).
 ```kotlin
-val signer = PlatformSigningProvider.createSigningKey("binding") {
-  ec { curve = ECCurve.SECP_256_R_1 }
-  hardware {
-    backing = REQUIRED
-    attestation { challenge = challengeFromServer }
-    protection {
-      factors { biometry = true }
-    }
-  }
-}.getOrElse { TODO("Handle error") }
+--8<-- "at/asitplus/signum/examples/pkix/CertificateChainExample.kt:pkix-chain-root"
 ```
-6. The client creates and signs a CSR for the key, which includes the challenge and an attestation proof
+
+The intermediate CA is signed by the root. Its `AuthorityKeyIdentifier` points at the root's `SubjectKeyIdentifier`,
+and its path length constraint of zero means that it may only issue end-entity certificates:
+
 ```kotlin
-val tbsCSR = TbsCertificationRequest(
-  subjectName = listOf(RelativeDistinguishedName(AttributeTypeAndValue.CommonName(Asn1String.UTF8("client")))),
-  publicKey = signer.publicKey,
-  attributes = listOf(
-    Pkcs10CertificationRequestAttribute(
-      // No OID is assigned for this; choose one!
-      attestationOid,
-                          // ↓↓↓ contains challenge ↓↓↓
-      Asn1String.UTF8(signer.attestation!!.jsonEncoded).encodeToTlv()
-    )
-  )
-)
-
-//extension function producing a signed CSR
-val csr = signer.sign(tbsCSR).getOrElse { TODO("handle error") }
+--8<-- "at/asitplus/signum/examples/pkix/CertificateChainExample.kt:pkix-chain-intermediate"
 ```
-7. The back-end verifies the signature of the CSR, and validates the challenge and attestation information
+
+The leaf is signed by the intermediate CA. It is not a CA itself, may be used for `serverAuth`, and lists its host names as `SubjectAlternativeName`:
+
 ```kotlin
-X509SignatureAlgorithm.ES256.verifierFor(csr.tbsCsr.publicKey)
-  .verify(
-    csr.tbsCsr.asn1.toDer(),
-    csr.decodedSignature.getOrElse { TODO("unrecognized signature format?") }
-  ).getOrElse { TODO("Abort here!") }
-
-val attestation =
-  csr.tbsCsr.attributes.firstOrNull { it.oid == attestationOid }
-    ?.value?.first() ?: TODO("Abort here!")
-//TODO: feed attestation to WARDEN for verification
+--8<-- "at/asitplus/signum/examples/pkix/CertificateChainExample.kt:pkix-chain-leaf"
 ```
-8. The back-end issues and signs a _binding certificate_ for the CSR, and transmits it to the client.
+
+Finally, we export the chain as PEM:
+
 ```kotlin
-val tbsCrt = TbsCertificate(
-  serialNumber = Random.nextBytes(16),
-  signatureAlgorithm = signer.signatureAlgorithm,
-  issuerName = backendIssuerName,
-  validFrom = Asn1Time(Clock.System.now()),
-  validUntil = Asn1Time(Clock.System.now() + VALIDITY),
-  subjectName = listOf(RelativeDistinguishedName(AttributeTypeAndValue.CommonName(Asn1String.UTF8("client")))),
-  publicKey = csr.tbsCsr.publicKey, //client public key
-  extensions = listOf(
-    // we want to indicate, that this client passed attestation checks
-    X509CertificateExtension(
-      attestedClientOid,
-      critical = true,
-      Asn1OctetString(byteArrayOf())
-    )
-  )
-)
-
-val clientCertificate = signer.sign(tbsCrt).getOrElse { TODO("handle error") }
+--8<-- "at/asitplus/signum/examples/pkix/CertificateChainExample.kt:pkix-chain-pem"
 ```
-9. The client stores the certificate.
 
-To recap: This example shows how to
-* instantiate a signer for a hardware-backed, biometry-protected, attested key
-* instantiate a verifier
-* create, sign, and verify CSRs with a custom attribute
-* extract a custom attribute from a CSR
-* create, and sign a certificate with a custom critical extension
+**What was asserted:** the root is self-issued and carries the expected `BasicConstraints`. The signature of each certificate verifies under its issuer's key.
+The intermediate's issuer is the root's subject, the leaf carries `serverAuth` and both names, and its `AuthorityKeyIdentifier` equals the intermediate's `SubjectKeyIdentifier`.
+The PEM contains three certificates, and parsing them back yields byte-identical DER.
+
+See [_Indispensable PKIX_](indispensable-pkix.md#typed-extensions) for all typed extensions and [_Supreme_](supreme.md#signature-creation) for signers.
+
+## CSR to Certificate
+
+!!! info inline end
+    This example requires _Supreme_ and _Indispensable PKIX_. No attestation is involved.
+
+A client creates a certification request that asks for a subject alternative name. A back-end checks the request and issues a certificate from it.
+As in the previous example, `Signum.installSupreme()` and `Signum.installPkix()` have been called at startup; this is not repeated in the snippets below.
+
+The client creates an ephemeral signer and signs a `TbsCertificationRequest`. The requested `SubjectAlternativeName` travels in the CSR's extension request:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/pkix/CsrIssuanceExample.kt:pkix-csr-create"
+```
+
+The back-end parses the PEM and verifies the CSR's signature, which proves that the requester holds the private key.
+It then copies the requested name into the certificate that it signs with its own key:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/pkix/CsrIssuanceExample.kt:pkix-csr-issue"
+```
+
+!!! warning
+    Copying a requested name is a policy decision. A real back-end checks that the requester is entitled to every name it asks for!
+
+**What was asserted:** the CSR PEM has the `CERTIFICATE REQUEST` label, and the parsed request carries the client's public key, subject and SAN.
+The issued certificate has the same subject, public key and SAN, and verifies under the CA key.
+A CSR whose signature was made by a different key is rejected.
+
+## Working with Someone Else's PKI
+
+!!! info inline end
+    This example requires _Indispensable PKIX_. It uses the PKIX types without a crypto provider.
+
+Not every certificate comes from your own code. This example reads a chain that a third party issued.
+It is a test-fixture chain from the library's own test resources, held in a string `foreignChainPem` that is declared outside the snippets.
+
+Parsing is a single call. Remember to install the PKIX types first, so that extensions and names are decoded into their typed classes:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/pkix/ForeignPkiExample.kt:pkix-foreign-parse"
+```
+
+Extensions and names are read by type. `findExtension` returns the typed extension, or `null`:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/pkix/ForeignPkiExample.kt:pkix-foreign-typed"
+```
+
+The leaf also carries a critical extension that _Signum_ does not know. It does not get lost; it is kept as a `CertificateExtension.Unknown` (which needs the `SignumInternals` opt-in, as the snippet shows), including its OID and criticality:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/pkix/ForeignPkiExample.kt:pkix-foreign-unknown"
+```
+
+Parsed values retain their encoding. Re-encoding a parsed chain therefore yields exactly the bytes that came in:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/pkix/ForeignPkiExample.kt:pkix-foreign-reencode"
+```
+
+The same holds for extensions whose body is malformed. They fall back to an unknown extension, and re-encoding is byte-exact:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/pkix/ForeignPkiExample.kt:pkix-foreign-malformed"
+```
+
+**What was asserted:** the chain has two certificates, and the leaf's issuer is the second certificate's subject. `KeyUsage`, `AuthorityKeyIdentifier`, `BasicConstraints` (including path length), `SubjectKeyIdentifier`, the common name and the RFC 2253 issuer string have the expected values.
+There is exactly one unknown critical extension with the expected OID. The re-encoded DER equals the decoded PEM bytes, and the malformed `certificatePolicies` extension is an unknown, critical extension that re-encodes exactly.
+
+This is the semantic class versus representation split in action; see [_Indispensable_](indispensable.md#semantic-data-classes-vs-representations),
+[Unknown vs. Malformed Values](indispensable-pkix.md#unknown-vs-malformed-values) and [Representations and Encoding](extensibility.md#representations-and-encoding).
+
+## Issue and Verify a JWT
+
+!!! info inline end
+    This example requires _Supreme_ and _Indispensable Josef_.
+
+This example issues an ES256-signed JWT in compact serialization, with a custom header member and typed claims, and then verifies it.
+`AppHeader` and `AppClaims` are the application's own `JwsHeader` and `JwtPayload` implementations. See [Custom Headers and Typed Access](indispensable-josef.md#custom-headers-and-typed-access)
+and [JWT Payloads](indispensable-josef.md#jwt-payloads) for their declarations.
+
+The issuer signs with an ephemeral P-256 signer:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josef/JwtExample.kt:josef-jwt-issue"
+```
+
+1. A `JwsSigner` picks the signer that matches the `alg` of the header it is asked to sign.
+2. `toString()` is the compact serialization: header, payload and signature, separated by dots.
+
+The relying party parses the token and verifies it:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josef/JwtExample.kt:josef-jwt-verify"
+```
+
+1. Parsing yields the typed header and payload. It does **not** verify anything.
+2. JWS is very permissive, so check that the algorithm is the one you expect **before** verifying!
+3. Throws `InvalidSignature` if the signature does not match.
+4. A valid signature says nothing about time. Checking `exp` (and the remaining claims) is up to you.
+
+**What was asserted:** the token has three parts, the custom `tenant` header and the claims are decoded, and the signature verifies at a point in time before `exp`.
+A token with a modified payload and a verifier built from another key both throw `InvalidSignature`, and the token is no longer valid once the clock passes `exp`.
+
+Establishing trust in the key is up to the application. See [_Indispensable Josef_](indispensable-josef.md#serialization-and-verification) for the general verification rules.
+
+## Multi-Signer JWS
+
+!!! info inline end
+    This example requires _Supreme_ and _Indispensable Josef_.
+
+A JWS can carry several signatures over the same payload. This example signs the claims of the previous example with an ES256 and an ES384 key and serializes the result as general JWS JSON.
+Both signatures share a payload, but each has its own protected header.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josef/MultiSignerJwsExample.kt:josef-multisig-sign"
+```
+
+1. A `JwsSigner` selects the signer by algorithm, so each signature of a multi-signer JWS needs a different one.
+2. `tenant` is marked as an **unprotected** header member. It travels next to the signature and is not covered by it.
+3. A general JWS serializes as a JSON object with a `signatures` array.
+
+!!! warning
+    Unprotected header members are not integrity-protected. Never base security decisions on them!
+
+The recipient parses the JSON, looks up the key of each signature by `kid`, and verifies every signature over its own signature input:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josef/MultiSignerJwsExample.kt:josef-multisig-verify"
+```
+
+1. Unknown keys are rejected.
+2. Throws `InvalidSignature` for the first signature that does not match.
+
+Signers do not have to sit in the same place. Each party can create a flattened JWS on its own, and the flattened signatures are combined into a general JWS afterwards:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josef/MultiSignerJwsExample.kt:josef-multisig-flattened"
+```
+
+1. A single signature serializes as flattened JWS JSON with a `signature` member.
+2. `toGeneral()` combines flattened signatures over the same payload.
+3. `appendSignature` adds a signature to an existing general JWS. The result equals the combined one.
+
+**What was asserted:** the general JWS has two signatures, both verify by `kid`, and changing the unprotected `tenant` member keeps them valid.
+Changing the protected header of one signature breaks exactly that signature, and changing the payload breaks every signature.
+The flattened JWS has a `signature` and no `signatures` member, combining and appending yield the same general JWS, and both signatures verify.
+
+## JWKS and Key Rotation
+
+!!! info inline end
+    This example requires _Supreme_ and _Indispensable Josef_.
+
+A relying party usually learns about signing keys from a JSON Web Key Set that the issuer publishes. This example publishes a JWKS from _Signum_ keys, uses the
+[RFC 7638](https://www.rfc-editor.org/rfc/rfc7638) thumbprint as `kid`, selects a key by `kid` to verify a token, and rotates a key out.
+
+Two small helpers do the plumbing:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josef/JwksRotationExample.kt:josef-jwks-publish-helpers"
+```
+
+1. `jwkThumbprint` returns the RFC 9278 URN. The bare digest after the last colon is the RFC 7638 thumbprint.
+2. `JsonWebKeySet` is a plain holder; choosing a key is up to you. Unknown `kid`s are rejected.
+
+The issuer publishes both its current and its previous public key:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josef/JwksRotationExample.kt:josef-jwks-publish"
+```
+
+1. `joseCompliantSerializer` produces the JSON to serve. It contains public keys only.
+
+New tokens carry the thumbprint of the signing key as `kid`:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josef/JwksRotationExample.kt:josef-jwks-sign"
+```
+
+A relying party fetches the JWKS, selects the key by the token's `kid` and verifies:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josef/JwksRotationExample.kt:josef-jwks-verify"
+```
+
+1. This is what a client would do with the response of the JWKS endpoint.
+
+Rotation is publishing a set without the old key:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josef/JwksRotationExample.kt:josef-jwks-rotate"
+```
+
+1. Tokens that carry the old `kid` are rejected from now on. In practice, you keep the old key in the set until the tokens signed with it have expired.
+
+**What was asserted:** the JWKS holds two EC public keys with thumbprint `kid`s, and its JSON contains no `k` or `d` member.
+The `kid` of a token equals the RFC 9278 thumbprint of the signing key, and the key selected by it verifies the token. Unknown and missing `kid`s are rejected,
+and so is a signature checked with another published key. Before rotation, tokens from the old key verify; afterwards they are rejected, while new tokens still verify.
+
+!!! warning
+    A JWKS you publish must only contain **public** keys. See [JSON Web Key Sets](indispensable-josef.md#json-web-key-sets).
+
+## COSE_Sign1 as a CWT
+
+!!! info inline end
+    This example requires _Supreme_ and _Indispensable Cosef_.
+
+A CWT is a COSE structure whose protected header carries CBOR Web Token claims. In this example, a sensor signs a reading as `COSE_Sign1`. The claims and an `x5chain` (the sensor's certificate)
+are placed in the protected header, so that the signature covers them. The reading itself is the payload:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/cosef/CwtSign1Example.kt:cose-cwt-payload"
+```
+
+The sender prepares the signature input, signs it, and serializes the result:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/cosef/CwtSign1Example.kt:cose-cwt-sign"
+```
+
+1. `cwtClaims` places the CWT claim set in the protected header.
+2. `certificateChain` is the `x5chain` header: a list of DER-encoded certificates.
+3. The result is the CBOR encoding of the `COSE_Sign1`.
+
+The recipient parses the bytes, verifies the signature and inspects claims and certificate chain:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/cosef/CwtSign1Example.kt:cose-cwt-verify"
+```
+
+1. Check the algorithm before mapping it to a _Signum_ signature algorithm and creating a verifier.
+2. The signature input is built from the **received** protected-header bytes. Throws `InvalidSignature` if the signature does not match.
+3. As with JWT, a valid signature says nothing about time. Check `exp` yourself.
+4. _Signum_ hands you the certificates, but deciding whether to trust them is up to you. See the [validation interfaces](indispensable-pkix.md#validation-interfaces).
+
+Protected headers are signed as bytes, and another implementation may encode the very same header differently than _Signum_ would. This is why the received bytes are retained:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/cosef/CwtSign1Example.kt:cose-cwt-foreign"
+```
+
+1. This message was written by a foreign sender, which put the claims and the chain into the header in a different order. It verifies, because the received bytes are used.
+2. Forwarding re-serializes the received bytes unchanged.
+
+**What was asserted:** claims and certificate chain survive serialization, the signature verifies, and the reading is valid before `exp` and not afterwards.
+Changed claims, a changed payload and a different key all throw `InvalidSignature`, and re-serializing yields the original bytes.
+For the foreign message, a re-encoding of the parsed header would not be the signed byte string, and the received bytes verify and are forwarded unchanged.
+
+See [Protected-Header Retention](indispensable-cosef.md#protected-header-retention) for the details.
+
+## COSE_Mac0
+
+!!! info inline end
+    This example requires _Supreme_ and _Indispensable Cosef_.
+
+The same flow works with a symmetric key. A `COSE_Mac0` authenticates the same kind of claims and payload with an HMAC tag instead of a signature.
+The example reuses the sensor reading from the previous one, and uses a fixed test key; real keys come from a key store or a KDF.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/cosef/CoseMac0Example.kt:cose-mac0-create"
+```
+
+1. `CoseMac.prepare` builds the MAC input from the protected header and the payload.
+2. `mac` computes HMAC-SHA-256 over it. The result is the tag.
+
+The recipient recomputes the tag over the received protected header and payload, and compares:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/cosef/CoseMac0Example.kt:cose-mac0-verify"
+```
+
+1. Again, the MAC input is built from the received protected-header bytes.
+
+!!! warning
+    `contentEquals` is not a constant-time comparison. Use a constant-time comparison from your platform where timing attacks matter!
+
+**What was asserted:** the tag is 32 bytes long, the recomputed tag matches, and the payload and claims survive serialization, which yields the original bytes again.
+A wrong key and a modified payload under the same tag do not authenticate, and a message with a differently ordered protected header authenticates over the received bytes.
+
+## Password-Protected Data at Rest (NIST)
+
+!!! info inline end
+    This example requires _Supreme_. It runs on all _Supreme_ targets.
+
+This example protects data with a password, using constructions from NIST publications. The key is derived from the password with PBKDF2-HMAC-SHA256
+([NIST SP 800-132](https://csrc.nist.gov/pubs/sp/800/132/final)), and the data is encrypted with AES-256-GCM ([NIST SP 800-38D](https://csrc.nist.gov/pubs/sp/800/38/d/final)).
+Salt and iteration count are bound to the ciphertext as associated data, so that tampering with the parameters makes decryption fail.
+Every message gets a fresh random salt, and hence a fresh key.
+
+!!! warning
+    The container below is a minimal sketch to illustrate the building blocks, **not a standard format**.
+    If you need to interoperate with other software, use a vetted format instead of rolling your own.
+
+The container consists of a header (version, iteration count, salt) and a sealed box (nonce, ciphertext, tag):
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/supreme/PasswordProtectedDataExample.kt:supreme-e9-container"
+```
+
+1. **A test value to keep the example fast!** In production, use 600,000 iterations for PBKDF2-HMAC-SHA256, as recommended by the [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
+   The minimum of 1,000 iterations that SP 800-132 recommends dates from 2010 and is outdated; NIST decided in 2023 to revise the publication. The accepted range of 1,000 to 10,000,000 is this example's own choice, which keeps implausible values from the container from causing a denial of service. It is not a NIST figure.
+
+The numbers in the comments come from the NIST publications: SP 800-132 (section 5.1) requires at least 128 random bits of salt,
+and SP 800-38D recommends a 96-bit nonce (section 5.2.1.1) and a 128-bit tag (section 5.2.1.2).
+The password-derived key is used directly as the data key (option 1a in section 5.4 of SP 800-132), so there is no key wrapping.
+
+Protecting generates the salt, derives the key, and encrypts with the header as associated data:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/supreme/PasswordProtectedDataExample.kt:supreme-e9-protect"
+```
+
+Unprotecting validates the header **before** doing any expensive work, derives the same key, and decrypts:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/supreme/PasswordProtectedDataExample.kt:supreme-e9-unprotect"
+```
+
+Usage is then a round trip:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/supreme/PasswordProtectedDataExample.kt:supreme-e9-usage"
+```
+
+**What was asserted:** the round trip recovers the plaintext, the container has the documented layout, and two messages protected with the same password differ in salt and ciphertext.
+A wrong password, a tampered salt, a tampered iteration count and a tampered ciphertext or tag all fail. Container versions, lengths and iteration counts that are implausible are rejected before any key derivation.
+
+See [Key Derivation / Key Stretching](supreme.md#key-derivation-key-stretching) and [Symmetric Encryption](supreme.md#symmetric-encryption) for the underlying APIs.
+
+## Signature Format Interop
+
+!!! info inline end
+    This example requires _Indispensable_. Verification uses _Supreme_.
+
+Different worlds write ECDSA signatures differently. X.509 and JCA use a DER `SEQUENCE` of two integers, while JOSE and COSE use the fixed-width concatenation of r and s.
+This example converts one signature between both and shows that it stays the same signature:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/core/SignatureFormatInteropExample.kt:core-e10-signature-interop"
+```
+
+1. A DER signature does not state its width, since the integers are minimal. This yields an indefinite-length signature.
+2. Supplying the curve fixes the width of r and s. `p1363Bytes` is the raw r‖s concatenation used by JOSE and COSE.
+3. The raw bytes parse back into a semantic signature.
+4. The DER form is produced from the semantic signature.
+
+**What was asserted:** the raw form is 64 bytes long and starts with r, converting back to DER reproduces the original bytes exactly,
+both signatures are equal, and both verify with the same public key.
+
+See [_Indispensable_](indispensable.md#semantic-data-classes-vs-representations) for the idea behind this.
+
+## Bring Your Own Signature Scheme
+
+!!! info inline end
+    This example requires _Indispensable_ and _Supreme_. The regions are the same as on the [Extensibility](extensibility.md#a-cursory-signature-scheme) page.
+
+The cursory scheme is a deliberately silly signature scheme, built only to show every moving part.
+(It is, as the name suggests, not secure in the slightest: one bit of key, one bit of signature.)
+It is registered as a custom provider and then behaves like any other algorithm: signing, verification, ASN.1 and X.509 all work.
+JOSE and COSE have closed algorithm sets, so a custom scheme cannot be used there; see [Current Limitations](extensibility.md#current-limitations).
+
+The scheme's types come first: an algorithm, a signature, a public key and a private key. Each semantic class carries its own source storage.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-types"
+```
+
+1. The scheme implements `SignatureAlgorithm`, so that it has an identity in Signum.
+2. Its X.509 algorithm identifier is a fresh OID. Use one you own.
+3. Signatures are semantic classes, too.
+
+The operations are a signer and a verifier. Both are small, because the factories only wire things up and the work happens in `suspend` functions.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-operations"
+```
+
+1. `sign` runs in a `suspend` function, so asynchronous work can go here. This scheme refuses pre-hashed input.
+2. A verifier reports failure with `InvalidSignature`, and not a generic exception.
+
+Key generation takes options, which you add to the DSL.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-config"
+```
+
+1. `option` makes your block mutually exclusive with other algorithm-specific blocks, so `Signer.Ephemeral { cursory { } }` selects your scheme.
+
+The format providers map the scheme to and from ASN.1.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-formats"
+```
+
+1. One object can implement all four format providers.
+2. This makes the scheme show up in `SignatureAlgorithm.entries`.
+3. Return `null` for everything that is not yours.
+
+The operation provider creates signers and verifiers.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-provider"
+```
+
+1. No `cursory { }` block configured means another provider was selected, so decline.
+
+Registration is a plain function; call it once at startup.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-register"
+```
+
+1. Registering your own `install()` function is the pattern to follow for any extension library.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-register-call"
+```
+
+From here on, the scheme is a citizen of the ASN.1 world:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-asn1"
+```
+
+1. Algorithm identifiers decode to your scheme.
+2. A signature does not know its algorithm. The verifier supplies it.
+
+Sign and verify with it, as with any other algorithm:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-sign"
+```
+
+1. Your option block selects your provider.
+2. Verifiers are looked up through `SignatureVerifierProvider`, so the call is the same as for built-in algorithms.
+
+And since it implements `SignatureAlgorithm`, `PublicKey` and `Signature`, it works in X.509 certificates:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-certificate"
+```
+
+1. The certificate is signed with the new scheme.
+2. It survives a DER round trip.
+3. The parsed certificate verifies against its own key.
+
+**What was asserted:** after registration, the scheme is part of `SignatureAlgorithm.entries`, and its algorithm identifier, keys and signatures round-trip through ASN.1.
+The ephemeral signer and its verifier are the scheme's own, signing and verifying work, and the exported private key is the scheme's. The certificate survives a DER round trip, verifies, and one with a forged signature is rejected with `InvalidSignature`.
+
+For a custom representation of an existing semantic class, see [Writing Your Own Representation](extensibility.md#writing-your-own-representation).
+For what can and cannot be extended, see [What Can Be Extended](extensibility.md#what-can-be-extended).
+
+## Signum on the Web with cryptography-kotlin
+
+!!! info inline end
+    This example requires _Indispensable_ and [cryptography-kotlin](https://whyoleg.github.io/cryptography-kotlin/) 0.6.0 with its WebCrypto provider. It runs on JS (Node.js).
+
+_Supreme_ runs on the JVM, Android and iOS. On the web, a different provider can take over. This example implements one in about 90 lines of provider code:
+a `SignatureVerifierProvider` and an `InMemoryKeysProvider` on top of cryptography-kotlin's WebCrypto backend. After registering it, ordinary _Signum_ calls
+(`Signer.Ephemeral`, `makeVerifier`, `signerFor`, `Certificate.verifier`) run on the web.
+**No Signum source changes were needed**: the public provider API was enough. See [Extensibility](extensibility.md#signum-on-the-web-with-cryptography-kotlin) for the rules for provider authors,
+and [Signum vs. cryptography-kotlin](features.md#signum-vs-cryptography-kotlin) for how the two libraries compare.
+
+The provider brings its own `ec { }` block for key generation:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ck/CryptographyKotlinProviderExample.kt:ck-config-dsl"
+```
+
+1. `AlgorithmSpecific` is the public hook for algorithm-specific blocks of `Signer.Ephemeral { }`.
+2. `defaultOption` applies the defaults when nothing is configured. It yields `null` when another provider's option was chosen, so that this provider can decline.
+
+The signer wraps a cryptography-kotlin key:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ck/CryptographyKotlinProviderExample.kt:ck-signer"
+```
+
+1. The key is loaded lazily. Importing a key is a `suspend` operation in cryptography-kotlin, so it happens on the first `sign`.
+2. WebCrypto returns raw r‖s, which is converted to an `EcdsaSignature`.
+3. The key is exported as a _Signum_ `PrivateKey`. This needs the `SecretExposure` opt-in.
+
+A few helpers map curves and digests to cryptography-kotlin's, and flatten the signature input:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ck/CryptographyKotlinProviderExample.kt:ck-helpers"
+```
+
+1. Unsupported digests yield `null`, so that the provider declines. WebCrypto cannot sign pre-hashed input either, so the helper rejects it.
+
+The provider itself implements both interfaces:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ck/CryptographyKotlinProviderExample.kt:ck-provider"
+```
+
+1. One object implements both provider interfaces.
+2. Install _Indispensable_'s built-ins first. Providers registered later are tried first, so this one wins for what it handles.
+3. Anything that is not ECDSA is declined with `null`.
+4. The _Signum_ public key is handed over as an uncompressed point. Verification itself is a `suspend` call.
+5. A failed verification is reported as _Indispensable_'s `InvalidSignature`, so no _Supreme_ is required.
+6. If another provider's option was chosen, there is no `ec` block for this provider, so it declines.
+7. Factories are synchronous. They validate and wire things up.
+8. The asynchronous key import is deferred to the signer's first `sign`.
+
+Registration is one call:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ck/CryptographyKotlinProviderExample.kt:ck-register"
+```
+
+From here on, ephemeral signing and verification run on cryptography-kotlin. Tampering is rejected with `InvalidSignature`:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ck/CryptographyKotlinProviderExample.kt:ck-ephemeral"
+```
+
+1. Without configuration, the provider's defaults (P-256, SHA-256) apply.
+2. The verifier is found through `SignatureVerifierProvider`.
+3. Modified data does not verify.
+
+The provider's own block selects another curve, and the matching digest follows:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ck/CryptographyKotlinProviderExample.kt:ck-curve-block"
+```
+
+1. This `ec` is the provider's block from above, not _Supreme_'s.
+
+The private key can be exported to a _Signum_ `PrivateKey`:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ck/CryptographyKotlinProviderExample.kt:ck-export"
+```
+
+1. The result is a plain _Signum_ key, usable with any other provider.
+
+A signer for an existing key is created synchronously. The import happens on the first `sign`:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ck/CryptographyKotlinProviderExample.kt:ck-existing-key"
+```
+
+1. The typed `EcdsaAlgorithm.signerFor` casts to a signer that also supports ECDH, which this one does not. Hence, the generic `SignatureAlgorithm.signerFor` is used.
+2. The key is imported on the first `sign`.
+
+Finally, X.509 signature verification works on the web, too:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ck/CryptographyKotlinProviderExample.kt:ck-x509-verify"
+```
+
+1. `verifier()` selects the verifier for the certificate's signature algorithm, which is the provider's.
+
+**What was asserted:** after `install()`, an unconfigured `Signer.Ephemeral()` is served by the provider's signer. Signing and verification work, and modified data throws `InvalidSignature`.
+With the provider's `ec` block, a P-384 key is generated and paired with SHA-384. The exported private key has the same public key as the original signer, and a signer created for it produces signatures that the original verifier accepts (and rejects when the data changes).
+A self-signed X.509 certificate verifies, and verification of other data fails. This example runs on JS (Node.js) only.

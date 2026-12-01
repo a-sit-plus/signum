@@ -91,6 +91,10 @@ class swiftcall private constructor(val error: CPointer<ObjCObjectVar<NSError?>>
     }
 }
 
+/**
+ * Holds a Core Foundation reference and releases it when this wrapper is garbage-collected.
+ * Create instances using [adopt] (takes over an already-retained reference) or [manage] (retains the reference first).
+ */
 @OptIn(ExperimentalNativeApi::class)
 class OwnedCFValue<T: CFTypeRef?> constructor(val value: T) {
     @Suppress("UNUSED")
@@ -100,6 +104,10 @@ class OwnedCFValue<T: CFTypeRef?> constructor(val value: T) {
 @Suppress("NOTHING_TO_INLINE") inline fun <T: CFTypeRef?> T.adopt() = OwnedCFValue(this)
 @Suppress("NOTHING_TO_INLINE") inline fun <T: CFTypeRef?> T.manage() = OwnedCFValue(this.also { it?.let(::CFRetain) })
 
+/**
+ * Converts [v] to a Core Foundation reference, registering the release of any retained bridge through [defer].
+ * `null` stays `null`, [Boolean]s map to `kCFBooleanTrue`/`kCFBooleanFalse`, and [CValuesRef]s are passed through.
+ */
 inline fun <reified T: CFTypeRef?> giveToCFInternal(v: Any?, defer: (()->Unit)->Unit) = when (v) {
     null -> null
     is Boolean -> if (v) kCFBooleanTrue else kCFBooleanFalse
@@ -111,10 +119,16 @@ inline fun <reified T: CFTypeRef?> giveToCFInternal(v: Any?, defer: (()->Unit)->
 context (scope: DeferScope)
 inline fun <reified T: CFTypeRef?> Any?.giveToCF() = giveToCFInternal<T>(this, scope::defer)
 
+/** Bridges this Core Foundation reference to [T] and transfers ownership, i.e., it consumes one retain count. */
 inline fun <reified T> CFTypeRef?.takeFromCF() = CFBridgingRelease(this) as T
 
+/** Converts this Core Foundation string to a Kotlin [String]. The receiver stays valid. */
 fun CFStringRef?.toKotlinString() = CFRetain(this!!).takeFromCF<String>()
 
+/**
+ * Creates a mutable Core Foundation dictionary from [pairs]. Keys and values are converted using [giveToCF].
+ * The dictionary is released when the containing [DeferScope] ends.
+ */
 context (scope: DeferScope)
 fun cfDictionaryOf(vararg pairs: Pair<*,*>): CFMutableDictionaryRef {
     val dict = CFDictionaryCreateMutable(null, pairs.size.toLong(),
@@ -124,6 +138,7 @@ fun cfDictionaryOf(vararg pairs: Pair<*,*>): CFMutableDictionaryRef {
     return dict
 }
 
+/** Receiver of [createCFDictionary]: collects key-value pairs using [mapsTo] and [map]. */
 class CFDictionaryInitScope private constructor() {
     private val pairs = mutableListOf<Pair<*,*>>()
 
@@ -136,13 +151,19 @@ class CFDictionaryInitScope private constructor() {
             cfDictionaryOf(*CFDictionaryInitScope().apply(fn).pairs.toTypedArray())
     }
 }
+/**
+ * Creates a mutable Core Foundation dictionary from the pairs declared in [pairs], e.g., `kSecClass mapsTo kSecClassKey`.
+ * The dictionary is released when the containing [DeferScope] ends.
+ */
 context (scope: DeferScope)
 fun createCFDictionary(pairs: CFDictionaryInitScope.()->Unit) =
     CFDictionaryInitScope.resolve(pairs)
 
+/** Looks up [key] and returns the value as an [OwnedCFValue], i.e., retained independently of this dictionary. */
 inline fun <reified T: CFTypeRef?> CFDictionaryRef.get(key: Any?): OwnedCFValue<T> = memScoped {
     (CFDictionaryGetValue(this@get, key.giveToCF()) as T).manage()
 }
+/** Looks up [key] and bridges the value to [T], leaving this dictionary's own reference intact. */
 inline fun <reified T> CFDictionaryRef.getAndTake(key: Any?): T = memScoped {
     CFDictionaryGetValue(this@getAndTake, key.giveToCF())?.also(::CFRetain).takeFromCF<T>()
 }

@@ -42,7 +42,6 @@ class SignumConventionsPlugin : Plugin<Project> {
         pluginManager.apply("signing")
         pluginManager.apply("at.asitplus.gradle.conventions")
         pluginManager.apply("de.infix.testBalloon")
-        pluginManager.apply("at.asitplus.gradle.modulator")
     }
 }
 
@@ -64,6 +63,7 @@ class SignumConventionsExtension(private val project: Project) {
             }
         }
         project.silence()
+        project.configureDocsExamples()
 
         project.extensions.getByType<KotlinMultiplatformExtension>().apply {
             compilerOptions.freeCompilerArgs.add("-Xexpect-actual-classes")
@@ -81,6 +81,9 @@ class SignumConventionsExtension(private val project: Project) {
             }
         }
     }
+
+    /** Declares the targets this module's documentation examples run on (default: JVM, iOS simulator, pixelAVD). */
+    fun docsExampleTargets(vararg targets: DocsTarget) = project.docsExampleTargets(*targets)
 
     var supreme: Boolean = false
         get() {
@@ -199,6 +202,8 @@ class SignumConventionsExtension(private val project: Project) {
                     sourceSetTreeName = "test"
                 }.configure {
                     instrumentationRunnerArguments["timeout_msec"] = "2400000"
+                    if (project.docsExamplesMode)
+                        instrumentationRunnerArguments["TESTBALLOON_INCLUDE_PATTERNS"] = DOCS_EXAMPLES_PATTERN
                     managedDevices {
                         localDevices {
                             create("pixelAVD").apply {

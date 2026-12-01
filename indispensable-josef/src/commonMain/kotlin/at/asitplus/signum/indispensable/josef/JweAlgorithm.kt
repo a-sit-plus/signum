@@ -12,6 +12,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
+/** JWE key management and content encryption algorithms, identified by [identifier]. */
 @Suppress("SERIALIZER_TYPE_INCOMPATIBLE")
 @Serializable(with = JweAlgorithmSerializer::class)
 sealed class JweAlgorithm(override val identifier: String) : JsonWebAlgorithm {

@@ -50,6 +50,7 @@ enum class CoseEllipticCurve(val value: Int) {
 
 }
 
+/** Maps this curve to its [CoseEllipticCurve]. Throws [UnsupportedCryptoException] for curves without a COSE mapping. */
 fun ECCurve.toCoseCurve(): CoseEllipticCurve = when {
     this === ECCurve.SECP_256_R_1 -> CoseEllipticCurve.P256
     this === ECCurve.SECP_384_R_1 -> CoseEllipticCurve.P384

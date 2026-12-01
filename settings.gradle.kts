@@ -64,6 +64,7 @@ include(":supreme")
 if (gradle.startParameter.taskNames.none { it.contains("publish") }) {
     include(":internals-test")
     include(":extensibility-test")
+    include(":examples-cryptography-kotlin")
 }
 rootProject.name = "Signum"
 include("cinterop")

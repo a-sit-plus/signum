@@ -47,6 +47,12 @@ private suspend fun <E : SymmetricEncryptionAlgorithm<*, *>> SymmetricKey<E>.enc
     ).encrypt(data)
 }
 
+/**
+ * Encrypts [data] with this key's algorithm, generating a fresh nonce/IV if required by the cipher.
+ * [authenticatedData] may only be passed for authenticated algorithms.
+ *
+ * @throws IllegalArgumentException for invalid parameters, including [authenticatedData] for a non-authenticated algorithm
+ */
 @Throws(Throwable::class)
 suspend fun SpecializedSymmetricKey.encrypt(data: ByteArray, authenticatedData: ByteArray? = null): SealedBox<*> {
     val key = toSymmetricKey()

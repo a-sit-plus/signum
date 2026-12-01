@@ -98,9 +98,12 @@ class Certificate(
     companion object
 }
 
+/** A list of [Certificate]s. [leaf] is the first and [root] the last element. */
 typealias CertificateChain = List<Certificate>
 
+/** The first certificate of the chain. */
 val CertificateChain.leaf: Certificate get() = first()
+/** The last certificate of the chain. */
 val CertificateChain.root: Certificate get() = last()
 
 /** Returns the first extension of type [T] (e.g. a typed [CertificateExtension]), or `null`. */

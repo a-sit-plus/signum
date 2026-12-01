@@ -85,7 +85,7 @@ data class CborWebToken(
 
     /**
      * The "cti" (CWT ID) claim has the same meaning and processing rules as
-     * the "jti" claim defined in Section 4.1.7 of [RFC7519], except that
+     * the "jti" claim defined in Section 4.1.7 of RFC7519, except that
      * the value is a byte string.  The Claim Key 7 is used to identify this
      * claim.
      */

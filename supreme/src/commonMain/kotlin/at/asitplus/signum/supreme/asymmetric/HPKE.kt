@@ -456,11 +456,16 @@ class HPKE<SecretKey,PublicKey>(val kem: KEM<PublicKey,SecretKey>, override val 
             throw MessageLimitReachedError()
         }
 
+        /** Exports a secret of [L] bits from this context, bound to [exporter_context] (RFC 9180 Section 5.3). */
         override suspend fun Export(exporter_context: ByteArray, L: BitLength): ByteArray {
             return suite.LabeledExpand(exporter_secret, "sec".encodeToByteArray(), exporter_context, L)
         }
         /** Sender-side context */
         inner class S: ContextSharedInterface by this@Context {
+            /**
+             * Encrypts [pt] with associated data [aad] and increments the sequence number.
+             * @throws MessageLimitReachedError once the sequence number is exhausted
+             */
             suspend fun Seal(aad: ByteArray, pt: ByteArray): ByteArray {
                 val ct = suite.aead.Seal(key, ComputeNonce(), aad, pt)
                 IncrementSeq()
@@ -469,6 +474,10 @@ class HPKE<SecretKey,PublicKey>(val kem: KEM<PublicKey,SecretKey>, override val 
         }
         /** Receiver-side context */
         inner class R: ContextSharedInterface by this@Context {
+            /**
+             * Decrypts [ct] with associated data [aad] and increments the sequence number.
+             * @throws MessageLimitReachedError once the sequence number is exhausted
+             */
             suspend fun Open(aad: ByteArray, ct: ByteArray): ByteArray {
                 val pt = suite.aead.Open(key, ComputeNonce(), aad, ct)
                 IncrementSeq()
@@ -507,133 +516,253 @@ class HPKE<SecretKey,PublicKey>(val kem: KEM<PublicKey,SecretKey>, override val 
         return Context(this, key, base_nonce, exporter_secret)
     }
 
+    /**
+     * Sets up a sending [Context] in [Mode.BASE] for the recipient's public key [pkR] and application [info].
+     * Returns the encapsulated key and the context.
+     */
     suspend fun SetupBaseS(pkR: PublicKey, info: ByteArray): SenderSetupResult {
         val (shared_secret, enc) = kem.Encap(pkR)
         return SenderSetupResult(enc, Context(Mode.BASE, shared_secret, info, byteArrayOf(), byteArrayOf()).S())
     }
 
+    /**
+     * Sets up a receiving [Context] in [Mode.BASE] from the encapsulated key [enc], the recipient's private key [skR] and application [info].
+     * Returns the receiving context.
+     */
     suspend fun SetupBaseR(enc: ByteArray, skR: SecretKey, info: ByteArray): Context.R {
         val shared_secret = kem.Decap(enc, skR)
         return Context(Mode.BASE, shared_secret, info, byteArrayOf(), byteArrayOf()).R()
     }
 
+    /**
+     * Sets up a sending [Context] in [Mode.PSK] for the recipient's public key [pkR] and application [info].
+     * The pre-shared key [psk] and its identifier [psk_id] are mixed into the key schedule.
+     * Returns the encapsulated key and the context.
+     */
     suspend fun SetupPSKS(pkR: PublicKey, info: ByteArray, psk: ByteArray, psk_id: ByteArray): SenderSetupResult {
         val (shared_secret, enc) = kem.Encap(pkR)
         return SenderSetupResult(enc, Context(Mode.PSK, shared_secret, info, psk, psk_id).S())
     }
 
+    /**
+     * Sets up a receiving [Context] in [Mode.PSK] from the encapsulated key [enc], the recipient's private key [skR] and application [info].
+     * The pre-shared key [psk] and its identifier [psk_id] are mixed into the key schedule.
+     * Returns the receiving context.
+     */
     suspend fun SetupPSKR(enc: ByteArray, skR: SecretKey, info: ByteArray, psk: ByteArray, psk_id: ByteArray): Context.R {
         val shared_secret = kem.Decap(enc, skR)
         return Context(Mode.PSK, shared_secret, info, psk, psk_id).R()
     }
 
+    /**
+     * Sets up a sending [Context] in [Mode.AUTH] for the recipient's public key [pkR] and application [info].
+     * The sender authenticates with its private key [skS]; the KEM needs to support authenticated encapsulation ([KEM.WithAuthEncapDecap]).
+     * Returns the encapsulated key and the context.
+     */
     suspend fun SetupAuthS(pkR: PublicKey, info: ByteArray, skS: SecretKey): SenderSetupResult {
         require(kem is KEM.WithAuthEncapDecap) { "Authenticated encapsulation is not supported by $kem" }
         val (shared_secret, enc) = kem.AuthEncap(pkR, skS)
         return SenderSetupResult(enc, Context(Mode.AUTH, shared_secret, info, byteArrayOf(), byteArrayOf()).S())
     }
 
+    /**
+     * Sets up a receiving [Context] in [Mode.AUTH] from the encapsulated key [enc], the recipient's private key [skR] and application [info].
+     * The sender is authenticated using its public key [pkS]; the KEM needs to support authenticated encapsulation ([KEM.WithAuthEncapDecap]).
+     * Returns the receiving context.
+     */
     suspend fun SetupAuthR(enc: ByteArray, skR: SecretKey, info: ByteArray, pkS: PublicKey): Context.R {
         require(kem is KEM.WithAuthEncapDecap) { "Authenticated encapsulation is not supported by $kem" }
         val shared_secret = kem.AuthDecap(enc, skR, pkS)
         return Context(Mode.AUTH, shared_secret, info, byteArrayOf(), byteArrayOf()).R()
     }
 
+    /**
+     * Sets up a sending [Context] in [Mode.AUTH_PSK] for the recipient's public key [pkR] and application [info].
+     * The pre-shared key [psk] and its identifier [psk_id] are mixed into the key schedule.
+     * The sender authenticates with its private key [skS]; the KEM needs to support authenticated encapsulation ([KEM.WithAuthEncapDecap]).
+     * Returns the encapsulated key and the context.
+     */
     suspend fun SetupAuthPSKS(pkR: PublicKey, info: ByteArray, psk: ByteArray, psk_id: ByteArray, skS: SecretKey): SenderSetupResult {
         require(kem is KEM.WithAuthEncapDecap) { "Authenticated encapsulation is not supported by $kem" }
         val (shared_secret, enc) = kem.AuthEncap(pkR, skS)
         return SenderSetupResult(enc, Context(Mode.AUTH_PSK, shared_secret, info, psk, psk_id).S())
     }
 
+    /**
+     * Sets up a receiving [Context] in [Mode.AUTH_PSK] from the encapsulated key [enc], the recipient's private key [skR] and application [info].
+     * The pre-shared key [psk] and its identifier [psk_id] are mixed into the key schedule.
+     * The sender is authenticated using its public key [pkS]; the KEM needs to support authenticated encapsulation ([KEM.WithAuthEncapDecap]).
+     * Returns the receiving context.
+     */
     suspend fun SetupAuthPSKR(enc: ByteArray, skR: SecretKey, info: ByteArray, psk: ByteArray, psk_id: ByteArray, pkS: PublicKey): Context.R {
         require(kem is KEM.WithAuthEncapDecap) { "Authenticated encapsulation is not supported by $kem" }
         val shared_secret = kem.AuthDecap(enc, skR, pkS)
         return Context(Mode.AUTH_PSK, shared_secret, info, psk, psk_id).R()
     }
 
+    /**
+     * One-shot encryption in [Mode.BASE]: sets up a sending context for [pkR] and [info], then encrypts [pt] with associated data [aad].
+     * Returns the encapsulated key and the ciphertext.
+     */
     suspend fun SealBase(pkR: PublicKey, info: ByteArray, aad: ByteArray, pt: ByteArray): SealOneShotResult {
         val (enc, ctx) = SetupBaseS(pkR, info)
         val ct = ctx.Seal(aad, pt)
         return SealOneShotResult(enc, ct)
     }
 
+    /**
+     * One-shot encryption in [Mode.PSK]: sets up a sending context for [pkR] and [info], then encrypts [pt] with associated data [aad].
+     * The pre-shared key [psk] and its identifier [psk_id] are mixed into the key schedule.
+     * Returns the encapsulated key and the ciphertext.
+     */
     suspend fun SealPSK(pkR: PublicKey, info: ByteArray, aad: ByteArray, pt: ByteArray, psk: ByteArray, psk_id: ByteArray): SealOneShotResult {
         val (enc, ctx) = SetupPSKS(pkR, info, psk, psk_id)
         val ct = ctx.Seal(aad, pt)
         return SealOneShotResult(enc, ct)
     }
 
+    /**
+     * One-shot encryption in [Mode.AUTH]: sets up a sending context for [pkR] and [info], then encrypts [pt] with associated data [aad].
+     * The sender authenticates with its private key [skS]; the KEM needs to support authenticated encapsulation ([KEM.WithAuthEncapDecap]).
+     * Returns the encapsulated key and the ciphertext.
+     */
     suspend fun SealAuth(pkR: PublicKey, info: ByteArray, aad: ByteArray, pt: ByteArray, skS: SecretKey): SealOneShotResult {
         val (enc, ctx) = SetupAuthS(pkR, info, skS)
         val ct = ctx.Seal(aad, pt)
         return SealOneShotResult(enc, ct)
     }
 
+    /**
+     * One-shot encryption in [Mode.AUTH_PSK]: sets up a sending context for [pkR] and [info], then encrypts [pt] with associated data [aad].
+     * The pre-shared key [psk] and its identifier [psk_id] are mixed into the key schedule.
+     * The sender authenticates with its private key [skS]; the KEM needs to support authenticated encapsulation ([KEM.WithAuthEncapDecap]).
+     * Returns the encapsulated key and the ciphertext.
+     */
     suspend fun SealAuthPSK(pkR: PublicKey, info: ByteArray, aad: ByteArray, pt: ByteArray, psk: ByteArray, psk_id: ByteArray, skS: SecretKey): SealOneShotResult {
         val (enc, ctx) = SetupAuthPSKS(pkR, info, psk, psk_id, skS)
         val ct = ctx.Seal(aad, pt)
         return SealOneShotResult(enc, ct)
     }
 
+    /**
+     * One-shot decryption in [Mode.BASE]: sets up a receiving context from [enc], [skR] and [info], then decrypts [ct] with associated data [aad].
+     * Returns the plaintext.
+     */
     suspend fun OpenBase(enc: ByteArray, skR: SecretKey, info: ByteArray, aad: ByteArray, ct: ByteArray): ByteArray {
         val ctx = SetupBaseR(enc, skR, info)
         return ctx.Open(aad, ct)
     }
 
+    /**
+     * One-shot decryption in [Mode.PSK]: sets up a receiving context from [enc], [skR] and [info], then decrypts [ct] with associated data [aad].
+     * The pre-shared key [psk] and its identifier [psk_id] are mixed into the key schedule.
+     * Returns the plaintext.
+     */
     suspend  fun OpenPSK(enc: ByteArray, skR: SecretKey, info: ByteArray, aad: ByteArray, ct: ByteArray, psk: ByteArray, psk_id: ByteArray): ByteArray {
         val ctx = SetupPSKR(enc, skR, info, psk, psk_id)
         return ctx.Open(aad, ct)
     }
 
+    /**
+     * One-shot decryption in [Mode.AUTH]: sets up a receiving context from [enc], [skR] and [info], then decrypts [ct] with associated data [aad].
+     * The sender is authenticated using its public key [pkS]; the KEM needs to support authenticated encapsulation ([KEM.WithAuthEncapDecap]).
+     * Returns the plaintext.
+     */
     suspend fun OpenAuth(enc: ByteArray, skR: SecretKey, info: ByteArray, aad: ByteArray, ct: ByteArray, pkS: PublicKey): ByteArray {
         val ctx = SetupAuthR(enc, skR, info, pkS)
         return ctx.Open(aad, ct)
     }
 
+    /**
+     * One-shot decryption in [Mode.AUTH_PSK]: sets up a receiving context from [enc], [skR] and [info], then decrypts [ct] with associated data [aad].
+     * The pre-shared key [psk] and its identifier [psk_id] are mixed into the key schedule.
+     * The sender is authenticated using its public key [pkS]; the KEM needs to support authenticated encapsulation ([KEM.WithAuthEncapDecap]).
+     * Returns the plaintext.
+     */
     suspend  fun OpenAuthPSK(enc: ByteArray, skR: SecretKey, info: ByteArray, aad: ByteArray, ct: ByteArray, psk: ByteArray, psk_id: ByteArray, pkS: PublicKey): ByteArray {
         val ctx = SetupAuthPSKR(enc, skR, info, psk, psk_id, pkS)
         return ctx.Open(aad, ct)
     }
 
+    /**
+     * One-shot secret export (sender side) in [Mode.BASE]: sets up a sending context for [pkR] and [info], then exports [L] bits of secret for [exporter_context].
+     * Returns the encapsulated key and the exported secret.
+     */
     suspend  fun SendExportBase(pkR: PublicKey, info: ByteArray, exporter_context: ByteArray, L: BitLength): ExportOneShotSenderResult {
         val (enc, ctx) = SetupBaseS(pkR, info)
         val exported = ctx.Export(exporter_context, L)
         return ExportOneShotSenderResult(enc, exported)
     }
 
+    /**
+     * One-shot secret export (sender side) in [Mode.PSK]: sets up a sending context for [pkR] and [info], then exports [L] bits of secret for [exporter_context].
+     * The pre-shared key [psk] and its identifier [psk_id] are mixed into the key schedule.
+     * Returns the encapsulated key and the exported secret.
+     */
     suspend  fun SendExportPSK(pkR: PublicKey, info: ByteArray, exporter_context: ByteArray, L: BitLength, psk: ByteArray, psk_id: ByteArray): ExportOneShotSenderResult {
         val (enc, ctx) = SetupPSKS(pkR, info, psk, psk_id)
         val exported = ctx.Export(exporter_context, L)
         return ExportOneShotSenderResult(enc, exported)
     }
 
+    /**
+     * One-shot secret export (sender side) in [Mode.AUTH]: sets up a sending context for [pkR] and [info], then exports [L] bits of secret for [exporter_context].
+     * The sender authenticates with its private key [skS]; the KEM needs to support authenticated encapsulation ([KEM.WithAuthEncapDecap]).
+     * Returns the encapsulated key and the exported secret.
+     */
     suspend  fun SendExportAuth(pkR: PublicKey, info: ByteArray, exporter_context: ByteArray, L: BitLength, skS: SecretKey): ExportOneShotSenderResult {
         val (enc, ctx) = SetupAuthS(pkR, info, skS)
         val exported = ctx.Export(exporter_context, L)
         return ExportOneShotSenderResult(enc, exported)
     }
 
+    /**
+     * One-shot secret export (sender side) in [Mode.AUTH_PSK]: sets up a sending context for [pkR] and [info], then exports [L] bits of secret for [exporter_context].
+     * The pre-shared key [psk] and its identifier [psk_id] are mixed into the key schedule.
+     * The sender authenticates with its private key [skS]; the KEM needs to support authenticated encapsulation ([KEM.WithAuthEncapDecap]).
+     * Returns the encapsulated key and the exported secret.
+     */
     suspend fun SendExportAuthPSK(pkR: PublicKey, info: ByteArray, exporter_context: ByteArray, L: BitLength, psk: ByteArray, psk_id: ByteArray, skS: SecretKey): ExportOneShotSenderResult {
         val (enc, ctx) = SetupAuthPSKS(pkR, info, psk, psk_id, skS)
         val exported = ctx.Export(exporter_context, L)
         return ExportOneShotSenderResult(enc, exported)
     }
 
+    /**
+     * One-shot secret export (receiver side) in [Mode.BASE]: sets up a receiving context from [enc], [skR] and [info], then exports [L] bits of secret for [exporter_context].
+     * Returns the exported secret.
+     */
     suspend fun ReceiveExportBase(enc: ByteArray, skR: SecretKey, info: ByteArray, exporter_context: ByteArray, L: BitLength): ByteArray {
         val ctx = SetupBaseR(enc, skR, info)
         return ctx.Export(exporter_context, L)
     }
 
+    /**
+     * One-shot secret export (receiver side) in [Mode.PSK]: sets up a receiving context from [enc], [skR] and [info], then exports [L] bits of secret for [exporter_context].
+     * The pre-shared key [psk] and its identifier [psk_id] are mixed into the key schedule.
+     * Returns the exported secret.
+     */
     suspend  fun ReceiveExportPSK(enc: ByteArray, skR: SecretKey, info: ByteArray, exporter_context: ByteArray, L: BitLength, psk: ByteArray, psk_id: ByteArray): ByteArray {
         val ctx = SetupPSKR(enc, skR, info, psk, psk_id)
         return ctx.Export(exporter_context, L)
     }
 
+    /**
+     * One-shot secret export (receiver side) in [Mode.AUTH]: sets up a receiving context from [enc], [skR] and [info], then exports [L] bits of secret for [exporter_context].
+     * The sender is authenticated using its public key [pkS]; the KEM needs to support authenticated encapsulation ([KEM.WithAuthEncapDecap]).
+     * Returns the exported secret.
+     */
     suspend  fun ReceiveExportAuth(enc: ByteArray, skR: SecretKey, info: ByteArray, exporter_context: ByteArray, L: BitLength, pkS: PublicKey): ByteArray {
         val ctx = SetupAuthR(enc, skR, info, pkS)
         return ctx.Export(exporter_context, L)
     }
 
+    /**
+     * One-shot secret export (receiver side) in [Mode.AUTH_PSK]: sets up a receiving context from [enc], [skR] and [info], then exports [L] bits of secret for [exporter_context].
+     * The pre-shared key [psk] and its identifier [psk_id] are mixed into the key schedule.
+     * The sender is authenticated using its public key [pkS]; the KEM needs to support authenticated encapsulation ([KEM.WithAuthEncapDecap]).
+     * Returns the exported secret.
+     */
     suspend fun ReceiveExportAuthPSK(enc: ByteArray, skR: SecretKey, info: ByteArray, exporter_context: ByteArray, L: BitLength, psk: ByteArray, psk_id: ByteArray, pkS: PublicKey): ByteArray {
         val ctx = SetupAuthPSKR(enc, skR, info, psk, psk_id, pkS)
         return ctx.Export(exporter_context, L)

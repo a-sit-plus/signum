@@ -5,7 +5,7 @@ import kotlin.contracts.contract
 
 /**
  * Represents symmetrically encrypted data in a structured manner.
- * Construct using [SymmetricEncryptionAlgorithm.sealedBoxFrom]
+ * Construct using a [SealedBoxBuilder], obtained from the `sealedBox` property of a [SymmetricEncryptionAlgorithm].
  */
 sealed interface SealedBox<out E: SymmetricEncryptionAlgorithm<*, *>> {
     val algorithm: E
@@ -29,6 +29,7 @@ sealed interface SealedBox<out E: SymmetricEncryptionAlgorithm<*, *>> {
     }
 }
 
+/** The nonce of this sealed box. */
 val SealedBox.WithNonce<*>.nonce: ByteArray get() = when (this) {
     is SealedBoxFromCiphertext -> when (this) {
         is SealedBoxFromCiphertextWithNonce -> nonce
@@ -36,6 +37,7 @@ val SealedBox.WithNonce<*>.nonce: ByteArray get() = when (this) {
     }
 }
 
+/** The authentication tag of this sealed box. */
 val SealedBox.Authenticated<*>.authTag: ByteArray get() = when (this) {
     is SealedBoxFromCiphertext -> when (ciphertext) {
         is CipherTextAuthenticated<*> -> ciphertext.authTag
@@ -106,7 +108,7 @@ sealed interface Ciphertext<out E : SymmetricEncryptionAlgorithm<*, *>> {
     val encryptedData: ByteArray
 
     /**
-     * An authenticated ciphertext, i.e. containing an [authTag], and, optionally [authenticatedData] (_Additional Authenticated Data_)
+     * An authenticated ciphertext, i.e. containing an `authTag`
      */
     typealias Authenticated = Ciphertext<SymmetricEncryptionAlgorithm.Authenticated<*>>
 

@@ -25,9 +25,11 @@ interface KeyAgreementPublicValue : WithSourceRepresentation {
     companion object
 }
 
+/** Performs key agreement of this public value with [privateValue]. */
 suspend fun KeyAgreementPublicValue.keyAgreement(privateValue: KeyAgreementPrivateValue) =
     privateValue.keyAgreement(this)
 
+/** Performs ECDH key agreement of this public value with [privateValue]. */
 @Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
 @kotlin.internal.LowPriorityInOverloadResolution
 @JvmName("keyAgreementECDH")

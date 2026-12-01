@@ -12,6 +12,8 @@ theme:
     - navigation.sections
     - search.suggest
     - search.highlight
+    - content.code.annotate
+    - content.tabs.link
   icon:
     repo: fontawesome/brands/github
 
@@ -68,8 +70,30 @@ markdown_extensions:
       line_spans: __span
       pygments_lang_class: true
   - pymdownx.inlinehilite
-  - pymdownx.snippets
+  # Code in the manual comes only from compiled, executed example sources.
+  # Every source root holding `at/asitplus/signum/examples/` must be listed here (checked by checkDocsSnippets).
+  - pymdownx.snippets:
+      check_paths: true
+      dedent_subsections: true
+      base_path:
+        - ../examples-cryptography-kotlin/src/jsTest/kotlin
+        - ../extensibility-test/src/androidDeviceTest/kotlin
+        - ../extensibility-test/src/commonTest/kotlin
+        - ../extensibility-test/src/iosTest/kotlin
+        - ../extensibility-test/src/jvmTest/kotlin
+        - ../indispensable-cosef/src/commonTest/kotlin
+        - ../indispensable-josef/src/commonTest/kotlin
+        - ../indispensable-pkix/src/commonTest/kotlin
+        - ../indispensable/src/commonTest/kotlin
+        - ../indispensable/src/iosTest/kotlin
+        - ../indispensable/src/jvmTest/kotlin
+        - ../supreme/src/androidDeviceTest/kotlin
+        - ../supreme/src/commonTest/kotlin
+        - ../supreme/src/iosTest/kotlin
+        - ../supreme/src/jvmTest/kotlin
   - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
   - admonition
   - pymdownx.details
   - pymdownx.tilde
@@ -83,11 +107,12 @@ nav:
       - Examples: examples.md
       - Extensibility: extensibility.md
       - Modules:
-          - Indispensable ASN.1: indispensable-asn1.md
           - Indispensable: indispensable.md
+          - Indispensable PKIX: indispensable-pkix.md
           - Indispensable Josef: indispensable-josef.md
           - Indispensable Cosef: indispensable-cosef.md
           - Signum Supreme: supreme.md
+          - ASN.1 (awesn1): indispensable-asn1.md
   - Feature Matrix: features.md
   - Showcase App: app.md
   - API Docs: dokka/index.html

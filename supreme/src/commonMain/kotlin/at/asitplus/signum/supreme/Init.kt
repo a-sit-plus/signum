@@ -20,7 +20,10 @@ private val initialize by lazy {
     supremePlatformInit()
 }
 
-/** Install this module's built-in providers once, before registering overrides. */
+/**
+ * Installs Indispensable's and Supreme's built-in providers (signature verification, KDFs, HMAC, plus the platform-specific ones).
+ * Installation happens once; further calls do nothing. Call it before registering overrides.
+ */
 fun Signum.installSupreme() {
     initialize
 }
