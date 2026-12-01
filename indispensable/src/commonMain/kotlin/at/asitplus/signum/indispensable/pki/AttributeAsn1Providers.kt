@@ -36,7 +36,7 @@ object AttributeAsn1Provider : AttributeTypeAndValueAsn1Provider {
         decodeFromAsn1(value.oid, value.value)
 
     fun decodeFromAsn1(oid: ObjectIdentifier, value: Asn1Element): AttributeTypeAndValue? {
-        encoderFor(oid) ?: return null
+        if (encoderFor(oid) == null) return null
         val str = Asn1String.decodeFromTlv(value.asPrimitive())
         return TextAttributeTypeAndValue(oid, str.value)
     }

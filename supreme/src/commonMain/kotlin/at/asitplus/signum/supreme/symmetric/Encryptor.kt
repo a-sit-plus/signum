@@ -102,6 +102,7 @@ internal sealed interface Encryptor<out E : SymmetricEncryptionAlgorithm<*, *>> 
 }
 
 @OptIn(HazardousMaterials::class)
+@IgnorableReturnValue
 internal fun <E : SymmetricEncryptionAlgorithm<*, *>> E.requireSupremeSymmetricBuiltin(): E {
     when (this) {
         is SymmetricEncryptionAlgorithm.ChaCha20Poly1305,

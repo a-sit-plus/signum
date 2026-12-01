@@ -67,6 +67,10 @@ class SignumConventionsExtension(private val project: Project) {
 
         project.extensions.getByType<KotlinMultiplatformExtension>().apply {
             compilerOptions.freeCompilerArgs.add("-Xexpect-actual-classes")
+            // Signum reports failures by throwing, not through result types, so dropping a return value is a bug.
+            // "full" makes the compiler check this inside Signum and marks Signum's API as must-use for its callers;
+            // functions whose result may be ignored carry @IgnorableReturnValue.
+            compilerOptions.freeCompilerArgs.add("-Xreturn-value-checker=full")
             // configureEach (not whenObjectAdded): covers eagerly-created source sets like AGP 9's androidMain,
             // so the ExperimentalUnsignedTypes opt-in is applied uniformly and KGP's opt-in consistency check passes.
             sourceSets.configureEach {
