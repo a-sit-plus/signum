@@ -5,18 +5,11 @@
     the _Indispensable ASN.1_ engine could do, awesn1 does too, and then some.
     The `indispensable-asn1` and `indispensable-oids` artifacts are **no longer published**.
 
-If you are using _Indispensable_, awesn1 is already on your classpath. In most cases, migrating means updating
-imports.
-
 ## What Changes for You
 
-There is no automatic redirect from the old artifacts: swap the coordinates yourself.
-
-| Old coordinates (no longer published) | New coordinates |
-|---------------------------------------|-----------------|
-| `at.asitplus.signum:indispensable-asn1` | `at.asitplus.awesn1:core` |
-| `at.asitplus.signum:indispensable-asn1` (for serialization) | `at.asitplus.awesn1:kxs` |
-| `at.asitplus.signum:indispensable-oids` | `at.asitplus.awesn1:oids` |
+_Indispensable_ brings `at.asitplus.awesn1:crypto`, `at.asitplus.awesn1:oids` and `at.asitplus.awesn1:kxs-io`
+as API dependencies, all at version `0.10.1`. If your code used `indispensable-asn1` directly and now depends on
+_Indispensable_, you only need to update the imports.
 
 Packages move accordingly:
 
@@ -24,10 +17,6 @@ Packages move accordingly:
 |-------------|-------------|
 | `at.asitplus.signum.indispensable.asn1` | `at.asitplus.awesn1` |
 | `at.asitplus.signum.indispensable.asn1.encoding` | `at.asitplus.awesn1.encoding` |
-
-_Indispensable_ exposes awesn1 `crypto`, `oids` and `kxs-io` as `api` dependencies. If you depend on it, you do not
-need to declare them again, and most of the migration is a matter of updating imports. The awesn1 version that ships
-with this release of Signum is `0.10.1`.
 
 ## Why awesn1
 
