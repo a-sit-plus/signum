@@ -21,6 +21,7 @@ class SourceRepresentationStorage {
     override fun toString() = x.toString()
 }
 
+/** A semantic class that may retain the representation it was decoded from, so that it can be re-encoded in that form. */
 interface WithSourceRepresentation {
     /** The cached source representation. No, you aren't allowed to mess with it directly. Can't be `internal` because interface. */
     val sourceRepresentation: SourceRepresentationStorage

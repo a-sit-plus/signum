@@ -41,6 +41,7 @@ data class PolicyInformation(
     )
 }
 
+/** A policy qualifier of a certificate policy, identified by its [oid]. Qualifiers with an unrecognized OID are retained as [Unknown]. */
 interface PolicyQualifierInfo : Identifiable, WithSourceRepresentation {
     @OptIn(SignumInternals::class)
     class Unknown internal constructor(
@@ -52,6 +53,7 @@ interface PolicyQualifierInfo : Identifiable, WithSourceRepresentation {
 
 }
 
+/** The Certification Practice Statement pointer qualifier: a [uri] that must consist of ASCII characters only. */
 data class CpsUri(val uri: Uri) : PolicyQualifierInfo {
     constructor(uri: String) : this(Uri.parse(uri))
 
@@ -60,6 +62,7 @@ data class CpsUri(val uri: Uri) : PolicyQualifierInfo {
     init { require(uri.toString().all { it.code < 128 }) { "A CPS URI must contain only ASCII characters" } }
 }
 
+/** The user notice qualifier, with an optional [noticeRef] and an optional [explicitText]. */
 data class UserNotice(
     val noticeRef: NoticeReference? = null,
     val explicitText: String? = null,
@@ -75,6 +78,7 @@ data class UserNotice(
     override val sourceRepresentation = SourceRepresentationStorage()
 }
 
+/** A reference to a notice by its [organization] and the [noticeNumbers] it assigned. */
 data class NoticeReference(val organization: String, val noticeNumbers: List<com.ionspin.kotlin.bignum.integer.BigInteger>) {
     /** ASN.1 schema from [RFC 5280, Section 4.2.1.4](https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.4). */
     @Serializable

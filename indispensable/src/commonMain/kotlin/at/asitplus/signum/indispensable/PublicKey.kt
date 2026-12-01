@@ -74,6 +74,7 @@ interface PublicKey : WithSourceRepresentation {
     typealias RSA = RsaPublicKey
 }
 
+/** Implemented by types that can be converted to a [PublicKey] using [toPublicKey]. */
 interface SpecializedPublicKey {
     @Throws(Throwable::class)
     fun toPublicKey(): PublicKey
@@ -106,8 +107,10 @@ private fun multiKeyRemovePrefix(keyId: String): String =
     keyId.takeIf { it.startsWith(PREFIX_DID_KEY) }?.removePrefix(PREFIX_DID_KEY)
         ?: throw IllegalArgumentException("Input does not specify public key")
 
+/** Deprecated alias of [PublicKey]. */
 @Deprecated("Renamed to PublicKey", ReplaceWith("PublicKey", "at.asitplus.signum.indispensable.PublicKey"))
 typealias CryptoPublicKey = PublicKey
 
+/** Deprecated alias of [SpecializedPublicKey]. */
 @Deprecated("Renamed to SpecializedPublicKey", ReplaceWith("SpecializedPublicKey", "at.asitplus.signum.indispensable.SpecializedPublicKey"))
 typealias SpecializedCryptoPublicKey = SpecializedPublicKey

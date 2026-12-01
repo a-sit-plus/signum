@@ -16,10 +16,13 @@ import kotlinx.serialization.encoding.Encoder
  */
 @Serializable(with = CoseHeaderLabelSerializer::class)
 sealed interface CoseHeaderLabel {
+    /** An integer header label. */
     data class Numeric(val value: Int) : CoseHeaderLabel
+    /** A text string header label. */
     data class Text(val value: String) : CoseHeaderLabel
 }
 
+/** Serializes a [CoseHeaderLabel] as an integer or a text string. */
 object CoseHeaderLabelSerializer : KSerializer<CoseHeaderLabel> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("CoseHeaderLabel", PrimitiveKind.STRING)

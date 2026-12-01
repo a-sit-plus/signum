@@ -52,6 +52,7 @@ private fun KeyAgreementPublicValue.requireECDHPeer(): KeyAgreementPublicValue.E
     this as? KeyAgreementPublicValue.ECDH
         ?: throw IllegalArgumentException("Expected KeyAgreementPublicValue.ECDH, got ${this::class.simpleName}")
 
+/** Performs ECDH key agreement of this key with [publicValue]. Throws [UnsupportedCryptoException] if the key does not support key agreement. */
 @JvmName("keyAgreementEC")
 suspend fun EcdsaPrivateKey.keyAgreement(publicValue: KeyAgreementPublicValue) =
     (this as? KeyAgreementPrivateValue.ECDH)?.keyAgreement(publicValue)

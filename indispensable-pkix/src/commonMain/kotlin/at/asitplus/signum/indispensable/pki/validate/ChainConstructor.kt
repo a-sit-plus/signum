@@ -5,13 +5,16 @@ import at.asitplus.signum.indispensable.pki.TrustAnchor
 
 import at.asitplus.signum.indispensable.pki.CertificateChain
 
+/** Builds the candidate certificate chains that are subsequently checked by a [CertificateChainValidator]. */
 fun interface ChainConstructor {
+    /** Builds the candidate chains for [chain] in the given validation [context], each paired with a [TrustAnchor]. */
     suspend fun buildChains(
         chain: CertificateChain,
         context: CertificateValidationContext
     ): Sequence<AnchoredCertificateChain>
 }
 
+/** A certificate [chain] together with the [trustAnchor] it was built up to. */
 class AnchoredCertificateChain(
     chain: CertificateChain,
     val trustAnchor: TrustAnchor

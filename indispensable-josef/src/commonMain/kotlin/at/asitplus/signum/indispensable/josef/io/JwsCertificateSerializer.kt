@@ -6,6 +6,7 @@ import at.asitplus.signum.indispensable.io.ByteArrayBase64Serializer
 import at.asitplus.signum.indispensable.io.TransformingSerializerTemplate
 import at.asitplus.signum.indispensable.pki.Certificate
 
+/** Serializes a [Certificate] as base64-encoded DER. */
 object JwsCertificateSerializer : TransformingSerializerTemplate<Certificate, ByteArray>(
     parent = ByteArrayBase64Serializer,
     encodeAs = { it.asn1.toDer() },

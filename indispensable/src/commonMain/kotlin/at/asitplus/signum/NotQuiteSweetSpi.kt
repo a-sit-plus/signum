@@ -7,6 +7,7 @@ import at.asitplus.signum.indispensable.SourceRepresentationStorage
 import at.asitplus.signum.indispensable.WithSourceRepresentation
 import kotlin.reflect.KClass
 
+/** Registry of service provider instances by service interface. Providers registered later take precedence over earlier ones. */
 object ServiceLoader {
     private val THE_MAP = mutableMapOf<KClass<out Any>, ArrayDeque<*>>()
     @Suppress("UNCHECKED_CAST")

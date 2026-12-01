@@ -52,6 +52,7 @@ sealed class WellKnownDigest(
 
 private fun nullOrNull(it: Asn1Element?) = (it == null) || (it == Asn1Null)
 
+/** Built-in [Asn1DigestAlgorithmProvider] for the well-known digests. */
 object IndispensableDigestsAlgorithmProviderAsn1: Asn1DigestAlgorithmProvider {
     override fun encodeToAsn1(value: Digest): X509AlgorithmIdentifier? =
         (value as? WellKnownDigest)?.let { X509AlgorithmIdentifier(it.oid, null) }
@@ -72,6 +73,7 @@ object IndispensableDigestsAlgorithmProviderAsn1: Asn1DigestAlgorithmProvider {
     }
 }
 
+/** Built-in [Asn1MACAlgorithmProvider] for HMAC. */
 object IndispensableHMACProvider: Asn1MACAlgorithmProvider {
     override fun encodeToAsn1(value: MessageAuthenticationCode): X509AlgorithmIdentifier? =
         (value as? HMAC)?.let { X509AlgorithmIdentifier(it.oid, Asn1Null) }

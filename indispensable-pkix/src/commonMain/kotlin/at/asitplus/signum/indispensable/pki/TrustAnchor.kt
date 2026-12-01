@@ -15,9 +15,7 @@ import at.asitplus.signum.indispensable.pki.extn.NameConstraints
  * [RFC 6818 section 4](https://www.rfc-editor.org/rfc/rfc6818.html#section-4).
  * Extra anchor/issuance checks can be imposed by custom validators.
  *
- * This is the pure data model; the signature-verification behaviour (`isIssuerOf`) is provided as
- * an extension in `pkix-supreme`, mirroring the rest of the architecture (lean data here, crypto
- * heavy-lifting in the supreme layer).
+ * This is a pure data model; it performs no signature verification itself.
  */
 sealed class TrustAnchor {
 
