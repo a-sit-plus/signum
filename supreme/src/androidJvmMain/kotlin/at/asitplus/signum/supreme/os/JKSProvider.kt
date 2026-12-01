@@ -196,6 +196,7 @@ abstract class WriteAccessorBase: AutoCloseable {
     abstract val ks: KeyStore
     /** If the provider has made changes to the keystore data, this is set to `true` before calling `.close()`. */
     protected var dirty = false; private set
+    /** Marks the keystore data as changed, so that the changes are persisted when this handle is closed. */
     fun markAsDirty() { dirty = true }
 }
 
@@ -421,6 +422,7 @@ internal class JKSFileAccessor(opt: JKSProviderConfiguration.KeyStoreFile) : JKS
  * @see JKSSignerConfiguration
  */
 class JKSProviderConfiguration internal constructor(): PlatformSigningProviderConfigurationBase() {
+    /** Base of the options selecting what the keystore is backed by. */
     sealed class KeyStoreConfiguration constructor(): DSL.Data()
     private val _keystore = subclassOf<KeyStoreConfiguration>("KEYSTORE_CONFIG")
 

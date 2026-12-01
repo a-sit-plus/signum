@@ -296,6 +296,7 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
         if (failure != null) throw UnlockFailed(failure.localizedDescription)
     }
 
+    /** Parses the native signature bytes into the algorithm's [Signature] type. */
     protected abstract fun bytesToSignature(sigBytes: ByteArray): Signature
 
     /**
