@@ -46,6 +46,7 @@ private inline fun <reified T: CVariable> digestTemplate(
     }
 }
 
+/** Built-in [DigestOperationProvider] for iOS: well-known digests via CommonCrypto. */
 object SupremeIosDigestProvider : DigestOperationProvider {
     override suspend fun doDigest(digest: Digest, data: Sequence<ByteArray>) =
         when (digest as? WellKnownDigest) {
