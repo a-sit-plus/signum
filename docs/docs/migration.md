@@ -631,7 +631,13 @@ The operations below became `suspend`.
 
 ## ASN.1 and awesn1
 
-Signum's ASN.1 engine became [awesn1](indispensable-asn1.md) and moved from `at.asitplus.signum.indispensable.asn1` to `at.asitplus.awesn1`. Semantic types previously encoded themselves with `encodeToDer()`, `encodeToTlv()` and `encodeToPEM()` and decoded themselves with `decodeFromDer()` and related methods. `X.fromAsn1(…)` now accepts DER bytes, PEM text or an awesn1 model. Encode with `x.asn1.toDer()`, `.toTlv()` or `.toPem()` for PEM-capable types. See [ASN.1 and awesn1](indispensable-asn1.md) for details.
+Signum's ASN.1 engine moved to awesn1, from `at.asitplus.signum.indispensable.asn1` to `at.asitplus.awesn1`. With it, Signum's semantic types stopped being `Asn1Encodable` themselves:
+
+* **Decoding:** Signum 3.x decoded through the companions, with `decodeFromDer()`, `decodeFromTlv()` and `decodeFromPem()`. Now, `X.fromAsn1(…)` accepts DER bytes, PEM text, an `Asn1Element` or the awesn1 wire model.
+* **Encoding:** Signum 3.x values encoded themselves with `encodeToDer()`, `encodeToTlv()` and `encodeToPEM()`. Now, `x.asn1` offers `toDer()`, `toTlv()`, `toRepresentation()` and, for [PEM-capable types](indispensable-asn1.md#pem-capable-types), `toPem()`.
+* **Results:** the PEM functions returned a `KmmResult`. Both directions now return the value directly and throw on failure.
+
+See [ASN.1 and awesn1](indispensable-asn1.md) for the full picture.
 
 ### Keys: DER, PEM and TLV
 
@@ -641,24 +647,25 @@ Signum's ASN.1 engine became [awesn1](indispensable-asn1.md) and moved from `at.
     --8<-- "at/asitplus/signum/legacy/asn1/LegacyAsn1Examples.kt:legacy-asn1-key"
     ```
 
-    1. The parser decoded DER bytes. `legacyPublicKeyDer` and `legacyPublicKeyPem` are fixtures for the same key.
-    2. `decodeFromPem` decoded the key from PEM and returned a `KmmResult`.
-    3. The key decoded from an `Asn1Element`.
-    4. The key encoded itself to DER bytes.
-    5. `encodeToPEM` returned the PEM encoding as a `KmmResult`.
-    6. The key encoded itself to an `Asn1Element`. The current key exposes that operation as `key.asn1.toTlv()`.
+    1. `decodeFromDer` decoded DER bytes.
+    2. `decodeFromPem` returned a `KmmResult`.
+    3. `decodeFromTlv` required an `Asn1Sequence`, so the parsed element had to be cast.
+    4. The key encoded itself to DER.
+    5. `encodeToPEM` returned a `KmmResult`.
+    6. The key encoded itself to an `Asn1Element`.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/core/Asn1InteropExamples.kt:asn1-seam-pem"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationAsn1Examples.kt:migration-asn1-key"
     ```
 
-    1. Encodes a public key to PEM. `.asn1.toPem()` is available for PEM-capable types.
-    2. Encodes the key to DER bytes.
-    3. Encodes the key to an awesn1 `Asn1Element`.
-    4. Exposes the awesn1 wire representation.
-    5. Decodes the key from PEM. `PublicKey.fromAsn1(…)` also accepts DER bytes, TLV and the wire representation.
+    1. `PublicKey.fromAsn1(…)` decodes DER bytes.
+    2. The same function decodes PEM text and returns the key directly.
+    3. It also decodes any `Asn1Element`. No cast is needed.
+    4. All encodings are reached through `.asn1`.
+    5. `toPem()` returns the PEM text directly.
+    6. `toTlv()` returns an awesn1 `Asn1Element`. `toRepresentation()` returns the awesn1 wire model, a `SubjectPublicKeyInfo`.
 
 ### Algorithm Identifiers
 
@@ -668,18 +675,19 @@ Signum's ASN.1 engine became [awesn1](indispensable-asn1.md) and moved from `at.
     --8<-- "at/asitplus/signum/legacy/asn1/LegacyAsn1Examples.kt:legacy-asn1-algorithm"
     ```
 
-    1. `X509SignatureAlgorithm.ES256` selected the X.509 signature algorithm identifier.
-    2. The identifier encoded itself as an ASN.1 TLV element.
-    3. The identifier decoded directly from TLV. Use `SignatureAlgorithm.fromAsn1(…)` now.
+    1. X.509 signature algorithms had a type of their own, `X509SignatureAlgorithm`.
+    2. The algorithm encoded itself as an `AlgorithmIdentifier`.
+    3. Its companion decoded it again.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/core/Asn1InteropExamples.kt:asn1-seam-nopem"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationAsn1Examples.kt:migration-asn1-algorithm"
     ```
 
-    1. `toRepresentation()` exposes the awesn1 wire model for the algorithm identifier.
-    2. `SignatureAlgorithm.fromAsn1(…)` accepts DER, TLV and the wire model for an algorithm identifier.
+    1. X.509 uses the regular `SignatureAlgorithm`s of _Indispensable_.
+    2. `.asn1` encodes the algorithm as an `AlgorithmIdentifier`. Algorithms have no PEM form.
+    3. `SignatureAlgorithm.fromAsn1(…)` decodes it again.
 
 ### Embedding in ASN.1 Structures
 
@@ -689,15 +697,15 @@ Signum's ASN.1 engine became [awesn1](indispensable-asn1.md) and moved from `at.
     --8<-- "at/asitplus/signum/legacy/asn1/LegacyAsn1Examples.kt:legacy-asn1-builder"
     ```
 
-    1. The key encoded itself to TLV for the sequence. Use `key.asn1.toTlv()` with the awesn1 builder now.
+    1. The key was `Asn1Encodable`, so the builder accepted it as is.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/core/Asn1InteropExamples.kt:asn1-seam-builder"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationAsn1Examples.kt:migration-asn1-builder"
     ```
 
-    1. Converts the Signum key to an awesn1 `Asn1Element` before adding it to the sequence.
+    1. Signum types are no longer `Asn1Encodable`. Convert the key to an `Asn1Element` first.
 
 ### Certificates
 
@@ -707,35 +715,45 @@ Signum's ASN.1 engine became [awesn1](indispensable-asn1.md) and moved from `at.
     --8<-- "at/asitplus/signum/legacy/asn1/LegacyAsn1Examples.kt:legacy-asn1-certificate"
     ```
 
-    1. Decoding the fixed `legacyCertificatePem` fixture returned a `KmmResult`.
-    2. The certificate also decoded from DER bytes. `Certificate.fromAsn1(…)` accepts both formats now.
+    1. `decodeFromPem` returned a `KmmResult`.
+    2. `decodeFromDer` decoded DER bytes.
+    3. The certificate encoded itself to DER.
+    4. `encodeToPEM` returned a `KmmResult`.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/core/CertificateExamples.kt:core-cert-parse"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationAsn1Examples.kt:migration-asn1-certificate"
     ```
 
-    1. Decodes a certificate from PEM with `Certificate.fromAsn1(…)`. It returns the value directly.
+    1. `Certificate.fromAsn1(…)` decodes PEM text and returns the certificate directly. For a PEM bundle, use `Certificate.fromAsn1.list(…)`.
+    2. The same function decodes DER bytes.
+    3. `.asn1` encodes the certificate to DER.
+    4. Certificates are PEM-capable, so `toPem()` is available.
 
 ## Certificates, CSRs and PKIX
 
-The new `indispensable-pkix` module provides typed extensions, names and attributes, trust anchors and validation interfaces. Call `Signum.installPkix()` before parsing certificates, CSRs, extensions or names when you need typed PKIX values. Parsing uses generic values until the module is installed.
+The certificate model in _Indispensable_ is now built from semantic types: `SignatureAlgorithm`, `PublicKey`, `Name` and typed extensions take the place of X.509-specific descriptions and raw ASN.1 values.
+Typed extensions, names and attributes live in the new _Indispensable PKIX_ module, which also adds trust anchors and validation interfaces.
+
+!!! warning
+    Call `Signum.installPkix()` before parsing certificates, CSRs, extensions or names if you need typed values! Without it, parsing still succeeds, but extensions, general names and attributes stay generic: `findExtension<BasicConstraints>()` returns `null`, for example.
+    Signing certificates and CSRs additionally needs `Signum.installSupreme()`. See [Installation and Registry Ordering](indispensable-pkix.md#installation-and-registry-ordering).
 
 | 3.x / 0.x | 4 / 1 |
 | --- | --- |
-| `X509Certificate` encoded and decoded itself. Its constructor accepted a TBS certificate, an X.509 signature algorithm description and a signature. | `Certificate(tbsCertificate, signatureValue)` carries the certificate and source representation. |
-| `TbsCertificate` used a `ByteArray` serial, `X509SignatureAlgorithmDescription`, lists of RDNs, `Asn1Time` values and `CryptoPublicKey`. It also had `version`, `issuerUniqueID` and `subjectUniqueID` fields. | `TbsCertificate` uses a `BigInteger` serial, `SignatureAlgorithm`, `Name`, `kotlin.time.Instant` and `PublicKey`. It has no `version`, `rawPublicKey` or `decodedPublicKey`. |
-| `Pkcs10CertificationRequest(tbsCsr, algorithm, signature)` represented a request. | `CertificationRequest(tbsCsr, signatureAlgorithm, signatureValue)` represents a request. |
-| `TbsCertificationRequest` used a version, a list of RDNs, a public key and `Pkcs10CertificationRequestAttribute`s. | `TbsCertificationRequest` uses a `Name`, `PublicKey` and `CsrAttribute`s, with a convenience constructor for requested extensions. |
-| `Pkcs10CertificationRequestAttribute` represented request attributes. | `CsrAttribute` is the interface. `ExtensionRequest` represents requested extensions. |
-| `X509CertificateExtension(oid, critical, value)` held an untyped ASN.1 value. | `CertificateExtension` is typed where a provider is installed. Unknown values are retained as `CertificateExtension.Unknown`. |
-| `CertificateChain` was a list of `X509Certificate`s, with `.leaf` and `.root`. | `CertificateChain` is a list of `Certificate`s, with `.leaf` and `.root`. |
-| Subject and issuer names were `List<RelativeDistinguishedName>`. An RDN held a list of attributes. | `Name` contains the RDNs and supports RFC 2253 parsing and formatting. An RDN holds a set of attributes. |
-| `AttributeTypeAndValue` was a sealed class with `CommonName`, `Country`, `Organization`, `OrganizationalUnit` and `Other`. | `AttributeTypeAndValue` is an interface. Typed attributes such as `CommonName`, `Country` and `Organization` are in `indispensable-pkix`. |
-| `AlternativeNames` exposed separate collections of DNS names, email addresses, URIs, IP addresses and other names. | `AlternativeNames` contains `GeneralName`s. PKIX supplies typed names such as `DNSName`, `RFC822Name`, `UriName` and `IPAddressName`. |
-| `SubjectAltNameImplicitTags`, `Asn1BitStringSerializer` and `ListSerializerTemplate` were Signum helpers. | Those helpers are removed. Awesn1 provides `X509GeneralName`, and kotlinx.serialization provides `ListSerializer`. |
-| JCA conversions used `X509Certificate.toJcaCertificate()`, `toJcaCertificateBlocking()` and `java.security.cert.X509Certificate.toKmpCertificate()`. | `Certificate.toJcaCertificate()` and `toJcaCertificateBlocking()` return the JCA certificate directly. `java.security.cert.Certificate.toKmpCertificate()` converts it back. |
+| `X509Certificate(tbsCertificate, signatureAlgorithm, signature)` took an `X509SignatureAlgorithmDescription` and a `CryptoSignature`. | `Certificate(tbsCertificate, signatureValue)` takes the signature algorithm from the TBS certificate. |
+| `TbsCertificate` used a `ByteArray` serial, an `X509SignatureAlgorithmDescription`, `List<RelativeDistinguishedName>` names, `Asn1Time` validity and a `CryptoPublicKey`. It also had `version`, `rawPublicKey` and `decodedPublicKey`. | `TbsCertificate` uses a `BigInteger` serial, a `SignatureAlgorithm`, `Name`s, `kotlin.time.Instant` validity and a `PublicKey`. `version`, `rawPublicKey` and `decodedPublicKey` are gone: read the key from `publicKey`. By default, the serial must be positive and at most 20 octets long. |
+| `Pkcs10CertificationRequest(tbsCsr, signatureAlgorithm, signature)` took an `X509SignatureAlgorithmDescription` and a `CryptoSignature`. | `CertificationRequest(tbsCsr, signatureAlgorithm, signatureValue)` takes a `SignatureAlgorithm`. |
+| `TbsCertificationRequest` used a `version`, `List<RelativeDistinguishedName>` names, a `CryptoPublicKey` and `Pkcs10CertificationRequestAttribute`s. Its convenience constructor took `X509CertificateExtension`s. | `TbsCertificationRequest` uses a `Name`, a `PublicKey` and `CsrAttribute`s. Its convenience constructor takes `CertificateExtension`s. |
+| `Pkcs10CertificationRequestAttribute(oid, value)` held untyped ASN.1 values. | `CsrAttribute` is an interface. `ExtensionRequest` holds the requested extensions. |
+| `X509CertificateExtension(oid, critical, value)` held an untyped ASN.1 value. Only the subject and issuer alternative names were interpreted. | `CertificateExtension` is an interface. With _Indispensable PKIX_ installed, extensions decode to typed values such as `BasicConstraints` and `KeyUsage`. Look them up with `findExtension<T>()`. |
+| `CertificateChain` was a `List<X509Certificate>`, with `.leaf` and `.root`. | `CertificateChain` is a `List<Certificate>`, with `.leaf` and `.root`. |
+| Names were `List<RelativeDistinguishedName>`. An RDN held a `List` of attributes. | `Name` wraps the RDNs and adds RFC 2253 parsing (`Name.fromString(…)`) and formatting (`toRfc2253String()`). An RDN holds a `Set` of attributes. |
+| `AttributeTypeAndValue` was a sealed class with `CommonName`, `Country`, `Organization`, `OrganizationalUnit` and `Other`, each holding an ASN.1 value. | `AttributeTypeAndValue` is an interface. _Indispensable PKIX_ adds typed attributes, such as `CommonName`, `Country` and `Organization`, which take plain strings. |
+| `AlternativeNames` was a read-only view of a certificate's alternative names, with separate lists for DNS names, email addresses, URIs, IP addresses and others. | `AlternativeNames` holds a list of `GeneralName`s. _Indispensable PKIX_ adds typed names, such as `DNSName`, `RFC822Name`, `UriName` and `IPAddressName`, and the `SubjectAlternativeName` and `IssuerAlternativeName` extensions to create them. |
+| `SubjectAltNameImplicitTags`, `Asn1BitStringSerializer` and `ListSerializerTemplate` were public helpers. | Removed. Typed general names replace the implicit tags. Use `ListSerializer` from kotlinx.serialization in place of `ListSerializerTemplate`. |
+| On the JVM and Android, `X509Certificate.toJcaCertificate()`, `toJcaCertificateBlocking()` and `java.security.cert.X509Certificate.toKmpCertificate()` returned `KmmResult`s. | `Certificate.toJcaCertificate()` and `toJcaCertificateBlocking()` return the JCA certificate directly. `java.security.cert.Certificate.toKmpCertificate()` returns a `Certificate` and requires an X.509 certificate. |
 
 ### Creating Certificates
 
@@ -745,8 +763,9 @@ The new `indispensable-pkix` module provides typed extensions, names and attribu
     --8<-- "at/asitplus/signum/legacy/pkix/LegacyPkixExamples.kt:legacy-cert-create"
     ```
 
-    1. The old TBS model used a byte-array serial, algorithm description, RDN lists, `Asn1Time` and `CryptoPublicKey`.
-    2. `sign(tbs)` returned a `KmmResult`. The current suspending call returns the `Certificate` directly.
+    1. Names were plain lists of RDNs, and attributes held ASN.1 strings.
+    2. The TBS certificate used a byte-array serial, an `X509SignatureAlgorithm` and `Asn1Time` validity.
+    3. `sign(tbs)` returned a `KmmResult`.
 
 === "Signum 4 / Supreme 1"
 
@@ -754,8 +773,9 @@ The new `indispensable-pkix` module provides typed extensions, names and attribu
     --8<-- "at/asitplus/signum/examples/migration/MigrationPkixExamples.kt:migration-cert-create"
     ```
 
-    1. The current TBS model uses a `BigInteger` serial, `SignatureAlgorithm`, `Name`, `Instant` and `PublicKey`.
-    2. Signing is suspending and returns the certificate directly. Unexpected failures throw.
+    1. `Name` wraps the RDNs, and attributes take plain strings.
+    2. The TBS certificate uses a `BigInteger` serial, a `SignatureAlgorithm` and `Instant` validity. The algorithm must match the signer's.
+    3. `sign(tbs)` returns the `Certificate` directly.
 
 ### Certification Requests
 
@@ -765,8 +785,9 @@ The new `indispensable-pkix` module provides typed extensions, names and attribu
     --8<-- "at/asitplus/signum/legacy/pkix/LegacyPkixExamples.kt:legacy-csr-create"
     ```
 
-    1. The old request used a list of RDNs and the public key.
-    2. `sign(tbs)` returned a `KmmResult`. The current suspending call returns the `CertificationRequest` directly.
+    1. The subject was a plain list of RDNs.
+    2. Requested extensions were raw ASN.1, here an empty basic constraints extension (2.5.29.19), which marks an end entity.
+    3. `sign(tbs)` returned a `KmmResult`.
 
 === "Signum 4 / Supreme 1"
 
@@ -774,8 +795,9 @@ The new `indispensable-pkix` module provides typed extensions, names and attribu
     --8<-- "at/asitplus/signum/examples/migration/MigrationPkixExamples.kt:migration-csr-create"
     ```
 
-    1. The TBS request uses a `Name` and `PublicKey`. The convenience constructor accepts requested extensions.
-    2. Signing returns the `CertificationRequest` directly.
+    1. The subject is a `Name`.
+    2. Requested extensions are typed values.
+    3. `sign(tbs)` returns the `CertificationRequest` directly.
 
 ### Extensions
 
@@ -785,19 +807,17 @@ The new `indispensable-pkix` module provides typed extensions, names and attribu
     --8<-- "at/asitplus/signum/legacy/pkix/LegacyPkixExamples.kt:legacy-cert-extensions"
     ```
 
-    1. The parser decoded the fixed `legacyCertificatePem` fixture from PEM.
-    2. The basic constraints extension was identified by its OID.
-    3. The lookup returned an untyped `X509CertificateExtension`. Use `findExtension<BasicConstraints>()` now.
+    1. `decodeFromPem` returned a `KmmResult`.
+    2. Extensions were found by their OID. The result was an untyped `X509CertificateExtension`, whose value had to be decoded by hand.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-ext-read"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationPkixExamples.kt:migration-cert-extensions"
     ```
 
-    1. Reads the leaf certificate from a PEM chain.
-    2. Looks up the typed `KeyUsage` extension.
-    3. The lookup returns `null` because the certificate has no `BasicConstraints` extension.
+    1. `Certificate.fromAsn1(…)` returns the certificate directly.
+    2. `findExtension<T>()` returns the typed extension, here with its `ca` and `pathLenConstraint` fields. It requires `Signum.installPkix()`.
 
 ### Names
 
@@ -807,22 +827,22 @@ The new `indispensable-pkix` module provides typed extensions, names and attribu
     --8<-- "at/asitplus/signum/legacy/pkix/LegacyPkixExamples.kt:legacy-names"
     ```
 
-    1. A distinguished name was a list of RDNs.
-    2. `CommonName` held an ASN.1 string value. The current `Name` supports RFC 2253 parsing into typed attributes.
+    1. A distinguished name was a list of RDNs, and each attribute held an ASN.1 string.
+    2. Finding the common name meant filtering all attributes.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-dn-rfc2253"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationPkixExamples.kt:migration-names"
     ```
 
-    1. Parses an RFC 2253 string into a `Name` of typed attributes.
-    2. Writes the name back as an RFC 2253 string.
-    3. Collects the `CommonName` attributes.
-    4. Reads the typed country attribute.
+    1. `Name` wraps the RDNs, and typed attributes take plain strings.
+    2. `commonNames` collects the `CommonName` attributes.
+
+`Name.fromString("CN=Example Issuing CA,O=Example PKI,C=AT")` creates the same name from its RFC 2253 string, and `toRfc2253String()` turns it back into one. See [Distinguished Names](indispensable-pkix.md#distinguished-names).
 
 !!! tip "New in Signum 4"
-    `indispensable-pkix` also adds [`TrustAnchor` and `TrustStore`](indispensable-pkix.md#trust-anchors-and-trust-stores) and [certificate validation interfaces](indispensable-pkix.md#validation-interfaces).
+    _Indispensable PKIX_ also adds [`TrustAnchor` and `TrustStore`](indispensable-pkix.md#trust-anchors-and-trust-stores) and [certificate validation interfaces](indispensable-pkix.md#validation-interfaces).
 
 <!-- migration:asn1pkix:end -->
 

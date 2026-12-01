@@ -11,14 +11,14 @@ import at.asitplus.signum.indispensable.pki.X509Certificate
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-private val legacyPublicKeyPem = """
+private val publicKeyPem = """
     -----BEGIN PUBLIC KEY-----
     MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEgjyXZYcEscy6lVaLJak6IHXlf93H
     0f6PjH/jTZ/NA+y6ezmZmnD1HryMwYxrBpjZY3KjDUzsz5US0x6LYCEpNQ==
     -----END PUBLIC KEY-----
 """.trimIndent()
 
-private val legacyCertificatePem = """
+private val certificatePem = """
     -----BEGIN CERTIFICATE-----
     MIIBYDCCAQagAwIBAgICEmcwCgYIKoZIzj0EAwIwHjEcMBoGA1UEAwwTU2lnbnVt
     IERvY3MgRXhhbXBsZTAgFw0yNjExMzAyMDE3MzNaGA8yMTI2MTEwNjIwMTczM1ow
@@ -31,16 +31,16 @@ private val legacyCertificatePem = """
     -----END CERTIFICATE-----
 """.trimIndent()
 
-private val legacyPublicKeyDer = CryptoPublicKey.decodeFromPem(legacyPublicKeyPem).getOrThrow().encodeToDer()
-private val legacyCertificateDer = X509Certificate.decodeFromPem(legacyCertificatePem).getOrThrow().encodeToDer()
+private val publicKeyDer = CryptoPublicKey.decodeFromPem(publicKeyPem).getOrThrow().encodeToDer()
+private val certificateDer = X509Certificate.decodeFromPem(certificatePem).getOrThrow().encodeToDer()
 
 class LegacyAsn1Examples {
     @Test
     fun legacyAsn1KeyFormats() {
         // --8<-- [start:legacy-asn1-key]
-        /* (1)! */ val fromDer = CryptoPublicKey.decodeFromDer(legacyPublicKeyDer)
-        /* (2)! */ val fromPem = CryptoPublicKey.decodeFromPem(legacyPublicKeyPem).getOrThrow()
-        /* (3)! */ val fromTlv = CryptoPublicKey.decodeFromTlv(Asn1Element.parse(legacyPublicKeyDer) as Asn1Sequence)
+        /* (1)! */ val fromDer = CryptoPublicKey.decodeFromDer(publicKeyDer)
+        /* (2)! */ val fromPem = CryptoPublicKey.decodeFromPem(publicKeyPem).getOrThrow()
+        /* (3)! */ val fromTlv = CryptoPublicKey.decodeFromTlv(Asn1Element.parse(publicKeyDer) as Asn1Sequence)
 
         /* (4)! */ val der = fromDer.encodeToDer()
         /* (5)! */ val pem = fromPem.encodeToPEM().getOrThrow()
@@ -48,9 +48,9 @@ class LegacyAsn1Examples {
         // --8<-- [end:legacy-asn1-key]
         fromDer shouldBe fromPem
         fromTlv shouldBe fromPem
-        CryptoPublicKey.decodeFromDer(der) shouldBe fromPem
+        der.contentEquals(publicKeyDer) shouldBe true
         CryptoPublicKey.decodeFromPem(pem).getOrThrow() shouldBe fromPem
-        CryptoPublicKey.decodeFromTlv(tlv) shouldBe fromPem
+        tlv.derEncoded.contentEquals(publicKeyDer) shouldBe true
     }
 
     @Test
@@ -65,19 +65,29 @@ class LegacyAsn1Examples {
 
     @Test
     fun legacyAsn1StructuresEmbeddedEncodableValues() {
-        val key = CryptoPublicKey.decodeFromPem(legacyPublicKeyPem).getOrThrow()
+        val publicKey = CryptoPublicKey.decodeFromPem(publicKeyPem).getOrThrow()
         // --8<-- [start:legacy-asn1-builder]
-        /* (1)! */ val structure = Asn1.Sequence { +key.encodeToTlv() }
+        val keyAnnouncement = Asn1.Sequence {
+            +Asn1.Int(1)
+            +Asn1.Utf8String("signing key")
+            /* (1)! */ +publicKey
+        }
         // --8<-- [end:legacy-asn1-builder]
-        structure.children.single() shouldBe key.encodeToTlv()
+        keyAnnouncement.children.size shouldBe 3
+        keyAnnouncement.children[2] shouldBe publicKey.encodeToTlv()
     }
 
     @Test
     fun legacyCertificatesDecodedFromPemAndDer() {
         // --8<-- [start:legacy-asn1-certificate]
-        /* (1)! */ val fromPem = X509Certificate.decodeFromPem(legacyCertificatePem).getOrThrow()
-        /* (2)! */ val fromDer = X509Certificate.decodeFromDer(legacyCertificateDer)
+        /* (1)! */ val fromPem = X509Certificate.decodeFromPem(certificatePem).getOrThrow()
+        /* (2)! */ val fromDer = X509Certificate.decodeFromDer(certificateDer)
+
+        /* (3)! */ val der = fromPem.encodeToDer()
+        /* (4)! */ val pem = fromDer.encodeToPEM().getOrThrow()
         // --8<-- [end:legacy-asn1-certificate]
         fromDer shouldBe fromPem
+        der.contentEquals(certificateDer) shouldBe true
+        X509Certificate.decodeFromPem(pem).getOrThrow() shouldBe fromPem
     }
 }
