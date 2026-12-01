@@ -4,7 +4,7 @@ package at.asitplus.signum.indispensable
 
 import at.asitplus.awesn1.crypto.X509AlgorithmIdentifier
 import at.asitplus.awesn1.crypto.X509SignatureValue
-import at.asitplus.catchingUnwrapped
+import at.asitplus.signum.runCatchingNonFatal
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.indispensable.sign.EcdsaSignature
@@ -49,7 +49,7 @@ interface Signature : WithSourceRepresentation, AbstractSignature {
             // this covers unparsed signatures on both sides
             if (left.sourceRepresentation presentAndEquals right.sourceRepresentation) return true
             // ok, now we need to be able to parse both
-            return catchingUnwrapped {
+            return runCatchingNonFatal {
                 left.withSignatureAlgorithm(leftAlg) == right.withSignatureAlgorithm(rightAlg)
             }.getOrElse { false }
         }

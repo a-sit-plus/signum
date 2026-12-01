@@ -21,6 +21,7 @@ kotlin {
         commonMain {
             dependencies {
                 api(project(":indispensable"))
+                api(kmmresult())
                 implementation(project(":internals"))
                 implementation(libs.bignum) //Intellij bug work-around
                 api(libs.cidre)

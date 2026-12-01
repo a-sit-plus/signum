@@ -1,7 +1,7 @@
 package at.asitplus.signum.indispensable.pki
 
 import at.asitplus.awesn1.*
-import at.asitplus.catchingUnwrapped
+import at.asitplus.signum.runCatchingNonFatal
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.SourceRepresentationStorage
 import at.asitplus.signum.indispensable.WithSourceRepresentation
@@ -83,12 +83,12 @@ class TbsCertificate(
         return result
     }
 
-    override fun equals(other: Any?): Boolean = this === other || catchingUnwrapped {
+    override fun equals(other: Any?): Boolean = this === other || runCatchingNonFatal {
         other is TbsCertificate && semanticEquals(other)
     }.getOrDefault(false)
 
-    override fun hashCode(): Int = catchingUnwrapped { semanticHashCode() }.getOrDefault(0)
-    override fun toString(): String = catchingUnwrapped {
+    override fun hashCode(): Int = runCatchingNonFatal { semanticHashCode() }.getOrDefault(0)
+    override fun toString(): String = runCatchingNonFatal {
         "TbsCertificate(serialNumber=$serialNumber, signatureAlgorithm=$signatureAlgorithm, " +
                 "issuerName=$issuerName, validFrom=$validFrom, validUntil=$validUntil, " +
                 "subjectName=$subjectName, publicKey=$publicKey, issuerUniqueID=$issuerUniqueID, " +
