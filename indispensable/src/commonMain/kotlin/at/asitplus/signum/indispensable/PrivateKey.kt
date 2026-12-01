@@ -36,10 +36,10 @@ interface PrivateKey : WithSourceRepresentation {
     }
 
     @Deprecated(message = "Private key types migrated out of PrivateKey as part of providerization",
-        replaceWith = ReplaceWith("EcdsaPrivateKey"))
+        replaceWith = ReplaceWith("EcdsaPrivateKey", "at.asitplus.signum.indispensable.sign.EcdsaPrivateKey"))
     typealias EC = EcdsaPrivateKey
     @Deprecated(message = "Private key types migrated out of PrivateKey as part of providerization",
-        replaceWith = ReplaceWith("RsaPrivateKey"))
+        replaceWith = ReplaceWith("RsaPrivateKey", "at.asitplus.signum.indispensable.sign.RsaPrivateKey"))
     typealias RSA = RsaPrivateKey
 }
 
