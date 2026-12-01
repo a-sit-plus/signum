@@ -102,8 +102,9 @@ Signing itself is not part of this module; any Signum `Signer` (see [Supreme](su
 --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-sign1-create"
 ```
 
-1. Sign the CBOR-encoded `Sig_structure`.
+1. `toBeSigned` is the `Sig_structure` built with `CoseSigned.prepare`. Sign its CBOR encoding with any _Signum_ `Signer`.
 2. `create` encodes the protected header and keeps those bytes, so serialization reproduces exactly what was signed.
+3. The result is the CBOR encoding of the `COSE_Sign1`.
 
 Verification does the reverse. The signature input is rebuilt from the **received** structure:
 
@@ -173,9 +174,12 @@ They are used to rebuild the signature or MAC input, for serialization, and for 
 --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-raw-protected-header"
 ```
 
-1. The bytes exactly as they were transferred.
-2. Verification runs over the received bytes, not over a re-encoding of the parsed header.
-3. Forwarding the structure writes the received bytes unchanged.
+1. `foreignBytes` holds a `COSE_Sign1` written by a sender that encodes its protected header differently from _Signum_ (entries in a different order).
+2. The bytes exactly as they were transferred.
+3. `publicKey` is the sender's public key. The cast assumes a signature algorithm; check it as shown in [COSE_Sign1](#cose_sign1).
+4. Verification runs over the received bytes, not over a re-encoding of the parsed header.
+5. Forwarding the structure writes the received bytes unchanged.
+6. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
 
 !!! warning
     **Never** build the signature input by re-encoding `protectedHeader` yourself. It verifies only for senders that encode their headers just like Signum does.
