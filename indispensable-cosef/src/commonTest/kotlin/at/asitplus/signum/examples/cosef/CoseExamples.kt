@@ -16,6 +16,7 @@ import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.digest.digest
 import at.asitplus.signum.indispensable.mac.HMAC
 import at.asitplus.signum.indispensable.sign.InvalidSignature
+import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
 import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
 import at.asitplus.signum.indispensable.sign.SignatureVerifier
 import at.asitplus.signum.indispensable.sign.Signer
@@ -73,7 +74,7 @@ val CoseExamples by testSuite {
 
     test("Algorithm mapping") {
         // --8<-- [start:cose-alg-mapping]
-        /* (1)! */ val fromSignum: CoseAlgorithm.Signature = SignatureAlgorithm.ECDSAwithSHA384.toCoseAlgorithm()
+        /* (1)! */ val fromSignum: CoseAlgorithm.Signature = EcdsaAlgorithm.withSHA384.toCoseAlgorithm()
         val mac: CoseAlgorithm.MAC = HMAC.SHA512.toCoseAlgorithm()
         val hash: CoseAlgorithm.Hash = Digest.SHA256.toCoseAlgorithm()
         /* (2)! */ val backToSignum: SignatureAlgorithm = fromSignum.algorithm

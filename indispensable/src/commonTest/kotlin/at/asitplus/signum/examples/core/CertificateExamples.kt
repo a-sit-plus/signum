@@ -5,7 +5,7 @@ import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.signum.indispensable.pki.CertificationRequest
-import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
+import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
 import at.asitplus.signum.indispensable.sign.SignatureVerifier
 import at.asitplus.signum.indispensable.sign.verifier
 import at.asitplus.signum.indispensable.sign.verify
@@ -29,7 +29,7 @@ val CertificateExamples by testSuite {
         subject.toRfc2253String() shouldBe "CN=Signum Docs Example"
         validUntil shouldBe Instant.parse("2126-11-06T20:17:33Z")
         publicKey shouldBe PublicKey.fromAsn1(CoreExampleFixtures.publicKeyPem)
-        algorithm shouldBe SignatureAlgorithm.ECDSAwithSHA256
+        algorithm shouldBe EcdsaAlgorithm.withSHA256
         selfIssued shouldBe true
         tbs.serialNumber.toString() shouldBe "4711"
     }
@@ -53,7 +53,7 @@ val CertificateExamples by testSuite {
         // --8<-- [end:core-csr-parse]
         subject.toRfc2253String() shouldBe "CN=Signum Docs Example"
         publicKey shouldBe PublicKey.fromAsn1(CoreExampleFixtures.publicKeyPem)
-        algorithm shouldBe SignatureAlgorithm.ECDSAwithSHA256
+        algorithm shouldBe EcdsaAlgorithm.withSHA256
         Signum.installSupreme()
         csr.verify() shouldBe SignatureVerifier.Success
     }

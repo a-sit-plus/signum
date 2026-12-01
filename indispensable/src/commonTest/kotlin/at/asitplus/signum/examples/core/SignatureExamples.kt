@@ -9,6 +9,7 @@ import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.sign.EcdsaSignature
 import at.asitplus.signum.indispensable.sign.RsaSignature
+import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
 import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
 import at.asitplus.signum.indispensable.sign.asn1
 import at.asitplus.signum.indispensable.sign.fromAsn1
@@ -37,7 +38,7 @@ val SignatureExamples by testSuite {
 
     test("core-algid-x509") {
         // --8<-- [start:core-algid-x509]
-        val algorithm = SignatureAlgorithm.ECDSAwithSHA256
+        val algorithm = EcdsaAlgorithm.withSHA256
         val algorithmIdentifier: X509AlgorithmIdentifier = algorithm.asn1.toRepresentation() /* (1)! */
         val der = algorithm.asn1.toDer()
         val parsed = SignatureAlgorithm.fromAsn1(der) /* (2)! */
