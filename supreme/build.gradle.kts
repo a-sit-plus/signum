@@ -90,7 +90,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":indispensable"))
-            api(kmmresult())
+            implementation(kmmresult())
             implementation(project(":internals"))
             implementation(coroutines())
             implementation(napier()) //TODO: modulator!
@@ -205,7 +205,6 @@ exportXCFramework(
     static = false,
     serialization("json"),
     datetime(),
-    kmmresult(),
     project(":indispensable"),
     libs.bignum
 )

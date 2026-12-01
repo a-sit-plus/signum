@@ -78,6 +78,7 @@ kotlin {
         commonMain { kotlin.srcDir(caseFoldingSources) }
 
         commonMain.dependencies {
+            implementation(kmmresult())
             api(serialization("json"))
             api(libs.awesn1.crypto)
             api(libs.awesn1.oids)
