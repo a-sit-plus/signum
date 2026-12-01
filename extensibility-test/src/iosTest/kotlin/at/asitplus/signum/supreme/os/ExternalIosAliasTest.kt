@@ -133,7 +133,7 @@ private class ExternalOpaqueSigner(
 ) : IosSigner(alias, metadata, config) {
     val seenContexts = mutableListOf<LAContext?>()
     override val secKeyType: CFStringRef? get() = null
-    override val signatureAlgorithm = SignatureAlgorithm.ECDSAwithSHA256
+    override val signatureAlgorithm = EcdsaAlgorithm.withSHA256
     override fun bytesToSignature(sigBytes: ByteArray) = signatureAlgorithm.parseSecKeySignature(sigBytes)
 
     override suspend fun signNative(data: SignatureInput, signingConfig: IosSignerSigningConfiguration): ByteArray {

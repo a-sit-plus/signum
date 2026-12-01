@@ -8,7 +8,7 @@ import at.asitplus.signum.indispensable.getJCASignatureInstance
 import at.asitplus.signum.indispensable.parseJCASignature
 import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.signum.indispensable.sign.EcdsaSignature
-import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
+import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
 import at.asitplus.signum.indispensable.toJcaCertificate
 import at.asitplus.signum.indispensable.toJcaPrivateKey
 import at.asitplus.signum.indispensable.toJcaPublicKey
@@ -45,7 +45,7 @@ val JcaConversionExamples by testSuite {
         val derSignature = hexToBytes(CoreExampleFixtures.signatureDerHex)
         val message = CoreExampleFixtures.signedMessage
         // --8<-- [start:core-jca-signature]
-        val algorithm = SignatureAlgorithm.ECDSAwithSHA256
+        val algorithm = EcdsaAlgorithm.withSHA256
         val signature = algorithm.parseJCASignature(derSignature) /* (1)! */
         val jca = algorithm.getJCASignatureInstance() /* (2)! */
         jca.initVerify(publicKey.toJcaPublicKey())

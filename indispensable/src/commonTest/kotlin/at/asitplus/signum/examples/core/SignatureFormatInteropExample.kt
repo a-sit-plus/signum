@@ -7,7 +7,7 @@ import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.sign.EcdsaSignature
-import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
+import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
 import at.asitplus.signum.indispensable.sign.SignatureVerifier
 import at.asitplus.signum.indispensable.sign.asn1
 import at.asitplus.signum.indispensable.sign.verifierFor
@@ -37,7 +37,7 @@ val SignatureFormatInteropExample by testSuite {
 
         // either way, it is the same signature, and it verifies
         /* (6)! */ fromRaw shouldBe fromDer
-        /* (7)! */ val verifier = SignatureAlgorithm.ECDSAwithSHA256.verifierFor(publicKey)
+        /* (7)! */ val verifier = EcdsaAlgorithm.withSHA256.verifierFor(publicKey)
         /* (8)! */ val verified = verifier.verify(message, fromRaw)
         // --8<-- [end:core-e10-signature-interop]
         rawRS.size shouldBe 64
