@@ -2,7 +2,7 @@
 """Documentation snippet checker for Signum.
 
 Enforces that the manual contains no verbatim code: every fence in docs/docs/*.md consists solely of
-pymdownx.snippets include lines that point at named regions inside `at/asitplus/signum/examples/` test sources.
+pymdownx.snippets include lines that point at named regions in the current examples or the standalone legacy build.
 
 Usage:
     python3 -I docs/tools/check_docs_snippets.py [--root DIR] [--strict] [--sync-readme]
@@ -19,8 +19,11 @@ import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+from posixpath import normpath
 
 EXAMPLES_SEGMENT = "at/asitplus/signum/examples/"
+LEGACY_SEGMENT = "at/asitplus/signum/legacy/"
+LEGACY_BUILD = Path("docs/migration-legacy")
 START_RE = re.compile(r"^\s*//\s*--8<--\s*\[start:([A-Za-z0-9_.-]+)\]\s*$")
 END_RE = re.compile(r"^\s*//\s*--8<--\s*\[end:([A-Za-z0-9_.-]+)\]\s*$")
 INCLUDE_RE = re.compile(r'^\s*--8<--\s+"([^"]+)"\s*$')
@@ -45,6 +48,10 @@ class Region:
     def rel_to_root(self) -> str:
         return self.file.relative_to(self.source_root).as_posix()
 
+    @property
+    def is_example(self) -> bool:
+        return is_example_file(self.file, self.source_root)
+
     def text(self) -> str:
         body = [l for l in self.lines if not START_RE.match(l) and not END_RE.match(l)]
         indents = [len(l) - len(l.lstrip()) for l in body if l.strip()]
@@ -62,11 +69,16 @@ class Report:
 
 def source_roots(root: Path) -> list[Path]:
     roots = []
-    for kotlin_dir in root.glob("*/src/*/kotlin"):
+    for kotlin_dir in (*root.glob("*/src/*/kotlin"), *(root / LEGACY_BUILD).glob("src/*/kotlin")):
         if any(part in SKIP_DIR_PARTS for part in kotlin_dir.relative_to(root).parts):
             continue
         roots.append(kotlin_dir.relative_to(root))
     return sorted(roots)
+
+
+def is_example_file(file: Path, source_root: Path) -> bool:
+    prefix = LEGACY_SEGMENT if source_root.is_relative_to(LEGACY_BUILD) else EXAMPLES_SEGMENT
+    return file.relative_to(source_root).as_posix().startswith(prefix)
 
 
 def collect_regions(root: Path, report: Report) -> tuple[dict[str, Region], set[Path]]:
@@ -75,8 +87,7 @@ def collect_regions(root: Path, report: Report) -> tuple[dict[str, Region], set[
     for src_root in source_roots(root):
         for kt in sorted((root / src_root).rglob("*.kt")):
             rel = kt.relative_to(root)
-            in_examples = EXAMPLES_SEGMENT in rel.as_posix()
-            if in_examples:
+            if is_example_file(rel, src_root):
                 example_roots.add(src_root)
             open_regions: dict[str, Region] = {}
             for no, line in enumerate(kt.read_text(encoding="utf-8").splitlines(), 1):
@@ -106,7 +117,7 @@ def mkdocs_base_paths(root: Path) -> list[str]:
         return []
     block = m.group(1)
     paths = re.findall(r"^\s*-\s*(\S+)\s*$", block, re.M)
-    return [p.removeprefix("../").rstrip("/") for p in paths]
+    return [normpath(f"docs/{p}") for p in paths]
 
 
 def resolve_include(target: str, regions: dict[str, Region]) -> tuple[str, str | None]:
@@ -169,8 +180,6 @@ def check_pages(root: Path, regions: dict[str, Region], report: Report) -> set[s
                 if not inc:
                     continue
                 path, rid = resolve_include(inc.group(1), regions)
-                if EXAMPLES_SEGMENT not in path and not path.startswith(EXAMPLES_SEGMENT):
-                    report.error(f"{rel}:{no}", f"include '{inc.group(1)}' is outside {EXAMPLES_SEGMENT}")
                 if rid is None:
                     report.error(f"{rel}:{no}", f"include '{inc.group(1)}' has no region id")
                     continue
@@ -178,6 +187,8 @@ def check_pages(root: Path, regions: dict[str, Region], report: Report) -> set[s
                 if region is None:
                     report.error(f"{rel}:{no}", f"unknown region '{rid}'")
                     continue
+                if not region.is_example:
+                    report.error(f"{rel}:{no}", f"include '{inc.group(1)}' is outside the current and legacy examples")
                 if region.rel_to_root != path:
                     report.error(f"{rel}:{no}", f"region '{rid}' lives in {region.rel_to_root}, not {path}")
                 referenced.add(rid)
@@ -231,9 +242,6 @@ def main() -> int:
     report = Report()
 
     regions, example_roots = collect_regions(root, report)
-    for rid, region in regions.items():
-        if EXAMPLES_SEGMENT not in region.file.as_posix():
-            continue
     base_paths = set(mkdocs_base_paths(root))
     for src_root in sorted(example_roots):
         if src_root.as_posix() not in base_paths:
@@ -244,10 +252,10 @@ def main() -> int:
         referenced.add(README_REGION)
 
     for rid, region in sorted(regions.items()):
-        if EXAMPLES_SEGMENT in region.file.as_posix() and rid not in referenced:
+        if region.is_example and rid not in referenced:
             report.error(str(region.file), f"region '{rid}' is not used by any page")
 
-    example_regions = sum(1 for r in regions.values() if EXAMPLES_SEGMENT in r.file.as_posix())
+    example_regions = sum(1 for r in regions.values() if r.is_example)
     print(f"check_docs_snippets: {example_regions} example region(s), {len(referenced)} referenced, "
           f"{len(report.errors)} violation(s) [{'strict' if args.strict else 'report-only'}]")
     for e in report.errors:
