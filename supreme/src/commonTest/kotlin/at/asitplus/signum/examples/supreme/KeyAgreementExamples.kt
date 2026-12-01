@@ -11,14 +11,13 @@ import io.kotest.matchers.shouldNotBe
 val KeyAgreementExamples by testSuite {
     test("supreme-ecdh-ephemeral") {
         // --8<-- [start:supreme-ecdh-ephemeral]
-        val alice = KeyAgreementPrivateValue.ECDH.Ephemeral(ECCurve.SECP_256_R_1)
+        /* (1)! */ val alice = KeyAgreementPrivateValue.ECDH.Ephemeral(ECCurve.SECP_256_R_1)
         val bob = KeyAgreementPrivateValue.ECDH.Ephemeral(ECCurve.SECP_256_R_1)
 
-        // both sides combine their private value with the other's public value
-        val secretAtAlice = alice.keyAgreement(bob.publicValue)
-        val secretAtBob = bob.keyAgreement(alice.publicValue)
+        /* (2)! */ val secretAtAlice = alice.keyAgreement(bob.publicValue)
+        /* (3)! */ val secretAtBob = bob.keyAgreement(alice.publicValue)
+        /* (4)! */ secretAtAlice shouldBe secretAtBob
         // --8<-- [end:supreme-ecdh-ephemeral]
-        secretAtAlice shouldBe secretAtBob
         val mallory = KeyAgreementPrivateValue.ECDH.Ephemeral(ECCurve.SECP_256_R_1)
         mallory.keyAgreement(alice.publicValue) shouldNotBe secretAtAlice
     }
