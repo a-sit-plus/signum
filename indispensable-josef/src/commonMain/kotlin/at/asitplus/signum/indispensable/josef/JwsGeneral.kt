@@ -25,7 +25,7 @@ import kotlinx.serialization.serializer
  * JWS values with
  * `JwsGeneral<H, P>(flattenedValues)`. Combining values requires identical payload bytes.
  *
- * Decoding does not verify signatures. To verify signature `i`, use `signatures[i]` and `jws.signatureInputs[i]`.
+ * Decoding does not verify signatures. To verify signature `i`, use [signatures] at index `i` and [signatureInputs] at the same index.
  */
 @ConsistentCopyVisibility
 data class JwsGeneral<out H : JwsHeader, out P> private constructor(

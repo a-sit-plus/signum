@@ -1,6 +1,7 @@
 @file:Suppress("Unused")
 package at.asitplus.signum.indispensable.josef
 
+/** Names of JWT claims, as constants. */
 object JwtClaimNames {
     /**
      * Claims to be used in conjunction with

@@ -230,6 +230,7 @@ fun SignatureAlgorithm.toJwsAlgorithm(): JwsAlgorithm =
         else -> throw UnsupportedCryptoException("COSE/JOSE providerize TODO")
     }
 
+/** Finds the matching JWS algorithm for this HMAC. Throws [UnsupportedCryptoException] if there is none. */
 @Throws(Throwable::class)
 fun MessageAuthenticationCode.toJwsAlgorithm(): JwsAlgorithm =
     when (this) {
