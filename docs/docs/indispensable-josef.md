@@ -219,7 +219,10 @@ Configure a signing provider such as Supreme first. The examples use the `AppHea
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-sign-minimal"
 ```
 
-1. `JwsSigner` takes the signers it may choose from. The header's algorithm selects the signer, so every signer needs a distinct JWS algorithm.
+1. `JwsSigner` takes the signers it may choose from. The header's algorithm selects the signer, so every signer needs a distinct JWS algorithm. `signer` is any _Signum_ `Signer`.
+2. `AppHeader` is the application's own `JwsHeader` implementation, and `tenant` is a custom header member.
+3. `AppClaims` is the application's own `JwtPayload` implementation.
+4. `toString()` is the compact serialization: header, payload and signature, separated by dots.
 
 The supplied header's algorithm selects a registered signer whose algorithm must match. A supplied key ID must match
 the signer's key ID when available, and an embedded JWK must match its public key. Missing registrations and mismatches

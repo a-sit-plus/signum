@@ -23,37 +23,37 @@ val CoseMac0Example by testSuite {
         val issuedAt = Instant.fromEpochSeconds(1_700_000_000)
 
         // --8<-- [start:cose-mac0-create]
-        val algorithm = CoseAlgorithm.MAC.HS256
+        /* (1)! */ val algorithm = CoseAlgorithm.MAC.HS256
         val protectedHeader = CoseHeader(
             algorithm = algorithm,
             type = "application/example+cwt",
-            cwtClaims = CborWebToken(subject = "sensor-42", issuedAt = issuedAt, expiration = issuedAt + 1.hours),
+            /* (2)! */ cwtClaims = CborWebToken(subject = "sensor-42", issuedAt = issuedAt, expiration = issuedAt + 1.hours),
         )
         val reading = SensorReading(sensor = "sensor-42", celsius = 21)
 
-        val toBeMaced = CoseMac.prepare( /* (1)! */
+        /* (3)! */ val toBeMaced = CoseMac.prepare(
             protectedHeader = protectedHeader,
             payload = reading,
             payloadSerializer = SensorReading.serializer(),
         )
-        val tag: ByteArray = algorithm.mac(key, coseCompliantSerializer.encodeToByteArray(toBeMaced)) /* (2)! */
-        val mac = CoseMac.create(
+        /* (4)! */ val tag: ByteArray = algorithm.mac(key, coseCompliantSerializer.encodeToByteArray(toBeMaced))
+        /* (5)! */ val mac = CoseMac.create(
             protectedHeader = protectedHeader,
             payload = reading,
             tag = tag,
             payloadSerializer = SensorReading.serializer(),
         )
-        val bytes: ByteArray = mac.serialize(SensorReading.serializer())
+        /* (6)! */ val bytes: ByteArray = mac.serialize(SensorReading.serializer())
         // --8<-- [end:cose-mac0-create]
         tag.size shouldBe 32
         mac.payload shouldBe reading
 
         // --8<-- [start:cose-mac0-verify]
-        val received = CoseMac.deserialize(SensorReading.serializer(), bytes)
+        /* (1)! */ val received = CoseMac.deserialize(SensorReading.serializer(), bytes)
         val receivedAlgorithm = received.protectedHeader.algorithm
-        require(receivedAlgorithm is CoseAlgorithm.MAC) { "Not a COSE MAC algorithm" }
-        val expected = receivedAlgorithm.mac(key, received.prepareCoseMacInput()) /* (1)! */
-        val authentic = expected.contentEquals(received.tag)
+        /* (2)! */ require(receivedAlgorithm is CoseAlgorithm.MAC) { "Not a COSE MAC algorithm" }
+        /* (3)! */ val expected = receivedAlgorithm.mac(key, received.prepareCoseMacInput())
+        /* (4)! */ val authentic = expected.contentEquals(received.tag)
         // --8<-- [end:cose-mac0-verify]
         authentic shouldBe true
         received.payload shouldBe reading
