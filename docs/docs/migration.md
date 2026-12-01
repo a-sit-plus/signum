@@ -1017,7 +1017,36 @@ Parsing never verified the signature, and still does not. Verify it with `signat
 
 ## COSE (Indispensable Cosef)
 
-For received COSE messages, protected header bytes are retained and used to reconstruct the signature input, as required by RFC 9052 §4.4. `CoseBytes` equality now compares these bytes. `CoseSigned` changed from `val (protectedHeader, unprotectedHeader, payload, signature, wireFormat) = signed` to `val (payload, signature, wireFormat) = signed`. `CoseMac` similarly changed from `val (protectedHeader, unprotectedHeader, payload, tag, wireFormat) = mac` to `val (payload, tag, wireFormat) = mac`. The header properties remain available as getters. `CoseSigned.create` now accepts `Signature` and encodes its COSE representation. `criticalHeaders` changed from `String?` to `List<CoseHeaderLabel>?`, and `contentType` from `String?` to `CoseContentType?`. `CoseKey` conversion now uses `PublicKey` and returns plain values. `fromIosEncoded` was removed. `CoseAlgorithm` no longer implements `Enumerable`, and its `entries` is a `Set`. Signature algorithms use the curve-bound Signum algorithm types. `ECCurve.toCoseCurve()` supports built-in curves. COSE codecs return values directly and throw on failure. The COSE `InstantLongSerializer` is deprecated and delegates to `indispensable.io.InstantLongSerializer`.
+_Indispensable Cosef_ kept its structure: `CoseSigned`, `CoseMac`, `CoseHeader` and `CoseKey` are still there, and so is the `prepare`, `create`, `serialize` flow.
+What changed are some header value types, how received protected headers are handled, and the removal of `KmmResult`.
+
+### Changed Types and Functions
+
+| 3.x | 4 |
+| --- | --- |
+| `CoseSigned` had five components: `protectedHeader`, `unprotectedHeader`, `payload`, `signature` and `wireFormat`. | `CoseSigned` has three components: `payload`, `signature` and `wireFormat`. `protectedHeader` and `unprotectedHeader` are still available as properties, but destructuring declarations must be adapted. |
+| `CoseMac` had five components: `protectedHeader`, `unprotectedHeader`, `payload`, `tag` and `wireFormat`. | `CoseMac` has three components: `payload`, `tag` and `wireFormat`. The header properties remain. |
+| `CoseSigned.create(…)` took a `CryptoSignature.RawByteEncodable`. | `CoseSigned.create(…)` takes a `Signature` and encodes it as COSE requires. |
+| `CoseHeader.criticalHeaders` was a `String?`. | `CoseHeader.criticalHeaders` is a `List<CoseHeaderLabel>?`. RFC 9052 requires it to be non-empty. |
+| `CoseHeader.contentType` was a `String?`. | `CoseHeader.contentType` is a `CoseContentType?`: either a `MediaType` or a CoAP `ContentFormat`. |
+| `CoseBytes` held the parsed protected header. | `CoseBytes` holds the protected header bytes as received (`rawProtectedHeader`) and parses `protectedHeader` from them. Equality compares the bytes. |
+| `deserialize(…)` of `CoseSigned`, `CoseMac`, `CoseHeader`, `CoseInput`, `CoseBytes` and `CborWebToken` returned a `KmmResult`. | They return the value and throw on failure. The `serialize()` and `deserialize()` functions of `CoseHeader`, `CoseKey`, `CoseInput`, `CoseBytes` and `CborWebToken` are deprecated: use `coseCompliantSerializer`. |
+| `CryptoPublicKey.toCoseKey(…)`, `CoseKey.toCryptoPublicKey()`, `CoseKey.fromDid(…)` and `CoseKey.fromCoordinates(…)` returned `KmmResult`s. | `PublicKey.toCoseKey(…)`, `CoseKey.toPublicKey()`, `CoseKey.fromDid(…)` and `CoseKey.fromCoordinates(…)` return the value and throw on failure. |
+| `CoseKey.fromIosEncoded(…)` | Removed. Use `PublicKey.toCoseKey()`. |
+| `toCoseAlgorithm()` returned a `KmmResult` and was also defined for `DataIntegrityAlgorithm`s. | `toCoseAlgorithm()` returns the `CoseAlgorithm` directly. The `DataIntegrityAlgorithm` variants were removed, and the new `Digest.toCoseAlgorithm()` returns a `CoseAlgorithm.Hash`. |
+| `CoseAlgorithm` implemented `Enumerable`. | `Enumerable` is gone, and `entries` is a `Set`. |
+| `ECCurve.toCoseCurve()` covered every curve. | `ECCurve.toCoseCurve()` throws an `UnsupportedCryptoException` for curves without a COSE mapping, such as third-party curves. |
+| `at.asitplus.signum.indispensable.cosef.InstantLongSerializer` | Deprecated. It delegates to `at.asitplus.signum.indispensable.io.InstantLongSerializer`, which decodes every RFC 8392 NumericDate, including floating-point values. |
+
+### Received Protected Headers
+
+Signatures and MACs cover the protected header bytes, so these bytes are now kept exactly as they were received:
+
+* `wireFormat.rawProtectedHeader` holds the received bytes.
+* `prepareCoseSignatureInput()` and `prepareCoseMacInput()` build the input from these bytes, as RFC 9052, Section 4.4, requires. Signum 3.x re-encoded the parsed header instead, so verification failed for senders that encode their headers differently, for example in a different member order.
+* `serialize(…)` writes the received bytes unchanged, so forwarding a message no longer breaks its signature.
+
+See [Protected-Header Retention](indispensable-cosef.md#protected-header-retention) for an example.
 
 ### Creating COSE_Sign1
 
@@ -1027,25 +1056,21 @@ For received COSE messages, protected header bytes are retained and used to reco
     --8<-- "at/asitplus/signum/legacy/cosef/LegacyCoseExamples.kt:legacy-cose-sign1"
     ```
 
-    1. Preparation returned `CoseInput` from the protected header and payload. The `CoseSigned.prepare()` flow was retained.
-    2. The signer returned `CryptoSignature.RawByteEncodable`. The `CoseSigned.create()` parameter was replaced by `Signature`.
-    3. `CoseSigned.create()` built the signed structure and `serialize()` produced its bytes. The current `create()` takes `Signature` directly.
+    1. `prepare(…)` returned the `CoseInput` to sign.
+    2. `.signature` was a `CryptoSignature`.
+    3. `create(…)` took the signature as a `CryptoSignature.RawByteEncodable`.
+    4. `serialize(…)` encoded the `COSE_Sign1`.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-sign1-prepare"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationCoseExamples.kt:migration-cose-sign1"
     ```
 
-    1. Prepare the bytes to sign using the current API.
-
-    ```kotlin
-    --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-sign1-create"
-    ```
-
-    1. `sign` returns a signature directly. `CoseSigned.create` takes `Signature`.
-    2. Create the signed structure.
-    3. Serialize it.
+    1. `prepare(…)` is unchanged and returns the `CoseInput` to sign.
+    2. `.signature` is a `Signature`.
+    3. `create(…)` takes the `Signature` and encodes it as COSE requires.
+    4. `serialize(…)` encodes the `COSE_Sign1`.
 
 ### Verifying COSE_Sign1
 
@@ -1055,17 +1080,21 @@ For received COSE messages, protected header bytes are retained and used to reco
     --8<-- "at/asitplus/signum/legacy/cosef/LegacyCoseExamples.kt:legacy-cose-verify"
     ```
 
-    1. Deserialization returned `KmmResult`. This was replaced by the direct `CoseSigned.deserialize()` result.
-    2. The input preparation was replaced by `verifier.verify(received.prepareCoseSignatureInput(), received.signature)`.
+    1. `deserialize(…)` returned a `KmmResult`.
+    2. Only signature algorithms could be verified.
+    3. `verifierFor(…)` returned a `KmmResult`.
+    4. The signature input was built from the re-encoded protected header, and `verify(…)` returned a `KmmResult`.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-sign1-verify"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationCoseExamples.kt:migration-cose-verify"
     ```
 
-    1. Deserialization returns the message directly.
-    2. Narrow the algorithm and select a verifier.
+    1. `deserialize(…)` returns the message directly.
+    2. Only signature algorithms can be verified.
+    3. `verifierFor(…)` returns the verifier directly.
+    4. The signature input is built from the received protected header bytes, and `verify(…)` throws on an invalid signature.
 
 ### Header Parameters
 
@@ -1075,16 +1104,20 @@ For received COSE messages, protected header bytes are retained and used to reco
     --8<-- "at/asitplus/signum/legacy/cosef/LegacyCoseExamples.kt:legacy-cose-header"
     ```
 
-    1. These string fields were replaced by `List<CoseHeaderLabel>` and `CoseContentType`.
+    1. `criticalHeaders` was a plain string.
+    2. So was `contentType`.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-header-crit"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationCoseExamples.kt:migration-cose-header"
     ```
 
-    1. Critical headers are typed labels. RFC 9052 requires a non-empty list.
-    2. Build the set of labels understood by the application.
+    1. `criticalHeaders` is a non-empty list of `CoseHeaderLabel`s. Label 16 is `typ`.
+    2. `contentType` is a `CoseContentType`.
+
+!!! tip "New in Signum 4"
+    `CoseHeader` gained the `x5t` (`certificateHash`), `x5u` (`certificateUrl`) and `CWT Claims` (`cwtClaims`) header parameters. See [Headers](indispensable-cosef.md#headers).
 
 ### COSE Keys
 
@@ -1094,37 +1127,17 @@ For received COSE messages, protected header bytes are retained and used to reco
     --8<-- "at/asitplus/signum/legacy/cosef/LegacyCoseExamples.kt:legacy-cose-key"
     ```
 
-    1. `toCoseKey()` returned `KmmResult`.
-    2. `toCryptoPublicKey()` returned `KmmResult`. It was replaced by `toPublicKey()` returning a value or throwing.
+    1. `toCoseKey()` returned a `KmmResult`.
+    2. So did `toCryptoPublicKey()`.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-key-from-key"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationCoseExamples.kt:migration-cose-key"
     ```
 
-    1. `PublicKey.toCoseKey()` returns the COSE key directly.
-    2. Encoding the key is handled by the COSE serializer.
-
-    ```kotlin
-    --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-key-to-key"
-    ```
-
-    1. `toPublicKey()` returns the key or throws.
-
-!!! tip "New in Signum 4"
-    The new header parameters include `x5t` (`CoseCertificateHash`), `x5u` (`certificateUrl`) and `CWT Claims` (`cwtClaims`).
-
-    ```kotlin
-    --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-raw-protected-header"
-    ```
-
-    1. `foreignBytes` holds a `COSE_Sign1` written by a sender that encodes its protected header differently from _Signum_ (entries in a different order).
-    2. The bytes exactly as they were transferred.
-    3. `publicKey` is the sender's public key. The cast assumes a signature algorithm. Check it as shown in [COSE_Sign1](#verifying-cose_sign1).
-    4. Verification runs over the received bytes, not over a re-encoding of the parsed header.
-    5. Forwarding the structure writes the received bytes unchanged.
-    6. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
+    1. `toCoseKey()` returns the COSE key directly.
+    2. `toPublicKey()` returns the key directly and throws on failure.
 
 <!-- migration:jc:end -->
 
