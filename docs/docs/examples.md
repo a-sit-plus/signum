@@ -1,30 +1,15 @@
 # Signum Examples
 
 This page demonstrates how to accomplish common tasks using _Signum_.
-Every example is compiled and executed as part of the documentation build, and the sentence at the end of each walkthrough says what the example asserts.
-Setup that is not part of an example, such as fixed test data, is called out in the text.
-
-| Example                                                                              | Modules                                       |
-|--------------------------------------------------------------------------------------|-----------------------------------------------|
-| [Mini PKI: Certificate Chain Creation](#mini-pki-certificate-chain-creation)         | _Supreme_, _Indispensable PKIX_               |
-| [CSR to Certificate](#csr-to-certificate)                                            | _Supreme_, _Indispensable PKIX_               |
-| [Working with Someone Else's PKI](#working-with-someone-elses-pki)                   | _Indispensable PKIX_                          |
-| [Issue and Verify a JWT](#issue-and-verify-a-jwt)                                    | _Supreme_, _Indispensable Josef_              |
-| [Multi-Signer JWS](#multi-signer-jws)                                                | _Supreme_, _Indispensable Josef_              |
-| [JWKS and Key Rotation](#jwks-and-key-rotation)                                      | _Supreme_, _Indispensable Josef_              |
-| [COSE_Sign1 as a CWT](#cose_sign1-as-a-cwt)                                          | _Supreme_, _Indispensable Cosef_              |
-| [COSE_Mac0](#cose_mac0)                                                              | _Supreme_, _Indispensable Cosef_              |
-| [Password-Protected Data at Rest (NIST)](#password-protected-data-at-rest-nist)      | _Supreme_                                     |
-| [Signature Format Interop](#signature-format-interop)                                | _Indispensable_, _Supreme_                    |
-| [Bring Your Own Signature Scheme](#bring-your-own-signature-scheme)                  | _Indispensable_, _Supreme_                    |
-| [Signum on the Web with cryptography-kotlin](#signum-on-the-web-with-cryptography-kotlin) | _Indispensable_                          |
+Every example is compiled and executed as part of _Signum_'s test suite.
+Each example states the modules it needs right below its heading.
 
 Looking for ASN.1 examples? ASN.1 is handled by awesn1, and the [ASN.1 (awesn1)](indispensable-asn1.md) page shows how it fits together with _Signum_.
 End-to-end attestation flows, such as issuing binding certificates, are the job of [_Warden Supreme_](https://a-sit-plus.github.io/warden-supreme/).
 
 ## Mini PKI: Certificate Chain Creation
 
-!!! info inline end
+!!! info "Modules"
     This example requires _Supreme_ and _Indispensable PKIX_. It **creates** certificates; it does not validate chains.
 
 In this example, we set up a small PKI: a self-signed root CA, an intermediate CA below it, and a TLS leaf certificate.
@@ -72,7 +57,7 @@ See [_Indispensable PKIX_](indispensable-pkix.md#typed-extensions) for all typed
 
 ## CSR to Certificate
 
-!!! info inline end
+!!! info "Modules"
     This example requires _Supreme_ and _Indispensable PKIX_. No attestation is involved.
 
 A client creates a certification request that asks for a subject alternative name. A back-end checks the request and issues a certificate from it.
@@ -100,7 +85,7 @@ A CSR whose signature was made by a different key is rejected.
 
 ## Working with Someone Else's PKI
 
-!!! info inline end
+!!! info "Modules"
     This example requires _Indispensable PKIX_. It uses the PKIX types without a crypto provider.
 
 Not every certificate comes from your own code. This example reads a chain that a third party issued.
@@ -144,7 +129,7 @@ This is the semantic class versus representation split in action; see [_Indispen
 
 ## Issue and Verify a JWT
 
-!!! info inline end
+!!! info "Modules"
     This example requires _Supreme_ and _Indispensable Josef_.
 
 This example issues an ES256-signed JWT in compact serialization, with a custom header member and typed claims, and then verifies it.
@@ -178,7 +163,7 @@ Establishing trust in the key is up to the application. See [_Indispensable Jose
 
 ## Multi-Signer JWS
 
-!!! info inline end
+!!! info "Modules"
     This example requires _Supreme_ and _Indispensable Josef_.
 
 A JWS can carry several signatures over the same payload. This example signs the claims of the previous example with an ES256 and an ES384 key and serializes the result as general JWS JSON.
@@ -220,7 +205,7 @@ The flattened JWS has a `signature` and no `signatures` member, combining and ap
 
 ## JWKS and Key Rotation
 
-!!! info inline end
+!!! info "Modules"
     This example requires _Supreme_ and _Indispensable Josef_.
 
 A relying party usually learns about signing keys from a JSON Web Key Set that the issuer publishes. This example publishes a JWKS from _Signum_ keys, uses the
@@ -274,7 +259,7 @@ and so is a signature checked with another published key. Before rotation, token
 
 ## COSE_Sign1 as a CWT
 
-!!! info inline end
+!!! info "Modules"
     This example requires _Supreme_ and _Indispensable Cosef_.
 
 A CWT is a COSE structure whose protected header carries CBOR Web Token claims. In this example, a sensor signs a reading as `COSE_Sign1`. The claims and an `x5chain` (the sensor's certificate)
@@ -322,7 +307,7 @@ See [Protected-Header Retention](indispensable-cosef.md#protected-header-retenti
 
 ## COSE_Mac0
 
-!!! info inline end
+!!! info "Modules"
     This example requires _Supreme_ and _Indispensable Cosef_.
 
 The same flow works with a symmetric key. A `COSE_Mac0` authenticates the same kind of claims and payload with an HMAC tag instead of a signature.
@@ -351,7 +336,7 @@ A wrong key and a modified payload under the same tag do not authenticate, and a
 
 ## Password-Protected Data at Rest (NIST)
 
-!!! info inline end
+!!! info "Modules"
     This example requires _Supreme_. It runs on all _Supreme_ targets.
 
 This example protects data with a password, using constructions from NIST publications. The key is derived from the password with PBKDF2-HMAC-SHA256
@@ -401,7 +386,7 @@ See [Key Derivation / Key Stretching](supreme.md#key-derivation-key-stretching) 
 
 ## Signature Format Interop
 
-!!! info inline end
+!!! info "Modules"
     This example requires _Indispensable_. Verification uses _Supreme_.
 
 Different worlds write ECDSA signatures differently. X.509 and JCA use a DER `SEQUENCE` of two integers, while JOSE and COSE use the fixed-width concatenation of r and s.
@@ -423,8 +408,8 @@ See [_Indispensable_](indispensable.md#semantic-data-classes-vs-representations)
 
 ## Bring Your Own Signature Scheme
 
-!!! info inline end
-    This example requires _Indispensable_ and _Supreme_. The regions are the same as on the [Extensibility](extensibility.md#a-cursory-signature-scheme) page.
+!!! info "Modules"
+    This example requires _Indispensable_ and _Supreme_.
 
 The cursory scheme is a deliberately silly signature scheme, built only to show every moving part.
 (It is, as the name suggests, not secure in the slightest: one bit of key, one bit of signature.)
@@ -524,7 +509,7 @@ For what can and cannot be extended, see [What Can Be Extended](extensibility.md
 
 ## Signum on the Web with cryptography-kotlin
 
-!!! info inline end
+!!! info "Modules"
     This example requires _Indispensable_ and [cryptography-kotlin](https://whyoleg.github.io/cryptography-kotlin/) 0.6.0 with its WebCrypto provider. It runs on JS (Node.js).
 
 _Supreme_ runs on the JVM, Android and iOS. On the web, a different provider can take over. This example implements one in about 90 lines of provider code:
