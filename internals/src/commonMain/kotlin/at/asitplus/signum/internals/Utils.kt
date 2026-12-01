@@ -4,6 +4,10 @@ import kotlin.experimental.xor
 
 infix fun <T : Any> T?.orLazy(block: () -> T) = if (this != null) lazyOf(this) else lazy(block)
 
+/**
+ * Returns an already-evaluated [Lazy] holding `this.provided()` if the receiver is non-`null`;
+ * otherwise a [Lazy] that evaluates [fallback] on first access.
+ */
 fun <C, T> C?.orLazyNullable(
     provided: C.() -> T?,
     fallback: () -> T?,
@@ -88,6 +92,11 @@ fun ByteArrayView.toUIntArrayLE(buf: UIntArray) {
     }
 }
 
+/**
+ * Returns the value (0..15) of this hexadecimal digit, accepting upper- and lower-case letters.
+ *
+ * @throws IllegalArgumentException if this is not a hexadecimal digit
+ */
 fun Char.toHexValue() = when (this) {
     in '0'..'9' -> this - '0'
     in 'a'..'f' -> this - 'a' + 10
@@ -95,6 +104,13 @@ fun Char.toHexValue() = when (this) {
     else -> throw IllegalArgumentException("Invalid hex character '$this")
 }
 
+/**
+ * Decodes the hexadecimal characters in [startIndex] (inclusive) until [endIndex] (exclusive) to bytes.
+ * Both upper- and lower-case digits are accepted.
+ *
+ * @throws IndexOutOfBoundsException if either index is outside of this string
+ * @throws IllegalArgumentException if [startIndex] exceeds [endIndex], the range has an odd length, or it contains a non-hexadecimal character
+ */
 fun String.hexToByteArray(
     startIndex: Int = 0,
     endIndex: Int = length,
