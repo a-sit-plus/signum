@@ -1,4 +1,4 @@
-<!-- TODO: PKIX logo (assets/pkix-dark-large.png / pkix-light-large.png) -->
+![indispensable-pkix](assets/pkix-light-large.png)
 
 [![Maven Central](https://img.shields.io/maven-central/v/at.asitplus.signum/indispensable-pkix?label=maven-central)](https://mvnrepository.com/artifact/at.asitplus.signum/indispensable-pkix/)
 
