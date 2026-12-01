@@ -75,6 +75,19 @@ No Signum API returns `KmmResult` anymore. Former `KmmResult` APIs now return th
     1. `toJcaPublicKey()` returns the JCA public key directly and throws if conversion fails.
     2. `verifierFor(key)` returns the verifier directly and throws if no provider can create one.
 
+### Return Value Checker Instead of KmmResult
+
+`KmmResult` was there so that failures could not go unnoticed. Signum 4 achieves the same with Kotlin's
+[return value checker](https://kotlinlang.org/docs/unused-return-value-checker.html) instead: every Signum module is compiled with `-Xreturn-value-checker=full`, which marks Signum's API as must-use.
+Calling a Signum function and dropping its result, for example a digest or a decrypted plaintext, is then reported as a warning, while failures are thrown.
+Functions whose result may safely be ignored, such as `SignatureVerifier.verify` (which throws `InvalidSignature` on failure), are annotated with `@IgnorableReturnValue`.
+
+To get these warnings in your own code, enable the checker in your build: add `-Xreturn-value-checker=check` to the Kotlin compiler options, for example with `freeCompilerArgs.add("-Xreturn-value-checker=check")` inside `kotlin { compilerOptions { … } }`.
+
+!!! tip "Found a function that should be ignorable?"
+    If the checker warns about a Signum function whose result you can safely ignore, we have probably forgotten to annotate it with `@IgnorableReturnValue`.
+    We very much welcome such reports: [open a pre-filled issue on GitHub](https://github.com/a-sit-plus/signum/issues/new?title=Missing%20%40IgnorableReturnValue%3A%20%3Cfunction%3E&body=%2A%2AFunction%2A%2A%0A%3C%21--%20Fully%20qualified%20name%20and%20signature%2C%20e.g.%20at.asitplus.signum.indispensable.sign.SignatureVerifier.verify%28...%29%20--%3E%0A%0A%2A%2AModule%20and%20version%2A%2A%0A%3C%21--%20e.g.%20at.asitplus.signum%3Aindispensable%3A4.0.0%20--%3E%0A%0A%2A%2AWhy%20its%20return%20value%20can%20safely%20be%20ignored%2A%2A%0A%3C%21--%20e.g.%20the%20function%20throws%20on%20failure%20and%20returns%20its%20input%20only%20for%20chaining%20--%3E%0A%0A%2A%2ACall%20site%20that%20triggers%20the%20warning%2A%2A%0A%60%60%60kotlin%0A%0A%60%60%60%0A).
+
 ## Renamed Types
 
 The redundant `Crypto` prefixes are gone, and keys, signatures, and algorithms are interfaces that allow provider-defined implementations. Concrete key, signature, and signature-algorithm types moved to `at.asitplus.signum.indispensable.sign`. Several deprecated aliases remain to ease migration.
