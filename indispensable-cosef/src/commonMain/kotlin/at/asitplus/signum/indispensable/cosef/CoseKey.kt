@@ -241,6 +241,7 @@ fun PublicKey.toCoseKey(
 
 
 private const val COSE_KID = "coseKid"
+/** The COSE key identifier (`kid`) of this key, kept as an additional property of the key. Setting it to `null` removes it. */
 var PublicKey.coseKid: ByteArray?
     get() = additionalProperties[COSE_KID]?.decodeToByteArray(Base64UrlStrict)
     set(value) {
@@ -248,6 +249,7 @@ var PublicKey.coseKid: ByteArray?
             ?: additionalProperties.remove(COSE_KID)
     }
 
+/** The COSE key identifier (`kid`) of this key, kept as an additional property of the key. Setting it to `null` removes it. */
 var SymmetricKey<*>.coseKid: ByteArray?
     get() = additionalProperties[COSE_KID]?.decodeToByteArray(Base64UrlStrict)
     set(value) {
