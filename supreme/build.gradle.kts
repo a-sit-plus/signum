@@ -204,7 +204,6 @@ exportXCFramework(
     transitiveExports = false,
     static = false,
     serialization("json"),
-    datetime(),
     project(":indispensable"),
     libs.bignum
 )
