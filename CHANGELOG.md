@@ -36,6 +36,14 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Fixes verification of objects whose protected header is encoded differently than Signum would encode it (e.g. other key order, `h'a0'` instead of `h''`), as well as signatures breaking after a deserialize/serialize round trip
     * Add `CoseBytes.rawProtectedHeader`; `CoseBytes` equality now compares these bytes instead of the parsed header
     * `CoseBytes.protectedHeader` is parsed from `rawProtectedHeader`; `CoseSigned`/`CoseMac` expose `protectedHeader` and `unprotectedHeader` as getters delegating to `wireFormat` (**breaking** for destructuring, as their `componentN()` functions change)
+* COSE: Add `CborRaw`, a read-only, byte-exact view of a single CBOR data item that retains all tags, for data of unknown structure
+    * `CborRaw.deserialize()` validates the input strictly (definite lengths only, valid UTF-8, bounded nesting); `type`, `tags`, typed accessors, `items()`, `entries()` (order and duplicates preserved), `get()` and `unwrapEmbedded()` navigate it, and `decodeAs()` hands any part to a typed serializer
+    * `CborRaw.ByteStringSerializer` (de)serializes CBOR embedded in a byte string; use it as payload serializer for `CoseSigned<CborRaw>`/`CoseMac<CborRaw>`, whose payload bytes are written back unchanged
+* COSE payload decoding is deterministic (**breaking**):
+    * Typed payloads are unwrapped only from a byte string tagged with 24, and are otherwise decoded as they are, instead of trying both. Payloads with trailing bytes are rejected
+    * An empty byte string payload no longer decodes to `null`: `null` now means `nil` (a detached payload) only, `CoseSigned<ByteArray>` yields an empty array, and typed payloads fail to decode
+* COSE: Reject integers outside the `Int` range in header labels, content types, algorithms, key types, key operations and curves, instead of silently wrapping values above `Int.MAX_VALUE` to negative numbers or misreading the following item; unknown algorithm identifiers throw a `SerializationException` instead of a `NoSuchElementException`
+* COSE: Decoding a `COSE_Key` whose `-1` parameter is `null` and precedes `kty` no longer misreads the following entry
 * COSE header parameters:
     * Add `x5t` (RFC 9360) as `CoseHeader.certificateHash`, with `CoseCertificateHash`, using the new `CoseAlgorithm.Hash` (with `Digest.toCoseAlgorithm()`)
     * Add `x5u` (RFC 9360) as `CoseHeader.certificateUrl`

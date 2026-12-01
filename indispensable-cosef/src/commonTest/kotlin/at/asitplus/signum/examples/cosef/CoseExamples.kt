@@ -9,6 +9,7 @@ import at.asitplus.signum.indispensable.cosef.CoseHeaderLabel
 import at.asitplus.signum.indispensable.cosef.CoseKey
 import at.asitplus.signum.indispensable.cosef.CoseKeyOperation
 import at.asitplus.signum.indispensable.cosef.CoseSigned
+import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.signum.indispensable.cosef.toCoseAlgorithm
 import at.asitplus.signum.indispensable.cosef.toCoseKey
@@ -32,6 +33,8 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.builtins.ByteArraySerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.decodeFromByteArray
 import kotlinx.serialization.encodeToByteArray
 
@@ -130,6 +133,37 @@ val CoseExamples by testSuite {
             payloadSerializer = ByteArraySerializer(),
         )
         shouldThrow<InvalidSignature> { verifier.verify(forged.prepareCoseSignatureInput(), forged.signature) }
+    }
+
+    test("COSE_Sign1 with a payload of unknown structure") {
+        val signer = Signer.Ephemeral { ec {} }
+        val protectedHeader = CoseHeader(algorithm = signer.signatureAlgorithm.toCoseAlgorithm())
+        val claimsSerializer = MapSerializer(String.serializer(), String.serializer())
+        val sentClaims = mapOf("iss" to "https://issuer.example", "ver" to "1.0")
+        val toBeSigned = CoseSigned.prepare(
+            protectedHeader = protectedHeader,
+            payload = sentClaims,
+            payloadSerializer = claimsSerializer,
+        )
+        val bytes = CoseSigned.create(
+            protectedHeader = protectedHeader,
+            payload = sentClaims,
+            signature = signer.sign(coseCompliantSerializer.encodeToByteArray(toBeSigned)).signature,
+            payloadSerializer = claimsSerializer,
+        ).serialize(claimsSerializer)
+
+        // --8<-- [start:cose-payload-cborraw]
+        /* (1)! */ val received = CoseSigned.deserialize(CborRaw.ByteStringSerializer, bytes)
+        /* (2)! */ val payload: CborRaw = requireNotNull(received.payload) { "Detached payload" }
+        /* (3)! */ val claims = if (payload.tags == listOf(24uL)) payload.unwrapEmbedded() else payload
+        /* (4)! */ val issuer: String? = claims["iss"]?.text()
+        // --8<-- [end:cose-payload-cborraw]
+        issuer shouldBe "https://issuer.example"
+        claims.entries().map { (key, value) -> key.text() to value.text() } shouldContainExactly sentClaims.toList()
+        // The raw payload is written back verbatim, so the signature still verifies after forwarding.
+        received.serialize(CborRaw.ByteStringSerializer) shouldBe bytes
+        (protectedHeader.algorithm as CoseAlgorithm.Signature).algorithm.verifierFor(signer.publicKey)
+            .verify(received.prepareCoseSignatureInput(), received.signature) shouldBe SignatureVerifier.Success
     }
 
     test("x5chain and x5t headers") {
