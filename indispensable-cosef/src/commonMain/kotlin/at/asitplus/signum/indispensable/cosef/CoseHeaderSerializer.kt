@@ -1,7 +1,8 @@
 package at.asitplus.signum.indispensable.cosef
 
-import at.asitplus.catchingUnwrapped
+import at.asitplus.signum.indispensable.cosef.io.FirstOf
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
+import at.asitplus.signum.indispensable.cosef.io.decodeElementFirstOf
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ByteArraySerializer
@@ -106,20 +107,14 @@ object CoseHeaderSerializer : KSerializer<CoseHeader> {
                         ByteArraySerializer()
                     )
                     // may be a list of byte array or a single byte array
-                    labels["x5chain"] -> x5chain = catchingUnwrapped {
-                        decodeNullableSerializableElement(
-                            ListSerializer(ByteArraySerializer()).descriptor,
-                            index,
-                            ListSerializer(ByteArraySerializer())
-                        )
-                    }.getOrElse {
-                        listOf(
-                            decodeSerializableElement(
-                                ByteArraySerializer().descriptor,
-                                index,
-                                ByteArraySerializer()
-                            )
-                        )
+                    labels["x5chain"] -> x5chain = when (val decoded = decodeElementFirstOf(
+                        descriptor,
+                        index,
+                        ListSerializer(ByteArraySerializer()),
+                        ByteArraySerializer()
+                    )) {
+                        is FirstOf.First -> decoded.value
+                        is FirstOf.Second -> decoded.value?.let { listOf(it) }
                     }
 
                     labels["typ"] -> typ = decodeStringElement(String.serializer().descriptor, index)
