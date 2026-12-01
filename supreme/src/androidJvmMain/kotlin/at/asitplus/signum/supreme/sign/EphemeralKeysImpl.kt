@@ -137,7 +137,7 @@ object SupremeJVMInMemoryKeysProvider : InMemoryKeysProvider {
             else -> null
         }
 
-    override fun createSignerForKey(
+    override suspend fun createSignerForKey(
         algorithm: SignatureAlgorithm,
         privateKey: PrivateKey.WithPublicKey,
         config: InMemorySignerConfiguration

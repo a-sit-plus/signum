@@ -67,7 +67,7 @@ suspend fun SignatureVerifier.verify(input: Certificate): SignatureVerifier.Succ
 }
 
 /** Creates a verifier for this request, using the request's own public key. */
-fun CertificationRequest.verifier() =
+suspend fun CertificationRequest.verifier() =
     this.signatureAlgorithm.verifierFor(this.tbsCsr.publicKey)
 
 /** Verifies the proof of possession of this request, using its own public key. Throws [InvalidSignature] if it does not verify. */
@@ -93,22 +93,22 @@ interface SignatureVerifierProvider {
      * - If the [SignatureAlgorithm] is unsupported or unrecognized, providers should return null.
      * - If the [SignatureAlgorithm] is supported, but the provided [PublicKey] does not match it, providers should throw.
      */
-    fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration): SignatureVerifier?
+    suspend fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration): SignatureVerifier?
 }
 
 /** Creates a [SignatureVerifier] for [key] from the loaded [SignatureVerifierProvider]s. [configure] adjusts the [VerifierConfiguration]. */
-fun SignatureAlgorithm.verifierFor(key: PublicKey, configure: DSLConfigureFn<VerifierConfiguration> = null): SignatureVerifier {
+suspend fun SignatureAlgorithm.verifierFor(key: PublicKey, configure: DSLConfigureFn<VerifierConfiguration> = null): SignatureVerifier {
     val config = DSL.resolve(::VerifierConfiguration, configure)
     return ServiceLoader.load<SignatureVerifierProvider>().get(this) { verifierFor(it, key, config) }
 }
 
 /** Creates a [SignatureVerifier] for [key] using `algorithm`. */
-fun SpecializedSignatureAlgorithm.verifierFor(key: PublicKey) = this.algorithm.verifierFor(key)
+suspend fun SpecializedSignatureAlgorithm.verifierFor(key: PublicKey) = this.algorithm.verifierFor(key)
 
 /** Creates a verifier for the signature algorithm and public key of this TBS certificate, i.e. for self-signed certificates. [configure] adjusts the [VerifierConfiguration]. */
-fun TbsCertificate.verifier(configure: DSLConfigureFn<VerifierConfiguration> = null) =
+suspend fun TbsCertificate.verifier(configure: DSLConfigureFn<VerifierConfiguration> = null) =
     this.signatureAlgorithm.verifierFor(this.publicKey, configure)
 
 /** Creates a verifier for the signature algorithm and public key of this certificate, i.e. for self-signed certificates. [configure] adjusts the [VerifierConfiguration]. */
-fun Certificate.verifier(configure: DSLConfigureFn<VerifierConfiguration> = null) =
+suspend fun Certificate.verifier(configure: DSLConfigureFn<VerifierConfiguration> = null) =
     tbsCertificate.verifier(configure)

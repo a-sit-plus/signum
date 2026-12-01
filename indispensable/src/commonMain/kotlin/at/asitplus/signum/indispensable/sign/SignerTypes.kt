@@ -35,7 +35,7 @@ interface ExportableRSASigner : Signer.WithExportableKey, RSASigner {
     override suspend fun exportPrivateKey(): RsaPrivateKey
 }
 
-fun EcdsaAlgorithm.signerFor(
+suspend fun EcdsaAlgorithm.signerFor(
     privateKey: EcdsaPrivateKey.WithPublicKey,
     configure: DSLConfigureFn<InMemorySignerConfiguration> = null)
         = (this as SignatureAlgorithm).signerFor(privateKey, configure) as ECDSASigner
@@ -48,5 +48,5 @@ val ECDSASigner.curve get() = publicKey.curve
  * On iOS, RSA-PSS supports only MGF1 using the signature digest, a salt length equal to the digest output length,
  * and trailer field `1`.
  */
-fun RsaAlgorithm.signerFor(privateKey: RsaPrivateKey) =
+suspend fun RsaAlgorithm.signerFor(privateKey: RsaPrivateKey) =
     (this as SignatureAlgorithm).signerFor(privateKey) as RSASigner

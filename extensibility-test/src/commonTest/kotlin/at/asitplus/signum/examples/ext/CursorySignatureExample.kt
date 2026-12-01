@@ -166,7 +166,7 @@ import at.asitplus.signum.indispensable.Signature as SignumSignature
         /* (3)! */ return CursorySigner(CursoryPrivateKey(CursoryPublicKey(options.bit ?: kotlin.random.Random.nextBoolean())))
     }
 
-    override fun createSignerForKey(
+    override suspend fun createSignerForKey(
         algorithm: SignatureAlgorithm, privateKey: PrivateKey.WithPublicKey, config: InMemorySignerConfiguration
     ): Signer.WithExportableKey? {
         /* (4)! */ if (algorithm != CursorySignatureScheme) return null
@@ -174,7 +174,7 @@ import at.asitplus.signum.indispensable.Signature as SignumSignature
         return CursorySigner(privateKey)
     }
 
-    override fun verifierFor(
+    override suspend fun verifierFor(
         algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration
     ): SignatureVerifier? =
         /* (6)! */ if (algorithm == CursorySignatureScheme) CursoryVerifier(key as CursoryPublicKey) else null

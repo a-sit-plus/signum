@@ -11,7 +11,11 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * Remove the unused `kotlinx-datetime` exports from Signum XCFrameworks (**breaking**)
 * Move `InvalidSignature` from Supreme (`at.asitplus.signum.supreme.sign`) to Indispensable (`at.asitplus.signum.indispensable.sign`), so that all signature verifiers, including third-party providers, share one failure type; a deprecated typealias remains in Supreme
 * publish javadoc redirect to save space
-* make all provider functions suspend
+* Make all provider functions `suspend`, so that providers can be backed by asynchronous or remote services (**breaking**):
+    * `InMemoryKeysProvider.createSignerForKey` and `SignatureVerifierProvider.verifierFor` are `suspend`; third-party implementations must add the `suspend` modifier to their overrides
+    * `SignatureAlgorithm.signerFor`, `EcdsaAlgorithm.signerFor` and `RsaAlgorithm.signerFor` are `suspend`
+    * `SignatureAlgorithm.verifierFor`, `SpecializedSignatureAlgorithm.verifierFor`, `Signer.makeVerifier`, `Certificate.verifier`, `TbsCertificate.verifier`, `CertificationRequest.verifier` and the deprecated `platformVerifierFor` are `suspend`
+    * Supreme: `Encryptor.encrypt` (asymmetric) is `suspend`, like `Decryptor.decrypt`
 * iOS Keychain:
     * Continue looking up, detecting duplicates of, and deleting legacy bundle-id-tagged keys created before Supreme 0.14.0. New keys use bundle-id-free tags for sharing across app extensions.
     * External providers can supply keys the Keychain cannot hold as a `SecKey` (e.g. CryptoKit Secure Enclave ML-DSA) through `IosKeychainOperationsProvider.generateOpaqueKey`, reusing Supreme's alias lifecycle, access control, unlock prompts and reuse, and App Attest binding

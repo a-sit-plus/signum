@@ -698,7 +698,7 @@ Decryption works analogously:
 The JVM and Android targets allow for optionally specifying a JCA provider name by passing a configuration block, for example `alg.decryptorFor(key) { provider = "BC" }`.
 This works the same for encryptors.
 
-`encrypt` and `decrypt` return byte arrays and throw on failure. `decrypt` is a suspending function.
+`encrypt` and `decrypt` return byte arrays and throw on failure. Both are suspending functions.
 Textbook RSA (without padding; represented as `RSAPadding.NONE`) is supported, as is the vulnerable PKCS1 padding scheme.
 Both require a `HazardousMaterials` opt-in, as the latter may only to recover ciphertexts created by legacy systems
 and the former should only ever be used as a low-level primitive (usually for experiments but never in production)

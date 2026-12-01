@@ -97,7 +97,7 @@ private object ExternalSha224Provider :
         if (algorithm === ExternalSha224) EcdsaSignature.fromRawSignatureValue(sigBytes).withCurve(ECCurve.SECP_256_R_1)
         else null
 
-    override fun verifierFor(
+    override suspend fun verifierFor(
         algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration,
     ): SignatureVerifier? {
         if (algorithm !== ExternalSha224 || key !is EcdsaPublicKey) return null
@@ -276,9 +276,9 @@ val ExternalIosAliasTest by matrixSuite {
             (loaded === created) shouldBe false
             loaded.publicKey shouldBe created.publicKey
             loaded.signatureAlgorithm shouldBe ExternalSha224
-            val verifier = ExternalSha224.verifierFor(loaded.publicKey) {
-                SupremeCCVerifierProvider.verifierFor(ExternalSha224, loaded.publicKey, this) shouldBe null
-            }
+            lateinit var config: VerifierConfiguration
+            val verifier = ExternalSha224.verifierFor(loaded.publicKey) { config = this }
+            SupremeCCVerifierProvider.verifierFor(ExternalSha224, loaded.publicKey, config) shouldBe null
             val signature = loaded.sign(message).signature
             verifier.verify(message, signature) shouldBe SignatureVerifier.Success
             shouldThrow<InvalidSignature> { verifier.verify(byteArrayOf(4, 5, 6), signature) }

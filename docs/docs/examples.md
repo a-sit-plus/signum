@@ -728,7 +728,7 @@ The provider itself implements both interfaces:
 12. Key generation is a `suspend` call, which is fine, because `makeEphemeralSigner` is a `suspend` function, too.
 13. The public key is converted by round-tripping it through its DER encoding.
 14. The signer uses the curve's native digest (SHA-256 for P-256, SHA-384 for P-384, ...). The key pair exists already, so the loader simply returns it.
-15. Factories are synchronous. They validate and wire things up. The `SecretExposure` opt-in is needed, because encoding the private key exposes it.
+15. This factory only validates and wires things up, although it could suspend. The `SecretExposure` opt-in is needed, because encoding the private key exposes it.
 16. The digest is only checked here, so that the factory declines right away instead of failing on the first `sign`.
 17. The key is encoded to PKCS#8 DER right away.
 18. The asynchronous key import is deferred to the signer's first `sign`...
@@ -780,7 +780,7 @@ A signer for an existing key is created synchronously. The import happens on the
 --8<-- "at/asitplus/signum/examples/ck/CryptographyKotlinProviderExample.kt:ck-existing-key"
 ```
 
-1. `privateKey` is the key exported above. The typed `EcdsaAlgorithm.signerFor` casts to a signer that also supports ECDH, which this one does not. Hence, the generic `SignatureAlgorithm.signerFor` is used. The call is synchronous.
+1. `privateKey` is the key exported above. The typed `EcdsaAlgorithm.signerFor` casts to a signer that also supports ECDH, which this one does not. Hence, the generic `SignatureAlgorithm.signerFor` is used.
 2. Signing works on bytes.
 3. The key is imported on the first `sign`.
 

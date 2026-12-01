@@ -69,7 +69,7 @@ class KotlinEcdsaVerifier
  * Throws [UnsupportedOperationException] if a specific JCA provider was requested through the verifier configuration.
  */
 object SupremeKotlinVerifierProvider : SignatureVerifierProvider {
-    override fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration): SignatureVerifier? {
+    override suspend fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration): SignatureVerifier? {
         if (config.jvm.v.provider != JCAProviderRef.None) throw UnsupportedOperationException("Not substituting Kotlin verifier when specific JCA provider is requested")
         if (algorithm !is EcdsaAlgorithm) return null
         if (key !is EcdsaPublicKey)
@@ -81,6 +81,6 @@ object SupremeKotlinVerifierProvider : SignatureVerifierProvider {
 }
 
 @Deprecated("platform distinction is unsupported in provider system; if you want a particular instantiation, ask that provider specifically")
-fun SignatureAlgorithm.platformVerifierFor
+suspend fun SignatureAlgorithm.platformVerifierFor
             (publicKey: PublicKey, configure: DSLConfigureFn<VerifierConfiguration> = null) =
     this.verifierFor(publicKey, configure)

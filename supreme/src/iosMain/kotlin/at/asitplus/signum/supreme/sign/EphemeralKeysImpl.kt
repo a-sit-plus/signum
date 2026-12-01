@@ -122,7 +122,7 @@ object SupremeIosInMemoryKeysProvider : InMemoryKeysProvider {
         }
     }
 
-    override fun createSignerForKey(
+    override suspend fun createSignerForKey(
         algorithm: SignatureAlgorithm,
         privateKey: PrivateKey.WithPublicKey,
         config: InMemorySignerConfiguration

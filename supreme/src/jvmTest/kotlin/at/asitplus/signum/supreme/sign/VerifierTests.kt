@@ -33,7 +33,7 @@ private fun component(digest: WellKnownDigest?) = when(digest) {
 val VerifierTests by matrixSuite {
     Security.addProvider(BouncyCastleProvider())
 
-    mapOf<String, (EcdsaAlgorithm, EcdsaPublicKey) -> EcdsaVerifier>(
+    mapOf<String, suspend (EcdsaAlgorithm, EcdsaPublicKey) -> EcdsaVerifier>(
         "BC -> PlatformVerifier" to { a, k ->
             val config = VerifierConfiguration::class.java.getDeclaredConstructor().newInstance()
             config.jvm { provider = JCAProviderRef.Of("BC") }

@@ -79,7 +79,7 @@ Install Supreme before registering overrides for its operation providers.
 
 Provider callbacks follow the same rules everywhere:
 
-- **Factories are synchronous, operations are `suspend`.** `verifierFor` and `createSignerForKey` only validate and wire things up. `sign`, `verify` and `exportPrivateKey` are `suspend`, so asynchronous work (for example a WebCrypto key import) goes there.
+- **Everything is `suspend`.** Factories (`verifierFor`, `createSignerForKey`, `makeEphemeralSigner`) and operations (`sign`, `verify`, `exportPrivateKey`) all suspend, so a provider can do asynchronous work, such as a key import or a call to a remote key service, wherever it needs to.
 - **Return `null` to decline.** Return `null` for anything your provider does not handle, so that other providers can take over.
 - **Verification failure is an `InvalidSignature`.** Report it with `at.asitplus.signum.indispensable.sign.InvalidSignature`, which lives in _Indispensable_, so that providers without _Supreme_ can use it.
 
@@ -486,7 +486,7 @@ so that Signum's ECDSA signing and verification run on the web.
 
 Three details are worth knowing, because they apply to any provider that wraps an asynchronous library:
 
-- The factory (`createSignerForKey`) is synchronous, and the asynchronous key import happens on the first `sign`.
+- The factory (`createSignerForKey`) only wraps the key, and the asynchronous key import happens on the first `sign`. Importing eagerly in the factory works too, because it is `suspend` as well.
 - The provider brings its own `ec { }` block, via the same `defaultOption` hook as in [DSL Extensibility](#dsl-extensibility).
   Two providers that each define an `ec` block do not share configuration vocabulary.
 - WebCrypto cannot sign pre-hashed input, so the signer rejects it. The typed `EcdsaAlgorithm.signerFor` casts to `ECDSASigner`, which that signer is not, so the example uses `SignatureAlgorithm.signerFor`.

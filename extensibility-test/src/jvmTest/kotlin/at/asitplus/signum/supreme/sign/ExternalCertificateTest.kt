@@ -415,14 +415,14 @@ private object CertificateAddon : InMemoryKeysProvider, SignatureVerifierProvide
 
     override suspend fun makeEphemeralSigner(config: EphemeralSignerConfiguration) = null
 
-    override fun createSignerForKey(
+    override suspend fun createSignerForKey(
         algorithm: SignatureAlgorithm, privateKey: PrivateKey.WithPublicKey, config: InMemorySignerConfiguration,
     ): BcSigner? {
         val key = privateKey as? BcPrivateKey ?: return null
         return jcaName(algorithm, key.publicKey)?.let { BcSigner(algorithm, key, it) }
     }
 
-    override fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration): SignatureVerifier? {
+    override suspend fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration): SignatureVerifier? {
         if (algorithm === MlDsa87 && key is MlDsaPublicKey) {
             return ExternalMlDsaJksVerifier(algorithm, key, config.jvm.v.provider)
         }

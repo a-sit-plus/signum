@@ -58,7 +58,7 @@ abstract class SupremeJVMVerifier(algorithm: SignatureAlgorithm, key: PublicKey,
 
 /** Built-in [SignatureVerifierProvider] for JVM and Android: ECDSA on built-in curves and RSA, using the JCA. */
 object SupremeJVMVerifierProvider : SignatureVerifierProvider {
-    override fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration) =
+    override suspend fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration) =
         when (algorithm) {
             is EcdsaAlgorithm -> {
                 require(key is EcdsaPublicKey)

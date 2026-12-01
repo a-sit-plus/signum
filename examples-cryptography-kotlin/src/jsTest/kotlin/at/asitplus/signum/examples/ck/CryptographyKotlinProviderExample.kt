@@ -102,7 +102,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 /* (1)! */ object CryptographyKotlinProvider : SignatureVerifierProvider, InMemoryKeysProvider {
     /* (2)! */ private val ecdsa get() = CryptographyProvider.Default.get(ECDSA)
 
-    override fun verifierFor(
+    override suspend fun verifierFor(
         algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration
     ): SignatureVerifier? {
         /* (3)! */ if (algorithm !is EcdsaAlgorithm) return null
@@ -137,7 +137,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
     }
 
     /* (15)! */ @OptIn(SecretExposure::class)
-    override fun createSignerForKey(
+    override suspend fun createSignerForKey(
         algorithm: SignatureAlgorithm, privateKey: PrivateKey.WithPublicKey, config: InMemorySignerConfiguration
     ): Signer.WithExportableKey? {
         if (algorithm !is EcdsaAlgorithm) return null

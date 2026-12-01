@@ -63,7 +63,7 @@ private object ReviewKeysProvider : InMemoryKeysProvider {
     @Volatile var ephemeral: Signer.WithExportableKey? = null
     @Volatile var forKey: Signer.WithExportableKey? = null
     override suspend fun makeEphemeralSigner(config: EphemeralSignerConfiguration) = ephemeral
-    override fun createSignerForKey(
+    override suspend fun createSignerForKey(
         algorithm: SignatureAlgorithm, privateKey: PrivateKey.WithPublicKey, config: InMemorySignerConfiguration
     ) = forKey
 }
