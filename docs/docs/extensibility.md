@@ -17,12 +17,50 @@ ServiceLoader.register<JavaKeyStoreOperationsProvider>(FoobarKeystoreProvider)
 Signum.registerAsn1Serializers(asn1Serializers)
 ```
 
-Providers registered later are tried first. Install Supreme before registering overrides for its operation providers.
+Providers registered later are tried first. **Call `Signum.installIndispensable()` before registering overrides
+for its providers.** If lazy installation happens after registration, the built-ins take precedence.
+Install Supreme before registering overrides for its operation providers.
 
 Signum uses one application-wide `Signum.Der` instance. Public signing, verification, platform conversion,
 and ASN.1 representation helpers use it automatically. Nested ASN.1 codecs use the same instance.
 The selected awesn1 template supplies its wire serializers.
 Core provider installation is lazy and idempotent; it is also available explicitly as `Signum.installIndispensable()`.
+
+### Known values (`entries`)
+
+Companion objects implementing `Enumeration<T>` expose `entries: Set<T>`. These are the values that are
+*currently known*: Signum's built-ins plus whatever registered providers contribute. The set is a snapshot,
+not exhaustive, and may grow as providers are registered. Duplicates are removed by equality.
+Provider-backed entries are computed on each access, so providers registered later are included.
+A provider that fails non-fatally while contributing entries is skipped; the other providers' entries remain available.
+
+* `SignatureAlgorithm.entries` collects `Asn1SignatureAlgorithmProvider.knownAlgorithms` from all registered
+  providers. `knownAlgorithms` defaults to an empty list; override it to make your algorithms known.
+  `EcdsaAlgorithm.entries` and `RsaAlgorithm.entries` are filtered views of it.
+* `ECCurve.entries` collects `ECCurveProvider.curves` from all registered curve providers.
+  `ECCurve.withOid` and `ECCurve.valueOf` search these entries.
+* `SymmetricEncryptionAlgorithm.entries` lists the built-in symmetric algorithms; `BlockCipher.ModeOfOperation.entries`
+  is derived from it.
+
+```kotlin
+object FoobarCurves : ECCurveProvider {
+    override val curves: Iterable<ECCurve> get() = listOf(FoobarCurve)
+}
+
+fun Signum.installFoobarCurves() {
+    installIndispensable()
+    ServiceLoader.register<ECCurveProvider>(FoobarCurves)
+}
+```
+
+`ECCurve.withOid` and `ECCurve.valueOf` return the first matching entry, so an override can shadow a
+built-in by OID or name. The `ECCurve.SECP_*_R_1` constants, built-in EC key parsers, and JOSE and COSE
+curve mappings still use the built-in curve instances.
+
+On the JVM, expose aliases of curve enum constants with getters, for example
+`val BP256: ShortWeierstrassCurve get() = FoobarCurve.BRAINPOOL_P256R1`. A stored alias works when
+initialization is acyclic. If a class-initialization cycle reads the enum constant before it is assigned,
+a stored alias can capture `null` permanently. Defer reading the getter until the enum is initialized.
 
 ### DER templates
 
@@ -76,6 +114,9 @@ The two registries have independent lifecycles:
 
 Perform startup configuration on one thread. Calling a Signum encoding or decoding helper can access
 `Signum.Der`, so complete Signum serializer registration before using those helpers.
+`ServiceLoader` registration is not synchronized: register all providers before other threads use Signum,
+and never register from inside a provider callback. Registering while another thread looks up providers
+or enumerates `entries` is unsupported and may fail (e.g., with a `ConcurrentModificationException` on the JVM).
 Contribute wire serializers before first access to `Signum.Der`. Provider-only registration remains mutable,
 including attribute names, aliases, and text construction. Later providers take precedence; previous
 lookups do not freeze registration.
@@ -161,9 +202,11 @@ prime field. External curves can use their own key formats and signing through t
 Register an `EcdsaPublicKeyDerivationProvider` to construct `EcdsaPrivateKey.WithPublicKey` on an
 external curve. Signum uses the derived point to validate supplied public keys.
 Signum's built-in EC arithmetic and Supreme's built-in operations support P-256, P-384, and P-521.
-`ECCurveSerializer` retains the existing wire names for those curves.
+Register an `ECCurveProvider` to make an external curve known to `ECCurve.entries`, `ECCurve.withOid`, and `ECCurve.valueOf`.
+Curves are not kotlinx-serializable; JOSE maps only the built-in curves to JWK `crv` names.
 
 `Asn1SignatureAlgorithmProvider` should implement `decodeFromAsn1` to map an `X509AlgorithmIdentifier` to your algorithm identifier.
+Override `Asn1SignatureAlgorithmProvider.knownAlgorithms` to contribute your algorithms to `SignatureAlgorithm.entries`.
 `SignatureFormatProvider` should implement `parseSignature` to parse `X509SignatureValue`s given an algorithm identifier.
 `Asn1PublicKeyFormatProvider` should implement `decodeFromAsn1` and, if desired `decodeFromDidKey`.
 `Asn1PrivateKeyFormatProvider` should implement `decodeFromAsn1`.
@@ -266,7 +309,9 @@ private object ExternalTeeProvider : AndroidKeyStoreOperationsProvider {
 }
 ```
 
-After `Signum.installSupreme()`, register your provider with `ServiceLoader.register<AndroidKeyStoreOperationsProvider>(...)`. Key generation tries the most recently registered provider first. A `null` result lets the next provider try. Generation exceptions propagate to the caller. The alias lookup calls `getAndroidKeystoreSigner` with native metadata and the attestation chain when available.
+After `Signum.installSupreme()`, register your provider with `ServiceLoader.register<AndroidKeyStoreOperationsProvider>(...)`. Key generation tries the most recently registered provider first. A `null` result lets the next provider try. With the default `generateKeyPair`, an `initKeyGenSpec` that throws
+also declines, so it must not have side effects. Any other generation exception propagates to the caller, and Supreme
+removes whatever entry the failed attempt created for the alias. The alias lookup calls `getAndroidKeystoreSigner` with native metadata and the attestation chain when available.
 
 `AndroidKeystoreSigner` supplies the authenticated signing flow. Pass the JCA signature name accepted by Android Keystore and map native signature bytes with `parseJCASignature`. This example uses a P-256 test key and an alias prefix to select the fixture. An extension can select its signer using its own public-key type.
 
@@ -326,8 +371,10 @@ The signer overrides `signNative`. It reads its bytes with `loadOpaqueKeyBlob()`
 operation inside `withUnlockContext`. That function supplies the `LAContext` the native key must use
 (`null` if no unlock is needed). It records the authentication for timed reuse only after the operation
 succeeds. The signer must check that the restored key matches `publicKey`, and it must throw
-`UnlockFailed` for cancelled or failed authentication. For keys with a reuse timeout, override
-`trySetupUninterruptedSigning` to perform an authenticated native operation the same way.
+`UnlockFailed` for cancelled or failed authentication. Opaque signers never reach the Keychain `SecKey` path; doing so
+fails with `UnsupportedCryptoException`. For keys with a reuse timeout, `trySetupUninterruptedSigning` evaluates the
+device-owner authentication policy on the context through `preAuthenticateOpaque`. Override `preAuthenticateOpaque`
+(or `trySetupUninterruptedSigning`) to perform an authenticated native operation instead.
 
 The [external iOS testcase](https://github.com/a-sit-plus/signum/blob/feature/providerReuse/extensibility-test/src/iosTest/kotlin/at/asitplus/signum/supreme/os/ExternalIosAliasTest.kt)
 exercises creation, fresh signer lookup, signing, verification, and deletion for both kinds of adapter.

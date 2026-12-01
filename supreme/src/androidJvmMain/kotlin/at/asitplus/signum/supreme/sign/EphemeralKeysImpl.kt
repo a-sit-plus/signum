@@ -71,8 +71,8 @@ abstract class SupremeEphemeralJvmSigner (internal val privateKey: JCAPrivateKey
         override suspend fun keyAgreement(publicValue: KeyAgreementPublicValue.ECDH): ByteArray =
             run {
             val peer = publicValue.asPublicKey()
-            if (!peer.curve.isBuiltIn) throw UnsupportedCryptoException("JVM ECDH does not support curve ${peer.curve.jwkName}")
-            require(peer.curve === publicKey.curve) { "ECDH peer curve ${peer.curve.jwkName} does not match local curve ${publicKey.curve.jwkName}" }
+            if (!peer.curve.isBuiltIn) throw UnsupportedCryptoException("JVM ECDH does not support curve ${peer.curve.name}")
+            require(peer.curve === publicKey.curve) { "ECDH peer curve ${peer.curve.name} does not match local curve ${publicKey.curve.name}" }
             when (provider) {
                 is JCAProviderRef.ByName -> KeyAgreement.getInstance("ECDH", provider.provider)
                 is JCAProviderRefO -> KeyAgreement.getInstance("ECDH", provider.provider)

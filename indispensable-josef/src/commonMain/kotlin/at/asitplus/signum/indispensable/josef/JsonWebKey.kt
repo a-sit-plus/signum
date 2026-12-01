@@ -5,15 +5,16 @@ package at.asitplus.signum.indispensable.josef
 import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.ECCurve
-import at.asitplus.signum.indispensable.ECCurveSerializer
 import at.asitplus.signum.indispensable.SecretExposure
 import at.asitplus.signum.indispensable.SpecializedPublicKey
+import at.asitplus.signum.indispensable.isBuiltIn
 import at.asitplus.signum.indispensable.requireBuiltIn
 import at.asitplus.awesn1.Asn1Integer
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
 import at.asitplus.signum.indispensable.io.ByteArrayBase64UrlSerializer
 import at.asitplus.signum.indispensable.io.CertificateChainBase64Serializer
+import at.asitplus.signum.indispensable.josef.io.JwkCurveSerializer
 import at.asitplus.signum.indispensable.josef.io.JwsCertificateSerializer
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import at.asitplus.signum.indispensable.josef.io.sha256
@@ -50,7 +51,7 @@ data class JsonWebKey(
      * Set for EC keys only
      */
     @SerialName("crv")
-    @Serializable(with = ECCurveSerializer::class)
+    @Serializable(with = JwkCurveSerializer::class)
     val curve: ECCurve? = null,
 
     /**
@@ -403,7 +404,7 @@ val SymmetricKey<*>.jsonWebKeyBytes
 fun PublicKey.toJsonWebKey(keyId: String? = this.jwkId): JsonWebKey =
     when (this) {
         is EcdsaPublicKey -> {
-            if (!ECCurve.entries.any { it === curve }) {
+            if (!curve.isBuiltIn) {
                 throw UnsupportedCryptoException("Custom curves are unsupported by JWK public key conversion")
             }
             JsonWebKey(
@@ -432,7 +433,7 @@ fun PublicKey.toJsonWebKey(keyId: String? = this.jwkId): JsonWebKey =
  */
 @Throws(Throwable::class)
 fun SymmetricKey<*>.toJsonWebKey(keyId: String? = this.jwkId): JsonWebKey =
-    JsonWebKey(algorithm = algorithm.toJweKwAlgorithm(), keyId = keyId, k = jsonWebKeyBytes)
+    JsonWebKey(type = JwkType.SYM, algorithm = algorithm.toJweKwAlgorithm(), keyId = keyId, k = jsonWebKeyBytes)
 
 
 private const val JWK_ID = "jwkIdentifier"

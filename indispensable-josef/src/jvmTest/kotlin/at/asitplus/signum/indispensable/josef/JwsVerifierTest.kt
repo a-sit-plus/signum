@@ -11,7 +11,7 @@ import at.asitplus.signum.indispensable.sign.makeVerifier
 import at.asitplus.signum.indispensable.sign.verify
 import at.asitplus.signum.Signum
 import at.asitplus.signum.supreme.installSupreme
-import at.asitplus.signum.supreme.sign.InvalidSignature
+import at.asitplus.signum.indispensable.sign.InvalidSignature
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe

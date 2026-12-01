@@ -8,20 +8,13 @@ import com.ionspin.kotlin.bignum.BigNumber
 import com.ionspin.kotlin.bignum.integer.BigInteger
 import com.ionspin.kotlin.bignum.integer.Sign
 import com.ionspin.kotlin.bignum.modular.ModularBigInteger
-import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.encoding.Decoder
-import kotlinx.serialization.encoding.Encoder
 import kotlin.jvm.JvmSynthetic
 
 private fun BigNumber.Creator<ModularBigInteger>.fromByteArray(v: ByteArray) =
     fromBigInteger(BigInteger.fromByteArray(v, Sign.POSITIVE))
 
 /** A short-Weierstrass curve over a prime field, with equation y² = x³ + ax + b. */
-@Serializable(with = ShortWeierstrassCurveSerializer::class)
 interface ShortWeierstrassCurve : ECCurve {
-    val jwkName: String
     val modulus: BigInteger
     val a: ModularBigInteger
     val b: ModularBigInteger
@@ -71,7 +64,6 @@ interface ShortWeierstrassCurve : ECCurve {
         }
 
         /** normalized elliptic curve point (Z = 1). cannot be the point at infinity. */
-        @Serializable(with = ECPointSerializer::class)
         class Normalized private constructor(
             curve: ShortWeierstrassCurve,
             x: ModularBigInteger,
@@ -171,15 +163,4 @@ interface ShortWeierstrassCurve : ECCurve {
                 fromCompressed(curve, x, if (usePositiveY) Sign.POSITIVE else Sign.NEGATIVE)
         }
     }
-}
-
-internal object ShortWeierstrassCurveSerializer : KSerializer<ShortWeierstrassCurve> {
-    override val descriptor = ECCurveSerializer.descriptor
-
-    override fun serialize(encoder: Encoder, value: ShortWeierstrassCurve) =
-        ECCurveSerializer.serialize(encoder, value)
-
-    override fun deserialize(decoder: Decoder): ShortWeierstrassCurve =
-        ECCurveSerializer.deserialize(decoder) as? ShortWeierstrassCurve
-            ?: throw SerializationException("Unknown short-Weierstrass curve")
 }

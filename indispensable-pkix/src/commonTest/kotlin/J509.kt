@@ -7,6 +7,7 @@ import at.asitplus.nonFatalOrThrow
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.ECCurve
+import at.asitplus.signum.indispensable.requireBuiltIn
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.decodeFrom
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.encodeTo
 import at.asitplus.signum.indispensable.SourceRepresentationStorage
@@ -217,7 +218,7 @@ internal object J509 {
     private fun certificate(node: JsonObject): TbsCertificate = read(node) {
         TbsCertificate(BigInteger.parseString(it.s("serial")), EcdsaAlgorithm.withSHA256, name(it.getValue("issuer")),
             Instant.fromEpochSeconds(it.s("from").toLong()), Instant.fromEpochSeconds(it.s("until").toLong()), name(it.getValue("subject")),
-            EcdsaPublicKey.fromAnsiX963Bytes(ECCurve.valueOf(it.s("curve")), it.s("publicKey").hexToByteArray()),
+            EcdsaPublicKey.fromAnsiX963Bytes(ECCurve.valueOf(it.s("curve")).requireBuiltIn(), it.s("publicKey").hexToByteArray()),
             it.optional("issuerId")?.jsonPrimitive?.content?.hexToByteArray(), it.optional("subjectId")?.jsonPrimitive?.content?.hexToByteArray(),
             it.list("extensions").map { e -> extension(e.jsonObject) }, strict = false)
     }

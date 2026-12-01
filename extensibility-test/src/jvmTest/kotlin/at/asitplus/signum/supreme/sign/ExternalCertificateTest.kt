@@ -12,6 +12,7 @@ import at.asitplus.signum.dsl.EphemeralSignerConfiguration
 import at.asitplus.signum.dsl.InMemorySignerConfiguration
 import at.asitplus.signum.dsl.DSL
 import at.asitplus.signum.dsl.JCAProviderRef
+import at.asitplus.signum.dsl.Of
 import at.asitplus.signum.dsl.jvm
 import at.asitplus.signum.dsl.VerifierConfiguration
 import at.asitplus.signum.dsl.ec
@@ -47,7 +48,6 @@ import org.bouncycastle.jce.provider.BouncyCastleProvider
 import org.bouncycastle.jce.spec.ECNamedCurveSpec
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
-import java.security.Security
 import java.nio.file.Files
 import java.security.interfaces.ECKey
 import java.security.interfaces.ECPrivateKey
@@ -57,6 +57,7 @@ import java.security.PublicKey as JcaPublicKey
 import java.security.Signature as JcaSignature
 import java.security.spec.ECGenParameterSpec
 import java.security.spec.ECPrivateKeySpec
+import java.security.spec.PKCS8EncodedKeySpec
 import java.security.spec.X509EncodedKeySpec
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -65,11 +66,14 @@ val ExternalCertificateTest by matrixSuite {
     "Brainpool self-signed certificate uses the add-on alongside Supreme NIST" {
         isolatedScenario(ExternalCertificateScenarios::class.java, "brainpoolCertificate")
     }
-    "ML-DSA self-signed certificate uses the add-on alongside Supreme NIST" {
+    "ML-DSA-87 self-signed certificate uses the add-on alongside Supreme NIST" {
         isolatedScenario(ExternalCertificateScenarios::class.java, "mlDsaCertificate")
     }
-    "External ML-DSA provider round-trips through a persisted JKS and built-ins still dispatch" {
+    "External ML-DSA-87 provider round-trips through a persisted JKS and built-ins still dispatch" {
         isolatedScenario(ExternalCertificateScenarios::class.java, "mlDsaJksRoundTrip")
+    }
+    "Registered providers contribute to the known signature algorithms and curves" {
+        isolatedScenario(ExternalCertificateScenarios::class.java, "providerEntries")
     }
 }
 
@@ -106,11 +110,11 @@ internal object ExternalCertificateScenarios {
     fun mlDsaCertificate() = runBlocking {
         installProviders()
         ServiceLoader.register<JcaMappingProvider>(CertificateAddon)
-        val pair = KeyPairGenerator.getInstance(ML_DSA_44, bc).generateKeyPair()
+        val pair = KeyPairGenerator.getInstance(ML_DSA_87, bc).generateKeyPair()
         val decoded = PublicKey.fromAsn1(pair.public.encoded).shouldBeInstanceOf<MlDsaPublicKey>()
         // Rebuild the decoded key so certificate creation calls the add-on encoder.
-        val certificate = verifySelfSigned(MlDsa44, BcPrivateKey(pair.private, MlDsaPublicKey(decoded.spki)))
-        certificate.signatureAlgorithm shouldBe MlDsa44
+        val certificate = verifySelfSigned(MlDsa87, BcPrivateKey(pair.private, MlDsaPublicKey(decoded.spki)))
+        certificate.signatureAlgorithm shouldBe MlDsa87
         val _ = certificate.publicKey.shouldBeInstanceOf<MlDsaPublicKey>()
         val _ = certificate.signature.shouldBeInstanceOf<MlDsaSignature>()
         verifyNistDispatch()
@@ -121,7 +125,6 @@ internal object ExternalCertificateScenarios {
         installProviders()
         ServiceLoader.register<JcaMappingProvider>(CertificateAddon)
         ServiceLoader.register<JavaKeyStoreOperationsProvider>(CertificateAddon)
-        val addedBouncyCastle = Security.addProvider(bc) != -1
         val storePath = Files.createTempFile("external-ml-dsa", ".jks").also { Files.delete(it) }
         try {
             val provider = JKSProvider {
@@ -133,12 +136,12 @@ internal object ExternalCertificateScenarios {
             val alias = "external-ml-dsa"
             val keyPassword = "key-password".toCharArray()
             val created = provider.createSigningKey(alias) {
-                mlDsa44 {}
-                this.provider = JCAProviderRef.Of(bc.name)
+                mlDsa87 {}
+                this.provider = JCAProviderRef.Of(bc)
                 privateKeyPassword = keyPassword
             }
             val loaded = provider.getSignerForKey(alias) {
-                this.provider = JCAProviderRef.Of(bc.name)
+                this.provider = JCAProviderRef.Of(bc)
                 privateKeyPassword = keyPassword
             }
             loaded.publicKey.asn1.toDer().contentEquals(created.publicKey.asn1.toDer()) shouldBe true
@@ -147,7 +150,7 @@ internal object ExternalCertificateScenarios {
 
             val message = byteArrayOf(3, 1, 4, 1, 5, 9)
             val signature = loaded.sign(message).signature
-            MlDsa44.verifierFor(loaded.publicKey).verify(message, signature) shouldBe SignatureVerifier.Success
+            MlDsa87.verifierFor(loaded.publicKey).verify(message, signature) shouldBe SignatureVerifier.Success
 
             provider.deleteSigningKey(alias)
             shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
@@ -167,8 +170,23 @@ internal object ExternalCertificateScenarios {
             verifyNistDispatch()
         } finally {
             Files.deleteIfExists(storePath)
-            if (addedBouncyCastle) Security.removeProvider(bc.name)
         }
+    }
+
+    @JvmStatic
+    fun providerEntries() {
+        installProviders()
+        // The registry is global per process, so only check containment.
+        SignatureAlgorithm.entries.contains(MlDsa87) shouldBe true
+        EcdsaAlgorithm.entries.contains(EcdsaAlgorithm(Digest.SHA256, brainpool)) shouldBe true
+        ECCurve.entries.contains(brainpool) shouldBe true
+        (ECCurve.withOid(brainpool.oid) === brainpool) shouldBe true
+        (ECCurve.valueOf(BRAINPOOL_NAME) === brainpool) shouldBe true
+        ECCurve.entries.containsAll(builtInCurves) shouldBe true
+        SignatureAlgorithm.entries.containsAll(EcdsaAlgorithm.entries) shouldBe true
+        EcdsaAlgorithm.entries.containsAll(
+            listOf(EcdsaAlgorithm.withSHA256, EcdsaAlgorithm.withSHA384, EcdsaAlgorithm.withSHA512)
+        ) shouldBe true
     }
 
     private fun installProviders() {
@@ -179,6 +197,7 @@ internal object ExternalCertificateScenarios {
         ServiceLoader.register<Asn1PublicKeyFormatProvider>(CertificateAddon)
         ServiceLoader.register<Asn1SignatureAlgorithmProvider>(CertificateAddon)
         ServiceLoader.register<SignatureFormatProvider>(CertificateAddon)
+        ServiceLoader.register<ECCurveProvider>(CertificateAddon)
     }
 
     private fun verifyTypedBrainpoolPrivateKey(jcaKey: ECPrivateKey, publicKey: EcdsaPublicKey) {
@@ -208,7 +227,7 @@ internal object ExternalCertificateScenarios {
         val certificate = Certificate.fromAsn1(signer.sign(tbs).asn1.toDer())
         certificate.tbsCertificate.issuerName shouldBe certificate.tbsCertificate.subjectName
         val verifier = certificate.verifier()
-        if (algorithm === MlDsa44) verifier.shouldBeInstanceOf<ExternalMlDsaJksVerifier>()
+        if (algorithm === MlDsa87) verifier.shouldBeInstanceOf<ExternalMlDsaJksVerifier>()
         else verifier.shouldBeInstanceOf<BcVerifier>()
         verifier.verify(certificate) shouldBe SignatureVerifier.Success
         return certificate
@@ -216,7 +235,7 @@ internal object ExternalCertificateScenarios {
 
     private suspend fun verifyNistDispatch() {
         val message = byteArrayOf(1, 2, 3)
-        for (curve in ECCurve.entries) {
+        for (curve in builtInCurves) {
             val signer = Signer.Ephemeral { ec { this.curve = curve } }.shouldBeInstanceOf<SupremeEphemeralJvmSigner.EC>()
             val verifier = signer.makeVerifier().shouldBeInstanceOf<SupremeJVMVerifier.Ecdsa>()
             (signer.publicKey.curve === curve) shouldBe true
@@ -227,16 +246,16 @@ internal object ExternalCertificateScenarios {
 }
 
 private val bc = BouncyCastleProvider()
+private val builtInCurves = listOf(ECCurve.SECP_256_R_1, ECCurve.SECP_384_R_1, ECCurve.SECP_521_R_1)
 private const val BRAINPOOL_NAME = "brainpoolP256r1"
 private val brainpoolParameters = TeleTrusTNamedCurves.getByName(BRAINPOOL_NAME)
-private const val ML_DSA_44 = "ML-DSA-44"
-private val mlDsaIdentifier = X509AlgorithmIdentifier(ObjectIdentifier(NISTObjectIdentifiers.id_ml_dsa_44.id), null)
+private const val ML_DSA_87 = "ML-DSA-87"
+private val mlDsaIdentifier = X509AlgorithmIdentifier(ObjectIdentifier(NISTObjectIdentifiers.id_ml_dsa_87.id), null)
 
 private fun java.math.BigInteger.toSignumInteger() = BigInteger.fromByteArray(toByteArray(), Sign.POSITIVE)
 
 private val brainpool = object : ShortWeierstrassCurve {
     override val name = BRAINPOOL_NAME
-    override val jwkName = name
     override val oid = ObjectIdentifier(TeleTrusTNamedCurves.getOID(name).id)
     private val parameters = brainpoolParameters
 
@@ -281,7 +300,7 @@ private object BrainpoolPrivateKeyProvider : JcaMappingProvider, EcdsaPublicKeyD
     }
 }
 
-private object MlDsa44 : SignatureAlgorithm {
+private object MlDsa87 : SignatureAlgorithm {
     override val sourceRepresentation get() = SourceRepresentationStorage()
 }
 
@@ -316,7 +335,7 @@ private class BcSigner(
             updateFrom(data)
             sign()
         }
-        if (signatureAlgorithm === MlDsa44) MlDsaSignature(X509SignatureValue(bytes))
+        if (signatureAlgorithm === MlDsa87) MlDsaSignature(X509SignatureValue(bytes))
         else EcdsaSignature.fromRawSignatureValue(bytes)
     }
 }
@@ -344,7 +363,7 @@ private fun JcaSignature.updateFrom(input: SignatureInput) {
 }
 
 private class MlDsaJksConfiguration : DSL.Data()
-private val JKSSigningKeyConfiguration.mlDsa44 get() = _algSpecific.option("EXTERNAL_ML_DSA_44", ::MlDsaJksConfiguration)
+private val JKSSigningKeyConfiguration.mlDsa87 get() = _algSpecific.option("EXTERNAL_ML_DSA_87", ::MlDsaJksConfiguration)
 
 private class ExternalMlDsaJksSigner(
     private val externalPrivateKey: JcaPrivateKey,
@@ -353,7 +372,7 @@ private class ExternalMlDsaJksSigner(
     override val alias: String,
     override val attestation: SelfAttestation,
 ) : SupremeEphemeralJvmSigner(externalPrivateKey, provider), JKSSigner {
-    override val signatureAlgorithm: SignatureAlgorithm = MlDsa44
+    override val signatureAlgorithm: SignatureAlgorithm = MlDsa87
     override fun parseFromJca(bytes: ByteArray): Signature = MlDsaSignature(X509SignatureValue(bytes))
 
     @SecretExposure
@@ -371,10 +390,15 @@ private class ExternalMlDsaJksVerifier(
 
 private object CertificateAddon : InMemoryKeysProvider, SignatureVerifierProvider,
     Asn1PublicKeyFormatProvider, Asn1SignatureAlgorithmProvider, SignatureFormatProvider, JcaMappingProvider,
-    JavaKeyStoreOperationsProvider {
+    JavaKeyStoreOperationsProvider, ECCurveProvider {
+
+    override val curves: Iterable<ECCurve> get() = listOf(brainpool)
+
+    override val knownAlgorithms: Iterable<SignatureAlgorithm>
+        get() = listOf(MlDsa87, EcdsaAlgorithm(Digest.SHA256, brainpool))
 
     override fun createKeyPair(config: JKSSigningKeyConfiguration): Pair<SignatureAlgorithm, java.security.KeyPair>? =
-        config.mlDsa44.v?.let { MlDsa44 to KeyPairGenerator.getInstance(ML_DSA_44, bc).generateKeyPair() }
+        config.mlDsa87.v?.let { MlDsa87 to KeyPairGenerator.getInstance(ML_DSA_87, bc).generateKeyPair() }
 
     override fun getJKSSigner(
         jcaPrivateKey: JcaPrivateKey,
@@ -383,8 +407,10 @@ private object CertificateAddon : InMemoryKeysProvider, SignatureVerifierProvide
         attestation: SelfAttestation,
     ): JKSSigner? {
         val key = attestation.certificate.publicKey as? MlDsaPublicKey ?: return null
-        if (jcaPrivateKey.algorithm != ML_DSA_44) return null
-        return ExternalMlDsaJksSigner(jcaPrivateKey, key, config.provider, alias, attestation)
+        // JKS can return a key from the JDK's provider or a generic PKCS#8 key.
+        val privateKey = KeyFactory.getInstance(ML_DSA_87, bc)
+            .generatePrivate(PKCS8EncodedKeySpec(jcaPrivateKey.encoded))
+        return ExternalMlDsaJksSigner(privateKey, key, config.provider, alias, attestation)
     }
 
     override suspend fun makeEphemeralSigner(config: EphemeralSignerConfiguration) = null
@@ -397,26 +423,26 @@ private object CertificateAddon : InMemoryKeysProvider, SignatureVerifierProvide
     }
 
     override fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration): SignatureVerifier? {
-        if (algorithm === MlDsa44 && key is MlDsaPublicKey) {
+        if (algorithm === MlDsa87 && key is MlDsaPublicKey) {
             return ExternalMlDsaJksVerifier(algorithm, key, config.jvm.v.provider)
         }
         val name = jcaName(algorithm, key) ?: return null
         val jcaKey = when (key) {
             is EcdsaPublicKey -> key.toJcaPublicKey()
-            else -> KeyFactory.getInstance(ML_DSA_44, bc).generatePublic(X509EncodedKeySpec(key.asn1.toDer()))
+            else -> KeyFactory.getInstance(ML_DSA_87, bc).generatePublic(X509EncodedKeySpec(key.asn1.toDer()))
         }
         return BcVerifier(algorithm, key, jcaKey, name)
     }
 
     override fun jcaPublicKeyToPublicKey(publicKey: JcaPublicKey): PublicKey? = when {
-        publicKey.algorithm == ML_DSA_44 -> PublicKey.fromAsn1(publicKey.encoded)
+        publicKey.algorithm == ML_DSA_87 -> PublicKey.fromAsn1(publicKey.encoded)
         publicKey is ECPublicKey && publicKey.isBrainpool() ->
             EcdsaPublicKey.fromUncompressed(brainpool, publicKey.w.affineX.toByteArray(), publicKey.w.affineY.toByteArray())
         else -> null
     }
 
     override fun publicKeyToJcaPublicKey(publicKey: PublicKey): JcaPublicKey? = when (publicKey) {
-        is MlDsaPublicKey -> KeyFactory.getInstance(ML_DSA_44, bc).generatePublic(X509EncodedKeySpec(publicKey.asn1.toDer()))
+        is MlDsaPublicKey -> KeyFactory.getInstance(ML_DSA_87, bc).generatePublic(X509EncodedKeySpec(publicKey.asn1.toDer()))
         is EcdsaPublicKey -> if (publicKey.curve === brainpool)
             KeyFactory.getInstance("EC", bc).generatePublic(X509EncodedKeySpec(publicKey.asn1.toDer())) as ECPublicKey
         else null
@@ -436,21 +462,21 @@ private object CertificateAddon : InMemoryKeysProvider, SignatureVerifierProvide
     override fun getJCASignatureInstance(
         algorithm: SignatureAlgorithm,
         jcaProviderRef: JCAProviderRef,
-    ): JcaSignature? = if (algorithm !== MlDsa44) null else when (jcaProviderRef) {
-        is JCAProviderRef.ByName -> JcaSignature.getInstance(ML_DSA_44, jcaProviderRef.provider)
-        is at.asitplus.signum.dsl.JCAProviderRefO -> JcaSignature.getInstance(ML_DSA_44, jcaProviderRef.provider)
-        JCAProviderRef.None -> JcaSignature.getInstance(ML_DSA_44, bc)
+    ): JcaSignature? = if (algorithm !== MlDsa87) null else when (jcaProviderRef) {
+        is JCAProviderRef.ByName -> JcaSignature.getInstance(ML_DSA_87, jcaProviderRef.provider)
+        is at.asitplus.signum.dsl.JCAProviderRefO -> JcaSignature.getInstance(ML_DSA_87, jcaProviderRef.provider)
+        JCAProviderRef.None -> JcaSignature.getInstance(ML_DSA_87, bc)
         else -> null
     }
 
     override fun parseJCASignatureBytes(algorithm: SignatureAlgorithm, sigBytes: ByteArray): Signature? =
-        if (algorithm === MlDsa44) MlDsaSignature(X509SignatureValue(sigBytes)) else null
+        if (algorithm === MlDsa87) MlDsaSignature(X509SignatureValue(sigBytes)) else null
 
     override fun getJCASignatureBytes(signature: Signature): ByteArray? =
         (signature as? MlDsaSignature)?.asn1?.toRepresentation()?.rawBytes
 
     private fun jcaName(algorithm: SignatureAlgorithm, key: PublicKey): String? = when {
-        algorithm === MlDsa44 && key is MlDsaPublicKey -> ML_DSA_44
+        algorithm === MlDsa87 && key is MlDsaPublicKey -> ML_DSA_87
         algorithm is EcdsaAlgorithm && key is EcdsaPublicKey && key.curve === brainpool &&
             algorithm.digest == Digest.SHA256 && algorithm.matchesRequiredCurve(brainpool) -> "SHA256withECDSA"
         else -> null
@@ -472,10 +498,10 @@ private object CertificateAddon : InMemoryKeysProvider, SignatureVerifierProvide
 
     override fun decodeFromDidKey(codec: UVarInt, keyBytes: ByteArray) = null
 
-    override fun encodeToAsn1(value: SignatureAlgorithm) = mlDsaIdentifier.takeIf { value === MlDsa44 }
-    override fun decodeFromAsn1(algorithmIdentifier: X509AlgorithmIdentifier) = MlDsa44.takeIf { algorithmIdentifier == mlDsaIdentifier }
+    override fun encodeToAsn1(value: SignatureAlgorithm) = mlDsaIdentifier.takeIf { value === MlDsa87 }
+    override fun decodeFromAsn1(algorithmIdentifier: X509AlgorithmIdentifier) = MlDsa87.takeIf { algorithmIdentifier == mlDsaIdentifier }
     override fun encodeToAsn1(value: Signature) = (value as? MlDsaSignature)?.wire
     override fun parseSignature(signatureAlgorithm: SignatureAlgorithm, signature: X509SignatureValue) =
-        if (signatureAlgorithm === MlDsa44) MlDsaSignature(signature) else null
+        if (signatureAlgorithm === MlDsa87) MlDsaSignature(signature) else null
     override fun parseSignature(x509Algorithm: X509AlgorithmIdentifier, signature: X509SignatureValue) = null
 }

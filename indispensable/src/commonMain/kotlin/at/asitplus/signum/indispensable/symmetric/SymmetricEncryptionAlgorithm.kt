@@ -1,7 +1,6 @@
 @file:Suppress("INFERRED_TYPE_VARIABLE_INTO_POSSIBLE_EMPTY_INTERSECTION")
 package at.asitplus.signum.indispensable.symmetric
 
-import at.asitplus.signum.Enumerable
 import at.asitplus.signum.Enumeration
 import at.asitplus.signum.HazardousMaterials
 import at.asitplus.signum.indispensable.mac.HMAC
@@ -14,7 +13,6 @@ import at.asitplus.signum.internals.ImplementationError
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.contract
 import kotlin.jvm.JvmName
-import kotlin.jvm.JvmStatic
 
 /**
  * Base interface for every symmetric encryption algorithm. A Symmetric encryption algorithm is characterised by:
@@ -24,7 +22,7 @@ import kotlin.jvm.JvmStatic
  * * its [name]
  */
 interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceTrait<*>> :
-    Identifiable, Enumerable {
+    Identifiable {
     val authCapability: A
 
     /** Length of the nonce for algorithms that require one. */
@@ -40,8 +38,16 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
 
     companion object : Enumeration<SymmetricEncryptionAlgorithm<*, *>> {
 
-        override val entries: List<SymmetricEncryptionAlgorithm<*, *>> by lazy {
-            listOf(ChaCha20Poly1305) + AES_128.entries + AES_192.entries + AES_256.entries
+        // Cached because this set is static (closed) and never changes at runtime.
+        // If this type is ever opened to providers, this must become a computed getter (e.g. via providerEntries),
+        // since provider registration stays mutable after first access.
+        /** The built-in symmetric encryption algorithms. */
+        @OptIn(HazardousMaterials::class)
+        override val entries: Set<SymmetricEncryptionAlgorithm<*, *>> by lazy {
+            linkedSetOf<SymmetricEncryptionAlgorithm<*, *>>(ChaCha20Poly1305).apply {
+                // Aggregates the canonical presets; each definition enumerates its own instances.
+                for (aes in listOf(AES_128, AES_192, AES_256)) addAll(aes.entries)
+            }
         }
 
         //ChaCha20Poly1305 is already an object, so we don't need to redeclare here
@@ -55,9 +61,11 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
          */
         class AESDefinition(val keySize: BitLength) : Enumeration<AES<*, *>> {
 
+            /** All AES algorithms of this definition (built from this instance's own members). */
+            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
             @OptIn(HazardousMaterials::class)
-            override val entries by lazy {
-                listOf(GCM, ECB, ECB_NOPADDING) + CBC.entries + WRAP.entries
+            override val entries: Set<AES<*, *>> by lazy {
+                linkedSetOf<AES<*, *>>(GCM, ECB, ECB_NOPADDING).apply { addAll(CBC.entries); addAll(WRAP.entries) }
             }
 
             /**
@@ -87,14 +95,20 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
              */
             val WRAP = WrapDefinition(keySize)
 
-            class WrapDefinition(keySize: BitLength) : Enumeration<AES.WRAP> {
-                override val entries: List<AES.WRAP> by lazy { listOf(RFC3394) }
+            class WrapDefinition(private val keySize: BitLength) : Enumeration<AES.WRAP> {
+                /** All AES key wrapping algorithms of this definition. */
+                // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+                override val entries: Set<AES.WRAP> by lazy { linkedSetOf(RFC3394) }
                 val RFC3394 = AES.WRAP.RFC3394(keySize)
             }
 
-            class CbcDefinition(keySize: BitLength) : Enumeration<AES.CBC<*>> {
+            class CbcDefinition(private val keySize: BitLength) : Enumeration<AES.CBC<*>> {
+                /** All AES-CBC algorithms of this definition. */
+                // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
                 @OptIn(HazardousMaterials::class)
-                override val entries: List<AES.CBC<*>> by lazy { listOf(PLAIN) + HMAC.entries }
+                override val entries: Set<AES.CBC<*>> by lazy {
+                    linkedSetOf<AES.CBC<*>>(PLAIN).apply { addAll(HMAC.entries) }
+                }
 
                 /**
                  * Plain, Unauthenticated AES in Cipher Block Chaining mode.
@@ -112,10 +126,12 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
                 /**
                  * AES-CBC-HMAC as per [RFC 7518](https://datatracker.ietf.org/doc/html/rfc7518#section-5.2.2.1)
                  */
-                class HmacDefinition(innerCipher: AES.CBC.Unauthenticated) :
+                class HmacDefinition(private val innerCipher: AES.CBC.Unauthenticated) :
                     Enumeration<AES.CBC.HMAC> {
+                    /** All AES-CBC-HMAC algorithms of this definition. */
+                    // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
                     @OptIn(HazardousMaterials::class)
-                    override val entries: List<AES.CBC.HMAC> by lazy { listOf(SHA_256, SHA_384, SHA_512, SHA_1) }
+                    override val entries: Set<AES.CBC.HMAC> by lazy { linkedSetOf(SHA_256, SHA_384, SHA_512, SHA_1) }
 
                     /**
                      * AES-CBC-HMAC as per [RFC 7518](https://datatracker.ietf.org/doc/html/rfc7518#section-5.2.2.1)
@@ -175,10 +191,10 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
         companion object : Enumeration<AES<*, *>> {
             val blockSize = 128.bit
 
-            override val entries: List<AES<*, *>> by lazy {
-                SymmetricEncryptionAlgorithm.AES_128.entries +
-                    SymmetricEncryptionAlgorithm.AES_192.entries +
-                    SymmetricEncryptionAlgorithm.AES_256.entries
+            /** View of [SymmetricEncryptionAlgorithm.entries]: all AES algorithms. */
+            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+            override val entries: Set<AES<*, *>> by lazy {
+                SymmetricEncryptionAlgorithm.entries.filterIsInstanceTo(LinkedHashSet())
             }
         }
 
@@ -477,21 +493,17 @@ interface BlockCipher<A : AuthCapability<*>, I : NonceTrait<*>> : SymmetricEncry
     val blockSize: BitLength
 
     interface ModeOfOperation {
-        val name: String get() = acronym
-        val ordinal: Int get() = entries.indexOfFirst { it === this }
         val friendlyName: String
         val acronym: String
-        companion object {
+        companion object : Enumeration<ModeOfOperation> {
             val GCM: ModeOfOperation = BuiltInMode("Galois Counter Mode", "GCM")
             val CBC: ModeOfOperation = BuiltInMode("Cipher Block Chaining Mode", "CBC")
             val ECB: ModeOfOperation = BuiltInMode("Electronic Codebook Mode", "ECB")
-            @JvmStatic
-            val entries: List<ModeOfOperation> get() = listOf(GCM, CBC, ECB)
-            @JvmStatic
-            fun values(): Array<ModeOfOperation> = entries.toTypedArray()
-            @JvmStatic
-            fun valueOf(name: String): ModeOfOperation = entries.firstOrNull { it.name == name }
-                ?: throw IllegalArgumentException("No enum constant BlockCipher.ModeOfOperation.$name")
+
+            /** Modes of all block ciphers in [SymmetricEncryptionAlgorithm.entries]. */
+            override val entries: Set<ModeOfOperation>
+                get() = SymmetricEncryptionAlgorithm.entries.filterIsInstance<BlockCipher<*, *>>()
+                    .mapTo(LinkedHashSet()) { it.mode }
         }
     }
 }
@@ -500,7 +512,7 @@ private data class BuiltInMode(
     override val friendlyName: String,
     override val acronym: String
 ) : BlockCipher.ModeOfOperation {
-    override fun toString(): String = name
+    override fun toString(): String = acronym
 }
 
 /**

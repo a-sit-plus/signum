@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable
 
+import at.asitplus.signum.builtInCurves
 import at.asitplus.awesn1.Asn1BitString
 import at.asitplus.awesn1.Asn1Null
 import at.asitplus.awesn1.ObjectIdentifier
@@ -37,7 +38,7 @@ val AttestationClientDataTest by matrixSuite {
             "BKqHyiK-iwU3jrHHHvMgrXRuHTtii6ebmFn3QeCCVCo4VQLyXb9VKWw6VF44cnYKtzYX3kqWJixvXZ6Yv5KS3Cn49B29KJoUfOnaMRO18LjACmCxzh1-gZ16Qx18kOoOXw",
             "BADGhY4GtwQE6c2ePstmI5W0QpxkgTkFP7Uh-CivYGtNPbqhS1537-dZKP4dwSei_6jeM0izwYVqQpv5fn4xwuW9ZgEYOSlqeJo7wARcil-0LH0b2Zj1RElXm0RoF6-9Fyc-ZiyX7nKZXvQmQMVQuQE_rQdhNTxwhqJywkCIvpR2n9FmUA",
         )
-        ECCurve.entries.zip(publicKeys).forEach { (curve, rawKey) ->
+        builtInCurves.zip(publicKeys).forEach { (curve, rawKey) ->
             val key = EcdsaPublicKey(curve.generator, preferCompressedRepresentation = true)
             val clientData = IosHomebrewAttestation.ClientData(key, byteArrayOf(1, 2))
             val json = """{"purpose":"${IosHomebrewAttestation.THE_PURPOSE}","publicKey":"$rawKey","challenge":"AQI"}"""

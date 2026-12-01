@@ -29,6 +29,8 @@ kotlin {
             implementation(project(":indispensable-pkix"))
         }
         jvmTest.dependencies {
+            implementation(project(":indispensable-cosef"))
+            implementation(project(":indispensable-josef"))
             implementation(project(":internals-test"))
         }
     }

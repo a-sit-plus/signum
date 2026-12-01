@@ -58,7 +58,7 @@ class TbsCertificate(
     private fun semanticEquals(other: TbsCertificate): Boolean {
         if (this === other) return true
         return serialNumber == other.serialNumber &&
-                signatureAlgorithm == other.signatureAlgorithm &&
+                signatureAlgorithm.equalsCryptographically(other.signatureAlgorithm) &&
                 issuerName == other.issuerName &&
                 validFrom == other.validFrom &&
                 validUntil == other.validUntil &&
@@ -71,7 +71,7 @@ class TbsCertificate(
 
     private fun semanticHashCode(): Int {
         var result = serialNumber.hashCode()
-        result = 31 * result + signatureAlgorithm.hashCode()
+        result = 31 * result + signatureAlgorithm.cryptographicHashCode()
         result = 31 * result + issuerName.hashCode()
         result = 31 * result + validFrom.hashCode()
         result = 31 * result + validUntil.hashCode()

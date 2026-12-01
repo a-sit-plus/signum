@@ -8,7 +8,10 @@ import at.asitplus.awesn1.crypto.Sec1EcPublicKeyInfo
 import at.asitplus.awesn1.crypto.Sec1EcPublicKeyInfo.Companion.from
 import at.asitplus.awesn1.crypto.SubjectPublicKeyInfo
 import at.asitplus.io.UVarInt
+import at.asitplus.catchingUnwrapped
+import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
+import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.Asn1EncodingHelpers.asn1Decoders
 import at.asitplus.signum.indispensable.Asn1EncodingHelpers.asn1Encoders
@@ -76,12 +79,21 @@ val RsaPublicKey.asn1 get() = RsaPublicKeyAsn1Converters(this)
 
 class EcdsaPublicKeyAsn1Converters(self: EcdsaPublicKey) :
     Asn1EncodingHelpers.Asn1Encoders.WithPEM<SubjectPublicKeyInfo> by
-    (self.asn1Encoders { SubjectPublicKeyInfo.from(convert(self)) })
+    (self.asn1Encoders { spki(self) })
 {
 
     val toSec1 = { self.encodeTo(::convert) }
 
     companion object {
+        /**
+         * Built-in curves are encoded directly, so this works before any provider is installed (the built-in
+         * [Asn1PublicKeyFormatProvider] relies on this path). Other curves are dispatched to the installed providers,
+         * exactly as `PublicKey.asn1` does.
+         */
+        private fun spki(self: EcdsaPublicKey): SubjectPublicKeyInfo =
+            if (self.curve.isBuiltIn) SubjectPublicKeyInfo.from(convert(self))
+            else (self as PublicKey).asn1.toRepresentation()
+
         private fun convert(self: EcdsaPublicKey): Sec1EcPublicKeyInfo {
             self.curve.requireBuiltIn()
             return when (self.preferCompressedRepresentation) {
@@ -94,14 +106,25 @@ class EcdsaPublicKeyAsn1Converters(self: EcdsaPublicKey) :
 
 val EcdsaPublicKey.asn1 get() = EcdsaPublicKeyAsn1Converters(this)
 
+@OptIn(SignumInternals::class)
 object EcdsaPublicKeyAsn1Constructors :
     Asn1EncodingHelpers.Asn1Decoders.WithPEM<SubjectPublicKeyInfo, EcdsaPublicKey> by
     (asn1Decoders(SubjectPublicKeyInfo.Companion) { src: SubjectPublicKeyInfo ->
-        EcdsaPublicKey.fromAsn1.SEC1(Sec1EcPublicKeyInfo.of(src, Signum.Der))
+        // Built-in curves are decoded directly (also before any provider is installed); all other SPKIs are
+        // dispatched to the installed providers, exactly as `PublicKey.fromAsn1` does.
+        val sec1 = catchingUnwrapped { Sec1EcPublicKeyInfo.of(src, Signum.Der) }.getOrNull()
+        if (sec1 != null && BuiltInECCurve.entries.any { it.oid == sec1.curveOid })
+            EcdsaPublicKey.fromAsn1.SEC1(sec1)
+        else when (val decoded = PublicKey.fromAsn1(src)) {
+            is EcdsaPublicKey -> decoded
+            is ServiceLoader.UnknownShim -> throw decoded.lookupResult
+            else -> throw UnsupportedCryptoException(
+                "Expected an EC public key, but the SubjectPublicKeyInfo decodes to ${decoded::class.simpleName}")
+        }
     })
 {
     val SEC1 get() = decodeFrom { parsed: Sec1EcPublicKeyInfo -> runRethrowing {
-        val curve = ECCurve.entries.find { it.oid == parsed.curveOid }
+        val curve = BuiltInECCurve.entries.find { it.oid == parsed.curveOid }
             ?: throw UnsupportedCryptoException("Unsupported EC curve ${parsed.curveOid}")
         val key = when (parsed) {
             is Sec1EcPublicKeyInfo.Compressed -> EcdsaPublicKey.fromCompressed(curve, parsed.x, parsed.positiveY)
