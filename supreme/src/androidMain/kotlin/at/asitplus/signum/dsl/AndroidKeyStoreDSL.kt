@@ -4,20 +4,24 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import at.asitplus.signum.supreme.os.FragmentContext
 
+/** Hardware backing options for keys in the Android Key Store. */
 class AndroidKeymasterConfiguration internal constructor(): PlatformSigningKeyConfigurationBase.SecureHardwareConfiguration() {
     /**
      * Whether to back this key with a StrongBox secure element.
      * - [REQUIRED]: use StrongBox; key generation fails if the device lacks StrongBox or the algorithm/params are unsupported.
      * - [PREFERRED] (default): use StrongBox if available and it supports the requested algorithm/params,
      *   otherwise transparently fall back to the TEE.
+     *   (This default applies only if a `hardware {}` block is configured; without one, StrongBox is not used.)
      * - [DISCOURAGED]: do not use StrongBox.
      * @see FeaturePreference
      */
     var strongBox: FeaturePreference = PREFERRED
 }
 
+/** Key configuration of the [at.asitplus.signum.supreme.os.AndroidKeyStoreProvider]. */
 class AndroidSigningKeyConfiguration internal constructor(): PlatformSigningKeyConfigurationBase<AndroidSignerConfiguration>()
 
+/** Configuration of the biometric prompt shown when an Android Key Store key requires user authentication. */
 class AndroidUnlockPromptConfiguration internal constructor(): UnlockPromptConfiguration() {
     /** Explicitly specify the FragmentActivity to use for authentication prompts.
      * You will not need to set this in most cases; the default is the current activity. */
@@ -51,10 +55,12 @@ class AndroidUnlockPromptConfiguration internal constructor(): UnlockPromptConfi
     /** @see [androidx.biometric.BiometricPrompt.PromptInfo.Builder.setAllowedAuthenticators] */
     var allowedAuthenticators by _allowedAuthenticators
 
-    /** if the provided fingerprint could not be matched, but the user will be allowed to retry */
+    /** Called if the provided fingerprint could not be matched, but the user will be allowed to retry. */
     var invalidBiometryCallback: (()->Unit)? = null
 }
 
+/** Signer configuration of the [at.asitplus.signum.supreme.os.AndroidKeyStoreProvider]. */
 class AndroidSignerConfiguration: PlatformSignerConfigurationBase()
 
+/** Per-call signing configuration of signers from the [at.asitplus.signum.supreme.os.AndroidKeyStoreProvider]. */
 class AndroidSignerSigningConfiguration: PlatformSigningProviderSignerSigningConfigurationBase()

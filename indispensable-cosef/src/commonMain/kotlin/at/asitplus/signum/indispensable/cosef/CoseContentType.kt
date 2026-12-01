@@ -28,6 +28,7 @@ sealed interface CoseContentType {
     }
 }
 
+/** Serializes a [CoseContentType] as an integer (CoAP content format) or a text string (media type). */
 object CoseContentTypeSerializer : KSerializer<CoseContentType> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("CoseContentType", PrimitiveKind.STRING)

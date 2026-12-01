@@ -11,6 +11,7 @@ import at.asitplus.signum.indispensable.WithSourceRepresentation
 import at.asitplus.signum.indispensable.fromAsn1
 
 // @Service
+/** Provider contract for converting [CertificateExtension]s to and from their ASN.1 form. Functions return `null` if the provider does not support the value. */
 interface CertificateExtensionProvider {
     fun decodeFromAsn1(asn1: X509CertificateExtension): CertificateExtension?
     fun encodeToAsn1(value: CertificateExtension): X509CertificateExtension?

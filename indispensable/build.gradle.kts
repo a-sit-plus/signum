@@ -72,6 +72,7 @@ signumConventions {
 
 kotlin {
     indispensableTargets()
+    useSupremeForDocsExamples()
 
     sourceSets {
         commonMain { kotlin.srcDir(caseFoldingSources) }
@@ -110,7 +111,6 @@ exportXCFramework(
     transitiveExports = false,
     static = false,
     serialization("json"),
-    datetime(),
     kmmresult(),
     libs.awesn1.crypto,
     libs.awesn1.oids,

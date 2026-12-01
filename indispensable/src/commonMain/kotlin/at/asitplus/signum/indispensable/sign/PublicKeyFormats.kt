@@ -198,6 +198,7 @@ class EcdsaPublicKey(
     }
 }
 
+/** Built-in [Asn1PublicKeyFormatProvider] and [ECCurveProvider] for RSA keys and the built-in curves. */
 object IndispensableAsn1PublicKeyFormatsProvider : Asn1PublicKeyFormatProvider, ECCurveProvider {
     override val curves: Iterable<ECCurve>
         get() = BuiltInECCurve.entries

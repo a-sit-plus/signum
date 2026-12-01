@@ -8,7 +8,7 @@ import at.asitplus.signum.indispensable.pki.RelativeDistinguishedName.Companion.
 
 /**
  * An [RFC 5280](https://datatracker.ietf.org/doc/html/rfc5280) `Name` (the issuer/subject
- * `RDNSequence`), modeled independently of any concrete encoding.
+ * `RDNSequence`), modelled independently of any concrete encoding.
  */
 class Name(
     val relativeDistinguishedNames: List<RelativeDistinguishedName>,

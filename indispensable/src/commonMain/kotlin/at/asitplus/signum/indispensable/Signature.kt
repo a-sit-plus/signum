@@ -27,10 +27,10 @@ interface Signature : WithSourceRepresentation, AbstractSignature {
     val humanReadableString: String get() = "${this::class.simpleName ?: "Signature"}(signature=${this@Signature.asn1.toTlv().prettyPrint()})"
 
     @Deprecated(message = "Signature types migrated out of Signature as part of providerization",
-        replaceWith = ReplaceWith("EcdsaSignature"))
+        replaceWith = ReplaceWith("EcdsaSignature", "at.asitplus.signum.indispensable.sign.EcdsaSignature"))
     typealias EC = EcdsaSignature
     @Deprecated(message = "Signature types migrated out of Signature as part of providerization",
-        replaceWith = ReplaceWith("RsaSignature"))
+        replaceWith = ReplaceWith("RsaSignature", "at.asitplus.signum.indispensable.sign.RsaSignature"))
     typealias RSA = RsaSignature
 
     companion object {
@@ -77,6 +77,7 @@ private inline fun <reified Algorithm : Any> AbstractSignature.parseX509Signatur
 }
 
 // @Service
+/** Provider contract for converting [Signature]s to and from their X.509 signature value form. Functions return `null` if the provider does not support the value. */
 interface SignatureFormatProvider {
     /** Return the ASN.1 representation, or null if this provider does not support the value. */
     fun encodeToAsn1(value: Signature): X509SignatureValue? = null
@@ -101,5 +102,6 @@ interface AbstractSignature : WithSourceRepresentation {
     companion object
 }
 
+/** Deprecated alias of [Signature]. */
 @Deprecated("Renamed to Signature", ReplaceWith("Signature", "at.asitplus.signum.indispensable.Signature"))
 typealias CryptoSignature = Signature

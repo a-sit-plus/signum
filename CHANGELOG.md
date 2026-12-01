@@ -5,13 +5,18 @@
 (any algorithm goes! any provider goes!, any platform goes!)
 at the cost of introducing breaking changes** 
 
+See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for how to upgrade from Signum 3.x / Supreme 0.x.
+
 * awesn1 instead of indispensable-asn1
+* Remove the unused `kotlinx-datetime` exports from Signum XCFrameworks (**breaking**)
 * Move `InvalidSignature` from Supreme (`at.asitplus.signum.supreme.sign`) to Indispensable (`at.asitplus.signum.indispensable.sign`), so that all signature verifiers, including third-party providers, share one failure type; a deprecated typealias remains in Supreme
 * publish javadoc redirect to save space
 * make all provider functions suspend
 * iOS Keychain:
-    * Drop the fallback lookup of legacy bundle-id-tagged keys (created before Supreme 0.14.0); such keys are no longer found, nor deleted by `deleteSigningKey` (**breaking**)
+    * Continue looking up, detecting duplicates of, and deleting legacy bundle-id-tagged keys created before Supreme 0.14.0. New keys use bundle-id-free tags for sharing across app extensions.
     * External providers can supply keys the Keychain cannot hold as a `SecKey` (e.g. CryptoKit Secure Enclave ML-DSA) through `IosKeychainOperationsProvider.generateOpaqueKey`, reusing Supreme's alias lifecycle, access control, unlock prompts and reuse, and App Attest binding
+    * Opaque signers bypass the `SecKey` path and can use `preAuthenticateOpaque` for fallback authentication
+    * Roll back persisted Keychain items when key creation fails. Apps and extensions sharing a Keychain access group must coordinate concurrent creation of the same alias.
 * Rework `indispensable-josef` (**breaking**):
     * Remove monolithic `JwsHeader` implementation; replaced by `JwsHeader` interface
     * Remove deprecated `JwsSigned` (use `JwsCompact`), `JsonWebToken`, and related JWT/attestation models
@@ -20,6 +25,12 @@ at the cost of introducing breaking changes**
     * Typed access now uses `.typed<H, P>()`; `JwsTypedSerializerTemplate` takes header and payload serializers and creates concrete serializers through `jwsCompactSerializer()`, `jwsFlattenedSerializer()`, and `jwsGeneralSerializer()`
     * Rename JWS conversions to `toCompact()`, `toFlattened()`, and `toGeneral()`
     * Replace typed and callback signing factories with `JwsSigner`; make typed constructors and copying internal
+    * Remove `JwsCompactStringSerializer` and `JwsProtectedHeaderSerializer`; add `JwsCompactRawStringSerializer`
+    * Rename the `serialFormat` parameter of `getPayload` to `payloadFormat`
+    * Remove `JwsHeader.publicKey`, `keyAttestationParsed` and `verifierAttestationParsed`
+    * Deprecate `JweEncryption.text` in favour of `identifier`
+    * JWK `crv` serialization supports P-256, P-384 and P-521; encoding a custom curve throws
+* COSE: `ECCurve.toCoseCurve()` throws `UnsupportedCryptoException` for curves without a COSE identifier
 * COSE: Retain the protected header bytes of deserialized `CoseSigned`/`CoseMac` as received
     * Use them for `prepareCoseSignatureInput()`/`prepareCoseMacInput()` and for serialization, instead of re-encoding the parsed `CoseHeader`, as required by RFC 9052 Section 4.4
     * Fixes verification of objects whose protected header is encoded differently than Signum would encode it (e.g. other key order, `h'a0'` instead of `h''`), as well as signatures breaking after a deserialize/serialize round trip
@@ -39,13 +50,54 @@ at the cost of introducing breaking changes**
     * The deprecated `at.asitplus.signum.indispensable.cosef.InstantLongSerializer` now delegates to `at.asitplus.signum.indispensable.io.InstantLongSerializer`
 * `EphemeralKey` has been retired. Use `Signer.Ephemeral` instead.
 * Remove `KmmResult` wrappers from key and algorithm conversions, JOSE and COSE codecs, and encryption and decryption. These APIs return values directly and throw on failure. Remove the corresponding `getOrThrow()` calls.
+* Compile with Kotlin's return value checker (`-Xreturn-value-checker=full`) instead of relying on `KmmResult`: Signum's API is marked must-use, and functions whose result may be ignored, such as `SignatureVerifier.verify`, carry `@IgnorableReturnValue`. Enable `-Xreturn-value-checker=check` in your build to get warnings for ignored results
 * Change `Base64Strict` and `Base64UrlStrict` to no longer be lenient during de-/encoding.
+* Extend provider contracts for custom curves, ECDH and signature verification. Allow external symmetric and asymmetric encryption algorithm types with their own operations.
+* Add ordered provider dispatch for PKIX `OtherName` values and retain unrecognized ASN.1 values as generic DER data
+* Expose the iOS authentication timeout in the signing configuration
+* Rename public signing and verification types to remove redundant `Crypto` prefixes
+* Reshape the core data types (**breaking**; deprecated typealiases remain where noted):
+    * `CryptoPublicKey`, `CryptoPrivateKey` and `CryptoSignature` become the interfaces `PublicKey`, `PrivateKey` and `Signature`, with `EcdsaPublicKey`/`RsaPublicKey`, `EcdsaPrivateKey`/`RsaPrivateKey` and `EcdsaSignature`/`RsaSignature` in `at.asitplus.signum.indispensable.sign` (deprecated typealiases remain). Keys and signatures are no longer kotlinx-serializable
+    * `SignatureAlgorithm.ECDSA`/`.RSA` become `EcdsaAlgorithm`/`RsaAlgorithm` in `at.asitplus.signum.indispensable.sign` (deprecated typealiases and `ECDSAwithSHA*`/`RSAwithSHA*` constants remain); `RSAPadding` (signatures) becomes `RsaAlgorithm.Padding`
+    * Remove `X509SignatureAlgorithm`, `X509SignatureAlgorithmDescription` and `DataIntegrityAlgorithm`. Use `SignatureAlgorithm` directly, with `.asn1` and `SignatureAlgorithm.fromAsn1(…)`
+    * `Digest`, `HMAC`, `HKDF` and `PBKDF2` are no longer enums; `Digest` is an interface with `WellKnownDigest` for the built-ins, and `MessageAuthenticationCode` and `KDF` are open interfaces. Constants such as `Digest.SHA256`, `HMAC.SHA256` and `HKDF.SHA256` still compile, but `values()`, `ordinal` and exhaustive `when` are gone
+    * `ECCurve` is an interface (built-ins via `ECCurve.SECP_256_R_1` etc.), and `ECPoint` becomes `ShortWeierstrassCurve.Point`
+    * `SymmetricEncryptionAlgorithm<A, I, K>` becomes `SymmetricEncryptionAlgorithm<A, I>`, and `SymmetricKey` and `SealedBox` take the algorithm type as their only type parameter; `KeyType` has been removed
+    * Remove `CryptoException`; `UnsupportedCryptoException` now extends `UnsupportedOperationException` and `CryptoOperationFailed` extends `RuntimeException`
+* Certificates and CSRs (**breaking**):
+    * New module `indispensable-pkix` with typed certificate extensions, general names, X.500 attributes, trust anchors, trust stores and certificate validation interfaces. Call `Signum.installPkix()` to decode these into their typed classes; otherwise, they are retained as generic values
+    * `X509Certificate` becomes `Certificate`, `Pkcs10CertificationRequest` becomes `CertificationRequest`, `Pkcs10CertificationRequestAttribute` becomes `CsrAttribute` and `X509CertificateExtension` becomes `CertificateExtension`
+    * `TbsCertificate` takes a `BigInteger` serial number, a `SignatureAlgorithm`, `Name`s instead of lists of `RelativeDistinguishedName`s, `Instant` validity and a `PublicKey`; `TbsCertificationRequest` takes a `Name` and a `PublicKey`, and has a convenience constructor for requested extensions
+    * Add `Name.commonNames` to read the common names of a distinguished name
+    * Add `Certificate.findExtension<T>()` to look up a typed extension
+    * `Certificate.toJcaCertificate()` returns the JCA certificate directly, and `toKmpCertificate()` is defined on `java.security.cert.Certificate`
+    * Remove `SubjectAltNameImplicitTags`, `Asn1BitStringSerializer` and `ListSerializerTemplate`
+* Signing and verification (**breaking**):
+    * Signing and verification types (`Signer`, `SignatureVerifier`, `SignatureResult`, `SignatureInput`, `verifierFor`, `signerFor`, `makeVerifier`, signing of `TbsCertificate`s and `TbsCertificationRequest`s) move from Supreme to `at.asitplus.signum.indispensable.sign`; deprecated typealiases remain in Supreme for `Signer`, `SignatureResult`, `UserInitiatedCancellation` and `UnlockFailed`
+    * Remove `SignatureResult.Error`: unexpected signing failures are thrown. `UserInitiatedCancellationReason` becomes `UserInitiatedCancellation`
+    * `exportPrivateKey()` is only available on `Signer.WithExportableKey`
+    * Remove `PlatformVerifier`, `KotlinVerifier`, their configuration and `Signer.makePlatformVerifier`; verifiers are selected through providers and configured with `VerifierConfiguration`, and `platformVerifierFor` is a deprecated alias of `verifierFor`
+    * Digest, MAC, KDF and key-agreement operations move from Supreme to `at.asitplus.signum.indispensable.digest`, `.mac`, `.kdf` and `.agree`
+    * `Signer.Ephemeral`, `Signer.WithExportableKey.exportPrivateKey`, `SignatureVerifier.verify`, `SignatureInput.convertTo`, `digest`, `mac`, `ECDH.Ephemeral` and the HPKE operations are now `suspend` (signing of `TbsCertificate`s and `TbsCertificationRequest`s, `deriveKey` and `keyAgreement` already were)
+    * DSL types move to `at.asitplus.signum.dsl`, and the DSL accessors (`ec`, `rsa`, `hardware`, `purposes`, …) are extension properties that need to be imported from there
+    * `Signum.installSupreme()` must be called before using any Supreme operation
+    * `JKSProvider` is now also available on Android
+* Add the `@SignumInternals` opt-in for declarations that are only public for technical reasons
+* Remove `JsonWebKey.fromIosEncoded`, `CoseKey.fromIosEncoded` and the deprecated `at.asitplus.signum.indispensable.josef.io.InstantLongSerializer`
+* Provider selection and algorithm extensibility:
+    * Route typed SPKI conversion for non-built-in EC curves through registered public-key codecs
+    * Select ECDH-capable provider results for ephemeral ECDH and private-key agreement. Fall back to the built-in NIST JCA mapping when registered providers decline.
+    * Let each `AESDefinition` enumerate its own instances and aggregate presets at the root. Skip providers that fail non-fatally while contributing `entries`.
+    * Compare ECDSA required curves by identity in equality, matching curve selection
+    * Add `SignatureAlgorithm.equalsCryptographically` and `cryptographicHashCode`, which ignore format-specific metadata such as an ECDSA required curve. Certificates and CSRs compare and hash their signature algorithms this way, so values signed with a curve-bound signer equal their decoded X.509 form, and decoded `TbsCertificate`s can be signed and verified with curve-bound signers and verifiers
+    * On Android, treat a throwing `initKeyGenSpec` as a provider decline, keep generation errors terminal, and roll back entries left by failed generation
+    * Provider registration must not race with provider lookups
 * Provider-backed `entries` (**breaking**):
     * Remove the `Enumerable` marker interface. `Enumeration<out T>` now means "currently known values" (built-ins plus registered providers' contributions, not exhaustive), returns `Set<T>`, and may be provider-backed
     * Add `SignatureAlgorithm.entries`, collected from the new defaulted `Asn1SignatureAlgorithmProvider.knownAlgorithms`. `EcdsaAlgorithm.entries` and `RsaAlgorithm.entries` are views of it
     * Add `ECCurveProvider`. `ECCurve.entries` is provider-backed and returns `Set<ECCurve>`; `ECCurve.withOid` and `ECCurve.valueOf` search it and return `ECCurve`
     * Remove `ECCurve.of(bits)`
-    * Remove `ShortWeierstrassCurve.jwkName`, `ECCurveSerializer` and `ECPointSerializer`; curves and points are no longer kotlinx-serializable. `indispensable-josef` serializes the JWK `crv` member itself
+    * Remove `ECCurve.jwkName`, `ECCurveSerializer` and `ECPointSerializer`; curves and points are no longer kotlinx-serializable. `indispensable-josef` serializes the JWK `crv` member itself
     * `BlockCipher.ModeOfOperation` no longer exposes enum-like API (`values()`, `valueOf()`, `ordinal`, `name`). Its `entries` are derived from `SymmetricEncryptionAlgorithm.entries`
 * Dependency Updates:
     * Kotlin 2.4.21
@@ -54,6 +106,24 @@ at the cost of introducing breaking changes**
     * kotlinx.serialization 1.13.0
     * kotlinx.io 0.9.3
     * bignum 0.4.0
+
+## 3.26.0 / 0.16.0
+* Fix StrongBox `PREFERRED` actually preferring strongbox, which is now the default for HW-backed keys on Android
+* Fix AndroidKeyStore not verifying security level
+* Dependency Updates:
+    * Kotlin 2.4.10
+    * AGP 9.1.1
+    * Gradle 9.6.1
+    * ASP Gradle Conventions 20260722
+    * Multibase 1.3.0
+    * Bouncy Castle 1.85
+    * kotlinx-datetime 0.8.0
+    * Ktor 3.5.1
+    * TestBalloon 1.0.1-K2.4.0
+    * TestBalloon Addons 0.16.0
+
+## 3.25.0 (Supreme unaffected)
+ * Add `challenge` to `JsonWebToken`, used in [OAuth 2.0 Attestation-Based Client Authentication](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-attestation-based-client-auth-10)
 
 ## 3.24.0 / Supreme 0.15.0
 * HPKE support

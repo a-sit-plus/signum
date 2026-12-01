@@ -6,6 +6,7 @@ import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.signum.HazardousMaterials
 import at.asitplus.signum.indispensable.pki.extn.PolicyQualifierInfo
 
+/** A node of the valid policy tree used by certificate policy processing ([RFC 5280, Section 6.1](https://www.rfc-editor.org/rfc/rfc5280.html#section-6.1)). Experimental, as flagged by [HazardousMaterials]. */
 @HazardousMaterials("Experimental, subject to change, will eat your cat!")
 class PolicyNode(
     val parent: PolicyNode?,
@@ -72,6 +73,8 @@ class PolicyNode(
 
     fun copyTree(): PolicyNode = copyTreeInternal(null)
 
+    // The constructor attaches the copy to its parent, so recursive calls may ignore the returned node.
+    @IgnorableReturnValue
     private fun copyTreeInternal(parent: PolicyNode?): PolicyNode =
         PolicyNode(parent, this).also { newNode ->
             children.forEach { it.copyTreeInternal(newNode) }

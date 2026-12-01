@@ -16,8 +16,7 @@
 |    [![Android](https://img.shields.io/badge/Android_(Supreme)-SDK--30-37AA55?logo=android)](https://developer.android.com/tools/releases/platforms#11)     |       [![Maven Central (Supreme)](https://img.shields.io/maven-central/v/at.asitplus.signum/supreme?label=maven-central%20%28Supreme%29)](https://mvnrepository.com/artifact/at.asitplus.signum/supreme)        |              [![Maven SNAPSHOT (Supreme)](https://img.shields.io/nexus/snapshots/https/s01.oss.sonatype.org/at.asitplus.signum/supreme?label=SNAPSHOT%20%28Supreme%29)](https://s01.oss.sonatype.org/content/repositories/snapshots/at/asitplus/signum/supreme/)              |
 
 
-# Signum – Kotlin Multiplatform Crypto/PKI Library and ASN1 Parser + Encoder
-
+# Signum – Kotlin Multiplatform Crypto/PKI Library
 
 This [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html) library provides platform-independent data
 types and platform-native functionality related to crypto and PKI applications:
@@ -25,92 +24,96 @@ types and platform-native functionality related to crypto and PKI applications:
 * **Multiplatform, platform-native crypto** &rarr; Check out the included [CMP demo App](app.md) to see it in
   action!
     * **ECDSA and RSA Signer and Verifier**
-    * **Multiplatform ECDH key agreement**
+    * **Multiplatform ECDH key agreement and HPKE**
     * **Hardware-Backed crypto on Android and iOS**
     * **Platform-native attestation on iOS and Android**
     * **Configurable biometric authentication on Android and iOS without callbacks or activity passing** (✨Magic!✨)
-    * **Multiplatform AES**
+    * **Multiplatform AES and ChaCha20-Poly1305**
     * **Multiplatform HMAC**
-* **Multiplatform KDF** (using platform-native hashing)
-    * PBKDF2
-    * HKDF
-    * scrypt
-* Public Keys (RSA and EC)
-* Private Keys (RSA and EC)
-* Algorithm Identifiers (Signatures, Hashing)
-* X509 Certificate Class (create, encode, decode)
-* Certification Request (CSR)
-* ObjectIdentifier Class with human-readable notation (e.g. 1.2.9.6245.3.72.13.4.7.6)
-* Generic ASN.1 abstractions to operate on and create arbitrary ASN.1 Data
-* JOSE-related data structures (JSON Web Keys, JWT, etc…)
-* COSE-related data structures (COSE Keys, CWT, etc…)
-* 100% pure Kotlin BitSet
+    * **Multiplatform RSA Encryption**
+    * **Multiplatform KDF** (using platform-native hashing)
+        * PBKDF2
+        * HKDF
+        * scrypt
+* **Extensible by design** &rarr; any algorithm, any provider, any platform: plug in your own signature schemes, digests,
+  curves, key stores, encodings and complete crypto providers, without touching _Signum_ &rarr; see [Extensibility](extensibility.md)
+* **Semantic data types for cryptography and PKI** &rarr; keys, signatures, algorithm identifiers, certificates,
+  certification requests, typed extensions, names and trust anchors model what a value _means_, independent of how it is encoded
+* **Arbitrary encodings** &rarr; every semantic type can have any number of representations. ASN.1 (DER and PEM) is
+  provided through [awesn1](https://a-sit-plus.github.io/awesn1/), which started out as Signum's ASN.1 engine &rarr; see [ASN.1 (awesn1)](indispensable-asn1.md)
+* **JOSE-related data structures** (JSON Web Keys, JWS, JWT, etc…)
+* **COSE-related data structures** (COSE Keys, COSE_Sign1, COSE_Mac0, CWT, etc…)
 * Exposes Multibase Encoder/Decoder as an API dependency
   including [Matthew Nelson's smashing Base16, Base32, and Base64 encoders](https://github.com/05nelsonm/encoding)
-* **ASN.1 Parser and Encoder including a DSL to generate ASN.1 structures**
-    * Parse, create, explore certificates, public keys, CSRs, and **arbitrary ASN.1* structures* on all supported platforms
-    * Powerful, expressive, type-safe ASN.1 DSL on all KMP targets except `watchosDeviceArm64`!
-    * Parse, create, explore certificates, public keys, CSRs, and **arbitrary ASN.1* structures* on all supported platforms
 
-This last bit means that you can share ASN.1-related logic across platforms.
 The very first bit means that you can create and verify signatures on the JVM, Android and on iOS, using platform-native
 crypto hardware.
 **We also provide comprehensive API docs [here](dokka/index.html)**!
 
 ## Using it in your Projects
 
-This library was built for [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html). Currently, it targets
-the JVM, Android and iOS.
+This library was built for [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html). The data modules target
+the JVM, Android, the Apple platforms, JavaScript and Wasm, Linux, MinGW and Android native; _Supreme_ targets the JVM, Android and iOS.
+See the [feature matrix](features.md#targets) for the details.
 
-This library consists of four modules, each of which is published on maven central:
+This library consists of five modules, each of which is published on Maven Central:
 
-|                                                       Name                                                        | Info                                                                                                                                                                                                                                                               |
-|:-----------------------------------------------------------------------------------------------------------------:|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-|   ![indispensable-asn1](assets/asn1-dark.png#only-light) ![indispensable-asn1](assets/asn1-light.png#only-dark)   | **Indispensable ASN.1** module containing the most sophisticated KMP ASN.1 engine in the known universe. kotlinx-* dependencies aside, it only depends only on [KmmResult](https://github.com/a-sit-plus/kmmresult) for extra-smooth iOS interop.                  | 
-|        ![indispensable](assets/core-dark.png#only-light) ![indispensable](assets/core-light.png#only-dark)        | **Indispensable** base module containing the cryptographic data structures, algorithm identifiers, X.509 certificate, …. Depends on the ASN.1 engine.                                                                                                              | 
-| ![indispensable-josef](assets/josef-dark.png#only-light) ![indispensable-josef](assets/josef-light.png#only-dark) | **Indispensable Josef** JOSE add-on module containing JWS/E/T-specific data structures and extensions to convert from/to types contained in the base module. Includes all required kotlinx-serialization magic to allow for spec-compliant de-/serialization.      | 
-| ![indispensable-cosef](assets/cosef-dark.png#only-light) ![indispensable-cosef](assets/cosef-light.png#only-dark) | **Indispensable Cosef** COSE add-on module containing all COSE/CWT-specific data structures and extensions to convert from/to types contained in the base module. Includes all required kotlinx-serialization magic to allow for spec-compliant de-/serialization. |
-|           ![Supreme](assets/supreme-dark.png#only-light) ![Supreme](assets/supreme-light.png#only-dark)           | **Supreme** KMP crypto provider implementing hardware-backed signature creation and verification across mobile platforms (Android KeyStore / iOS Secure Enclave) and JCA compatibility (on the JVM).                                                               | 
+|                                                       Name                                                        | Info                                                                                                                                                                                                                                                               | Coordinates                                    |
+|:-----------------------------------------------------------------------------------------------------------------:|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------|
+|        ![indispensable](assets/core-dark.png#only-light) ![indispensable](assets/core-light.png#only-dark)        | **Indispensable** base module containing the semantic data types (keys, signatures, algorithm identifiers, certificates, …) and the provider machinery. Depends on awesn1 for ASN.1.| `at.asitplus.signum:indispensable:4.0.0`       |
+|         **Indispensable PKIX**         | **Indispensable PKIX** add-on module containing typed certificate extensions, general names, X.500 attributes, trust anchors and trust stores, and interfaces for certificate validation.                                                                          | `at.asitplus.signum:indispensable-pkix:4.0.0`  |
+| ![indispensable-josef](assets/josef-dark.png#only-light) ![indispensable-josef](assets/josef-light.png#only-dark) | **Indispensable Josef** JOSE add-on module containing JWS/E/T-specific data structures and extensions to convert from/to types contained in the base module. Includes all required kotlinx-serialization magic to allow for spec-compliant de-/serialization.      | `at.asitplus.signum:indispensable-josef:4.0.0` |
+| ![indispensable-cosef](assets/cosef-dark.png#only-light) ![indispensable-cosef](assets/cosef-light.png#only-dark) | **Indispensable Cosef** COSE add-on module containing all COSE/CWT-specific data structures and extensions to convert from/to types contained in the base module. Includes all required kotlinx-serialization magic to allow for spec-compliant de-/serialization. | `at.asitplus.signum:indispensable-cosef:4.0.0` |
+|           ![Supreme](assets/supreme-dark.png#only-light) ![Supreme](assets/supreme-light.png#only-dark)           | **Supreme** KMP crypto provider implementing hardware-backed signature creation and verification across mobile platforms (Android KeyStore / iOS Secure Enclave) and JCA compatibility (on the JVM).                                                               | `at.asitplus.signum:supreme:1.0.0`             |
 
 This separation keeps dependencies to a minimum, i.e. it enables including only JOSE-related functionality, if COSE is irrelevant.
 More importantly, in a JVM, iOS, or Android-only project, it allows for processing cryptographic material without imposing the inclusion of a crypto provider.
+Simply declare the desired dependency to get going. Each module page lists what you need.
 
-Simply declare the desired dependency to get going:
+## Core Concepts
 
-```kotlin 
-implementation("at.asitplus.signum:indispensable:$version")
-```
+_Signum_ is built around a few ideas. This section outlines them; each one links to the page with the details.
 
-```kotlin 
-implementation("at.asitplus.signum:indispensable-josef:$version")
-```
+### Semantic Classes and Representations
 
-```kotlin 
-implementation("at.asitplus.signum:indispensable-cosef:$version")
-```
+What a value _means_ is separate from how it is _encoded_. A `PublicKey` is a `PublicKey`, whether it came from X.509 DER, a JWK or a COSE_Key.
+Semantic classes, such as keys, signatures, algorithm identifiers and certificates, model the meaning. Representations are encoded forms of them.
+ASN.1 (DER and PEM, through awesn1) ships with _Signum_, and other representations can be added without touching the semantic classes.
 
-```kotlin 
-implementation("at.asitplus.signum:supreme:$supreme_version")
-```
+Decoded values of _Indispensable_ and _Indispensable PKIX_ retain the representation they were decoded from and therefore round-trip byte-exact,
+which matters whenever bytes are signed. _Indispensable Josef_ and _Indispensable Cosef_ keep received bytes in their own wire models.
+See [Semantic Data Classes vs. Representations](indispensable.md#semantic-data-classes-vs-representations) and [Representations and Encoding](extensibility.md#representations-and-encoding).
 
+### Providers and Extensibility
 
-## Rationale
+Operations and format mappings are looked up through **providers** that are registered at startup, such as `Signum.installSupreme()` or `Signum.installPkix()`.
+_Signum_'s own algorithms, curves, key stores and encodings are providers, too, so yours plug in the same way: a custom signature scheme signs, verifies and appears in certificates like a built-in one.
+See [Extensibility](extensibility.md) for what can be extended and how.
+
+### Data Modules and the Crypto Provider
+
+The data modules (_Indispensable_, _Indispensable PKIX_, _Indispensable Josef_ and _Indispensable Cosef_) work everywhere and do not implement crypto operations themselves.
+_Supreme_ is the crypto provider. It uses platform-native crypto on the JVM, Android and iOS, including hardware-backed keys, attestation and biometric authentication.
+See [_Supreme_](supreme.md) for the details.
+
+### Why Signum?
 Looking for a KMP cryptography framework, you have undoubtedly come across
 [cryptography-kotlin](https://github.com/whyoleg/cryptography-kotlin). So have we and it is a powerful
-library, supporting more platforms and more cryptographic operations than Signum Supreme.
-This begs the question: Why implement another, incompatible
-cryptography framework from scratch? The short answer is: Signum and cryptography-kotlin pursue different goals and priorities.
+library, supporting more platforms and more cryptographic algorithms out of the box than Signum Supreme.
+This begs the question: Why implement another cryptography framework from scratch? The short answer is: Signum and cryptography-kotlin pursue different goals and priorities,
+and they complement each other.
 
 !!! tip inline end
     A feature comparison between Signum and cryptography-kotlin is part of the [feature matrix](features.md#signum-vs-cryptography-kotlin).
+    To see them working together, check out [Signum on the web with cryptography-kotlin](examples.md#signum-on-the-web-with-cryptography-kotlin).
 
 cryptography-kotlin strives for covering a wide range of targets and a broad range of operations based on a flexible provider architecture.
 Signum, on the other hand, focuses on tight platform integration (**including hardware-backed crypto and attestation!**),
-and comprehensive ASN.1, JOSE, and COSE support.
+and comprehensive PKIX, JOSE, and COSE support. Signum's data model and APIs work everywhere. Where _Supreme_ does not run, cryptography-kotlin can serve as the provider.
 
 ??? info "More…"
     Signum was born from the need to have cryptographic data structures available across platforms, such as public keys, signatures,
-    certificates, CSRs, as well as COSE and JOSE data. Hence, we needed a fully-featured ASN.1 engine and mappings from
+    certificates, CSRs, as well as COSE and JOSE data. Hence, we needed a fully-featured ASN.1 engine (today's [awesn1](indispensable-asn1.md)) and mappings from
     X.509 to COSE and JOSE datatypes. We required comprehensive ASN.1 introspection and builder capabilities across platforms.
     Most notably, Apple has been notoriously lacking anything even remotely usable
     and [SwiftASN1](https://github.com/apple/swift-asn1) was out of the question for a couple of reasons.
@@ -135,193 +138,104 @@ and comprehensive ASN.1, JOSE, and COSE support.
     This tight integration and our focus on mobile comes at the cost of the **Supreme KMP crypto provider only supporting JVM,
     Android, and iOS**.
     
-    cryptography-kotlin, on the other hand allows you to perform a wider range of cryptographic functions an all KMP targets,
-    Most prominently, it already supports RSA encryption, key stretching, and key derivation, which Signum currently lacks.
-    On the other hand, cryptography-kotlin currently offers neither hardware-backed crypto, nor attestation capabilities.
+    cryptography-kotlin, on the other hand, allows you to perform a wider range of cryptographic functions on all KMP targets.
+    Most prominently, it supports more digests and algorithms out of the box, such as EdDSA, SHA-3 and AES-CMAC.
+    On the other hand, cryptography-kotlin's documentation does not list hardware-backed crypto or attestation capabilities.
+    The two can be combined: a provider for cryptography-kotlin lets Signum's signing and verification run on the web.
 
-
+Signum's own extension points are what make this combination possible: a provider is a small object implementing a public interface, so any crypto library, platform API or hardware module can back _Signum_'s signers, verifiers and key stores.
+The [cryptography-kotlin example](examples.md#signum-on-the-web-with-cryptography-kotlin) does exactly this, and [Extensibility](extensibility.md) shows how to write your own.
 
 ## Demo Reel
 
 This section provides a quick overview to show how this library works.
-Since this is only a peek. more detailed information can be found in the corresponding sections dedicated to individual
+Since this is only a peek, more detailed information can be found in the corresponding sections dedicated to individual
 features.
 
-### Signature Creation (Supreme)
+### Signature Creation and Verification (Supreme)
 
 To create a signature, obtain a `Signer` instance.
-You can do this using `Signer.Ephemeral` to create a signer for a throwaway keypair:
+You can do this using `Signer.Ephemeral` to create a signer for a throwaway keypair. Then, sign, and verify the signature:
 
 ```kotlin
-val signer = Signer.Ephemeral {}
-val plaintext = "You have this.".encodeToByteArray()
-val signature = signer.sign(plaintext).signature
-println("Signed using ${signer.signatureAlgorithm}: $signature")
+--8<-- "at/asitplus/signum/examples/supreme/ReadmeExample.kt:readme-slice"
 ```
 
-To use the same key with multiple algorithms, export it from an ephemeral signer and create a signer for each algorithm.
-
-```kotlin
-@OptIn(SecretExposure::class)
-val key = Signer.Ephemeral { rsa {} }.exportPrivateKey()
-val sha256Signer = RsaAlgorithm.withSHA256andPSSPadding.signerFor(key)
-val sha384Signer = RsaAlgorithm.withSHA384andPSSPadding.signerFor(key)
-```
+1. `Signer.Ephemeral` creates a signer for a freshly generated key pair that lives in memory only. The `ec { }` block selects an elliptic curve key on P-256.
+2. Signing works on bytes.
+3. `sign` returns a `SignatureResult`, and `.signature` unwraps it, throwing if signing failed.
+4. A signer knows its public key and algorithm, so it can hand out a matching verifier.
+5. `verify` returns `SignatureVerifier.Success` if the signature matches the data. Otherwise, it throws `InvalidSignature`.
 
 The instances can be configured using the configuration DSL.
-Any unspecified parameters use sensible, secure defaults.
-
-### Signature Verification (Supreme)
-
-To verify a signature, obtain a `SupremeVerifier` instance using `verifierFor(k: PublicKey)`, either directly on a
-`SignatureAlgorithm`, or on one of the specialized algorithms (`X509SignatureAlgorithm`, `CoseAlgorithm`, ...).
-A variety of constants, resembling the well-known JCA names, are also available in `SignatureAlgorithm`'s companion.
-
-As an example, here's how to verify a basic signature using a public key:
+Any unspecified parameters use sensible, secure defaults:
 
 ```kotlin
-val publicKey: EcdsaPublicKey = TODO("You have this and trust it.")
-val plaintext = "You want to trust this.".encodeToByteArray()
-val signature: Signature = TODO("This was sent alongside the plaintext.")
-val verifier = SignatureAlgorithm.ECDSAwithSHA256.verifierFor(publicKey)
-val isValid = catchingUnwrapped { verifier.verify(plaintext, signature) }.isSuccess
-println("Looks good? $isValid")
+--8<-- "at/asitplus/signum/examples/supreme/SignerExamples.kt:supreme-ephemeral"
 ```
+
+1. `Signer.Ephemeral` creates a signer for a throwaway key pair that exists in memory only. Whatever the block does not configure falls back to a secure default.
+2. `ec { }` selects an elliptic curve key. It is the default, so an empty `Signer.Ephemeral { }` yields a P-256 signer.
+3. The curve the key is generated on.
+4. The digest used for signing. For EC keys, it is optional and defaults to the curve's native digest, which is SHA-384 for P-384. It is spelled out here for illustration.
+5. Signers for other key types are configured in the same way.
+6. `rsa { }` selects an RSA key instead.
+7. The size of the RSA modulus in bits.
+8. PSS is the modern RSA signature padding. It is the default, and PKCS#1 v1.5 is the legacy alternative.
+
+To verify a signature, obtain a verifier using `verifierFor(k: PublicKey)`, either directly on a
+`SignatureAlgorithm`, or on one of the specialized algorithms (`X509SignatureAlgorithm`, `CoseAlgorithm`, ...).
+A variety of constants, resembling the well-known JCA names, are also available in `SignatureAlgorithm`'s companion:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/supreme/SignerExamples.kt:supreme-verify"
+```
+
+1. `signer` is the signer that created the signature, `message` holds the bytes that were signed and `signature` is the signature over them. The verifier is bound to a signature algorithm and a public key.
+2. `verify` returns `SignatureVerifier.Success` if the signature is valid for the message.
+3. The same signature must not verify for any other message.
+4. A message that differs by a single character...
+5. ...cannot be accepted, so this line is never reached.
+6. A failed verification throws `InvalidSignature`. Catching it means that the tampering was detected.
+
+See [_Supreme_](supreme.md#signature-creation) for more.
 
 ### Symmetric Encryption (Supreme)
-We currently support AES-CBC, AES-GCM, and a very flexible flavour of AES-CBC-HMAC.
+We currently support AES-CBC, AES-GCM, ChaCha20-Poly1305, and a very flexible flavour of AES-CBC-HMAC.
 This is supported across all _Supreme_ targets and works as follows:
-```kotlin
-val payload = "More matter, with less Art!".encodeToByteArray()
-
-//define parameters
-val algorithm = SymmetricEncryptionAlgorithm.AES_192.CBC.HMAC.SHA_512
-val key = algorithm.randomKey()
-val aad = Clock.System.now().toString().encodeToByteArray()
-
-val ciphertext = key.encrypt(payload, aad)
-val recovered = ciphertext.decrypt(key, aad)
-
-recovered shouldBe payload //success!
-```
-
-### ASN.1 Parsing and Encoding
-
-Relevant classes like `PublicKey`, `Certificate`, and `CertificationRequest` retain their decoded
-source representations. Use `fromAsn1` to decode them and `asn1.toDer()` to encode them.
-These helpers use `Signum.Der` to serialize the underlying awesn1 models; no contextual serializers
-for the Signum types need to be registered.
-By default, Signum copies awesn1's finalized `DER` configuration into its own instance, including when
-awesn1 has already used it. See [DER templates and startup order](extensibility.md#der-templates) for configuration and registration details.
-These helpers support parsing and examining certificates, creating CSRs, and transferring key material.
-Parsing and re-encoding an X.509 certificate works as follows:
 
 ```kotlin
-
-val cert = Certificate.fromAsn1(certBytes)
-
-when (val pk = cert.publicKey) {
-    is EcdsaPublicKey -> println(
-        "Certificate with serial no. ${
-            cert.tbsCertificate.serialNumber
-        } contains an EC public key using curve ${pk.curve}"
-    )
-
-    is RsaPublicKey -> println(
-        "Certificate with serial no. ${
-            cert.tbsCertificate.serialNumber
-        } contains a ${pk.bits.number} bit RSA public key"
-    )
-}
-
-println("Re-encoding it produces the same bytes? ${cert.asn1.toDer() contentEquals certBytes}")
+--8<-- "at/asitplus/signum/examples/supreme/SymmetricExamples.kt:supreme-sym-gcm"
 ```
 
-Which produces the following output:
+1. AES-256-GCM is an authenticated cipher. `randomKey()` generates a fresh key from the platform's secure random number generator.
+2. `secret` holds the plaintext bytes and `context` the associated data, which is authenticated but not encrypted. A fresh nonce is generated automatically. The resulting `SealedBox` holds nonce, ciphertext and authentication tag.
+3. Decryption needs the same key and the same associated data. It throws if the key is wrong, if the ciphertext or the tag were modified or if the associated data differ.
+4. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
 
-     Certificate with serial no. 19821EDCA68C59CF contains an EC public key using curve SECP_256_R_1
-     Re-encoding it produces the same bytes? true
+### Certificates (Indispensable PKIX)
 
-### ASN.1 Builder DSL
-
-While predefined structures are essential for working with cryptographic material in a PKI context,
-full control is sometimes required.
-Signum directly support this with an ASN.1 builder DSL, including explicit and implicit tagging:
+With _Indispensable PKIX_ installed, certificates come with typed extensions and names. Parsing a foreign certificate chain and reading it, including a name's common name, looks like this:
 
 ```kotlin
-Asn1.Sequence {
-    +ExplicitlyTagged(1uL) {
-        +Asn1Primitive(Asn1Element.Tag.BOOL, byteArrayOf(0x00)) //or +Asn1.Bool(false)
-    }
-    +Asn1.Set {
-        +Asn1.Sequence {
-            +Asn1.SetOf {
-                +PrintableString("World")
-                +PrintableString("Hello")
-            }
-            +Asn1.Set {
-                +PrintableString("World")
-                +PrintableString("Hello")
-                +Utf8String("!!!")
-            }
-
-        }
-    }
-    +Asn1.Null()
-
-    +ObjectIdentifier("1.2.603.624.97")
-
-    +(Utf8String("Foo") withImplicitTag (0xCAFEuL withClass TagClass.PRIVATE))
-    +PrintableString("Bar")
-
-                                                            // ↓ faux primitive ↓
-    +(Asn1.Sequence { +Asn1.Int(42) } withImplicitTag (0x5EUL without CONSTRUCTED))
-
-    +Asn1.Set {
-        +Asn1.Int(3)
-        +Asn1.Int(-65789876543L)
-        +Asn1.Bool(false)
-        +Asn1.Bool(true)
-    }
-    +Asn1.Sequence {
-        +Asn1.Null()
-        +Asn1String.Numeric("12345")
-        +UtcTime(Clock.System.now())
-    }
-} withImplicitTag (1337uL withClass TagClass.APPLICATION)
+--8<-- "at/asitplus/signum/examples/pkix/ForeignPkiExample.kt:pkix-foreign-parse"
 ```
 
-This produces the following ASN.1 structure:
+1. Registers the PKIX decoders, so that extensions and names are decoded into their typed classes.
+2. `foreignChainPem` holds a PEM-encoded certificate chain issued by a third party. `Certificate.fromAsn1.list` parses every certificate in it.
+3. `CertificateChain.leaf` is the first certificate of the chain: the end-entity certificate.
+4. `CertificateChain.root` is the last certificate of the chain. In this chain, it is self-issued and hence the trust anchor.
 
+```kotlin
+--8<-- "at/asitplus/signum/examples/pkix/ForeignPkiExample.kt:pkix-foreign-typed"
 ```
-Application 1337 (9 elem)
 
-    [1] (1 elem)
-        BOOLEAN false
-    SET (1 elem)
-        SEQUENCE (2 elem)
-            SET (2 elem)
-                PrintableString World
-                PrintableString Hello
-            SET (3 elem)
-                UTF8String !!!
-                PrintableString World
-                PrintableString Hello
-    NULL
-    OBJECT IDENTIFIER 1.2.603.624.97
-    Private 51966 (3 byte) Foo
-    PrintableString Bar
-    [94] (3 byte) 02012A
-    SET (4 elem)
-        BOOLEAN false
-        BOOLEAN true
-        INTEGER 3
-        INTEGER (36 bit) -65789876543
-    SEQUENCE (3 elem)
-        NULL
-        NumericString 12345
-        UTCTime 2024-09-16 11:53:51 UTC
-```
+1. Returns the typed `KeyUsage` extension of the leaf, or `null` if the leaf has none. The next line does the same for the authority key identifier.
+2. The same lookup works on any certificate, here on the root. The next line reads the root's subject key identifier.
+3. `commonNames` lists all `CommonName` attributes of the subject. `single()` asserts that there is exactly one.
+4. Renders the issuer name as an RFC 2253 string, with the most specific RDN first.
+
+Creating certificates works the other way around; see [Mini PKI: Certificate Chain Creation](examples.md#mini-pki-certificate-chain-creation).
 
 ### COSE and JOSE
 
@@ -333,41 +247,41 @@ in unnecessary functionality.
 COSE and JOSE data types come with mapping functionality to core (_Indispensable_) data types,
 such as `PublicKey` and are guaranteed to parse and serialize correctly.
 
-#### COSE Parsing (Indidpensable Cosef)
-As a quick self-contained example, deserializing the following `CoseSigned` structure works as expected:
-```kotlin
-val input = "d28443a10126a10442313154546869732069732074686520636f6e74656e" +
-                "742e58408eb33e4ca31d1c465ab05aac34cc6b23d58fef5c083106c4d25a" +
-                "91aef0b0117e2af9a291aa32e14ab834dc56ed2a223444547e01f11d3b09" +
-                "16e5a4c345cacb36"
-val cose = CoseSigned.deserialize(ByteArraySerializer(), input.uppercase().decodeToByteArray(Base16Strict))
-println(cose)
-```
-
-The output confirms that parsing was successful:
-
-    CoseSigned(protectedHeader=CoseHeader(algorithm=ES256, criticalHeaders=null, contentType=null, kid=null, iv=null, partialIv=null, coseKey=null, certificateChain=null), unprotectedHeader=CoseHeader(algorithm=null, criticalHeaders=null, contentType=null, kid=3131, iv=null, partialIv=null, coseKey=null, certificateChain=null), payload=546869732069732074686520636F6E74656E742E, signature=8EB33E4CA31D1C465AB05AAC34CC6B23D58FEF5C083106C4D25A91AEF0B0117E2AF9A291AA32E14AB834DC56ED2A223444547E01F11D3B0916E5A4C345CACB36)
-
-#### JWK creation (Indispensable Josef)
-JsonWebKeys can be manually created (just as COSE keys) and converted to `PublicKey`, so we can pass it to a _Supreme_ verifier:
+Signing a JWS using _Supreme_ signers looks like this:
 
 ```kotlin
-val parsedN = ("0vx7agoebGcQSuuPiLJXZptN9nndrQmbXEps2" +
-        "aiAFbWhM78LhWx4cbbfAAtVT86zwu1RK7aPFFxuhDR1L6tSoc_BJECPebWKRXjBZCi" +
-        "FV4n3oknjhMstn64tZ_2W-5JsGY4Hc5n9yBXArwl93lqt7_RN5w6Cf0h4QyQ5v-65Y" +
-        "GjQR0_FDW2QvzqY368QQMicAtaSqzs8KJZgnYb9c7d0zgdAZHzu6qMQvRL5hajrn1n" +
-        "91CbOpbISD08qNLyrdkt-bFTWhAI4vMQFh6WeZu0fM4lFd2NcRwr3XPksINHaQ-G_x" +
-        "BniIqbw0Ls1jF44-csFCur-kEgU8awapJzKnqDKgw").decodeToByteArray(Base64UrlStrict)
-val parsedE = "AQAB".decodeToByteArray(Base64UrlStrict)
-val key = JsonWebKey(type = JwkType.RSA, n = parsedN, e = parsedE)
-
-key.jwkThumbprint //this is "urn:ietf:params:oauth:jwk-thumbprint:sha256:NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs"
-key.toPublicKey() //<- this we can pass to a Supreme verifier
+--8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-sign-minimal"
 ```
+
+1. `JwsSigner` takes the signers it may choose from. The header's algorithm selects the signer, so every signer needs a distinct JWS algorithm. `signer` is any _Signum_ `Signer`.
+2. `AppHeader` is the application's own `JwsHeader` implementation, and `tenant` is a custom header member.
+3. `AppClaims` is the application's own `JwtPayload` implementation.
+4. `toString()` is the compact serialization: header, payload and signature, separated by dots.
+
+And this is how to create a `COSE_Sign1`:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-sign1-create"
+```
+
+1. `toBeSigned` is the `Sig_structure` built with `CoseSigned.prepare`. Sign its CBOR encoding with any _Signum_ `Signer`.
+2. `create` encodes the protected header and keeps those bytes, so serialization reproduces exactly what was signed.
+3. The result is the CBOR encoding of the `COSE_Sign1`.
+
+The [examples](examples.md) walk through complete JWT, JWS, JWKS, CWT and COSE_Mac0 workflows.
+
+### ASN.1
+
+ASN.1 parsing, encoding and the builder DSL are provided by awesn1.
+See [ASN.1 (awesn1)](indispensable-asn1.md) for how it fits together with Signum, and the [awesn1 manual](https://a-sit-plus.github.io/awesn1/) for everything else.
 
 ## Further Reading
-Every module has dedicated documentation pages, and we provide full API docs.
-Also checkout the feature matrix to get an overview of what is and isn't supported.
+Every module has a dedicated documentation page: [_Indispensable_](indispensable.md), [_Indispensable PKIX_](indispensable-pkix.md),
+[_Indispensable Josef_](indispensable-josef.md), [_Indispensable Cosef_](indispensable-cosef.md) and [_Supreme_](supreme.md).
+Check out the [examples](examples.md), [extensibility](extensibility.md), and the full [API docs](dokka/index.html).
+Also checkout the [feature matrix](features.md) to get an overview of what is and isn't supported.
+
+Upgrading from Signum 3.x or Supreme 0.x? Read the [migration guide](migration.md).
 
 ---
 

@@ -16,6 +16,7 @@ import platform.CoreFoundation.CFRelease
 import platform.Foundation.NSData
 import platform.Security.*
 
+/** [Signer.WithExportableKey] holding an in-memory SecKey. Signatures are produced using the Security framework. */
 sealed class SupremeIosEphemeralSigner(internal val privateKey: OwnedCFValue<SecKeyRef>) : Signer.WithExportableKey {
     final override val mayRequireUserUnlock: Boolean get() = false
     final override suspend fun sign(data: SignatureInput) = SignatureResult.make {
@@ -27,6 +28,7 @@ sealed class SupremeIosEphemeralSigner(internal val privateKey: OwnedCFValue<Sec
         return@make parseSignature(signatureBytes)
     }
 
+    /** Parses the signature bytes returned by the Security framework into the algorithm's [Signature] type. */
     protected abstract fun parseSignature(signatureBytes: ByteArray): Signature
 
     class EC internal constructor(
@@ -69,6 +71,7 @@ sealed class SupremeIosEphemeralSigner(internal val privateKey: OwnedCFValue<Sec
     }
 }
 
+/** Built-in [InMemoryKeysProvider] for iOS: generates in-memory SecKeys. Handles EC keys on built-in curves and RSA keys. */
 object SupremeIosInMemoryKeysProvider : InMemoryKeysProvider {
     override suspend fun makeEphemeralSigner(config: EphemeralSignerConfiguration): Signer.WithExportableKey? {
         val alg = DSL.options(config.ec, config.rsa) ?: return null

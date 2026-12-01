@@ -16,6 +16,7 @@ import at.asitplus.signum.internals.toUIntArrayLE
 import at.asitplus.signum.internals.xor
 import kotlin.math.min
 
+/** Built-in [KDFOperationProvider]: implements PBKDF2, scrypt and HKDF using Signum's own HMAC and digest providers. */
 object SupremeKDFProvider : KDFOperationProvider {
     override suspend fun deriveKey(kdf: KDF, salt: ByteArray, ikm: ByteArray, derivedKeyLength: BitLength) : ByteArray? = when (kdf) {
         is PBKDF2.WithIterations ->
@@ -59,8 +60,8 @@ suspend fun HKDF.expandStep(pseudoRandomKey: ByteArray, info: ByteArray, derived
 }
 
 /**
- * HDKF `extract` step generating a pseudo-random key from `salt` and `ikm`. **NOT A FULL KDF!**
- * @param salt optional salt. If not provided, defaults to `ByteArray(outputLength)`, i.e. ["a string of HashLen zeros"](https://datatracker.ietf.org/doc/html/rfc5869#section-2.2)
+ * HKDF `extract` step generating a pseudo-random key from `salt` and `ikm`. **NOT A FULL KDF!**
+ * @param salt optional salt. If not provided, defaults to a zero-filled byte array of the HMAC output length (`outputLength`), i.e. ["a string of HashLen zeros"](https://datatracker.ietf.org/doc/html/rfc5869#section-2.2)
  * @param inputKeyMaterial input key material
  */
 suspend fun HKDF.extractStep(salt: ByteArray?, inputKeyMaterial: ByteArray): ByteArray =

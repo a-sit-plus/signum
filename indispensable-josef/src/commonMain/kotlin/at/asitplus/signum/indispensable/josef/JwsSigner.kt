@@ -42,6 +42,7 @@ class JwsSigner(signers: List<Signer>) {
         protectedHeader, payload, payloadSerializer, headerSerializer,
     ).toCompact()
 
+    /** Like the overload taking serializers, but looks them up in the JOSE-compliant serializers module. */
     suspend inline fun <reified H : JwsHeader, reified P> signCompact(
         protectedHeader: H,
         payload: P,
@@ -69,6 +70,7 @@ class JwsSigner(signers: List<Signer>) {
         }
     }
 
+    /** Like the overload taking serializers, but looks them up in the JOSE-compliant serializers module. */
     suspend inline fun <reified H : JwsHeader, reified P> signFlattened(
         header: H,
         payload: P,
@@ -100,6 +102,7 @@ class JwsSigner(signers: List<Signer>) {
         )
     }
 
+    /** Like the overload taking a payload serializer, but looks it up in the JOSE-compliant serializers module. */
     suspend inline fun <H : JwsHeader, reified P> signGeneral(
         payload: P,
         signatures: List<JwsHeaderWrapped<H>>,

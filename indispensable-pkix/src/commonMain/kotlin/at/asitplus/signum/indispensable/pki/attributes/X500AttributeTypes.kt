@@ -8,6 +8,7 @@ import at.asitplus.signum.indispensable.pki.AttributeTypeAndValue
 import at.asitplus.signum.indispensable.pki.AttributeTypeAndValueAsn1Provider
 import at.asitplus.signum.indispensable.pki.AttributeTypeAndValueProvider
 import at.asitplus.signum.indispensable.pki.AttributeTypeAndValueProvider.*
+import at.asitplus.signum.indispensable.pki.Name
 import at.asitplus.signum.indispensable.pki.TextAttributeTypeAndValue
 import at.asitplus.signum.indispensable.pki.wellKnownAttributeOidForAlias
 
@@ -18,102 +19,129 @@ class CommonName(text: String) : TextAttributeTypeAndValue(Companion.oid, text) 
     }
 }
 
+/**
+ * All [CommonName] attributes of this [Name], in encoding order. This includes attributes of multi-valued
+ * relative distinguished names. Empty if the name contains no common name.
+ *
+ * Attributes are only decoded into [CommonName] while the PKIX providers are installed
+ * (see `Signum.installPkix()`); otherwise, they remain generic attributes and are not listed.
+ */
+val Name.commonNames: List<CommonName>
+    get() = relativeDistinguishedNames.flatMap { it.attrsAndValues }.filterIsInstance<CommonName>()
+
+/** Text-valued attribute of type `countryName`, holding [text]. */
 class Country(text: String) : TextAttributeTypeAndValue(Companion.oid, text) {
     companion object : Identifiable{
         override val oid = AttributeTypeAndValue.OID.countryName
     }
 }
 
+/** Text-valued attribute of type `localityName`, holding [text]. */
 class Locality(text: String) : TextAttributeTypeAndValue(Companion.oid, text) {
     companion object : Identifiable{
         override val oid = AttributeTypeAndValue.OID.localityName
     }
 }
 
+/** Text-valued attribute of type `stateOrProvinceName`, holding [text]. */
 class StateOrProvince(text: String) : TextAttributeTypeAndValue(Companion.oid, text) {
     companion object : Identifiable{
         override val oid = AttributeTypeAndValue.OID.stateOrProvinceName
     }
 }
 
+/** Text-valued attribute of type `organizationName`, holding [text]. */
 class Organization(text: String) : TextAttributeTypeAndValue(Companion.oid, text) {
     companion object : Identifiable{
         override val oid = AttributeTypeAndValue.OID.organizationName
     }
 }
 
+/** Text-valued attribute of type `organizationalUnitName`, holding [text]. */
 class OrganizationalUnit(text: String) : TextAttributeTypeAndValue(Companion.oid, text) {
     companion object : Identifiable{
         override val oid = AttributeTypeAndValue.OID.organizationalUnitName
     }
 }
 
+/** Text-valued attribute of type `title`, holding [text]. */
 class Title(text: String) : TextAttributeTypeAndValue(Companion.oid, text) {
     companion object : Identifiable{
         override val oid = AttributeTypeAndValue.OID.title
     }
 }
 
+/** Text-valued attribute of type `streetAddress`, holding [text]. */
 class Street(text: String) : TextAttributeTypeAndValue(Companion.oid, text) {
     companion object : Identifiable{
         override val oid = AttributeTypeAndValue.OID.streetAddress
     }
 }
 
+/** Text-valued attribute of type `domainComponent`, holding [text]. */
 class DomainComponent(text: String) : TextAttributeTypeAndValue(Companion.oid, text) {
     companion object : Identifiable{
         override val oid = AttributeTypeAndValue.OID.domainComponent
     }
 }
 
+/** Text-valued attribute of type `dnQualifier`, holding [text]. */
 class DistinguishedNameQualifier(text: String) : TextAttributeTypeAndValue(Companion.oid, text) {
     companion object : Identifiable{
         override val oid = AttributeTypeAndValue.OID.dnQualifier
     }
 }
 
+/** Text-valued attribute of type `surname`, holding [text]. */
 class Surname(text: String) : TextAttributeTypeAndValue(Companion.oid, text) {
     companion object : Identifiable{
         override val oid = AttributeTypeAndValue.OID.surname
     }
 }
 
+/** Text-valued attribute of type `givenName`, holding [text]. */
 class GivenName(text: String) : TextAttributeTypeAndValue(Companion.oid, text) {
     companion object : Identifiable{
         override val oid = AttributeTypeAndValue.OID.givenName
     }
 }
 
+/** Text-valued attribute of type `initials`, holding [text]. */
 class Initials(text: String) : TextAttributeTypeAndValue(Companion.oid, text) {
     companion object : Identifiable{
         override val oid = AttributeTypeAndValue.OID.initials
     }
 }
 
+/** Text-valued attribute of type `generationQualifier`, holding [text]. */
 class Generation(text: String) : TextAttributeTypeAndValue(Companion.oid, text) {
     companion object : Identifiable{
         override val oid = AttributeTypeAndValue.OID.generationQualifier
     }
 }
 
+/** Text-valued attribute of type `emailAddress`, holding [text]. */
 class EmailAddress(text: String) : TextAttributeTypeAndValue(Companion.oid, text) {
     companion object : Identifiable{
         override val oid = AttributeTypeAndValue.OID.emailAddress
     }
 }
 
+/** Text-valued attribute of type `userId`, holding [text]. */
 class UserId(text: String) : TextAttributeTypeAndValue(Companion.oid, text) {
     companion object : Identifiable{
         override val oid = AttributeTypeAndValue.OID.userId
     }
 }
 
+/** Text-valued attribute of type `serialNumber`, holding [text]. */
 class SerialNumber(text: String) : TextAttributeTypeAndValue(Companion.oid, text) {
     companion object : Identifiable{
         override val oid = AttributeTypeAndValue.OID.serialNumber
     }
 }
 
+/** Text-valued attribute of type `telephoneNumber`, holding [text]. */
 class TelephoneNumber(text: String) : TextAttributeTypeAndValue(Companion.oid, text) {
     companion object : Identifiable{
         override val oid = AttributeTypeAndValue.OID.telephoneNumber

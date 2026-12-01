@@ -203,7 +203,6 @@ exportXCFramework(
     transitiveExports = false,
     static = false,
     serialization("json"),
-    datetime(),
     kmmresult(),
     project(":indispensable"),
     libs.bignum

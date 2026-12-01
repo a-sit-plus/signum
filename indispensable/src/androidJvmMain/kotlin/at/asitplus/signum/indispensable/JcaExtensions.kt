@@ -179,6 +179,7 @@ fun SpecializedSignatureAlgorithm.getJCASignatureInstancePreHashed(provider: Str
 fun SpecializedSignatureAlgorithm.getJCASignatureInstancePreHashed(provider: Provider?) =
     this.algorithm.getJCASignatureInstancePreHashed(JCAProviderRef.Of(provider))
 
+/** The bytes of this signature in the format expected by the JCA, as determined by the loaded [JcaMappingProvider]s. */
 val Signature.jcaSignatureBytes: ByteArray get() =
     ServiceLoader.load<JcaMappingProvider>()
         .get(this, JcaMappingProvider::getJCASignatureBytes)
@@ -234,6 +235,7 @@ fun ECCurve.Companion.byJcaName(name: String): ECCurve? = try {
     IndispensableJcaExtensionProvider.curveForJcaName(name)
 }
 
+/** Converts this key to a JCA public key, as determined by the loaded [JcaMappingProvider]s. */
 fun PublicKey.toJcaPublicKey() =
     ServiceLoader.load<JcaMappingProvider>().get(this, JcaMappingProvider::publicKeyToJcaPublicKey)
 
@@ -252,22 +254,27 @@ private inline fun <reified Key, Result : Any> mapTypedEcKey(
     }
 }
 
+/** Converts this key to a JCA [ECPublicKey]. */
 fun EcdsaPublicKey.toJcaPublicKey(): ECPublicKey =
     mapTypedEcKey(this) { publicKeyToJcaPublicKey(it) as? ECPublicKey }
 
 private val rsaFactory = KeyFactory.getInstance("RSA")
 
+/** Converts this key to a JCA RSA public key. */
 fun RsaPublicKey.toJcaPublicKey(): java.security.interfaces.RSAPublicKey =
     rsaFactory.generatePublic(
         RSAPublicKeySpec(n.toJavaBigInteger(), e.toJavaBigInteger())
     ) as java.security.interfaces.RSAPublicKey
 
+/** Converts this JCA key to an [EcdsaPublicKey]. */
 fun ECPublicKey.toPublicKey(): EcdsaPublicKey =
     mapTypedEcKey(this) { jcaPublicKeyToPublicKey(it) as? EcdsaPublicKey }
 
+/** Converts this JCA key to an [RsaPublicKey]. */
 fun java.security.interfaces.RSAPublicKey.toPublicKey(): RsaPublicKey =
     RsaPublicKey(modulus.toAsn1Integer(), publicExponent.toAsn1Integer())
 
+/** Converts this JCA key to a [PublicKey], as determined by the loaded [JcaMappingProvider]s. */
 fun JCAPublicKey.toPublicKey(): PublicKey =
     ServiceLoader.load<JcaMappingProvider>()
         .get(this) { jcaPublicKeyToPublicKey(it) }
@@ -295,25 +302,31 @@ fun java.security.cert.Certificate.toKmpCertificate() : Certificate {
     return Certificate.fromAsn1(this.encoded)
 }
 
+/** Converts this key to a JCA private key, as determined by the loaded [JcaMappingProvider]s. */
 fun PrivateKey.toJcaPrivateKey() =
     ServiceLoader.load<JcaMappingProvider>()
         .get(this) { privateKeyToJcaPrivateKey(it) }
 
+/** Converts this key to a JCA [ECPrivateKey]. */
 fun EcdsaPrivateKey.toJcaPrivateKey(): ECPrivateKey =
     mapTypedEcKey(this) { privateKeyToJcaPrivateKey(it) as? ECPrivateKey }
 
+/** Converts this key to a JCA RSA private key. */
 fun RsaPrivateKey.toJcaPrivateKey() =
     KeyFactory.getInstance("RSA")
         .generatePrivate(PKCS8EncodedKeySpec(this@toJcaPrivateKey.asn1.toDer()))
             as java.security.interfaces.RSAPrivateKey
 
+/** Converts this JCA key to a [PrivateKey]. */
 fun JCAPrivateKey.toPrivateKey() =
     ServiceLoader.load<JcaMappingProvider>()
         .get(this) { jcaPrivateKeyToPrivateKey(it) }
 
+/** Converts this JCA key to an [EcdsaPrivateKey.WithPublicKey]. */
 fun ECPrivateKey.toPrivateKey(): EcdsaPrivateKey.WithPublicKey =
     mapTypedEcKey(this) { jcaPrivateKeyToPrivateKey(it) as? EcdsaPrivateKey.WithPublicKey }
 
+/** Converts this JCA key to an [RsaPrivateKey]. */
 fun java.security.interfaces.RSAPrivateKey.toPrivateKey(): RsaPrivateKey =
     RsaPrivateKey.fromAsn1(encoded)
 
@@ -335,6 +348,7 @@ fun java.security.interfaces.RSAPrivateKey.toCryptoPrivateKey(): RsaPrivateKey =
 @Deprecated("Use toPrivateKey() instead", ReplaceWith("this.toPrivateKey()", "at.asitplus.signum.indispensable.toPrivateKey"))
 fun JCAPrivateKey.toCryptoPrivateKey(): PrivateKey.WithPublicKey = toPrivateKey()
 
+/** The JCA transformation name of this algorithm. Throws [UnsupportedCryptoException] for algorithms without a JCA mapping. */
 val SymmetricEncryptionAlgorithm<*, *>.jcaName: String
     @OptIn(HazardousMaterials::class)
     get() = when (this) {
@@ -348,6 +362,7 @@ val SymmetricEncryptionAlgorithm<*, *>.jcaName: String
         else -> throw UnsupportedCryptoException("Unsupported JCA symmetric encryption algorithm $this")
     }
 
+/** The JCA key specification algorithm name for keys of this algorithm. */
 val SymmetricEncryptionAlgorithm<*, *>.jcaKeySpec: String
     @OptIn(HazardousMaterials::class)
     get() = when (this) {

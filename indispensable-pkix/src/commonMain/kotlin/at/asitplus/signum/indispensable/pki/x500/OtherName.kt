@@ -34,6 +34,7 @@ interface OtherName : GeneralName, Identifiable {
     }
 }
 
+/** The hardware module name [OtherName] of [RFC 4108](https://www.rfc-editor.org/rfc/rfc4108.html): the [hardwareType] OID and the module [serial] number. */
 data class HardwareModuleName(val hardwareType: ObjectIdentifier, val serial: ByteArray) : OtherName {
     override val oid get() = OID
     override val sourceRepresentation = SourceRepresentationStorage()
@@ -46,12 +47,14 @@ data class HardwareModuleName(val hardwareType: ObjectIdentifier, val serial: By
     companion object { val OID = ObjectIdentifier("1.3.6.1.5.5.7.8.4") }
 }
 
+/** An [OtherName] carrying an internationalized email [address]. */
 data class SmtpUtf8Mailbox(val address: String) : OtherName {
     override val oid get() = OID
     override val sourceRepresentation = SourceRepresentationStorage()
     companion object { val OID = ObjectIdentifier("1.3.6.1.5.5.7.8.9") }
 }
 
+/** An [OtherName] carrying a MAC [address] of 6 or 8 octets. */
 data class MacAddressName(val address: ByteArray) : OtherName {
     override val oid get() = OID
     override val sourceRepresentation = SourceRepresentationStorage()

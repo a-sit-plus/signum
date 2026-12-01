@@ -1,5 +1,19 @@
 # Development
 
+This file is the single source of truth for how Signum is built, tested, documented and released.
+[`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md) only point here. If you change a rule, change it here.
+
+* [Branches](#branches)
+* [Repository Layout](#repository-layout)
+* [Building and Testing](#building-and-testing)
+* [API Conventions](#api-conventions)
+* [Changelog](#changelog)
+* [Documentation](#documentation)
+* [Release Process](#release-process)
+* [Publishing](#publishing)
+
+## Branches
+
 Signum maintains two primary branches - [main](https://github.com/a-sit-plus/signum/tree/main) and [development](https://github.com/a-sit-plus/signum/tree/development).
 `development` will always be strictly ahead of `main`. The two will never diverge.
 
@@ -8,7 +22,30 @@ Pull requests will be used to merge finished features from their feature branch 
 Each pull request will result in a single squashed feature commit on `development`, which references the original pull request.
 **Pull requests must never be merged into `main`**, since doing so would cause `main` and `development` to diverge.
 
-## Built-In Preflight Checks
+## Repository Layout
+
+| Path | Contents |
+|------|----------|
+| `internals` | Shared internals of all modules (not documented in the manual, no API docs) |
+| `indispensable` | Data types, providers and the provider registry (`Signum`) |
+| `indispensable-pkix` | X.509 certificates, CSRs and PKIX types |
+| `indispensable-josef` | JOSE types (JWS, JWE, JWK) |
+| `indispensable-cosef` | COSE types |
+| `supreme` | Cryptographic operations on JVM, Android and iOS |
+| `extensibility-test` | Third-party-style extensions, proving that the extension points suffice (also hosts examples) |
+| `examples-cryptography-kotlin` | A cryptography-kotlin based provider for the web (JS-only examples) |
+| `internals-test` | Test helpers |
+| `buildlogic` | Convention plugin (`SignumConventionsPlugin.kt`) and docs wiring (`DocsExamples.kt`) |
+| `docs` | The manual (`docs/docs/*.md`, `docs/mkdocs.yml`), snippet checker (`docs/tools`), legacy build for the migration guide (`docs/migration-legacy`) |
+| `demoapp` | The CMP showcase app (see [`demoapp/DEVELOPMENT.md`](demoapp/DEVELOPMENT.md)) |
+
+ASN.1 lives in the external [awesn1](https://github.com/a-sit-plus/awesn1) project. `indispensable-oids` is a stale
+leftover and not part of the build.
+
+## Building and Testing
+
+### Built-In Preflight Checks
+
 This project ensures that Android and Apple targets are disabled when the host does not support it.
 This means the Android Gradle Plugin is not even enabled and Android sources are not wired unless an Android SDK is correctly wired.
 `disableAppleTargets` can be set either through environment variable or `local.properties`. The Android SDK can be wired into this project by all supported means.
@@ -20,7 +57,180 @@ either through extra properties or through an environment variable.
 > When including Signum as part of a composite build and not using environment variables to setup an Android SDK(NDK) or to enable/disable apple targets,
 > make sure that local.properties with the correct settings is also present inside the **Signum** project directory in addition to the root project's!
 
-## Release process
+### Tests
+
+* Tests use [TestBalloon](https://github.com/infix-de/testBalloon) (`val MySuite by testSuite { test("…") { … } }`)
+  with Kotest assertions.
+* Run a module's JVM tests with `./gradlew :<module>:jvmTest`, everything with `./gradlew allTests`.
+* Android device tests run on the `pixelAVD` managed device (`pixelAVDAndroidDeviceTest`); they need KVM or a Mac
+  with virtualization and are slow. iOS tests (`iosSimulatorArm64Test`) need macOS.
+* Never combine full test runs with docs tasks in one Gradle invocation: docs tasks filter *all* test tasks to the
+  examples (see [Documentation Examples](#documentation-examples)), and the build refuses the combination.
+
+## API Conventions
+
+* **Failures are thrown, not returned.** Signum does not wrap results in `KmmResult`. Callers handle expected
+  failures with KmmResult's `catching { }` / `catchingUnwrapped { }` (`kmmresult` is an API dependency for exactly
+  this). Never recommend `runCatching` in docs or examples: it also swallows `CancellationException` and fatal errors.
+* **Return value checker.** The convention plugin compiles every module with `-Xreturn-value-checker=full`, so a
+  dropped return value is a compile warning inside Signum, and Signum's API is must-use for callers. Annotate
+  functions whose result may legitimately be ignored with `@IgnorableReturnValue`. Don't silence the checker in any
+  other way.
+* **Extension entry points.** A library that installs a whole set of providers exposes `Signum.installXxx()` (like
+  `installIndispensable()`, `installPkix()`, `installSupreme()`). Functions that register individual additions are
+  named `Signum.registerXxx()` (like `registerAsn1Serializers`).
+* **Deprecations.** Renamed or moved API keeps a deprecated alias where possible. Every `ReplaceWith` carries the
+  imports its expression needs (`ReplaceWith("EcdsaPublicKey", "at.asitplus.signum.indispensable.sign.EcdsaPublicKey")`),
+  otherwise the IDE quick fix produces unresolved code.
+* **KDoc.** All public API carries KDoc. Cite specifications by number and section (e.g. RFC 9052 Section 4.4), and
+  check the number. Prefer `[Type]` links. Known limitation: Dokka cannot resolve links from `supreme`'s
+  `androidJvmMain` source set into _Indispensable_, even fully qualified; write those as plain code there.
+* Follow the [Kotlin coding conventions](https://kotlinlang.org/docs/coding-conventions.html) (see also
+  [`CONTRIBUTING.md`](CONTRIBUTING.md)).
+
+## Changelog
+
+[`CHANGELOG.md`](CHANGELOG.md) is user-facing and is published as part of the manual. **Every user-visible change
+gets an entry in the same pull request**: new API, behaviour changes, fixes, removals, deprecations, dependency
+updates, and platform or packaging changes (e.g. XCFramework exports).
+
+* New entries go under `## NEXT` at the top. The release process replaces `NEXT` with the version.
+* One bullet per change, starting with a verb in the imperative or with the affected area (`COSE: …`). Group related
+  changes as sub-bullets under a parent bullet.
+* Mark breaking changes with `(**breaking**)` and name the replacement, so that users can act on it.
+* Identifiers in backticks, written exactly as in the code.
+* Breaking changes discovered later (e.g. while writing the migration guide) are added too, so the changelog stays a
+  complete record. The [migration guide](docs/docs/migration.md) explains them; the changelog lists them.
+* Edit only the root `CHANGELOG.md`. `docs/docs/CHANGELOG.md` is a generated copy (`copyChangelog`, git-ignored).
+
+## Documentation
+
+The manual is an [MkDocs Material](https://squidfunk.github.io/mkdocs-material/) site in `docs/`, published to
+<https://a-sit-plus.github.io/signum/>, together with the Dokka API docs.
+
+### The Golden Rule: No Code in Markdown
+
+**Code never appears verbatim in the manual or the README.** Every code block is included from a named region of a
+compiled and executed test source. So every snippet a reader sees has compiled and run on every documented target in
+CI, and an API change that breaks a snippet breaks the build instead of silently rotting the docs.
+
+* A fence in `docs/docs/*.md` contains nothing but `--8<--` include lines:
+
+  ````markdown
+  ```kotlin
+  --8<-- "at/asitplus/signum/examples/supreme/SymmetricExamples.kt:supreme-sym-gcm"
+  ```
+  ````
+
+* The include path is relative to the source root (`<module>/src/<sourceSet>/kotlin`), and the region id follows the
+  colon.
+* No Gradle/Maven dependency fences either: coordinates go inline (`` `at.asitplus.signum:supreme:<version>` ``) or
+  into a table.
+* `CHANGELOG.md` is exempt; it is not a manual page.
+* The README has exactly one code block, generated from region `readme-slice` between the
+  `<!-- readme-slice:start -->` / `<!-- readme-slice:end -->` markers. Never edit it by hand. Run
+  `./gradlew syncReadmeSnippets` (annotation markers are stripped for GitHub).
+
+### Documentation Examples
+
+Examples are ordinary [TestBalloon](https://github.com/infix-de/testBalloon) test suites:
+
+* **Location:** package `at.asitplus.signum.examples.<module>` in a module's test source sets (`commonTest` by
+  default; `jvmTest`, `androidDeviceTest` or `iosTest` for platform-specific code). The package is what makes a file
+  an example. Every source root that holds examples must be listed under `pymdownx.snippets` → `base_path` in
+  `docs/mkdocs.yml` (the checker enforces this).
+* **Regions:** mark the shown part with `// --8<-- [start:<id>]` and `// --8<-- [end:<id>]`. Ids are globally unique
+  and prefixed with the page or module (`supreme-sym-gcm`, `pkix-csr`, `migration-…`, `legacy-…`).
+* **What goes inside a region:** only what a reader should copy. Setup the reader doesn't need (fixtures, keys from
+  elsewhere) stays above the region, and checks that only guard the test (randomness, negative cases) go below it.
+  An assertion may stay inside the region when it shows the reader the outcome (`decrypted shouldBe message`,
+  `shouldThrow<InvalidSignature> { … }`). The migration guide is the exception: no assertions there at all.
+* **Every example asserts its documented behaviour**, so a passing test means the manual is right.
+* **Annotations:** Material code annotations are written as a `/* (n)! */` comment at the **start** of the line
+  (after the indentation), never at the line end. The page follows the fence with a numbered list of exactly as many
+  items as there are markers.
+* **Targets:** by default examples run on JVM, iOS simulator and the pixelAVD Android device. A module can declare
+  different targets with `signumConventions { docsExampleTargets(...) }` (e.g. JS for `examples-cryptography-kotlin`).
+  The data modules see _Supreme_ in their examples through `kotlin { useSupremeForDocsExamples() }`.
+* Never change an existing region to suit a new page in a way that breaks the page using it. Add a new region.
+  Delete regions no page uses anymore. The strict checker fails on unreferenced regions.
+
+### Migration Guide
+
+`docs/docs/migration.md` compares Signum 3.x / Supreme 0.x with the current API in linked content tabs
+(`=== "Signum 3.x / Supreme 0.x"` first, then the current version).
+
+* Legacy snippets live in the standalone build `docs/migration-legacy` (package `at.asitplus.signum.legacy.*`, region
+  ids `legacy-…`). It pins the released Signum 3.26.0 / Supreme 0.16.0 artifacts from Maven Central and must never
+  include the root build or use `mavenLocal()`. `LegacyGuardTest` fails if the build accidentally resolves current
+  sources; never weaken it.
+* Both tabs of a pair are functionally equivalent: same data, key types and sizes, same formatting, annotations on the
+  same lines, named arguments on both sides or neither. No assertions and no built-in curve constants in either tab.
+
+### Gradle Tasks
+
+| Task | What it does |
+|------|--------------|
+| `docsExamples` | Runs every module's examples on all its declared targets, plus `migrationLegacyExamples`. Requires macOS with Apple targets and an Android SDK. |
+| `:<module>:docsExamplesJvmTest` | Runs only that module's examples on the JVM: the fast inner loop. Also `…IosSimulatorArm64Test`, `…PixelAVDAndroidDeviceTest`, `…JsNodeTest` where declared. |
+| `migrationLegacyExamples` | Builds and tests `docs/migration-legacy` (JVM tests, Android and iOS compilation). |
+| `syncReadmeSnippets` | Regenerates the README code block from region `readme-slice`. |
+| `checkDocsSnippets` | Runs `docs/tools/check_docs_snippets.py --strict`: fails on verbatim fences, unknown or misplaced includes, unused regions, missing `base_path` entries, annotation count mismatches, and a stale README slice. `-Psignum.docs.strictSnippets=false` reports without failing (local use only). |
+| `mkDocsPrepare` | All of the above plus `dokkaGenerate`, copies the API docs and the changelog into `docs/docs`. |
+| `mkDocsBuild` | `mkDocsPrepare` plus `mkdocs build --strict`. This is what CI runs. |
+| `mkDocsSite` | `mkDocsBuild` plus social cards, for publishing. |
+
+Requesting any `docsExamples*` or `mkDocs*` task switches the build into **docs mode**: all test tasks are filtered to
+`at.asitplus.signum.examples.*` and always re-run (never up to date). `-Psignum.docs.examplesOnly=true` does the same
+for any other task.
+
+CI (`.github/workflows/docs-check.yml`) runs the pixelAVD examples on Linux first, then `mkDocsBuild` on macOS with
+`-Psignum.docs.androidDeviceExamplesVerified=true`, which skips the already-verified device run. Don't pass that flag
+locally.
+
+### Building the Manual Locally
+
+```shell
+python3 -m venv ~/.venvs/mkdocs && ~/.venvs/mkdocs/bin/pip install 'mkdocs-material[imaging]==9.5.40'
+brew install cairo freetype libffi libjpeg libpng zlib   # for social cards (imaging)
+export MKDOCS=~/.venvs/mkdocs/bin/mkdocs DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib
+./gradlew mkDocsBuild          # full build, as in CI
+(cd docs && $MKDOCS serve)     # live preview, after one mkDocsPrepare
+```
+
+For text-only changes, after one `mkDocsPrepare`, running `python3 -I docs/tools/check_docs_snippets.py --strict` and
+`mkdocs build --strict` in `docs/` is enough.
+
+### Writing Style
+
+The manual reads as one voice. Before editing a page, read it and one or two neighbouring pages.
+
+* **Tone:** direct and confident. Second person for instructions, "we" for the authors. Short paragraphs (1–4
+  sentences). Exclamation marks and humour sparingly, never in warnings or security-relevant statements.
+* **Spelling:** British English with Oxford `-ize` (initialize, serialization; but behaviour, colour, licence as a
+  noun, analyse). Never respell identifiers, product names or spec titles.
+* **Names:** module names in italics in prose: _Supreme_, _Indispensable_, _Indispensable PKIX_, _Indispensable
+  Josef_, _Indispensable Cosef_. _Warden Supreme_ in full. awesn1 in lower case. Identifiers always in backticks.
+* **Terminology:** *semantic class*, *representation*, *wire model*, *platform type*, as defined on the overview page.
+* **Headings** in Title Case (with lower-case short words: "Using it in your Projects"). Renaming a heading changes
+  its anchor, so check incoming links.
+* **Admonitions:** `tip` (pointers, recommended practice), `note`, `info` (background), `warning` (pitfalls,
+  platform limits), `danger` (insecure demonstration code), `bug` (platform bugs), `abstract`. `inline end` variants
+  sit directly before the fence they accompany.
+* **Links:** relative Markdown links between pages (`features.md#supported-algorithms`), and
+  `dokka/<module>/index.html`-relative links into the API docs. Both must resolve under `--strict`.
+* **Present tense** for current behaviour; past tense only for legacy behaviour in the migration guide.
+* Theme: the site is dark-only (`asp-dark` in `docs/mkdocs.yml`, styles in `docs/docs/stylesheets/extra.css`).
+
+### Checklist for a Pull Request
+
+* [ ] `CHANGELOG.md` entry under `## NEXT` for every user-visible change.
+* [ ] New or changed API has KDoc.
+* [ ] Affected manual pages are updated; new code shown in the manual comes from example regions.
+* [ ] `./gradlew :<module>:docsExamplesJvmTest` for every touched module, and `checkDocsSnippets` passes.
+* [ ] Breaking changes are covered in the migration guide.
+
+## Release Process
 
 Both `main` and `development` are branch-protected against direct commits.
 When finalizing a new release version (with `main` catching up to `development`), proceed as follows.
@@ -51,6 +261,10 @@ git push origin main
 7. Publish the release
 8. Create a new feature pull request against `development`, which adds the next snapshot version to `CHANGELOG.md` and `gradle.properties`.
 9. Merge this pull request as usual.
+
+### Creating a New Release
+
+Create a release branch and do the usual commits, i.e. setting the version number and so on. Push it to Github. Run the workflow "Build iOS Framework", and attach the artefacts to the release info page on GitHub. Use the link from there to update the [Swift Package](https://github.com/a-sit-plus/swift-package-signum), modifying `Package.swift` and entering the URLs. The checksum is the output of `sha256sum *framework.zip`.
 
 ## Publishing
 
@@ -97,7 +311,3 @@ To publish locally for testing, one can skip the signing tasks:
 ```shell
 ./gradlew clean publishToMavenLocal -x signJvmPublication -x signKotlinMultiplatformPublication -x signIosArm64Publication -x signIosSimulatorArm64Publication -x signIosX64Publication
 ```
-
-## Creating a new release
-
-Create a release branch and do the usual commits, i.e. setting the version number and so on. Push it to Github. Run the workflow "Build iOS Framework", and attach the artefacts to the release info page on GitHub. Use the link from there to update the [Swift Package](https://github.com/a-sit-plus/swift-package-signum), modifying `Package.swift` and entering the URLs. The checksum is the output of `sha256sum *framework.zip`.

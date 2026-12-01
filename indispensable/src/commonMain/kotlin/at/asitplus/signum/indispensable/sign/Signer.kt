@@ -14,14 +14,14 @@ interface InMemoryKeysProvider {
     /** Create a new [Signer.WithExportableKey] given [config].
      * Implementers may choose to re-use some of Signum's scaffolding:
      * - On JVM, see Signum's `SupremeEphemeralJvmSigner`, which forwards to `JcaMappingProvider`.
-     * - On iOS, see Signum's `SupremeEphemeralIOSSigner`.
+     * - On iOS, see Signum's `SupremeIosEphemeralSigner`.
      */
     suspend fun makeEphemeralSigner(config: EphemeralSignerConfiguration): Signer.WithExportableKey?
 
     /** Create a [Signer.WithExportableKey] using the given [algorithm]/[privateKey] combination.
      * Implementers may choose to re-use some of Signum's scaffolding:
-     * - On JVM, see Signum's `SupremeEphemeralSigner`, which forwards to `JcaMappingProvider`.
-     * - On iOS, see Signum's `SupremeEphemeralIOSSigner`.
+     * - On JVM, see Signum's `SupremeEphemeralJvmSigner`, which forwards to `JcaMappingProvider`.
+     * - On iOS, see Signum's `SupremeIosEphemeralSigner`.
      */
     fun createSignerForKey(algorithm: SignatureAlgorithm, privateKey: PrivateKey.WithPublicKey, config: InMemorySignerConfiguration): Signer.WithExportableKey?
 }
@@ -56,11 +56,11 @@ interface Signer {
     val mayRequireUserUnlock: Boolean get() = true
 
     @Deprecated(message = "Concrete algorithm types migrated out of Signer as part of providerization",
-        replaceWith = ReplaceWith("EcdsaSigner"))
+        replaceWith = ReplaceWith("ECDSASigner", "at.asitplus.signum.indispensable.sign.ECDSASigner"))
     typealias ECDSA = ECDSASigner
 
     @Deprecated(message = "Concrete algorithm types migrated out of Signer as part of providerization",
-        replaceWith = ReplaceWith("RsaSigner"))
+        replaceWith = ReplaceWith("RSASigner", "at.asitplus.signum.indispensable.sign.RSASigner"))
     typealias RSA = RSASigner
 
     interface WithExportableKey : Signer {
@@ -96,8 +96,10 @@ interface Signer {
     }
 }
 
+/** Signs [data]. */
 suspend inline fun Signer.sign(data: ByteArray) =
     sign(SignatureInput(data))
+/** Signs the concatenation of [data]. */
 suspend inline fun Signer.sign(data: Sequence<ByteArray>) =
     sign(SignatureInput(data))
 

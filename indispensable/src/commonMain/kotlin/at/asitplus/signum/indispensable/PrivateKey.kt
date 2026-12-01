@@ -36,14 +36,15 @@ interface PrivateKey : WithSourceRepresentation {
     }
 
     @Deprecated(message = "Private key types migrated out of PrivateKey as part of providerization",
-        replaceWith = ReplaceWith("EcdsaPrivateKey"))
+        replaceWith = ReplaceWith("EcdsaPrivateKey", "at.asitplus.signum.indispensable.sign.EcdsaPrivateKey"))
     typealias EC = EcdsaPrivateKey
     @Deprecated(message = "Private key types migrated out of PrivateKey as part of providerization",
-        replaceWith = ReplaceWith("RsaPrivateKey"))
+        replaceWith = ReplaceWith("RsaPrivateKey", "at.asitplus.signum.indispensable.sign.RsaPrivateKey"))
     typealias RSA = RsaPrivateKey
 }
 
 // @Service
+/** Provider contract for converting [PrivateKey]s to and from their PKCS#8 form. Both functions return `null` if the provider does not support the value. */
 interface Asn1PrivateKeyFormatProvider {
     /** Return the ASN.1 representation, or null if this provider does not support the value. */
     fun encodeToAsn1(value: PrivateKey): Pkcs8PrivateKeyInfo? = null
@@ -51,5 +52,6 @@ interface Asn1PrivateKeyFormatProvider {
     fun decodeFromAsn1(privateKeyInfo: Pkcs8PrivateKeyInfo): PrivateKey?
 }
 
+/** Deprecated alias of [PrivateKey]. */
 @Deprecated("Renamed to PrivateKey", ReplaceWith("PrivateKey", "at.asitplus.signum.indispensable.PrivateKey"))
 typealias CryptoPrivateKey = PrivateKey

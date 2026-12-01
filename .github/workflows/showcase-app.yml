@@ -1,0 +1,33 @@
+name: Showcase App
+# Builds the showcase app (demoapp/) against the in-tree Signum sources (composite build) for Android and the iOS simulator.
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Build Android and iOS showcase app
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      CI: true
+    steps:
+      - name: Common setup
+        uses: a-sit-plus/internal-workflows/.github/actions/common-setup@main
+        with:
+          setup-xcode: true
+      - name: Build Android debug APK
+        working-directory: demoapp
+        run: ./gradlew --no-daemon :composeApp:assembleDebug --console=plain
+      - name: Build iOS simulator app
+        working-directory: demoapp
+        # The generic simulator destination would also build x86_64, which the Compose resources sync does not support.
+        run: >-
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp
+          -configuration Debug -sdk iphonesimulator
+          -destination 'generic/platform=iOS Simulator'
+          ARCHS=arm64 ONLY_ACTIVE_ARCH=NO
+          CODE_SIGNING_ALLOWED=NO build

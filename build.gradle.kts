@@ -50,7 +50,9 @@ dokka {
 }
 
 subprojects {
-    if(!name.startsWith("internals")) rootProject.dependencies.add("dokka", this)
+    if (!name.startsWith("internals") && name != "examples-cryptography-kotlin") {
+        rootProject.dependencies.add("dokka", this)
+    }
 }
 
 allprojects {
@@ -68,10 +70,61 @@ tasks.register<Copy>("copyAppLegend") {
     from("demoapp/app.png")
 }
 
+// --- Documentation examples (see buildlogic DocsExamples.kt) -------------------------------------------------------
+// Running any docs task switches the build into docs mode (see buildlogic DocsExamples.kt): all test tasks are
+// filtered to the example suites in `at.asitplus.signum.examples`, which then run on JVM, iOS simulator and pixelAVD.
+val androidDeviceExamplesVerified =
+    providers.gradleProperty("signum.docs.androidDeviceExamplesVerified").orNull == "true"
+// Strict by default: any verbatim code or dangling region fails the docs build. `-Psignum.docs.strictSnippets=false`
+// only reports violations (useful while restructuring pages locally; never in CI).
+val strictSnippets = providers.gradleProperty("signum.docs.strictSnippets").orNull != "false"
+
+val migrationLegacyExamples by tasks.registering(Exec::class) {
+    group = "documentation"
+    workingDir(rootDir)
+    commandLine("./gradlew", "-p", "docs/migration-legacy", "--console=plain", "jvmTest", "compileAndroidMain", "compileKotlinIosSimulatorArm64")
+}
+
+val docsExamples by tasks.registering {
+    group = "documentation"
+    description = "Runs documentation examples on each module's declared targets."
+    dependsOn(migrationLegacyExamples)
+    subprojects.forEach { p ->
+        dependsOn(p.tasks.matching {
+            it.name.startsWith("docsExamples") &&
+                !(androidDeviceExamplesVerified && it.name == "docsExamplesPixelAVDAndroidDeviceTest")
+        })
+    }
+    doFirst {
+        if (androidDeviceExamplesVerified) logger.lifecycle(
+            "  > Skipping pixelAVD example run: signum.docs.androidDeviceExamplesVerified=true " +
+                "(CI only, the android-examples job already ran them for this commit)"
+        )
+    }
+}
+
+val syncReadmeSnippets by tasks.registering(Exec::class) {
+    group = "documentation"
+    description = "Regenerates the README code slice from region `readme-slice`."
+    workingDir(rootDir)
+    commandLine("python3", "-I", "docs/tools/check_docs_snippets.py", "--sync-readme")
+}
+
+val checkDocsSnippets by tasks.registering(Exec::class) {
+    group = "documentation"
+    description = "Fails on verbatim code in the manual and on unused, missing or misplaced example regions."
+    mustRunAfter(syncReadmeSnippets)
+    workingDir(rootDir)
+    commandLine(
+        listOf("python3", "-I", "docs/tools/check_docs_snippets.py") + if (strictSnippets) listOf("--strict") else listOf()
+    )
+}
+
 tasks.register<Copy>("mkDocsPrepare") {
     dependsOn("dokkaGenerate")
     dependsOn("copyChangelog")
     dependsOn("copyAppLegend")
+    dependsOn(docsExamples, syncReadmeSnippets, checkDocsSnippets)
     into(rootDir.resolve("docs/docs/dokka"))
     from(dokkaDir)
 }
@@ -79,7 +132,8 @@ tasks.register<Copy>("mkDocsPrepare") {
 tasks.register<Exec>("mkDocsBuild") {
     dependsOn(tasks.named("mkDocsPrepare"))
     workingDir("${rootDir}/docs")
-    commandLine("mkdocs", "build", "--clean", "--strict")
+    // MKDOCS lets a local virtualenv's mkdocs be used even when the Gradle daemon's PATH lacks it
+    commandLine(System.getenv("MKDOCS")?.ifBlank { null } ?: "mkdocs", "build", "--clean", "--strict")
 }
 
 tasks.register<Copy>("mkDocsSite") {

@@ -16,6 +16,7 @@ signumConventions {
 
 kotlin {
     indispensableTargets()
+    useSupremeForDocsExamples()
 
     sourceSets {
         commonMain.dependencies {
@@ -38,7 +39,6 @@ exportXCFramework(
     transitiveExports = false,
     static = false,
     serialization("json"),
-    datetime(),
     kmmresult(),
     project(":indispensable"),
     libs.awesn1.crypto,

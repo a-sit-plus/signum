@@ -13,11 +13,11 @@ import at.asitplus.signum.providerEntries
 interface SignatureAlgorithm : WithSourceRepresentation {
 
     @Deprecated(message = "Concrete algorithms migrated out of SignatureAlgorithm as part of providerization",
-        replaceWith = ReplaceWith("EcdsaAlgorithm"))
+        replaceWith = ReplaceWith("EcdsaAlgorithm", "at.asitplus.signum.indispensable.sign.EcdsaAlgorithm"))
     typealias ECDSA = EcdsaAlgorithm
 
     @Deprecated(message = "Concrete algorithms migrated out of SignatureAlgorithm as part of providerization",
-        replaceWith = ReplaceWith("RsaAlgorithm"))
+        replaceWith = ReplaceWith("RsaAlgorithm", "at.asitplus.signum.indispensable.sign.RsaAlgorithm"))
     typealias RSA = RsaAlgorithm
 
     /** The signature input format in which this algorithm accepts pre-hashed input, if any */
@@ -55,38 +55,39 @@ interface SignatureAlgorithm : WithSourceRepresentation {
             get() = providerEntries<Asn1SignatureAlgorithmProvider, _> { knownAlgorithms }
 
         @Deprecated(message = "Concrete algorithms migrated out of SignatureAlgorithm as part of providerization",
-            replaceWith = ReplaceWith("EcdsaAlgorithm.withSHA256"))
+            replaceWith = ReplaceWith("EcdsaAlgorithm.withSHA256", "at.asitplus.signum.indispensable.sign.EcdsaAlgorithm"))
         val ECDSAwithSHA256 get() = EcdsaAlgorithm.withSHA256
         @Deprecated(message = "Concrete algorithms migrated out of SignatureAlgorithm as part of providerization",
-            replaceWith = ReplaceWith("EcdsaAlgorithm.withSHA384"))
+            replaceWith = ReplaceWith("EcdsaAlgorithm.withSHA384", "at.asitplus.signum.indispensable.sign.EcdsaAlgorithm"))
         val ECDSAwithSHA384 get() = EcdsaAlgorithm.withSHA384
         @Deprecated(message = "Concrete algorithms migrated out of SignatureAlgorithm as part of providerization",
-            replaceWith = ReplaceWith("EcdsaAlgorithm.withSHA512"))
+            replaceWith = ReplaceWith("EcdsaAlgorithm.withSHA512", "at.asitplus.signum.indispensable.sign.EcdsaAlgorithm"))
         val ECDSAwithSHA512 get() = EcdsaAlgorithm.withSHA512
 
         @Deprecated(message = "Concrete algorithms migrated out of SignatureAlgorithm as part of providerization",
-            replaceWith = ReplaceWith("RsaAlgorithm.withSHA256andPKCS1Padding"))
+            replaceWith = ReplaceWith("RsaAlgorithm.withSHA256andPKCS1Padding", "at.asitplus.signum.indispensable.sign.RsaAlgorithm"))
         val RSAwithSHA256andPKCS1Padding get() = RsaAlgorithm.withSHA256andPKCS1Padding
         @Deprecated(message = "Concrete algorithms migrated out of SignatureAlgorithm as part of providerization",
-            replaceWith = ReplaceWith("RsaAlgorithm.withSHA384andPKCS1Padding"))
+            replaceWith = ReplaceWith("RsaAlgorithm.withSHA384andPKCS1Padding", "at.asitplus.signum.indispensable.sign.RsaAlgorithm"))
         val RSAwithSHA384andPKCS1Padding get() = RsaAlgorithm.withSHA384andPKCS1Padding
         @Deprecated(message = "Concrete algorithms migrated out of SignatureAlgorithm as part of providerization",
-            replaceWith = ReplaceWith("RsaAlgorithm.withSHA512andPKCS1Padding"))
+            replaceWith = ReplaceWith("RsaAlgorithm.withSHA512andPKCS1Padding", "at.asitplus.signum.indispensable.sign.RsaAlgorithm"))
         val RSAwithSHA512andPKCS1Padding get() = RsaAlgorithm.withSHA512andPKCS1Padding
 
         @Deprecated(message = "Concrete algorithms migrated out of SignatureAlgorithm as part of providerization",
-            replaceWith = ReplaceWith("RsaAlgorithm.withSHA256andPSSPadding"))
+            replaceWith = ReplaceWith("RsaAlgorithm.withSHA256andPSSPadding", "at.asitplus.signum.indispensable.sign.RsaAlgorithm"))
         val RSAwithSHA256andPSSPadding get() = RsaAlgorithm.withSHA256andPSSPadding
         @Deprecated(message = "Concrete algorithms migrated out of SignatureAlgorithm as part of providerization",
-            replaceWith = ReplaceWith("RsaAlgorithm.withSHA384andPSSPadding"))
+            replaceWith = ReplaceWith("RsaAlgorithm.withSHA384andPSSPadding", "at.asitplus.signum.indispensable.sign.RsaAlgorithm"))
         val RSAwithSHA384andPSSPadding get() = RsaAlgorithm.withSHA384andPSSPadding
         @Deprecated(message = "Concrete algorithms migrated out of SignatureAlgorithm as part of providerization",
-            replaceWith = ReplaceWith("RsaAlgorithm.withSHA512andPSSPadding"))
+            replaceWith = ReplaceWith("RsaAlgorithm.withSHA512andPSSPadding", "at.asitplus.signum.indispensable.sign.RsaAlgorithm"))
         val RSAwithSHA512andPSSPadding get() = RsaAlgorithm.withSHA512andPSSPadding
 
     }
 }
 
+/** Implemented by types that wrap a [SignatureAlgorithm] in [algorithm]. */
 interface SpecializedSignatureAlgorithm {
     val algorithm: SignatureAlgorithm
 }

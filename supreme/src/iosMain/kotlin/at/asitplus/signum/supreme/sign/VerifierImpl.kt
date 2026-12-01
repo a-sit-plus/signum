@@ -19,6 +19,7 @@ import platform.Foundation.NSOSStatusErrorDomain
 import platform.Security.SecKeyVerifySignature
 import platform.Security.errSecVerifyFailed
 
+/** Built-in [SignatureVerifierProvider] for iOS: ECDSA on built-in curves and RSA, using the Security framework. */
 object SupremeCCVerifierProvider : SignatureVerifierProvider {
     override fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration) = when(algorithm) {
         is EcdsaAlgorithm -> {
@@ -41,6 +42,7 @@ object SupremeCCVerifierProvider : SignatureVerifierProvider {
     }
 }
 
+/** [SignatureVerifier] using the Security framework; throws [InvalidSignature] if the signature is invalid. */
 abstract class SupremeCCVerifier: SignatureVerifier {
     override suspend fun verify(data: SignatureInput, sig: Signature): SignatureVerifier.Success {
         val key = publicKey.toSecKey()
