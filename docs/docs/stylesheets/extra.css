@@ -73,16 +73,21 @@
 }
 
 .md-typeset code {
+    font-feature-settings: "kern", "liga";
+}
+
+/* Inline code scales with its context (body text, tables, admonitions, headings). */
+.md-typeset :not(pre) > code {
+    font-size: 1em;
+}
+
+/* Code blocks use fixed sizes, slightly smaller inside admonitions and details. */
+.md-typeset pre > code {
     font-size: .8rem;
-    font-feature-settings: "kern", "liga";
 }
 
-.admonition code {
-    font-size: .7rem;
-    font-feature-settings: "kern", "liga";
-}
-
-.md-typeset details code {
+.md-typeset .admonition pre > code,
+.md-typeset details pre > code {
     font-size: .7rem;
 }
 
@@ -90,14 +95,23 @@
     padding-top: .12rem;
 }
 
- .linenodiv .normal {
-     font-size: .8rem;
-     font-feature-settings: "kern", "liga";
- }
-
-.md-typeset h2 code {
-    font-size: 1.2rem;
+.linenodiv .normal {
+    font-size: .8rem;
     font-feature-settings: "kern", "liga";
+}
+
+.md-typeset .admonition .linenodiv .normal,
+.md-typeset details .linenodiv .normal {
+    font-size: .7rem;
+}
+
+/* Tighten the gap between line numbers and code (Material pads both sides). */
+.md-typeset .highlighttable .linenodiv .normal {
+    padding-right: .4em;
+}
+
+.md-typeset .highlighttable td.code pre > code {
+    padding-left: .6em;
 }
 
 .md-typeset .winline{
