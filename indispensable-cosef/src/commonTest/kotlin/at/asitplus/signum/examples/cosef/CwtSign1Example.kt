@@ -42,49 +42,49 @@ val CwtSign1Example by testSuite {
         val issuedAt = Instant.fromEpochSeconds(1_700_000_000)
 
         // --8<-- [start:cose-cwt-sign]
-        val claims = CborWebToken(
+        /* (1)! */ val claims = CborWebToken(
             issuer = "https://issuer.example",
             subject = "sensor-42",
             issuedAt = issuedAt,
             expiration = issuedAt + 1.hours,
         )
         val protectedHeader = CoseHeader(
-            algorithm = signer.signatureAlgorithm.toCoseAlgorithm(),
+            /* (2)! */ algorithm = signer.signatureAlgorithm.toCoseAlgorithm(),
             type = "application/example+cwt",
-            cwtClaims = claims, /* (1)! */
-            certificateChain = listOf(certificate), /* (2)! */
+            /* (3)! */ cwtClaims = claims,
+            /* (4)! */ certificateChain = listOf(certificate),
         )
         val reading = SensorReading(sensor = "sensor-42", celsius = 21)
 
-        val toBeSigned = CoseSigned.prepare(
+        /* (5)! */ val toBeSigned = CoseSigned.prepare(
             protectedHeader = protectedHeader,
             payload = reading,
             payloadSerializer = SensorReading.serializer(),
         )
-        val signature = signer.sign(coseCompliantSerializer.encodeToByteArray(toBeSigned)).signature
-        val signed = CoseSigned.create(
+        /* (6)! */ val signature = signer.sign(coseCompliantSerializer.encodeToByteArray(toBeSigned)).signature
+        /* (7)! */ val signed = CoseSigned.create(
             protectedHeader = protectedHeader,
             payload = reading,
             signature = signature,
             payloadSerializer = SensorReading.serializer(),
         )
-        val bytes: ByteArray = signed.serialize(SensorReading.serializer()) /* (3)! */
+        /* (8)! */ val bytes: ByteArray = signed.serialize(SensorReading.serializer())
         // --8<-- [end:cose-cwt-sign]
         signed.protectedHeader.cwtClaims shouldBe claims
         signed.protectedHeader.certificateChain.shouldNotBeNull().single() shouldBe certificate
 
         val now = issuedAt + 60.seconds
         // --8<-- [start:cose-cwt-verify]
-        val received = CoseSigned.deserialize(SensorReading.serializer(), bytes)
+        /* (1)! */ val received = CoseSigned.deserialize(SensorReading.serializer(), bytes)
         val algorithm = received.protectedHeader.algorithm
-        require(algorithm is CoseAlgorithm.Signature) { "Not a COSE signature algorithm" }
-        val verifier = algorithm.algorithm.verifierFor(publicKey) /* (1)! */
-        verifier.verify(received.prepareCoseSignatureInput(), received.signature) /* (2)! */
+        /* (2)! */ require(algorithm is CoseAlgorithm.Signature) { "Not a COSE signature algorithm" }
+        /* (3)! */ val verifier = algorithm.algorithm.verifierFor(publicKey)
+        /* (4)! */ verifier.verify(received.prepareCoseSignatureInput(), received.signature)
 
         val receivedClaims = received.protectedHeader.cwtClaims
         val expiration = receivedClaims?.expiration
-        val stillValid = expiration != null && now < expiration /* (3)! */
-        val chain: List<ByteArray>? = received.protectedHeader.certificateChain /* (4)! */
+        /* (5)! */ val stillValid = expiration != null && now < expiration
+        /* (6)! */ val chain: List<ByteArray>? = received.protectedHeader.certificateChain
         val receivedReading: SensorReading? = received.payload
         // --8<-- [end:cose-cwt-verify]
         stillValid shouldBe true
@@ -135,11 +135,12 @@ val CwtSign1Example by testSuite {
         )
 
         // --8<-- [start:cose-cwt-foreign]
-        val received = CoseSigned.deserialize(SensorReading.serializer(), foreignBytes)
-        val verifier = (received.protectedHeader.algorithm as CoseAlgorithm.Signature)
+        /* (1)! */ val received = CoseSigned.deserialize(SensorReading.serializer(), foreignBytes)
+        /* (2)! */ val verifier = (received.protectedHeader.algorithm as CoseAlgorithm.Signature)
             .algorithm.verifierFor(signer.publicKey)
-        verifier.verify(received.prepareCoseSignatureInput(), received.signature) /* (1)! */
-        val forwarded = received.serialize(SensorReading.serializer()) /* (2)! */
+        /* (3)! */ verifier.verify(received.prepareCoseSignatureInput(), received.signature)
+        /* (4)! */ val forwarded = received.serialize(SensorReading.serializer())
+        /* (5)! */ forwarded shouldBe foreignBytes
         // --8<-- [end:cose-cwt-foreign]
         received.payload shouldBe reading
         received.protectedHeader.cwtClaims shouldBe claims
