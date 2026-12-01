@@ -35,17 +35,16 @@ types and platform-native functionality related to crypto and PKI applications:
         * PBKDF2
         * HKDF
         * scrypt
-* Public Keys (RSA and EC)
-* Private Keys (RSA and EC)
-* Algorithm Identifiers (Signatures, Hashing)
-* X509 Certificate Class (create, encode, decode), with typed extensions, names and trust anchors (_Indispensable PKIX_)
-* Certification Request (CSR)
-* JOSE-related data structures (JSON Web Keys, JWS, JWT, etc…)
-* COSE-related data structures (COSE Keys, COSE_Sign1, COSE_Mac0, CWT, etc…)
-* 100% pure Kotlin BitSet
+* **Extensible by design** &rarr; any algorithm, any provider, any platform: plug in your own signature schemes, digests,
+  curves, key stores, encodings and complete crypto providers, without touching _Signum_ &rarr; see [Extensibility](extensibility.md)
+* **Semantic data types for cryptography and PKI** &rarr; keys, signatures, algorithm identifiers, certificates,
+  certification requests, typed extensions, names and trust anchors model what a value _means_, independent of how it is encoded
+* **Arbitrary encodings** &rarr; every semantic type can have any number of representations. ASN.1 (DER and PEM) is
+  provided through [awesn1](https://a-sit-plus.github.io/awesn1/), which started out as Signum's ASN.1 engine &rarr; see [ASN.1 (awesn1)](indispensable-asn1.md)
+* **JOSE-related data structures** (JSON Web Keys, JWS, JWT, etc…)
+* **COSE-related data structures** (COSE Keys, COSE_Sign1, COSE_Mac0, CWT, etc…)
 * Exposes Multibase Encoder/Decoder as an API dependency
   including [Matthew Nelson's smashing Base16, Base32, and Base64 encoders](https://github.com/05nelsonm/encoding)
-* **ASN.1** is handled by [awesn1](https://a-sit-plus.github.io/awesn1/), which started out as Signum's ASN.1 engine &rarr; see [ASN.1 (awesn1)](indispensable-asn1.md)
 
 The very first bit means that you can create and verify signatures on the JVM, Android and on iOS, using platform-native
 crypto hardware.
@@ -61,7 +60,7 @@ This library consists of five modules, each of which is published on Maven Centr
 
 |                                                       Name                                                        | Info                                                                                                                                                                                                                                                               | Coordinates                                    |
 |:-----------------------------------------------------------------------------------------------------------------:|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------|
-|        ![indispensable](assets/core-dark.png#only-light) ![indispensable](assets/core-light.png#only-dark)        | **Indispensable** base module containing the cryptographic data structures, algorithm identifiers, X.509 certificate, …. Depends on awesn1 for ASN.1.                                                                                                             | `at.asitplus.signum:indispensable:4.0.0`       |
+|        ![indispensable](assets/core-dark.png#only-light) ![indispensable](assets/core-light.png#only-dark)        | **Indispensable** base module containing the semantic data types (keys, signatures, algorithm identifiers, certificates, …) and the provider machinery. Depends on awesn1 for ASN.1.| `at.asitplus.signum:indispensable:4.0.0`       |
 |         **Indispensable PKIX**         | **Indispensable PKIX** add-on module containing typed certificate extensions, general names, X.500 attributes, trust anchors and trust stores, and interfaces for certificate validation.                                                                          | `at.asitplus.signum:indispensable-pkix:4.0.0`  |
 | ![indispensable-josef](assets/josef-dark.png#only-light) ![indispensable-josef](assets/josef-light.png#only-dark) | **Indispensable Josef** JOSE add-on module containing JWS/E/T-specific data structures and extensions to convert from/to types contained in the base module. Includes all required kotlinx-serialization magic to allow for spec-compliant de-/serialization.      | `at.asitplus.signum:indispensable-josef:4.0.0` |
 | ![indispensable-cosef](assets/cosef-dark.png#only-light) ![indispensable-cosef](assets/cosef-light.png#only-dark) | **Indispensable Cosef** COSE add-on module containing all COSE/CWT-specific data structures and extensions to convert from/to types contained in the base module. Includes all required kotlinx-serialization magic to allow for spec-compliant de-/serialization. | `at.asitplus.signum:indispensable-cosef:4.0.0` |
@@ -71,17 +70,36 @@ This separation keeps dependencies to a minimum, i.e. it enables including only 
 More importantly, in a JVM, iOS, or Android-only project, it allows for processing cryptographic material without imposing the inclusion of a crypto provider.
 Simply declare the desired dependency to get going. Each module page lists what you need.
 
-## Semantic Types and Representations
+## Core Concepts
 
-What a value _means_ is separate from how it is _encoded_: a `PublicKey` is a `PublicKey`, whether it came from X.509 DER, a JWK or a COSE_Key.
-Decoded values of _Indispensable_ and _Indispensable PKIX_ retain their source and therefore round-trip byte-exact, while _Indispensable Josef_ and _Indispensable Cosef_ keep received bytes in their own wire models.
-New encodings can be added without touching the semantic classes.
+_Signum_ is built around a few ideas. This section outlines them; each one links to the page with the details.
+
+### Semantic Classes and Representations
+
+What a value _means_ is separate from how it is _encoded_. A `PublicKey` is a `PublicKey`, whether it came from X.509 DER, a JWK or a COSE_Key.
+Semantic classes, such as keys, signatures, algorithm identifiers and certificates, model the meaning. Representations are encoded forms of them.
+ASN.1 (DER and PEM, through awesn1) ships with _Signum_, and other representations can be added without touching the semantic classes.
+
+Decoded values of _Indispensable_ and _Indispensable PKIX_ retain the representation they were decoded from and therefore round-trip byte-exact,
+which matters whenever bytes are signed. _Indispensable Josef_ and _Indispensable Cosef_ keep received bytes in their own wire models.
 See [Semantic Data Classes vs. Representations](indispensable.md#semantic-data-classes-vs-representations) and [Representations and Encoding](extensibility.md#representations-and-encoding).
 
-## Rationale
+### Providers and Extensibility
+
+Operations and format mappings are looked up through **providers** that are registered at startup, such as `Signum.installSupreme()` or `Signum.installPkix()`.
+_Signum_'s own algorithms, curves, key stores and encodings are providers, too, so yours plug in the same way: a custom signature scheme signs, verifies and appears in certificates like a built-in one.
+See [Extensibility](extensibility.md) for what can be extended and how.
+
+### Data Modules and the Crypto Provider
+
+The data modules (_Indispensable_, _Indispensable PKIX_, _Indispensable Josef_ and _Indispensable Cosef_) work everywhere and do not implement crypto operations themselves.
+_Supreme_ is the crypto provider. It uses platform-native crypto on the JVM, Android and iOS, including hardware-backed keys, attestation and biometric authentication.
+See [_Supreme_](supreme.md) for the details.
+
+### Why Signum?
 Looking for a KMP cryptography framework, you have undoubtedly come across
 [cryptography-kotlin](https://github.com/whyoleg/cryptography-kotlin). So have we and it is a powerful
-library, supporting more platforms and more cryptographic operations than Signum Supreme.
+library, supporting more platforms and more cryptographic algorithms out of the box than Signum Supreme.
 This begs the question: Why implement another cryptography framework from scratch? The short answer is: Signum and cryptography-kotlin pursue different goals and priorities,
 and they complement each other.
 
@@ -121,9 +139,12 @@ and comprehensive PKIX, JOSE, and COSE support. Signum's data model and APIs wor
     Android, and iOS**.
     
     cryptography-kotlin, on the other hand, allows you to perform a wider range of cryptographic functions on all KMP targets.
-    Most prominently, it supports more digests and algorithms, such as EdDSA, SHA-3 and AES-CMAC.
+    Most prominently, it supports more digests and algorithms out of the box, such as EdDSA, SHA-3 and AES-CMAC.
     On the other hand, cryptography-kotlin's documentation does not list hardware-backed crypto or attestation capabilities.
     The two can be combined: a provider for cryptography-kotlin lets Signum's signing and verification run on the web.
+
+Signum's own extension points are what make this combination possible: a provider is a small object implementing a public interface, so any crypto library, platform API or hardware module can back _Signum_'s signers, verifiers and key stores.
+The [cryptography-kotlin example](examples.md#signum-on-the-web-with-cryptography-kotlin) does exactly this, and [Extensibility](extensibility.md) shows how to write your own.
 
 ## Demo Reel
 

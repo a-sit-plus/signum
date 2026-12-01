@@ -36,12 +36,14 @@ Android and iOS, using platform-native crypto hardware where available.
 
 * **Multiplatform, platform-native crypto** &rarr; hardware-backed keys, attestation and biometric authentication on
   Android and iOS, without callbacks or activity passing
-* **Cryptographic data structures first** &rarr; public and private keys, signatures, algorithm identifiers, X.509
-  certificates and CSRs, with typed PKIX extensions and names
+* **Extensible by design** &rarr; any algorithm, any provider, any platform: plug in your own signature schemes,
+  digests, curves, key stores, encodings and crypto providers
+* **Semantic data types first** &rarr; keys, signatures, algorithm identifiers, certificates, certification requests,
+  typed extensions and names, independent of how they are encoded
 * **JOSE and COSE** &rarr; JWS, JWK, JWT, COSE_Sign1, COSE_Mac0 and CWT, built on kotlinx.serialization and mapped to
   the core types
-* **Retain what you received** &rarr; decoded values round-trip byte-exact, and new encodings can be added without
-  touching the semantic classes
+* **Arbitrary encodings, retaining what you received** &rarr; ASN.1 ships through awesn1, new encodings can be added
+  without touching the semantic classes, and decoded values round-trip byte-exact
 * **Minimal dependencies** &rarr; use the data modules without pulling in a crypto provider
 
 ## Pick your module
