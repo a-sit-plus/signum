@@ -23,13 +23,13 @@ val AsymmetricEncryptionExamples by testSuite {
         val privateKey = rsaSigner.exportPrivateKey() as RsaPrivateKey
         val message = "Short secret".encodeToByteArray()
         // --8<-- [start:supreme-rsa-enc]
-        val algorithm = AsymmetricEncryptionAlgorithm.RSA.OAEP.SHA256
+        /* (1)! */ val algorithm = AsymmetricEncryptionAlgorithm.RSA.OAEP.SHA256
 
-        val encrypted = algorithm.encryptorFor(publicKey).encrypt(message)
+        /* (2)! */ val encrypted = algorithm.encryptorFor(publicKey).encrypt(message)
 
-        val decrypted = algorithm.decryptorFor(privateKey).decrypt(encrypted)
+        /* (3)! */ val decrypted = algorithm.decryptorFor(privateKey).decrypt(encrypted)
+        /* (4)! */ decrypted shouldBe message
         // --8<-- [end:supreme-rsa-enc]
-        decrypted shouldBe message
         encrypted shouldNotBe message
         // OAEP is randomized
         algorithm.encryptorFor(publicKey).encrypt(message) shouldNotBe encrypted
