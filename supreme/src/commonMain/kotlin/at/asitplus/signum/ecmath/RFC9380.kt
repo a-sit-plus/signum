@@ -57,9 +57,9 @@ private inline val ECCurve.L get(): Int {
     }
 }
 
-/** per RFC9794 4.7.2.
+/** per RFC9497 4.7.2.
  * @param L security parameter controlling the drift from uniform;
- *            defaults to `log2(modulus) * (3/2)`, which is the value used in RFC9794 */
+ *            defaults to `log2(modulus) * (3/2)`, which is the value used in RFC9497 */
 fun ECCurve.randomScalar(L: Int = this.L) = CryptoRand.Default.nextBytes(ByteArray(L))
     .let { BigInteger.fromByteArray(it, Sign.POSITIVE).toModularBigInteger(this.order) }
 
