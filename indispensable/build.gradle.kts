@@ -111,7 +111,6 @@ exportXCFramework(
     transitiveExports = false,
     static = false,
     serialization("json"),
-    datetime(),
     libs.awesn1.crypto,
     libs.awesn1.oids,
     libs.bignum

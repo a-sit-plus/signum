@@ -9,6 +9,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 
 * awesn1 instead of indispensable-asn1
 * Move `kmmresult` to implementation scope and remove its XCFramework exports (**breaking**)
+* Remove the unused `kotlinx-datetime` exports from Signum XCFrameworks (**breaking**)
 * Move `InvalidSignature` from Supreme (`at.asitplus.signum.supreme.sign`) to Indispensable (`at.asitplus.signum.indispensable.sign`), so that all signature verifiers, including third-party providers, share one failure type; a deprecated typealias remains in Supreme
 * publish javadoc redirect to save space
 * make all provider functions suspend
