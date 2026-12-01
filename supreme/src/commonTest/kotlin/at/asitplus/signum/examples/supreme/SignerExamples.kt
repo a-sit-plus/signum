@@ -56,8 +56,8 @@ val SignerExamples by testSuite {
     test("supreme-privkey-signer") {
         val pem = EC_PRIVATE_KEY_PEM
         // --8<-- [start:supreme-privkey-signer]
-        val privateKey = PrivateKey.fromAsn1(pem) as PrivateKey.WithPublicKey
-        val signer = EcdsaAlgorithm.withSHA256.signerFor(privateKey)
+        /* (1)! */ val privateKey = PrivateKey.fromAsn1(pem) as PrivateKey.WithPublicKey
+        /* (2)! */ val signer = EcdsaAlgorithm.withSHA256.signerFor(privateKey)
         // --8<-- [end:supreme-privkey-signer]
         val data = "key import".encodeToByteArray()
         val signature = (signer.sign(data) as SignatureResult.Success<*>).signature
@@ -67,14 +67,13 @@ val SignerExamples by testSuite {
 
     test("supreme-privkey-export") {
         // --8<-- [start:supreme-privkey-export]
-        val signer = Signer.Ephemeral { ec {} }
-        val privateKey = signer.exportPrivateKey()
+        /* (1)! */ val signer = Signer.Ephemeral { ec {} }
+        /* (2)! */ val privateKey = signer.exportPrivateKey()
 
-        // the same key material, used with a different algorithm
-        val sha512Signer = EcdsaAlgorithm.withSHA512.signerFor(privateKey)
+        /* (3)! */ val sha512Signer = EcdsaAlgorithm.withSHA512.signerFor(privateKey)
+        /* (4)! */ sha512Signer.publicKey shouldBe signer.publicKey
         // --8<-- [end:supreme-privkey-export]
         privateKey.publicKey shouldBe signer.publicKey
-        sha512Signer.publicKey shouldBe signer.publicKey
         sha512Signer.signatureAlgorithm shouldBe EcdsaAlgorithm.withSHA512
     }
 
@@ -82,9 +81,9 @@ val SignerExamples by testSuite {
         val signer = Signer.Ephemeral { ec {} }
         val message = "Sign me!".encodeToByteArray()
         // --8<-- [start:supreme-sign]
-        val signature = when (val result = signer.sign(message)) {
-            is SignatureResult.Success -> result.signature
-            is SignatureResult.Failure -> throw result.problem // e.g. the user cancelled an unlock prompt
+        /* (1)! */ val signature = when (val result = signer.sign(message)) {
+            /* (2)! */ is SignatureResult.Success -> result.signature
+            /* (3)! */ is SignatureResult.Failure -> throw result.problem
         }
         // --8<-- [end:supreme-sign]
 

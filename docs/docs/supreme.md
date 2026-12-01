@@ -81,6 +81,8 @@ Calling it more than once does no harm:
 --8<-- "at/asitplus/signum/examples/supreme/ProviderInitExamples.kt:supreme-init"
 ```
 
+1. Registers Supreme's implementations of digests, MACs, KDFs, signing, verification, encryption and so on with Signum. Calling it more than once does no harm.
+
 ### JVM
 
 On the JVM, you need to instantiate the `JKSProvider` back it with a JCA `KeyStore`.
@@ -90,6 +92,12 @@ The snippet shows a file-backed provider, which creates the keystore if it is mi
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/JksProviderExamples.kt:supreme-init-jks"
 ```
+
+1. `fileBacked` is a `JKSProvider` backed by a keystore file: the keystore is created if it is missing and written back after every change.
+2. The `file { … }` block configures the file-backed keystore.
+3. `keystorePath` is the path of the keystore file.
+4. The password protecting the keystore itself, as opposed to the passwords of individual keys.
+5. `inMemory` is a `JKSProvider` without a backing keystore: its keys live only as long as the provider itself.
 
 Usually, passing pre-initialized keystore is enough to cover even custom `KeyStore` implementations depending on
 a specific `SecurityProvider`.
@@ -115,7 +123,7 @@ If you need to control which `FragmentActivity` or `Fragment` hosts the prompt, 
 
 ## Key Management
 The provider enables creating, loading, and deleting signing keys.
-In addition, it is possible to create a signing key (and a signer) from a `PrivateKey`.
+If you only need a throwaway key, use an [ephemeral signer](#ephemeral-keys-and-ephemeral-signers); for creating a signer from an existing `PrivateKey`, see [Private Key Management](#private-key-management).
 
 ### Key Generation
 A key's properties cannot be modified after its creation.
@@ -141,8 +149,12 @@ The following snippets generate keys on each platform:
     --8<-- "at/asitplus/signum/examples/supreme/JksProviderExamples.kt:supreme-keygen-jvm"
     ```
 
-    1. The password protecting the private key inside the keystore. It is needed again when loading the key (see [Key Loading](#key-loading)).
-    2. The validity of the self-signed certificate that is created along with the key. It defaults to 100 years.
+    1. `provider` is a `JKSProvider` as shown in [Provider Initialization](#jvm). `createSigningKey` generates a new key pair under the alias `my-ec-key` and returns a signer for it.
+    2. `ec { … }` selects an EC key and configures it.
+    3. The digests the key may be used with. For EC keys, the digest is optional.
+    4. The password protecting the private key inside the keystore. It is needed again when loading the key (see [Key Loading](#key-loading)).
+    5. The validity of the self-signed certificate that is created along with the key. It defaults to 100 years.
+    6. `rsa { … }` selects an RSA key instead. `bits` is the size of the modulus, and `digests` and `paddings` are the digests and paddings the key may be used with.
 
 === "Android"
 
@@ -155,14 +167,15 @@ The following snippets generate keys on each platform:
     --8<-- "at/asitplus/signum/examples/supreme/AndroidKeyStoreExamples.kt:supreme-keygen-android"
     ```
 
-    1. Only EC keys support the `keyAgreement` purpose, and it must be set when the key is generated. P-256 is
+    1. `alias` names the key in the Android KeyStore. `createSigningKey` generates the key and returns a signer for it.
+    2. Only EC keys support the `keyAgreement` purpose, and it must be set when the key is generated. P-256 is
        supported by Android hardware and by iOS, so it is a safe default if your key may also live on iOS.
-    2. `signing` is `true` by default; `keyAgreement` is `false` by default. Both can be combined in a single key.
-    3. The `hardware` block configures secure hardware (the TEE or StrongBox on Android). `backing = PREFERRED` uses it if
+    3. `signing` is `true` by default; `keyAgreement` is `false` by default. Both can be combined in a single key.
+    4. The `hardware` block configures secure hardware (the TEE or StrongBox on Android). `backing = PREFERRED` uses it if
        present and silently falls back to software otherwise; `REQUIRED` fails if the device cannot provide hardware backing.
-    4. `strongBox` is `PREFERRED` by default: StrongBox is used if the device has it and supports the requested
+    5. `strongBox` is `PREFERRED` by default: StrongBox is used if the device has it and supports the requested
        algorithm, otherwise the key goes into the TEE. `REQUIRED` fails without StrongBox, `DISCOURAGED` never uses it.
-    5. The `protection` block makes the key require user authentication. After a successful authentication, the key stays
+    6. The `protection` block makes the key require user authentication. After a successful authentication, the key stays
        usable for `timeout`. Without a timeout, authentication is required on **every** use. If multiple `factors` are
        enabled, any one of them unlocks the key. Biometry covers fingerprint or face unlock, depending on the device and its configuration.
 
@@ -176,15 +189,16 @@ The following snippets generate keys on each platform:
     --8<-- "at/asitplus/signum/examples/supreme/IosKeychainExamples.kt:supreme-keygen-ios"
     ```
 
-    1. Only EC keys support the `keyAgreement` purpose, and it must be set when the key is generated. The Secure Enclave
+    1. `alias` names the key in the Keychain. `createSigningKey` generates the key and returns a signer for it.
+    2. Only EC keys support the `keyAgreement` purpose, and it must be set when the key is generated. The Secure Enclave
        supports P-256 only.
-    2. `signing` is `true` by default; `keyAgreement` is `false` by default. Both can be combined in a single key.
-    3. The `hardware` block configures the Secure Enclave. `backing = PREFERRED` uses it if present and falls back to a
+    3. `signing` is `true` by default; `keyAgreement` is `false` by default. Both can be combined in a single key.
+    4. The `hardware` block configures the Secure Enclave. `backing = PREFERRED` uses it if present and falls back to a
        software key in the Keychain otherwise; `REQUIRED` fails if the Secure Enclave cannot be used. Without a `hardware`
        block, no Secure Enclave is used. `allowBackup` defaults to `false`.
-    4. When the key is accessible: `ALWAYS`, `AFTER_FIRST_UNLOCK` or `WHILE_UNLOCKED`. Here, the key can only be used while the
+    5. When the key is accessible: `ALWAYS`, `AFTER_FIRST_UNLOCK` or `WHILE_UNLOCKED`. Here, the key can only be used while the
        device is unlocked.
-    5. The `protection` block makes the key require user authentication. After a successful authentication, the key stays
+    6. The `protection` block makes the key require user authentication. After a successful authentication, the key stays
        usable for `timeout`. Without a timeout, authentication is required on **every** use. If multiple `factors` are
        enabled, any one of them unlocks the key. Biometry covers Face ID or Touch ID, depending on the device.
 
@@ -217,17 +231,24 @@ To configure such algorithm-specific options, invoke the `ec{}` or `rsa{}` block
     --8<-- "at/asitplus/signum/examples/supreme/JksProviderExamples.kt:supreme-keyload-jvm"
     ```
 
+    1. Loads the signer for the key stored under the alias `my-ec-key`. It throws a `NoSuchElementException` if there is no such key.
+    2. The password that unlocks the private key. It must match the one the key was created with.
+
 === "Android"
 
     ```kotlin
     --8<-- "at/asitplus/signum/examples/supreme/AndroidKeyStoreExamples.kt:supreme-keyload-android"
     ```
 
+    1. Loads the signer for the key stored under `alias`. It throws a `NoSuchElementException` if there is no such key.
+
 === "iOS"
 
     ```kotlin
     --8<-- "at/asitplus/signum/examples/supreme/IosKeychainExamples.kt:supreme-keyload-ios"
     ```
+
+    1. Loads the signer for the key stored under `alias`. It throws a `NoSuchElementException` if there is no such key.
 
     Keys that were created by older versions of the library under a legacy, bundle-id-tagged Keychain entry are found as well;
     they also block creating a new key under the same alias.
@@ -247,11 +268,15 @@ If not, it usually means that a non-existent alias was specified.
     --8<-- "at/asitplus/signum/examples/supreme/JksProviderExamples.kt:supreme-keydelete-jvm"
     ```
 
+    1. Deletes the key stored under the alias `my-ec-key`.
+
 === "Android"
 
     ```kotlin
     --8<-- "at/asitplus/signum/examples/supreme/AndroidKeyStoreExamples.kt:supreme-keydelete-android"
     ```
+
+    1. Deletes the key stored under `alias`.
 
 === "iOS"
 
@@ -259,41 +284,84 @@ If not, it usually means that a non-existent alias was specified.
     --8<-- "at/asitplus/signum/examples/supreme/IosKeychainExamples.kt:supreme-keydelete-ios"
     ```
 
+    1. Deletes the key stored under `alias`.
+
     This also removes keys stored under the legacy bundle-id-tagged entries.
 
 After deletion, loading the alias throws a `NoSuchElementException`.
 
-### Private Key Management
-Private key can be loaded from PEM-encoded strings or DER-encoded byte arrays into a `PrivateKey` object using `PrivateKey.fromAsn1()`.
+## Ephemeral Keys and Ephemeral Signers
+Ephemeral keys and ephemeral signers are not backed by a provider, but are still delegated to platform functionality.
+They are just not persisted and work the same across platforms.
+This makes them the right choice whenever you need a throwaway key, for example for tests, for a one-off signature or for a key agreement that must not outlive the session.
+
+To obtain an ephemeral signer, call `Signer.Ephemeral{}` and pass EC or RSA-specific configuration options as you would when creating a key using
+the `SigningProvider`:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/supreme/SignerExamples.kt:supreme-ephemeral"
+```
+
+1. `Signer.Ephemeral` creates a signer for a throwaway key pair that exists in memory only. Whatever the block does not configure falls back to a secure default.
+2. `ec { }` selects an elliptic curve key. It is the default, so an empty `Signer.Ephemeral { }` yields a P-256 signer.
+3. The curve the key is generated on.
+4. The digest used for signing. For EC keys, it is optional and defaults to the curve's native digest, which is SHA-384 for P-384. It is spelled out here for illustration.
+5. Signers for other key types are configured in the same way.
+6. `rsa { }` selects an RSA key instead.
+7. The size of the RSA modulus in bits.
+8. PSS is the modern RSA signature padding. It is the default, and PKCS#1 v1.5 is the legacy alternative.
+
+To use the same key with multiple algorithms, you can export it (see [Exporting Private Keys](#exporting-private-keys), but mind the warning there) and call `signerFor(privateKey)` on each algorithm.
+
+## Private Key Management
+Private keys can be loaded from PEM-encoded strings or DER-encoded byte arrays into a `PrivateKey` object using `PrivateKey.fromAsn1()`.
 These keys currently cannot be imported into platform-native key stores (Android KeyStore/ iOS KeyChain).
 Also, while encrypted keys can be parsed, decryption is currently not natively supported.
 
-#### Creating a Signer from a `PrivateKey`
-
-!!! note inline end
-    Signers can only be created for private keys that have a public key and/or a curve attached. This may not be the case
-    when an EC private key was parsed from SEC1 encoding without curve and public key info.
+### Creating a Signer from a `PrivateKey`
 
 Given a `PrivateKey.WithPublicKey` object and a `SignatureAlgorithm` object, a signer can be created using `signerFor`:
+
+!!! danger "For demonstration purposes only"
+    The following example loads a private key from a PEM string and creates a signer from it. This shows the API; it is not how you should obtain a signer.
+    Directly handling a private key is almost always a security smell: once the key is in your process memory, it can be copied, logged or leaked.
+    Prefer a key-store-backed signer (hardware-backed on Android and iOS, `JKSProvider` on the JVM).
+    If all you need is a throwaway key, use an [ephemeral signer](#ephemeral-keys-and-ephemeral-signers) instead.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/SignerExamples.kt:supreme-privkey-signer"
 ```
 
-`signerFor` throws if the key and signature algorithm are incompatible.
+1. `pem` holds a PEM-encoded EC private key (PKCS#8). `PrivateKey.fromAsn1` parses PEM as well as DER input. Signers require a key with its public key attached, hence the cast to `PrivateKey.WithPublicKey`.
+2. `signerFor` creates a signer for the given key using ECDSA with SHA-256. It throws if the key and the signature algorithm are incompatible.
+
 If you have an EC private key at hand without a public key attached, simply convert it to a `EcdsaPrivateKey.WithPublicKey` by calling `withCurve(ECCurve.SECP_256_R_1)` (or the curve at hand) on it.
 
-#### Exporting Private Keys
+!!! note
+    Signers can only be created for private keys that have a public key and/or a curve attached. This may not be the case
+    when an EC private key was parsed from SEC1 encoding without curve and public key info.
 
-!!! note inline end
-    The `exportPrivateKey()` method requires an explicit opt-in for `SecretExposure` to prevent accidental export of private keys
+### Exporting Private Keys
 
 Private keys can be exported (typically to be DER or PEM-encoded) from ephemeral signers and ephemeral key objects.
-Note that the example file opts in to `SecretExposure` as a whole, using `@OptIn(SecretExposure::class)`:
+
+!!! warning "Exporting private keys is a security smell"
+    Exported private key material is no longer protected by the platform: whoever holds the bytes holds the key.
+    Prefer keys that never leave the secure hardware or key store they were created in, and design your protocols so that they never need to export them.
+    Export only ephemeral keys, and only when you have a concrete reason to.
+
+!!! note
+    The `exportPrivateKey()` method requires an explicit opt-in for `SecretExposure` to prevent accidental export of private keys.
+    Use `@OptIn(SecretExposure::class)` where you call it.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/SignerExamples.kt:supreme-privkey-export"
 ```
+
+1. An ephemeral EC signer. Its key exists in memory only, which is the only kind of key that can be exported here.
+2. `exportPrivateKey()` returns the signer's `PrivateKey`. It requires the `SecretExposure` opt-in.
+3. The same key material, used with a different signature algorithm (ECDSA with SHA-512 instead of SHA-256).
+4. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property (the new signer has the same public key); it has no place in production code.
 
 Signers implementing `Signer.WithExportableKey` expose `exportPrivateKey()`. This includes ephemeral signers and signers created from a `PrivateKey`.
 
@@ -306,6 +374,10 @@ To sign, simply pass data to sign.
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/SignerExamples.kt:supreme-sign"
 ```
+
+1. `signer` is a signer for a key (for example an ephemeral one) and `message` holds the bytes to sign. `sign` returns a `SignatureResult`.
+2. The operation succeeded and the result carries the `Signature`.
+3. The operation failed, for example because the user cancelled an unlock prompt. The result carries the `problem`, which is thrown here.
 
 On iOS and Android, it is possible to perform additional optional configuration, such as
 setting up an `unlockPrompt` by passing a configuration block to `sign`:
@@ -339,28 +411,6 @@ There really is not much more to it. This pattern works the same on all platform
 Details on how to parse cryptographic material can be found in the [section on decoding](indispensable.md#asn1-engine-addons) in
 of the Indispensable module description.
 
-## Ephemeral Keys and Ephemeral Signers
-Ephemeral keys and ephemeral signers are not backed by a provider, but are still delegated to platform functionality.
-They are just not persisted and work the same across platforms.
-
-To obtain an ephemeral signer, call `Signer.Ephemeral{}` and pass EC or RSA-specific configuration options as you would when creating a key using
-the `SigningProvider`:
-
-```kotlin
---8<-- "at/asitplus/signum/examples/supreme/SignerExamples.kt:supreme-ephemeral"
-```
-
-1. `Signer.Ephemeral` creates a signer for a throwaway key pair that exists in memory only. Whatever the block does not configure falls back to a secure default.
-2. `ec { }` selects an elliptic curve key. It is the default, so an empty `Signer.Ephemeral { }` yields a P-256 signer.
-3. The curve the key is generated on.
-4. The digest used for signing. For EC keys, it is optional and defaults to the curve's native digest, which is SHA-384 for P-384. It is spelled out here for illustration.
-5. Signers for other key types are configured in the same way.
-6. `rsa { }` selects an RSA key instead.
-7. The size of the RSA modulus in bits.
-8. PSS is the modern RSA signature padding. It is the default, and PKCS#1 v1.5 is the legacy alternative.
-
-To use the same key with multiple algorithms, export it using `exportPrivateKey()` and call `signerFor(privateKey)` on each algorithm.
-
 ## Digest Calculation
 The Supreme KMP crypto provider introduces a `digest()` extension function on the `Digest` class.
 For a list of supported algorithms, check out the [feature matrix](features.md#supported-algorithms).
@@ -368,6 +418,9 @@ For a list of supported algorithms, check out the [feature matrix](features.md#s
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/DigestMacExamples.kt:supreme-digest"
 ```
+
+1. `digest` is a `ByteArray` holding the 32-byte SHA-256 hash of the UTF-8 bytes of `"abc"`.
+2. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code. The expected value is the well-known SHA-256 hash of `abc`.
 
 ## HMAC Calculation
 The Supreme KMP crypto provider introduces a `mac()` extension on HMAC algorithms such as `HMAC.SHA256`. It takes two arguments:
@@ -378,6 +431,11 @@ The Supreme KMP crypto provider introduces a `mac()` extension on HMAC algorithm
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/DigestMacExamples.kt:supreme-hmac"
 ```
+
+1. `key` is the MAC key.
+2. `message` is the payload to compute a MAC for.
+3. `tag` is the HMAC-SHA-256 tag of `message` under `key`, as a `ByteArray`.
+4. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code. The expected value is the tag of RFC 4231, test case 2.
 
 For a list of supported algorithms, check out the [feature matrix](features.md#supported-algorithms).
 
@@ -392,7 +450,7 @@ Symmetric encryption is implemented in a flexible and type-safe fashion. At the 
 Decryption is the same straight-forward affair:
 Simply call `decrypt(key)` on a `SealedBox` to recover the plaintext.
 
-!!! tip inline end
+!!! tip
     All data classes (keys, algorithms, ciphertext, MAC, et.) are part of the _indispensable_ module.
     The actual functionality is implemented as extensions in the Supreme KMP crypto provider.
 
@@ -417,20 +475,18 @@ Cryptographic algorithms have various obvious properties, such as the underlying
 The broader _characteristics_ also apply to key and ciphertexts (called `SealedBox` in Signum.)
 These are:
 
-* `AuthCapability`: indicating whether it is an authenticated cipher, and if so, how:
-    * `Unauthenticated`: Non-authenticated encryption algorithm
-    * `Authenticated`: AEAD algorithm
-        * `Integrated`: The cipher construction is inherently authenticated
-        * `WithDedicatedMac`: An encrypt-then-MAC cipher construction (e.g. AES-CBC-HMAC)
-* `NonceTrait` indicating whether a nonce is required
-    * `Without`: No nonce/IV may be fed into the encryption process
-    * `Required`:  A nonce/IV of a length specific to the cipher is required. By default, a nonce will be auto-generated during encryption.
-* `KeyType` denoting how the encryption key is structured
-    * `Integrated`: The key consists of a single byte array, from which encryption key and (if required by the algorithm) a mac key is derived.
-    * `WithDedicatedMac`: The key consists of an encryption key and a dedicated MAC key to compute the auth tag.
+| Characteristic | Indicates | Value | Meaning |
+|---|---|---|---|
+| `AuthCapability` | whether it is an authenticated cipher, and if so, how | `Unauthenticated` | Non-authenticated encryption algorithm |
+| | | `Authenticated` | AEAD algorithm |
+| | | `Authenticated.Integrated` | The cipher construction is inherently authenticated |
+| | | `Authenticated.WithDedicatedMac` | An encrypt-then-MAC cipher construction (e.g. AES-CBC-HMAC) |
+| `NonceTrait` | whether a nonce is required | `Without` | No nonce/IV may be fed into the encryption process |
+| | | `Required` | A nonce/IV of a length specific to the cipher is required. By default, a nonce will be auto-generated during encryption. |
+| `KeyType` | how the encryption key is structured | `Integrated` | The key consists of a single byte array, from which encryption key and (if required by the algorithm) a mac key is derived. |
+| | | `WithDedicatedMac` | The key consists of an encryption key and a dedicated MAC key to compute the auth tag. |
 
-
-!!! warning inline end
+!!! warning
     **NEVER** re-use an IV! Let the Supreme KMP crypto provider auto-generate them!
 
 In addition to runtime checks for matching algorithms and parameters,
@@ -444,29 +500,12 @@ Every one of the following subsections has their own part on contracts.
 <br>
 All contracts can be combined, meaning it is possible to steadily narrow down the properties of an object.
 
-* `isAuthenticated()`
-    * if `true`, smart-casts the object's AuthCapability to `AuthCapability.Authenticated`
-    * if `false` smart-casts the object's AuthCapability to `AuthCapability.Unauthenticated`
-* `hasDedicatedMac()`
-    * if `true`, smart-casts the object's
-        * KeyType to `KeyType.WithDedicatedMac`
-        * AuthCapability to `AuthCapability.Authenticated.WithDedicatedMac`
-    * if `false`, smart-casts the object's
-        * AuthCapability to a union type of `SymmetricEncryptionAlgorithm<AuthCapability.Authenticated.Integrated>` and `AuthCapability.Unauthenticated`
-        * KeyType to `KeyType.Integrated`
-* `requiresNonce()`
-    * if `true` smart-casts the object's NonceTrait  to `NonceTrait.Required`
-    * if `false` smart-casts the object's NonceTrait to `NonceTrait.Without`
-
-In addition, there's `isIntegrated()`, which is only defined for objects having the `Authenticated.Integrated` characteristic:
-
-* if `true`, smart-casts the object's
-    * AuthCapability to `SymmetricEncryptionAlgorithm<AuthCapability.Authenticated.Integrated>`
-    * KeyType to `KeyType.Integrated`
-* if `false`, smart-casts the object's
-    * KeyType to `KeyType.WithDedicatedMac`
-    * AuthCapability to `AuthCapability.Authenticated.WithDedicatedMac`
-
+| Contract | If `true`, smart-casts the object's | If `false`, smart-casts the object's |
+|---|---|---|
+| `isAuthenticated()` | AuthCapability to `AuthCapability.Authenticated` | AuthCapability to `AuthCapability.Unauthenticated` |
+| `hasDedicatedMac()` | KeyType to `KeyType.WithDedicatedMac`<br>AuthCapability to `AuthCapability.Authenticated.WithDedicatedMac` | AuthCapability to a union type of `SymmetricEncryptionAlgorithm<AuthCapability.Authenticated.Integrated>` and `AuthCapability.Unauthenticated`<br>KeyType to `KeyType.Integrated` |
+| `requiresNonce()` | NonceTrait to `NonceTrait.Required` | NonceTrait to `NonceTrait.Without` |
+| `isIntegrated()` (only defined for objects having the `Authenticated.Integrated` characteristic) | AuthCapability to `SymmetricEncryptionAlgorithm<AuthCapability.Authenticated.Integrated>`<br>KeyType to `KeyType.Integrated` | KeyType to `KeyType.WithDedicatedMac`<br>AuthCapability to `AuthCapability.Authenticated.WithDedicatedMac` |
 
 ### Algorithms
 The foundation of symmetric encryption is the class `SymmetricEncryptionAlgorithm`. Every operation and all related data classes
@@ -507,11 +546,21 @@ The snippets below use AEAD algorithms with associated data (AAD): it is authent
     --8<-- "at/asitplus/signum/examples/supreme/SymmetricExamples.kt:supreme-sym-chacha"
     ```
 
+    1. ChaCha20-Poly1305 is an authenticated cipher. `randomKey()` generates a fresh key from the platform's secure random number generator.
+    2. `secret` holds the plaintext bytes and `context` the associated data, which is authenticated but not encrypted. A fresh nonce is generated automatically.
+    3. Decryption needs the same key and the same associated data.
+    4. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
+
 === "AES-CBC-HMAC"
 
     ```kotlin
     --8<-- "at/asitplus/signum/examples/supreme/SymmetricExamples.kt:supreme-sym-cbc-hmac"
     ```
+
+    1. AES-256-CBC with HMAC-SHA-512 is an authenticated encrypt-then-MAC construction. Its key consists of an encryption key and a dedicated MAC key, both generated by `randomKey()`.
+    2. `secret` holds the plaintext bytes and `context` the associated data, which is authenticated but not encrypted. A fresh IV is generated automatically.
+    3. Decryption needs the same key and the same associated data.
+    4. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
 
 Encrypted data is always structured and the individual components are easily accessible as `nonce`, `encryptedData` and `authTag` of the `SealedBox`.
 For algorithms with a dedicated MAC key, there's `encryptionKey` and `macKey` on the key, otherwise `secretKey`.
@@ -523,6 +572,10 @@ Decrypting data received from external sources is also straight-forward. Reconst
 --8<-- "at/asitplus/signum/examples/supreme/SymmetricExamples.kt:supreme-sym-sealedbox-reconstruct"
 ```
 
+1. `algorithm` and `key` are the algorithm and key the data was encrypted with (ChaCha20-Poly1305 here). `nonce`, `ciphertext` and `authTag` are the parts of a sealed box received from elsewhere, for example as three separate fields. They are put back together into a `SealedBox`.
+2. Decryption needs the same key and the same associated data (`context`).
+3. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
+
 ### Custom AES-CBC-HMAC
 Supreme supports AES-CBC with customizable HMAC to provide AEAD.
 This is supported across all _Supreme_ targets and works as follows:
@@ -533,6 +586,13 @@ There are also no constraints on the MAC key length, except that it must not be 
 --8<-- "at/asitplus/signum/examples/supreme/SymmetricExamples.kt:supreme-sym-custom-cbc-hmac"
 ```
 
+1. AES-192-CBC with HMAC-SHA-512 serves as the basis.
+2. `Custom` takes the authentication tag length (32 bytes here) and a lambda that defines which data gets fed into the MAC. This one is a shorter version of the construction from RFC 7518: associated data, IV, ciphertext and the length of the associated data.
+3. Any MAC key size is fine, except an empty one. Omitting `macKeyLength` generates a MAC key as long as the encryption key.
+4. `secret` holds the plaintext bytes and `context` the associated data, which is authenticated but not encrypted.
+5. Decryption needs the same key and the same associated data.
+6. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
+
 !!! warning
     Defining your own MAC input is an expert option. A badly chosen input (for example one that does not cover the IV, the associated data and their lengths unambiguously) can silently void the construction's security.
     Unless you must interoperate with a specific format, use the predefined algorithms.
@@ -541,8 +601,10 @@ There are also no constraints on the MAC key length, except that it must not be 
 Encryption algorithms feature one specific pair on contract-powered functions to determine the type of the cipher.
 While this knowledge of this property is purely informational, it might still come in handy:
 
-* `isBlockCipher()` smart-casts the algorithm to `BlockCipher` if true and `StreamCipher` otherwise.
-* `isStreamCipher()` smart-casts the algorithm to `StreamCipher` if true and `BlockCipher` otherwise.
+| Contract | If `true`, smart-casts the algorithm to | If `false`, smart-casts the algorithm to |
+|---|---|---|
+| `isBlockCipher()` | `BlockCipher` | `StreamCipher` |
+| `isStreamCipher()` | `StreamCipher` | `BlockCipher` |
 
 ### Symmetric Keys
 Symmetric keys share the same characteristics as symmetric encryption algorithms, to ensure that keys can only be used
@@ -566,11 +628,15 @@ Importing keys is also straight-forward. For encryption algorithms with a single
 simply call `SymmetricEncryptionAlgorithm.keyFrom(secretKey: ByteArray)`.
 In case of an AEAD algorithm with a dedicated MAC key, call `keyFrom(encryptionKey: ByteArray, macKey: ByteArray)`.
 
-Reading raw key bytes requires an opt-in for `SecretExposure`. The example sources opt in with a file-level `@OptIn(SecretExposure::class, HazardousMaterials::class)`, which is why the snippets themselves do not show it.
+Reading raw key bytes requires an opt-in for `SecretExposure`, for example `@OptIn(SecretExposure::class)` on the calling function or file.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/SymmetricExamples.kt:supreme-sym-import-export"
 ```
+
+1. `original` is an AES-256-GCM key. `secretKey` exposes its raw bytes, which requires the `SecretExposure` opt-in. Handle them with care.
+2. `keyFrom` turns raw key bytes back into a key for the given algorithm.
+3. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
 
 ??? warning "Danger Zone"
     It is possible to manually generate a nonce/IV for algorithms that require an IV/nonce. However, you typically don't need this
@@ -623,6 +689,11 @@ Decryption works analogously:
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/AsymmetricEncryptionExamples.kt:supreme-rsa-enc"
 ```
+
+1. RSA with OAEP padding and SHA-256.
+2. `publicKey` is the recipient's RSA public key and `message` holds the (short) bytes to encrypt. `encrypt` returns the encrypted bytes.
+3. `privateKey` is the matching RSA private key. `decrypt` recovers the plain bytes.
+4. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
 
 The JVM and Android targets allow for optionally specifying a JCA provider name by passing a configuration block, for example `alg.decryptorFor(key) { provider = "BC" }`.
 This works the same for encryptors.
@@ -679,17 +750,29 @@ Usage is the same across implementations:
     --8<-- "at/asitplus/signum/examples/supreme/KdfExamples.kt:supreme-kdf-hkdf"
     ```
 
+    1. HKDF with SHA-256. `context` holds the `info` bytes, which bind the derived key to its application context.
+    2. `salt` is a non-secret random value and `inputKeyMaterial` the secret input key material. `deriveKey` derives a key of 42 bytes from them.
+    3. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code. The expected value is the output of RFC 5869, test case 1.
+
 === "PBKDF2"
 
     ```kotlin
     --8<-- "at/asitplus/signum/examples/supreme/KdfExamples.kt:supreme-kdf-pbkdf2"
     ```
 
+    1. PBKDF2 with HMAC-SHA-256 and a single iteration (a test parameter, see the warning below).
+    2. `ikm` is the password and `derivedKeyLength` the length of the derived key (512 bits).
+    3. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code. The expected value is the PBKDF2-HMAC-SHA-256 test vector of RFC 7914, section 11.
+
 === "scrypt"
 
     ```kotlin
     --8<-- "at/asitplus/signum/examples/supreme/KdfExamples.kt:supreme-kdf-scrypt"
     ```
+
+    1. scrypt with the given cost, parallelization and block size. These are test parameters, see the warning below.
+    2. An empty salt and password, deriving a key of 64 bytes.
+    3. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code. The expected value is the first scrypt test vector of RFC 7914, section 12.
 
 HKDF additionally exposes `extractStep(salt /*nullable*/, inputKeyMaterial)` and `expandStep(pseudoRandomKey, info, derivedKeyLength)` functions.
 
@@ -717,6 +800,14 @@ The snippet shows the base mode: the sender seals a message to the recipient's p
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/HpkeExamples.kt:supreme-hpke-base"
 ```
+
+1. An HPKE suite made up of a KEM (DHKEM with P-256 and HKDF-SHA-256), a KDF (HKDF-SHA-256) and an AEAD (AES-128-GCM).
+2. The recipient generates a key pair: `recipient.pk` is the public key, which gets published, and `recipient.sk` the private key.
+3. The sender sets up a context for the recipient's public key. This yields the encapsulated key, which is sent along with the ciphertext, and the sender's context. `info` holds application-specific context bytes, which both sides must use.
+4. `Seal` encrypts `message`. The associated data `aad` is authenticated, but not encrypted.
+5. The recipient sets up the matching context from the encapsulated key, their private key and the same `info`.
+6. `Open` decrypts the ciphertext. It needs the same associated data that was used for sealing.
+7. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
 
 Besides the base mode, the authenticated (`SetupAuthS`/`SetupAuthR`), pre-shared key (`SetupPSKS`/`SetupPSKR`) and authenticated pre-shared key modes (`SetupAuthPSKS`/`SetupAuthPSKR`) are available, as are one-shot variants.
 Refer to RFC 9180 and the [API documentation](dokka/supreme/index.html) for those. Note that a PSK must have at least 32 bytes.
@@ -746,8 +837,9 @@ is available from the signer's `attestation` property afterwards.
     --8<-- "at/asitplus/signum/examples/supreme/AndroidKeyStoreExamples.kt:supreme-attestation-android"
     ```
 
-    1. The server-provided challenge, chosen unpredictably by your back-end.
-    2. The `AndroidKeystoreAttestation` holds the certificate chain, with the certificate of the new key as its leaf.
+    1. The `attestation { … }` block requests key attestation for the new key.
+    2. The server-provided challenge, chosen unpredictably by your back-end.
+    3. The `AndroidKeystoreAttestation` holds the certificate chain, with the certificate of the new key as its leaf.
 
     On an emulator, the chain is a software chain without a hardware-backed root. Only a real device yields an attestation that a verifier can trust.
 
@@ -765,8 +857,9 @@ is available from the signer's `attestation` property afterwards.
 
     1. Attestation requires a Secure Enclave key. With `PREFERRED`, key generation still succeeds on devices that cannot provide one,
        but there is no attestation then. Use `REQUIRED` if your protocol cannot live without it.
-    2. The server-provided challenge, chosen unpredictably by your back-end.
-    3. `null` if attestation could not be provided: unlike on Android, you must check for it. Signing and everything else works regardless.
+    2. The `attestation { … }` block requests key attestation for the new key.
+    3. The server-provided challenge, chosen unpredictably by your back-end.
+    4. `null` if attestation could not be provided: unlike on Android, you must check for it. Signing and everything else works regardless.
 
     This requires a physical device that supports App Attest and an Internet connection.
     **The iOS simulator cannot attest!** It has neither a Secure Enclave nor App Attest, so the snippet runs there,
@@ -806,6 +899,11 @@ whether the function is invoked on the public value or on the private value.
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/KeyAgreementExamples.kt:supreme-ecdh-ephemeral"
 ```
+
+1. Alice and Bob each generate an ephemeral EC private value on P-256. Every private value comes with its public value attached.
+2. Alice combines her private value with Bob's public value...
+3. ...and Bob combines his private value with Alice's public value.
+4. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
 
 On Android and iOS, key agreement happens in the platform's key store. The key must have been generated with the
 `keyAgreement` purpose (see [Key Generation](#key-generation)), and its private part never leaves the device.
