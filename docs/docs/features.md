@@ -168,7 +168,7 @@ The following table provides an overview about what is supported by Signum and c
 The cryptography-kotlin column reflects its [official documentation](https://github.com/whyoleg/cryptography-kotlin#readme) as of 2026-12-01.
 
 !!! tip inline end
-    For a rationale behind Signum's design, see the corresponding section in the [project overview](index.md#rationale).
+    For a rationale behind Signum's design, see the corresponding section in the [project overview](index.md#why-signum).
 
 |                             | Signum                                         | cryptography-kotlin                                   |
 |-----------------------------|------------------------------------------------|-------------------------------------------------------|
