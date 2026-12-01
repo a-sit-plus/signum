@@ -281,6 +281,8 @@ Every module has a dedicated documentation page: [_Indispensable_](indispensable
 Check out the [examples](examples.md), [extensibility](extensibility.md), and the full [API docs](dokka/index.html).
 Also checkout the [feature matrix](features.md) to get an overview of what is and isn't supported.
 
+Upgrading from Signum 3.x or Supreme 0.x? Read the [migration guide](migration.md).
+
 ---
 
 <div class="inline euflag" markdown>

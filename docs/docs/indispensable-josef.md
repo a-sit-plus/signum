@@ -320,20 +320,4 @@ For such protocols, use a vetted implementation instead of assembling key agreem
 
 ## Migration
 
-| Previous API | Replacement |
-|:--|:--|
-| `JwsSigned` | `JwsCompact<H, P>` (`JwsSigned` has been removed) |
-| `JsonWebToken` and related JWT/attestation models | Removed. Implement `JwtPayload` for your claims and use `JwsCompact<H, P>` |
-| Monolithic `JwsHeader` class (`JwsHeaderMonolith`) | Implement the `JwsHeader` interface |
-| `JwsHeader.Part` and `protectedHeader` constructor parameters | `JwsHeaderWrapped<H>` |
-| Typed aliases such as `JwsCompactTyped<P>` | Concrete views such as `JwsCompact<H, P>` |
-| Header/signature properties on wire objects | Header/signature properties on typed views |
-| `jws.typed<J, P>()` | `jws.typed<H, P>()` on the concrete wire form |
-| `JwsCompact.parse<P>()` | `JwsCompact.Raw(string)` for the wire object; `.typed<H, P>()` or `JwsCompact<H, P>(string)` for the typed view |
-| `JwsTypedSerializerTemplate(wireSerializer, payloadSerializer, headerSerializer)` | Construct `JwsTypedSerializerTemplate(headerSerializer, payloadSerializer)` and call `jwsCompactSerializer()`, `jwsFlattenedSerializer()`, or `jwsGeneralSerializer()` |
-| Typed and callback signing factories | `JwsSigner(listOf(signer))` with `signCompact`, `signFlattened`, or `signGeneral` |
-| Typed constructors and `copy()` | `JwsSigner` or `.typed<H, P>()` |
-| `JwsFlattened(header, payload, unprotectedMembers, signer)` | `JwsSigner(listOf(signer)).signFlattened(header, payload, unprotectedMembers)` |
-| `toJwsCompactTyped()` / `toJwsFlattenedTyped()` | `toCompact()` / `toFlattened()` on typed views |
-| `toJwsCompact()` / `toJwsFlattened()` / `toJwsGeneral()` | `toCompact()` / `toFlattened()` / `toGeneral()` on raw representations |
-| Named `getPayload(serialFormat = ...)` argument | `getPayload(payloadFormat = ...)` |
+Upgrading from Signum 3.x? See [JOSE (Indispensable Josef)](migration.md#jose-indispensable-josef) in the migration guide.
