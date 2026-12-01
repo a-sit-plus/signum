@@ -5,6 +5,7 @@ package at.asitplus.signum.indispensable.cosef
 import at.asitplus.signum.Enumeration
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.*
+import at.asitplus.signum.indispensable.cosef.io.decodeIntExact
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.mac.HMAC
 import at.asitplus.signum.indispensable.mac.MessageAuthenticationCode
@@ -334,8 +335,9 @@ object CoseAlgorithmSerializer : KSerializer<CoseAlgorithm> {
     }
 
     override fun deserialize(decoder: Decoder): CoseAlgorithm {
-        val decoded = decoder.decodeInt()
-        return CoseAlgorithm.entries.first { it.coseValue == decoded }
+        val decoded = decoder.decodeIntExact()
+        return CoseAlgorithm.entries.firstOrNull { it.coseValue == decoded }
+            ?: throw SerializationException("Unsupported COSE algorithm $decoded")
     }
 
 }
@@ -354,7 +356,7 @@ object CoseHashAlgorithmSerializer : KSerializer<CoseAlgorithm.Hash> {
     }
 
     override fun deserialize(decoder: Decoder): CoseAlgorithm.Hash {
-        val decoded = decoder.decodeInt()
+        val decoded = decoder.decodeIntExact()
         return CoseAlgorithm.Hash.entries.firstOrNull { it.coseValue == decoded }
             ?: throw SerializationException("Unsupported COSE hash algorithm $decoded")
     }
