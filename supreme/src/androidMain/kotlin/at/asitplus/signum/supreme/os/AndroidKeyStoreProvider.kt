@@ -79,6 +79,11 @@ private inline fun <reified E> resolveOption(what: String, valid: Array<String>,
 internal class KeyGenerationDeclined(cause: Throwable) : UnsupportedCryptoException(cause.message, cause)
 
 // @Service
+/**
+ * Extension point of the [AndroidKeyStoreProvider]: decides how key pairs are generated in the Android Key Store and
+ * which [AndroidKeystoreSigner] wraps a stored key. Implementations are discovered through the [ServiceLoader].
+ * Returning `null` (or, for [initKeyGenSpec], throwing) declines a request, so that the next provider is tried.
+ */
 interface AndroidKeyStoreOperationsProvider {
     /** Whether the JCA [algorithm] returned by [initKeyGenSpec] supports StrongBox. */
     @SignumInternals
@@ -172,7 +177,8 @@ interface AndroidKeyStoreOperationsProvider {
     /**
      * Construct an [AndroidKeystoreSigner] for the given values.
      * Implementers likely only need to determine the [SignatureAlgorithm] to expose, and have their subclass
-     * implement the relevant [SignerI] marker interface (if applicable).
+     * implement the relevant marker interface (e.g., [at.asitplus.signum.indispensable.sign.ECDSASigner] or
+     * [at.asitplus.signum.indispensable.sign.RSASigner]), if applicable.
      *
      * Independently of this provider, they also need to integrate with X.509 classes to ensure certificate/public key
      * parsing for their algorithm works, as the public key is retrieved from the key's key store certificate.
@@ -190,6 +196,7 @@ private fun getAndroidKeystoreRSAParams(digest: Digest): RsaAlgorithm.Parameters
         trailerField = 1,
     )
 
+/** Built-in [AndroidKeyStoreOperationsProvider]: handles EC keys on built-in curves and RSA keys. */
 object SupremeAndroidKeyStoreOperationsProvider : AndroidKeyStoreOperationsProvider {
     @SuppressLint("WrongConstant")
     override fun initKeyGenSpec(
@@ -272,7 +279,13 @@ object SupremeAndroidKeyStoreOperationsProvider : AndroidKeyStoreOperationsProvi
     }
 }
 
-/** A provider that manages keys in the [Android Key Store](https://developer.android.com/privacy-and-security/keystore). */
+/**
+ * A provider that manages keys in the [Android Key Store](https://developer.android.com/privacy-and-security/keystore).
+ *
+ * Key creation fails with [NoSuchElementException] if the alias is already taken. If key generation fails after
+ * the key store entry was created, the entry is removed again.
+ * Hardware backing and StrongBox are configured through [AndroidSigningKeyConfiguration.hardware].
+ */
 object AndroidKeyStoreProvider:
     PlatformSigningProviderI<AndroidKeystoreSigner, AndroidSignerConfiguration, AndroidSigningKeyConfiguration>
 {
@@ -366,6 +379,12 @@ object AndroidKeyStoreProvider:
     } }
 }
 
+/**
+ * A [Signer][at.asitplus.signum.indispensable.sign.Signer] for a key stored in the Android Key Store.
+ * If the key requires user authentication, signing shows a biometric prompt, which needs a [FragmentActivity]
+ * (the current one by default, or the one set in the signer configuration).
+ * [keyInfo] exposes the key's properties as reported by the Key Store.
+ */
 abstract class AndroidKeystoreSigner protected constructor(
     internal val jcaPrivateKey: PrivateKey,
     final override val alias: String,
@@ -470,6 +489,7 @@ abstract class AndroidKeystoreSigner protected constructor(
         return@make parseSignatureFromJca(jcaSig)
     }}
 
+    /** Parses the signature bytes returned by the JCA into the algorithm's [Signature] type. */
     abstract fun parseSignatureFromJca(jcaSig: ByteArray): Signature
 
     class ECDSA internal constructor(jcaPrivateKey: PrivateKey,
@@ -525,8 +545,10 @@ abstract class AndroidKeystoreSigner protected constructor(
     }
 }
 
+/** Whether using this key requires user authentication. */
 val AndroidKeystoreSigner.needsAuthentication inline get() =
     keyInfo.isUserAuthenticationRequired
+/** Whether using this key requires user authentication for every single use, i.e., authentication is not valid for any duration. */
 val AndroidKeystoreSigner.needsAuthenticationForEveryUse inline get() =
     keyInfo.isUserAuthenticationRequired &&
             (keyInfo.userAuthenticationValidityDurationSeconds <= 0)
@@ -535,7 +557,7 @@ val AndroidKeystoreSigner.needsAuthenticationForEveryUse inline get() =
  * The Keymaster security level backing this key: one of [KeyProperties.SECURITY_LEVEL_STRONGBOX],
  * [KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT], [KeyProperties.SECURITY_LEVEL_SOFTWARE] or
  * [KeyProperties.SECURITY_LEVEL_UNKNOWN]. Requires API 31+; on older devices returns
- * [KeyProperties.SECURITY_LEVEL_UNKNOWN] (use [isStrongBoxBacked] / `keyInfo.isInsideSecureHardware` there).
+ * [KeyProperties.SECURITY_LEVEL_UNKNOWN] (use [isInsideSecureHardware] there; [isStrongBoxBacked] is `null`).
  */
 val AndroidKeystoreSigner.securityLevel: Int get() = when {
     (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) -> keyInfo.securityLevel
@@ -548,7 +570,7 @@ val AndroidKeystoreSigner.isStrongBoxBacked: Boolean? get() = when {
     else -> null
 }
 
-/** Whether this key is inside any secure hardware (TEE or StrongBox). */
+/** Whether this key is inside any secure hardware (TEE or StrongBox; on API 31+ also an unspecified secure environment). */
 @Suppress("DEPRECATION")
 val AndroidKeystoreSigner.isInsideSecureHardware: Boolean get() = when {
     (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) -> (

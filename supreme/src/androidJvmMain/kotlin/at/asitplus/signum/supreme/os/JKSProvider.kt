@@ -33,6 +33,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.use
 
+/** Key configuration of the [JKSProvider], on top of the common [PlatformSigningKeyConfigurationBase] options. */
 class JKSSigningKeyConfiguration: PlatformSigningKeyConfigurationBase<JKSSignerConfiguration>() {
     /** The registered JCA provider to use. */
     var provider: JCAProviderRef = JCAProviderRef.None
@@ -48,6 +49,7 @@ class JKSSigningKeyConfiguration: PlatformSigningKeyConfigurationBase<JKSSignerC
     }
 }
 
+/** Signer configuration of the [JKSProvider]. */
 class JKSSignerConfiguration: PlatformSignerConfigurationBase() {
     /** The registered JCA provider to use. */
     var provider: JCAProviderRef = JCAProviderRef.None
@@ -56,11 +58,20 @@ class JKSSignerConfiguration: PlatformSignerConfigurationBase() {
 }
 
 // @Service
+/**
+ * Extension point of the [JKSProvider]: decides how key pairs are generated and which [JKSSigner] wraps a stored key.
+ * Implementations are discovered through the [ServiceLoader]; returning `null` declines the request, so that the next
+ * provider is tried.
+ */
 interface JavaKeyStoreOperationsProvider {
+    /**
+     * Generates a key pair for [config], returning it together with the signature algorithm that its certificate is
+     * signed with. Return `null` to decline.
+     */
     fun createKeyPair(config: JKSSigningKeyConfiguration): Pair<SignatureAlgorithm, KeyPair>?
 
     /**
-     * Construct an [JKSSigner] for the given values.
+     * Construct a [JKSSigner] for the given values. Return `null` to decline.
      * Implementers likely only need to determine the [SignatureAlgorithm] to expose, and have their subclass
      * implement the relevant [Signer] marker interface (if applicable).
      *
@@ -70,6 +81,12 @@ interface JavaKeyStoreOperationsProvider {
     fun getJKSSigner(jcaPrivateKey: PrivateKey, alias: String, config: JKSSignerConfiguration, attestation: SelfAttestation) : JKSSigner?
 }
 
+/**
+ * Built-in [JavaKeyStoreOperationsProvider]: handles EC keys on built-in curves and RSA keys.
+ *
+ * Signers for stored keys use the configured digest (and padding for RSA); if none is configured, they default to
+ * SHA-256 (and RSA-PSS).
+ */
 object SupremeJKSOperationsProvider : JavaKeyStoreOperationsProvider {
     override fun createKeyPair(config: JKSSigningKeyConfiguration): Pair<SignatureAlgorithm, KeyPair>? =
         when (val algSpec = DSL.options(config.ec, config.rsa)) {
@@ -139,12 +156,17 @@ object SupremeJKSOperationsProvider : JavaKeyStoreOperationsProvider {
         }
 }
 
+/**
+ * A [Signer] for a key stored in a [JKSProvider]. Its [attestation] is a [SelfAttestation] wrapping the key's certificate.
+ */
 interface JKSSigner: Signer, Signer.WithAlias, Signer.Attestable<SelfAttestation> {
+    /** [JKSSigner] for ECDSA keys. */
     class EC internal constructor (privateKey: PrivateKey, provider: JCAProviderRef,
                                    publicKey: EcdsaPublicKey, signatureAlgorithm: EcdsaAlgorithm,
                                    override val alias: String, override val attestation: SelfAttestation)
         : SupremeEphemeralJvmSigner.EC(privateKey, provider, publicKey, signatureAlgorithm), JKSSigner
 
+    /** [JKSSigner] for RSA keys. */
     class RSA internal constructor (privateKey: PrivateKey, provider: JCAProviderRef,
                                     publicKey: RsaPublicKey, signatureAlgorithm: RsaAlgorithm,
                                     override val alias: String, override val attestation: SelfAttestation)
@@ -194,6 +216,12 @@ interface JKSAccessor {
     fun forWriting(): WriteAccessorBase
 }
 
+/**
+ * Signing provider backed by a Java [KeyStore] (JKS, PKCS#12, ...), available on the JVM and on Android.
+ * Create instances using [JKSProvider.invoke] (configured through [JKSProviderConfiguration]) or [JKSProvider.Ephemeral].
+ *
+ * Created keys are stored together with a self-signed certificate whose subject is `CN=<alias>`.
+ */
 class JKSProvider internal constructor (private val access: JKSAccessor)
     : SigningProviderI<JKSSigner, JKSSignerConfiguration, JKSSigningKeyConfiguration> {
 
@@ -267,12 +295,16 @@ class JKSProvider internal constructor (private val access: JKSAccessor)
     }
 
     companion object {
+        /** Creates a provider as specified by [configure]. Without configuration, the provider is [ephemeral][JKSProviderConfiguration.ephemeral]. */
         operator fun invoke(configure: DSLConfigureFn<JKSProviderConfiguration> = null) =
             makePlatformSigningProvider(DSL.resolve(::JKSProviderConfiguration, configure))
+        /** Creates a provider backed by a new, empty, in-memory key store of the given [type]. Its keys are lost with the provider. */
         fun Ephemeral(type: String = KeyStore.getDefaultType(), provider: JCAProviderRef) =
             JKSProvider(DummyJKSAccessor(keystoreGetInstance(type, provider).apply { load(null) }))
+        /** Like the other `Ephemeral` overloads, selecting the JCA provider by name (`null`: any provider). */
         fun Ephemeral(type: String = KeyStore.getDefaultType(), provider: String? = null) =
             Ephemeral(type, JCAProviderRef.Of(provider))
+        /** Like the other `Ephemeral` overloads, selecting the JCA provider by instance (`null`: any provider). */
         fun Ephemeral(type: String = KeyStore.getDefaultType(), provider: Provider?) =
             Ephemeral(type, JCAProviderRef.Of(provider))
     }
@@ -397,7 +429,7 @@ class JKSProviderConfiguration internal constructor(): PlatformSigningProviderCo
     class EphemeralKeyStore internal constructor(): KeyStoreConfiguration() {
         /** The KeyStore type to use. */
         var storeType: String = KeyStore.getDefaultType()
-        /** The JCA provider to use. Leave `null` to not care. */
+        /** The JCA provider to use. Leave as [JCAProviderRef.None] to not care. */
         var provider: JCAProviderRef = JCAProviderRef.None
     }
 
@@ -414,7 +446,7 @@ class JKSProviderConfiguration internal constructor(): PlatformSigningProviderCo
         }
     }
 
-    /** Accesses a keystore on disk. Automatically flushes back to disk. Use `file { path = ... }.`*/
+    /** Accesses a keystore on disk. Automatically flushes back to disk. Use `file { file = ... }`. */
     val file get() = _keystore.option("FILE_KEYSTORE", ::KeyStoreFile)
     class KeyStoreFile internal constructor(): KeyStoreConfiguration() {
         companion object {
@@ -436,9 +468,13 @@ class JKSProviderConfiguration internal constructor(): PlatformSigningProviderCo
         lateinit var file: Path
         /** The password to protect the keystore with */
         var password: CharArray? = null
-        /** The JCA provider to use. Leave default to use any. */
+        /** The JCA provider to use. Leave as [JCAProviderRef.None] to use any. */
         var provider: JCAProviderRef = JCAProviderRef.None
-        /** Whether to open the keystore file in read-only mode. Changes can be made, but will not be flushed to disk. Defaults to false. */
+        /**
+ * Whether to treat the keystore file as read-only. Defaults to false.
+ * Currently, this only prevents [createIfMissing] from creating a missing file; changes made through the provider
+ * are still written back to the file.
+ */
         var readOnly = false
         /** Whether to create the keystore file if missing. Defaults to true. Will be forced to false if `readOnly = true` is set. */
         var createIfMissing = true
@@ -449,7 +485,7 @@ class JKSProviderConfiguration internal constructor(): PlatformSigningProviderCo
         }
     }
 
-    /** Accesses a keystore via a custom [JKSAccessor]. Use `keystoreCustomAccessor { accessor = ... }` */
+    /** Accesses a keystore via a custom [JKSAccessor]. Use `customAccessor { accessor = ... }`. */
     val customAccessor get() = _keystore.option("CUSTOM_ACCESSOR", ::KeyStoreAccessor)
     class KeyStoreAccessor internal constructor(): KeyStoreConfiguration() {
         /** A custom [JKSAccessor] to use. */
