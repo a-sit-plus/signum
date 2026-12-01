@@ -4,8 +4,7 @@ import kotlin.reflect.KProperty
 
 /**
  * The meta functionality that enables us to easily create DSLs.
- * @see at.asitplus.signum.supreme.dsl.DSLInheritanceDemonstration
- * @see at.asitplus.signum.supreme.dsl.DSLVarianceDemonstration
+ * See the `DSLInheritanceDemonstration` and `DSLVarianceDemonstration` tests in Supreme for worked examples.
  */
 object DSL {
     /** Resolve a DSL lambda to a concrete configuration */

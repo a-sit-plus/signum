@@ -73,7 +73,7 @@ internal fun compressY(curve: ShortWeierstrassCurve, x: ModularBigInteger, y: Mo
  *
  * @param curve can only be one of the currently supported curves
  * @param x not necessarily valid bytearray encoding of x-coordinate on given curve
- * @param root is used to determine which y-coordinate to take
+ * @param sign is used to determine which y-coordinate to take
 
  *
  * @throws IllegalArgumentException if curve gets added that violates our current assumptions

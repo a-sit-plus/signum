@@ -14,14 +14,14 @@ interface InMemoryKeysProvider {
     /** Create a new [Signer.WithExportableKey] given [config].
      * Implementers may choose to re-use some of Signum's scaffolding:
      * - On JVM, see Signum's `SupremeEphemeralJvmSigner`, which forwards to `JcaMappingProvider`.
-     * - On iOS, see Signum's `SupremeEphemeralIOSSigner`.
+     * - On iOS, see Signum's `SupremeIosEphemeralSigner`.
      */
     suspend fun makeEphemeralSigner(config: EphemeralSignerConfiguration): Signer.WithExportableKey?
 
     /** Create a [Signer.WithExportableKey] using the given [algorithm]/[privateKey] combination.
      * Implementers may choose to re-use some of Signum's scaffolding:
-     * - On JVM, see Signum's `SupremeEphemeralSigner`, which forwards to `JcaMappingProvider`.
-     * - On iOS, see Signum's `SupremeEphemeralIOSSigner`.
+     * - On JVM, see Signum's `SupremeEphemeralJvmSigner`, which forwards to `JcaMappingProvider`.
+     * - On iOS, see Signum's `SupremeIosEphemeralSigner`.
      */
     fun createSignerForKey(algorithm: SignatureAlgorithm, privateKey: PrivateKey.WithPublicKey, config: InMemorySignerConfiguration): Signer.WithExportableKey?
 }
