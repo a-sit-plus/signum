@@ -5,7 +5,7 @@ import at.asitplus.io.MultiBase
 import at.asitplus.io.UVarInt
 import at.asitplus.io.multibaseDecode
 import at.asitplus.io.multibaseEncode
-import at.asitplus.catchingUnwrapped
+import at.asitplus.signum.runCatchingNonFatal
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
@@ -90,11 +90,11 @@ fun PublicKey.equalsCryptographically(other: PublicKey) =
 
 /** Whether the actual underlying key (irrespective of any format-specific metadata) is equal */
 fun SpecializedPublicKey.equalsCryptographically(other: PublicKey) =
-    catchingUnwrapped { toPublicKey() }.getOrNull()?.equalsCryptographically(other) ?: false
+    runCatchingNonFatal { toPublicKey() }.getOrNull()?.equalsCryptographically(other) ?: false
 
 /** Whether the actual underlying key (irrespective of any format-specific metadata) is equal */
 fun SpecializedPublicKey.equalsCryptographically(other: SpecializedPublicKey) =
-    catchingUnwrapped { toPublicKey() }.getOrNull()?.let { other.equalsCryptographically(it) } ?: false
+    runCatchingNonFatal { toPublicKey() }.getOrNull()?.let { other.equalsCryptographically(it) } ?: false
 
 /** Whether the actual underlying key (irrespective of any format-specific metadata) is equal */
 fun PublicKey.equalsCryptographically(other: SpecializedPublicKey) =

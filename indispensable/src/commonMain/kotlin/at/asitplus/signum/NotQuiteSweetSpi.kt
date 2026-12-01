@@ -2,7 +2,6 @@
 
 package at.asitplus.signum
 
-import at.asitplus.nonFatalOrThrow
 import at.asitplus.signum.indispensable.SourceRepresentationStorage
 import at.asitplus.signum.indispensable.WithSourceRepresentation
 import kotlin.reflect.KClass

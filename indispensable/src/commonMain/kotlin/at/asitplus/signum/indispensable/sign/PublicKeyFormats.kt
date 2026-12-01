@@ -3,7 +3,7 @@ package at.asitplus.signum.indispensable.sign
 import at.asitplus.awesn1.*
 import at.asitplus.awesn1.crypto.SubjectPublicKeyInfo
 import at.asitplus.awesn1.crypto.Sec1EcPublicKeyInfo
-import at.asitplus.catchingUnwrapped
+import at.asitplus.signum.runCatchingNonFatal
 import at.asitplus.io.UVarInt
 import at.asitplus.io.UVarInt.Companion.varint
 import at.asitplus.signum.SignumInternals
@@ -171,7 +171,7 @@ class EcdsaPublicKey(
         fun fromAnsiX963Bytes(curve: ShortWeierstrassCurve, src: ByteArray): EcdsaPublicKey {
             val numBytes = curve.coordinateLength.bytes.toInt()
 
-            val prefix = catchingUnwrapped { ANSIECPrefix.fromPrefixByte(src[0]) }
+            val prefix = runCatchingNonFatal { ANSIECPrefix.fromPrefixByte(src[0]) }
                 .getOrElse { throw IllegalArgumentException("Invalid X9.63 EC key format") }
 
             if (prefix.isUncompressed) {

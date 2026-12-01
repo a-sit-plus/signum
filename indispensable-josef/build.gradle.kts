@@ -21,6 +21,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":indispensable"))
+            api(kmmresult())
             implementation(project(":internals"))
             api(libs.multibase)
             implementation(libs.bignum) //Intellij bug work-around

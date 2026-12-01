@@ -90,6 +90,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":indispensable"))
+            api(kmmresult())
             implementation(project(":internals"))
             implementation(coroutines())
             implementation(napier()) //TODO: modulator!
