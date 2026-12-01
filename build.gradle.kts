@@ -77,9 +77,16 @@ val androidDeviceExamplesVerified =
     providers.gradleProperty("signum.docs.androidDeviceExamplesVerified").orNull == "true"
 val strictSnippets = providers.gradleProperty("signum.docs.strictSnippets").orNull == "true"
 
+val migrationLegacyExamples by tasks.registering(Exec::class) {
+    group = "documentation"
+    workingDir(rootDir)
+    commandLine("./gradlew", "-p", "docs/migration-legacy", "--console=plain", "jvmTest", "compileAndroidMain", "compileKotlinIosSimulatorArm64")
+}
+
 val docsExamples by tasks.registering {
     group = "documentation"
     description = "Runs documentation examples on each module's declared targets."
+    dependsOn(migrationLegacyExamples)
     subprojects.forEach { p ->
         dependsOn(p.tasks.matching {
             it.name.startsWith("docsExamples") &&

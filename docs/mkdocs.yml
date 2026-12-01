@@ -91,6 +91,10 @@ markdown_extensions:
         - ../supreme/src/commonTest/kotlin
         - ../supreme/src/iosTest/kotlin
         - ../supreme/src/jvmTest/kotlin
+        - migration-legacy/src/commonTest/kotlin
+        - migration-legacy/src/jvmTest/kotlin
+        - migration-legacy/src/androidMain/kotlin
+        - migration-legacy/src/iosMain/kotlin
   - pymdownx.superfences
   - pymdownx.tabbed:
       alternate_style: true
@@ -104,6 +108,7 @@ nav:
   - Manual:
       - Overview: index.md
       - CHANGELOG.md
+      - Migration: migration.md
       - Examples: examples.md
       - Extensibility: extensibility.md
       - Modules:
