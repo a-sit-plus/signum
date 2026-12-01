@@ -21,12 +21,15 @@ kotlin {
         commonMain {
             dependencies {
                 api(project(":indispensable"))
-                api(kmmresult())
                 implementation(project(":internals"))
                 implementation(libs.bignum) //Intellij bug work-around
                 api(libs.cidre)
                 api(libs.urikmp)
             }
+        }
+
+        commonTest.dependencies {
+            implementation(kmmresult())
         }
 
         jvmTest {
@@ -44,7 +47,6 @@ exportXCFramework(
     static = false,
     serialization("json"),
     datetime(),
-    kmmresult(),
     project(":indispensable"),
     libs.awesn1.crypto,
     libs.awesn1.oids,

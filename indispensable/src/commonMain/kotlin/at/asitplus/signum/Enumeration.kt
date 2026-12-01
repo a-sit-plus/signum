@@ -1,5 +1,7 @@
 package at.asitplus.signum
 
+import at.asitplus.nonFatalOrThrow
+
 /**
  * Values of a type that are currently known: built-ins plus whatever registered providers contribute.
  * A snapshot, not exhaustive. It may grow when providers are registered. Duplicates are removed by equality.

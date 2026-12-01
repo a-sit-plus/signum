@@ -8,7 +8,7 @@ import at.asitplus.awesn1.crypto.Sec1EcPublicKeyInfo
 import at.asitplus.awesn1.crypto.Sec1EcPublicKeyInfo.Companion.from
 import at.asitplus.awesn1.crypto.SubjectPublicKeyInfo
 import at.asitplus.io.UVarInt
-import at.asitplus.signum.runCatchingNonFatal
+import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
@@ -117,7 +117,7 @@ object EcdsaPublicKeyAsn1Constructors :
     (asn1Decoders(SubjectPublicKeyInfo.Companion) { src: SubjectPublicKeyInfo ->
         // Built-in curves are decoded directly (also before any provider is installed); all other SPKIs are
         // dispatched to the installed providers, exactly as `PublicKey.fromAsn1` does.
-        val sec1 = runCatchingNonFatal { Sec1EcPublicKeyInfo.of(src, Signum.Der) }.getOrNull()
+        val sec1 = catchingUnwrapped { Sec1EcPublicKeyInfo.of(src, Signum.Der) }.getOrNull()
         if (sec1 != null && BuiltInECCurve.entries.any { it.oid == sec1.curveOid })
             EcdsaPublicKey.fromAsn1.SEC1(sec1)
         else when (val decoded = PublicKey.fromAsn1(src)) {

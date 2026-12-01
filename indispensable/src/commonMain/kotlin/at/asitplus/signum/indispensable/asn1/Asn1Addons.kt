@@ -2,7 +2,7 @@ package at.asitplus.awesn1
 
 import at.asitplus.awesn1.encoding.Asn1
 import at.asitplus.awesn1.encoding.decode
-import at.asitplus.signum.runCatchingNonFatal
+import at.asitplus.catchingUnwrapped
 import com.ionspin.kotlin.bignum.integer.BigInteger
 import com.ionspin.kotlin.bignum.integer.Sign
 import com.ionspin.kotlin.bignum.integer.util.fromTwosComplementByteArray
@@ -52,7 +52,7 @@ fun Asn1Primitive.decodeToBigInteger(assertTag: Asn1Element.Tag = Asn1Element.Ta
 /** Exception-free version of [decodeToBigInteger] */
 @Suppress("NOTHING_TO_INLINE")
 inline fun Asn1Primitive.decodeToBigIntegerOrNull(assertTag: Asn1Element.Tag = Asn1Element.Tag.INT) =
-    runCatchingNonFatal { decodeToBigInteger(assertTag) }.getOrNull()
+    catchingUnwrapped { decodeToBigInteger(assertTag) }.getOrNull()
 
 /**
  * Decodes a [BigInteger] from [bytes] assuming the same encoding as the [Asn1Primitive.content] property of an [Asn1Primitive] containing an ASN.1 INTEGER

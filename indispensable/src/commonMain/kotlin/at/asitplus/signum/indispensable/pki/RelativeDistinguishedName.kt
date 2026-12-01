@@ -2,11 +2,11 @@ package at.asitplus.signum.indispensable.pki
 
 import at.asitplus.awesn1.*
 import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
+import at.asitplus.catchingUnwrappedAs
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
-import at.asitplus.signum.runCatchingNonFatal
 import at.asitplus.signum.indispensable.SourceRepresentationStorage
 import at.asitplus.signum.indispensable.WithSourceRepresentation
 import at.asitplus.signum.indispensable.fromAsn1
@@ -157,21 +157,15 @@ interface AttributeTypeAndValue : Identifiable, WithSourceRepresentation {
             return this.split(regex, limit = 2)
         }
 
-        private inline fun parseAttribute(block: () -> AttributeTypeAndValue): AttributeTypeAndValue =
-            runCatchingNonFatal(block).getOrElse { failure ->
-                if (failure is UnsupportedCryptoException) throw failure
-                throw UnsupportedCryptoException(failure.message, failure)
-            }
-
         /** constructs an ATV from type-value string form (e.g., `CN=Alice`) */
-        fun fromString(str: String) = parseAttribute {
+        fun fromString(str: String) = catchingUnwrappedAs(a = ::UnsupportedCryptoException) {
             val parts = str.splitFirstUnescaped( '=')
             if (parts.size != 2) throw Asn1Exception("Invalid ATV string: $str")
             fromString(parts[0], parts[1])
-        }
+        }.getOrThrow()
 
         /** constructs an ATV from a type-value pair */
-        fun fromString(type: String, value: String): AttributeTypeAndValue = parseAttribute {
+        fun fromString(type: String, value: String): AttributeTypeAndValue = catchingUnwrappedAs(a = ::UnsupportedCryptoException) {
             // covered options:
             // oid=kotlinstring
             // oid=#hexstring
@@ -201,7 +195,7 @@ interface AttributeTypeAndValue : Identifiable, WithSourceRepresentation {
             ServiceLoader.load<AttributeTypeAndValueProvider>().get(type) {
                 decodeATV(oid, resolvedValue)
             }
-        }
+        }.getOrThrow()
     }
 }
 

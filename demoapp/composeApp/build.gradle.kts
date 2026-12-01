@@ -31,6 +31,7 @@ kotlin {
         }
         commonMain.dependencies {
             implementation(libs.supreme)
+            implementation(libs.kmmresult)
             implementation(compose.runtime)
             implementation(compose.material3)
             implementation(compose.materialIconsExtended)
