@@ -51,6 +51,7 @@ sealed interface CoseAlgorithm {
     @Deprecated("Use value instead", ReplaceWith("coseValue"))
     val value get() = coseValue
 
+    /** COSE algorithms that provide data integrity: the union of [CoseAlgorithm.Signature] and [CoseAlgorithm.MAC] algorithms. */
     @Serializable(with = CoseAlgorithmSerializer::class)
     sealed class DataIntegrity(override val coseValue: Int) : CoseAlgorithm {
         companion object : Enumeration<DataIntegrity> {

@@ -22,8 +22,10 @@ data class CoseMac<P : Any?> internal constructor(
     val wireFormat: CoseBytes,
 ) {
 
+    /** The protected header, parsed from the retained protected header bytes of [wireFormat]. */
     val protectedHeader: CoseHeader get() = wireFormat.protectedHeader
 
+    /** The unprotected header, delegating to [wireFormat]. */
     val unprotectedHeader: CoseHeader? get() = wireFormat.unprotectedHeader
 
     /**

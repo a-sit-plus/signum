@@ -87,6 +87,7 @@ interface SignatureAlgorithm : WithSourceRepresentation {
     }
 }
 
+/** Implemented by types that wrap a [SignatureAlgorithm] in [algorithm]. */
 interface SpecializedSignatureAlgorithm {
     val algorithm: SignatureAlgorithm
 }

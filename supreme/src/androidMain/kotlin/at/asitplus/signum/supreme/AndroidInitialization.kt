@@ -39,6 +39,11 @@ private fun init(context: Application) {
     Napier.v { "Signum library initialized!" }
 }
 
+/**
+ * Content provider that initializes Supreme on application start-up, by registering the lifecycle callbacks that track
+ * the current activity (needed for authentication prompts). It is declared in the library's manifest, requires the
+ * application to declare an `applicationId`, and otherwise supports no content operations.
+ */
 class InitProvider: ContentProvider() {
     override fun onCreate(): Boolean {
         init(context as? Application ?: return false)

@@ -11,11 +11,13 @@ import at.asitplus.signum.indispensable.SignumEncodingHelpers.decodeWith
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.fromAsn1
 
+/** Provider contract for converting [AttributeTypeAndValue]s to and from their ASN.1 form. Functions return `null` if the provider does not support the value. */
 interface AttributeTypeAndValueAsn1Provider {
     fun decodeFromAsn1(value: X500AttributeTypeAndValue): AttributeTypeAndValue?
     fun encodeToAsn1(value: AttributeTypeAndValue): X500AttributeTypeAndValue?
 }
 
+/** Provider contract for converting [CsrAttribute]s to and from their ASN.1 form. Functions return `null` if the provider does not support the value. */
 interface CsrAttributeAsn1Provider {
     fun decodeFromAsn1(value: Pkcs10CsrAttribute): CsrAttribute?
     fun encodeToAsn1(value: CsrAttribute): Pkcs10CsrAttribute?
@@ -28,6 +30,7 @@ internal fun decodeAsn1Attribute(source: X500AttributeTypeAndValue): AttributeTy
         { wire, failure -> AttributeTypeAndValue.Unknown(wire.oid, wire, failure) },
     )(source)
 
+/** [AttributeTypeAndValueAsn1Provider] for text-valued attributes. */
 object AttributeAsn1Provider : AttributeTypeAndValueAsn1Provider {
     override fun decodeFromAsn1(value: X500AttributeTypeAndValue) =
         decodeFromAsn1(value.oid, value.value)
@@ -71,6 +74,7 @@ object AttributeAsn1Provider : AttributeTypeAndValueAsn1Provider {
     }
 }
 
+/** [CsrAttributeAsn1Provider] for the [ExtensionRequest] attribute. */
 object ExtensionRequestCsrProvider : CsrAttributeAsn1Provider {
     override fun decodeFromAsn1(value: Pkcs10CsrAttribute): CsrAttribute? =
         if (value.oid == CsrAttribute.EXTENSION_REQUEST_OID)

@@ -6,6 +6,7 @@ import at.asitplus.signum.indispensable.installIndispensable
 import at.asitplus.signum.indispensable.misc.BitLength
 
 
+/** A key derivation function. */
 interface KDF {
     companion object {
         init { Signum.installIndispensable() }
@@ -13,6 +14,7 @@ interface KDF {
 }
 
 // @Service
+/** Provider contract for performing key derivation. */
 interface KDFOperationProvider {
     /** If the [KDF] in question is supported by this provider, perform it; otherwise, return null or throw */
     suspend fun deriveKey(kdf: KDF, salt: ByteArray, ikm: ByteArray, derivedKeyLength: BitLength): ByteArray?

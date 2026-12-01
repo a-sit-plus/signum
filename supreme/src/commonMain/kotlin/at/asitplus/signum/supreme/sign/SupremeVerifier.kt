@@ -19,9 +19,19 @@ import at.asitplus.signum.indispensable.sign.SignatureVerifier
 import at.asitplus.signum.indispensable.sign.SignatureVerifierProvider
 import at.asitplus.signum.indispensable.sign.verifierFor
 
+/**
+ * ECDSA verifier implemented in Kotlin on top of the digest providers (no platform signature API involved).
+ * Obtain instances through [SupremeKotlinVerifierProvider], or just use [verifierFor].
+ */
 class KotlinEcdsaVerifier
     internal constructor (override val signatureAlgorithm: EcdsaAlgorithm, override val publicKey: EcdsaPublicKey)
     : EcdsaVerifier {
+    /**
+     * Verifies [sig] over [data].
+     *
+     * @throws InvalidSignature if the signature is invalid
+     * @throws IllegalArgumentException if [sig] is not an ECDSA signature or does not fit the key's curve
+     */
     override suspend fun verify(data: SignatureInput, sig: Signature): SignatureVerifier.Success {
         require(sig is EcdsaSignature)
             { "Attempted to validate ${sig::class.simpleName} signature using EC public key" }
@@ -53,6 +63,11 @@ class KotlinEcdsaVerifier
     }
 }
 
+/**
+ * Provides [KotlinEcdsaVerifier]s for ECDSA over built-in curves.
+ * Declines (returns `null`) for every other algorithm and for custom curves.
+ * Throws [UnsupportedOperationException] if a specific JCA provider was requested through the verifier configuration.
+ */
 object SupremeKotlinVerifierProvider : SignatureVerifierProvider {
     override fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration): SignatureVerifier? {
         if (config.jvm.v.provider != JCAProviderRef.None) throw UnsupportedOperationException("Not substituting Kotlin verifier when specific JCA provider is requested")

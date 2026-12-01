@@ -35,6 +35,7 @@ val PublicKey.iosEncoded: ByteArray
         }.bitCarryingBytes
     }
 
+/** Provider contract for converting [PublicKey]s to and from their X.509 `SubjectPublicKeyInfo` form. Both functions return `null` if the provider does not support the value. */
 interface Asn1PublicKeyFormatProvider {
     /** Return the ASN.1 representation, or null if this provider does not support the value. */
     fun encodeToAsn1(value: PublicKey): SubjectPublicKeyInfo? = null
@@ -45,6 +46,7 @@ interface Asn1PublicKeyFormatProvider {
     fun decodeFromDidKey(codec: UVarInt, keyBytes: ByteArray): PublicKey?
 }
 
+/** Decoders that construct an [RsaPublicKey] from its ASN.1 representations. */
 object RsaPublicKeyAsn1Constructors
     : Asn1EncodingHelpers.Asn1Decoders.WithPEM<SubjectPublicKeyInfo, RsaPublicKey> by
     (asn1Decoders(SubjectPublicKeyInfo.Companion) { src: SubjectPublicKeyInfo ->
@@ -64,6 +66,7 @@ object RsaPublicKeyAsn1Constructors
 
 val RsaPublicKey.Companion.fromAsn1 get() = RsaPublicKeyAsn1Constructors
 
+/** Encoders that convert an [RsaPublicKey] to its ASN.1 representations. */
 class RsaPublicKeyAsn1Converters(self: RsaPublicKey) :
     Asn1EncodingHelpers.Asn1Encoders.WithPEM<SubjectPublicKeyInfo> by
     (self.asn1Encoders { SubjectPublicKeyInfo.from(convert(it), Signum.Der) })
@@ -77,6 +80,7 @@ class RsaPublicKeyAsn1Converters(self: RsaPublicKey) :
 
 val RsaPublicKey.asn1 get() = RsaPublicKeyAsn1Converters(this)
 
+/** Encoders that convert an [EcdsaPublicKey] to its ASN.1 representations. */
 class EcdsaPublicKeyAsn1Converters(self: EcdsaPublicKey) :
     Asn1EncodingHelpers.Asn1Encoders.WithPEM<SubjectPublicKeyInfo> by
     (self.asn1Encoders { spki(self) })
@@ -106,6 +110,7 @@ class EcdsaPublicKeyAsn1Converters(self: EcdsaPublicKey) :
 
 val EcdsaPublicKey.asn1 get() = EcdsaPublicKeyAsn1Converters(this)
 
+/** Decoders that construct an [EcdsaPublicKey] from its ASN.1 representations. */
 @OptIn(SignumInternals::class)
 object EcdsaPublicKeyAsn1Constructors :
     Asn1EncodingHelpers.Asn1Decoders.WithPEM<SubjectPublicKeyInfo, EcdsaPublicKey> by

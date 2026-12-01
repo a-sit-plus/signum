@@ -72,6 +72,7 @@ signumConventions {
 
 kotlin {
     indispensableTargets()
+    useSupremeForDocsExamples()
 
     sourceSets {
         commonMain { kotlin.srcDir(caseFoldingSources) }

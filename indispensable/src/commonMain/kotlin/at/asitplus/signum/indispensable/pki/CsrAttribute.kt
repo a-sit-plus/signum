@@ -26,6 +26,7 @@ interface CsrAttribute : Identifiable, WithSourceRepresentation {
     }
 }
 
+/** The PKCS#10 extension request attribute, carrying at least one [CertificateExtension]. */
 data class ExtensionRequest(val extensions: List<CertificateExtension>) : CsrAttribute {
     override val oid get() = CsrAttribute.EXTENSION_REQUEST_OID
     override val sourceRepresentation = SourceRepresentationStorage()

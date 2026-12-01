@@ -10,9 +10,9 @@ hide:
 </figure>
 
 
-This app showcases the _Supreme_ KMP Crypto provider on JVM, Android and on iOS.
+This app showcases the _Supreme_ KMP Crypto provider on JVM, Android and iOS. The demo uses the Signum sources from the parent repository through a Gradle composite build.
 It is possible to generate key pairs, sign data, verify the signature, and demonstrate
-key agreement ([souce code](https://github.com/a-sit-plus/signum/blob/main/demoapp/)).
+key agreement ([source code](https://github.com/a-sit-plus/signum/blob/main/demoapp/)).
 
 Generation of attestation statements is also supported, although on iOS, only P-256 keys can be attested due to platform constraints.
 The default JVM provider does not natively support the creation of attestation statements, so it is a NOOP there.
@@ -31,19 +31,23 @@ As can be seen, no activity passing and callbacks are required, even for biometr
 ### Before running!
 - check your system with [KDoctor](https://github.com/Kotlin/kdoctor)
 - install JDK 17 on your machine
-- add `local.properties` file to the project root and set a path to Android SDK there
+- the demo uses Kotlin 2.4.21 and Android Gradle Plugin 9.1.1
+- add a `local.properties` file in `demoapp/` and set the Android SDK path there, or set `ANDROID_HOME`
 
 ### Android
-To run the application on android device/emulator:
-- open project in Android Studio and run imported android run configuration
+Run the demo app's wrapper from `demoapp/`; its settings include the parent Signum build:
+- to run the application on an Android device/emulator, open the `demoapp/` project in Android Studio and run the imported Android configuration
 
 To build the application bundle:
-- run `./gradlew :composeApp:assembleDebug`
-- find `.apk` file in `composeApp/build/outputs/apk/debug/composeApp-debug.apk`
+- run `./gradlew --no-daemon :composeApp:assembleDebug` from `demoapp/`
+- find the APK at `demoapp/composeApp/build/outputs/apk/debug/composeApp-debug.apk`
+
+The app compiles against Android API level 36, so install that platform in the Android SDK.
 
 ### iOS
 To run the application on iPhone device/simulator:
-- Open `iosApp/iosApp.xcproject` in Xcode and run standard configuration
+- open `demoapp/iosApp/iosApp.xcodeproj` in Xcode and run the standard configuration
+- to build from the command line for the simulator: `xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build` (run from `demoapp/`; the explicit `ARCHS=arm64` is required because the Compose resource sync cannot resolve a multi-architecture build)
 - Or use [Kotlin Multiplatform Mobile plugin](https://plugins.jetbrains.com/plugin/14936-kotlin-multiplatform-mobile) for Android Studio
 
 **Attestation and biometric auth is not supported on the simulator!** Only Apple could fix this, but this is unlikely to ever happen.
@@ -68,15 +72,15 @@ Since the app is especially aimed at demonstrating interactions with hardware-ba
     7. Current key display; shows the public key of the currently generated/loaded key.
     8. Signature input: This text field can be populated with text to be signed.
     9. _Sign_ the data present in the signature input text field using the current key
-    10. Random, ephemeral key display: This text field is only visible, when loading/generating and EC key and contains a randomly-generated
+    10. Random, ephemeral key display: This text field is only visible when loading/generating an EC key and contains a randomly-generated
     EC key, which is not hardware-backed. This key is used to demonstrate key agreement.
-    11. ECDH key agreement button (only visible, when loading/generating and EC key): Performs an ECDH key agreement based on the current key in hardware and the random ephemeral key from above.
+    11. ECDH key agreement button (only visible when loading/generating an EC key): Performs an ECDH key agreement based on the current key in hardware and the random ephemeral key from above.
     The key agreement is performed in both "directions":
         1. Using the hardware-backed private key and the ephemeral public key from above. This may require biometric authentication, if set.
         2. Using the public part of the hardware-backed key and the private part of the ephemeral key from above. Never requires authentication,
         is unaffected by the [Android key agreement but](features.md#android-key-agreement), and is also available on lower Android versions.
     12. Shared secret display (only visible, when loading/generating and EC key): Displays the generated shared secrets from key agreement.
-    13. Detached signature display: Displays the generated signature (after pushing Button%nbsp;9).
+    13. Detached signature display: Displays the generated signature (after pressing Button%nbsp;9).
     14. _Verify_ the signature from _13_ on the data from _8_.
     15. Key attestation display: shows attestation data from a generated/loaded key (if any).
 

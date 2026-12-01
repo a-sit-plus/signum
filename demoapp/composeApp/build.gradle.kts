@@ -64,7 +64,7 @@ kotlin {
 
 android {
     namespace = "at.asitplus.cryptotest"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 30
@@ -88,6 +88,7 @@ android {
 
     packaging {
         resources.excludes.add("META-INF/versions/9/OSGI-INF/MANIFEST.MF")
+        resources.pickFirsts.add("META-INF/LICENSE.md")
     }
 }
 

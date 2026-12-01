@@ -25,10 +25,10 @@ jobs:
       TESTBALLOON_VERSION_OVERRIDE: ${{ inputs.testballoon-version }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
           submodules: recursive
-      - uses: actions/setup-java@v3
+      - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -71,22 +71,38 @@ jobs:
           find "$ART_DIR" -type f \( -name "*.jar" -o -name "*.klib" -o -name "*.aar" -o -name "*.pom" \) \
             | sort \
             | while read -r file; do
-                rel="${file#${ART_DIR}/}"        # => module/version/filename
+                rel="${file#"${ART_DIR}"/}"        # => module/version/filename
                 IFS='/' read -r module version filename <<< "$rel"
                 echo "| \`$module\` | \`$version\` | \`$filename\` |" >> "$GITHUB_STEP_SUMMARY"
               done
 
+  android-examples:
+    # Docs examples on the pixelAVD managed device; macOS runners cannot run the emulator
+    name: Docs examples - pixelAVD
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CI: true
+    steps:
+      - name: Common setup
+        uses: a-sit-plus/internal-workflows/.github/actions/common-setup@main
+        with:
+          enable-kvm: true
+      - name: Run documentation examples on pixelAVD
+        run: ./gradlew docsExamplesPixelAVDAndroidDeviceTest
+
   deploy-docs:
+    needs: android-examples
     runs-on: macos-latest
     env:
       KOTLIN_VERSION_ENV: ${{ inputs.kotlin-version }}
       TESTBALLOON_VERSION_OVERRIDE: ${{ inputs.testballoon-version }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
           submodules: recursive
-      - uses: actions/setup-java@v3
+      - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -94,8 +110,8 @@ jobs:
         with:
           python-version: 3.x
       - run: pip install mkdocs-material==9.5.40
-      - run: pip install mkdocs-material[imaging]==9.5.40
+      - run: pip install 'mkdocs-material[imaging]==9.5.40'
       - name: Build Dokka HTML
         run: |
           export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib
-          ./gradlew mkDocsSite
+          ./gradlew mkDocsSite -Psignum.docs.androidDeviceExamplesVerified=true

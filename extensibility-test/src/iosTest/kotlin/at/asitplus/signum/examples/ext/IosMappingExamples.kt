@@ -1,0 +1,91 @@
+@file:OptIn(ExperimentalForeignApi::class, SignumInternals::class)
+
+package at.asitplus.signum.examples.ext
+
+import at.asitplus.signum.ServiceLoader
+import at.asitplus.signum.Signum
+import at.asitplus.signum.SignumInternals
+import at.asitplus.signum.indispensable.IosMappingProvider
+import at.asitplus.signum.indispensable.SourceRepresentationStorage
+import at.asitplus.signum.indispensable.ECCurve
+import at.asitplus.signum.indispensable.Signature
+import at.asitplus.signum.indispensable.installIndispensable
+import at.asitplus.signum.indispensable.parseSecKeySignature
+import at.asitplus.signum.indispensable.secKeyAlgorithm
+import at.asitplus.signum.indispensable.sign.EcdsaSignature
+import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
+import at.asitplus.signum.internals.OwnedCFValue
+import at.asitplus.signum.internals.corecall
+import at.asitplus.signum.internals.createCFDictionary
+import at.asitplus.signum.internals.giveToCF
+import at.asitplus.signum.internals.takeFromCF
+import at.asitplus.signum.internals.toByteArray
+import at.asitplus.signum.internals.toNSData
+import de.infix.testBalloon.framework.core.testSuite
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.memScoped
+import platform.Foundation.NSData
+import platform.Security.SecKeyAlgorithm
+import platform.Security.SecKeyCopyPublicKey
+import platform.Security.SecKeyCreateRandomKey
+import platform.Security.SecKeyCreateSignature
+import platform.Security.SecKeyVerifySignature
+import platform.Security.kSecAttrKeySizeInBits
+import platform.Security.kSecAttrKeyType
+import platform.Security.kSecAttrKeyTypeECSECPrimeRandom
+import platform.Security.kSecKeyAlgorithmECDSASignatureMessageX962SHA224
+
+// --8<-- [start:ext-mapping-ios]
+object EcdsaSha224 : SignatureAlgorithm {
+    override val sourceRepresentation get() = SourceRepresentationStorage()
+}
+
+object EcdsaSha224IosMapping : IosMappingProvider { /* (1)! */
+    override fun signatureAlgorithmToSecKeyAlgorithm(algorithm: SignatureAlgorithm): SecKeyAlgorithm? =
+        kSecKeyAlgorithmECDSASignatureMessageX962SHA224.takeIf { algorithm === EcdsaSha224 } /* (2)! */
+
+    override fun parseSignatureBytes(algorithm: SignatureAlgorithm, sigBytes: ByteArray): Signature? =
+        if (algorithm === EcdsaSha224) EcdsaSignature.fromRawSignatureValue(sigBytes).withCurve(ECCurve.SECP_256_R_1)
+        else null /* (3)! */
+}
+// --8<-- [end:ext-mapping-ios]
+
+val IosMappingExamples by testSuite {
+    test("ext-mapping-ios: a custom algorithm maps to a SecKeyAlgorithm and back") {
+        Signum.installIndispensable()
+        // --8<-- [start:ext-mapping-ios-register]
+        ServiceLoader.register<IosMappingProvider>(EcdsaSha224IosMapping)
+        // --8<-- [end:ext-mapping-ios-register]
+        // --8<-- [start:ext-mapping-ios-use]
+        val secKeyAlgorithm = EcdsaSha224.secKeyAlgorithm /* (1)! */
+        // --8<-- [end:ext-mapping-ios-use]
+        (secKeyAlgorithm == kSecKeyAlgorithmECDSASignatureMessageX962SHA224) shouldBe true
+
+        // a native signature produced with the mapped algorithm parses into a Signum signature
+        val message = byteArrayOf(1, 2, 3)
+        memScoped {
+            val key = OwnedCFValue(corecall {
+                SecKeyCreateRandomKey(createCFDictionary {
+                    kSecAttrKeyType mapsTo kSecAttrKeyTypeECSECPrimeRandom
+                    kSecAttrKeySizeInBits mapsTo 256
+                }, error)
+            })
+            val nativeSignature = corecall {
+                SecKeyCreateSignature(key.value, secKeyAlgorithm, message.toNSData().giveToCF(), error)
+            }.takeFromCF<NSData>().toByteArray()
+            // --8<-- [start:ext-mapping-ios-parse]
+            val signature = EcdsaSha224.parseSecKeySignature(nativeSignature)
+            // --8<-- [end:ext-mapping-ios-parse]
+            signature.shouldBeInstanceOf<EcdsaSignature>()
+            val publicKey = SecKeyCopyPublicKey(key.value)
+            corecall {
+                SecKeyVerifySignature(
+                    publicKey, secKeyAlgorithm, message.toNSData().giveToCF(), nativeSignature.toNSData().giveToCF(), error
+                )
+            } shouldBe true
+        }
+        SignatureAlgorithm.entries.contains(EcdsaSha224) shouldBe false
+    }
+}

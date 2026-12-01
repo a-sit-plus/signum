@@ -140,6 +140,7 @@ inline operator fun Point.minus(other: Point) = this + (-other)
 
 // TODO: i'm sure this could be smarter (keyword: "comb")
 // i'm also sure this isn't resistant to timing side channels if that is something you care about
+/** Scalar multiplication of [point] by this number (double-and-add; not resistant to timing side channels). Requires a built-in curve. */
 operator fun BigInteger.times(point: Point): Point {
     point.curve.requireBuiltIn()
     var o = point

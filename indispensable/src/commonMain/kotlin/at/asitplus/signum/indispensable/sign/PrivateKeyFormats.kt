@@ -12,6 +12,7 @@ import at.asitplus.signum.internals.ensureSize
 import com.ionspin.kotlin.bignum.integer.BigInteger
 import com.ionspin.kotlin.bignum.integer.Sign
 
+/** An RSA [PrivateKey]. */
 class RsaPrivateKey(
     private val parameters: Parameters,
 ) : PrivateKey, PrivateKey.WithPublicKey {
@@ -226,6 +227,7 @@ sealed class EcdsaPrivateKey private constructor(
 internal fun positive(value: BigInteger): Asn1Integer.Positive =
     value.toAsn1Integer() as Asn1Integer.Positive
 
+/** Built-in [Asn1PrivateKeyFormatProvider] for RSA and ECDSA keys. ECDSA keys that carry their public key are handled for built-in curves only. */
 object IndispensableAsn1PrivateKeyFormatsProvider : Asn1PrivateKeyFormatProvider {
     override fun encodeToAsn1(value: PrivateKey): Pkcs8PrivateKeyInfo? = when (value) {
         is RsaPrivateKey -> value.asn1.toRepresentation()

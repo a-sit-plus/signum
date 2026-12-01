@@ -17,6 +17,7 @@ import at.asitplus.signum.internals.ensureSize
 import com.ionspin.kotlin.bignum.integer.BigInteger
 import com.ionspin.kotlin.bignum.integer.Sign
 
+/** An ECDSA [Signature], consisting of the integers [r] and [s]. */
 sealed class EcdsaSignature
 @Throws(IllegalArgumentException::class) private constructor(
     val r: BigInteger,
@@ -142,6 +143,7 @@ sealed class EcdsaSignature
     }
 }
 
+/** An RSA [Signature], consisting of its [rawBytes]. */
 class RsaSignature(
     val rawBytes: ByteArray,
 ) : Signature {
@@ -167,6 +169,7 @@ class RsaSignature(
     }
 }
 
+/** Built-in [SignatureFormatProvider] for ECDSA and RSA signatures. */
 object IndispensableSignatureFormats : SignatureFormatProvider {
     override fun encodeToAsn1(value: Signature): X509SignatureValue? = when (value) {
         is EcdsaSignature -> at.asitplus.awesn1.crypto.EcdsaSigValue(value.r.toAsn1Integer(), value.s.toAsn1Integer()).toX509SignatureValue(Signum.Der)

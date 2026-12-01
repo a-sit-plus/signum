@@ -31,7 +31,7 @@ import kotlinx.serialization.serializer
  * [toString] produces the compact string; [toFlattened] produces a [JwsFlattened] view with the same signed bytes.
  * Create signed values through [JwsSigner]. Component construction and copying are internal.
  *
- * Decoding does not verify the signature. To verify it, use [signature] and `jws.signatureInput`.
+ * Decoding does not verify the signature. To verify it, use [signature] and [signatureInput].
  */
 @ConsistentCopyVisibility
 data class JwsCompact<out H : JwsHeader, out P> internal constructor(

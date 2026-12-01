@@ -7,18 +7,21 @@ pluginManagement {
         gradlePluginPortal()
         mavenCentral()
 
-        //required for indispensable modules composite build
-        maven("https://s01.oss.sonatype.org/content/repositories/snapshots")
-        //required for indispensable modules composite build
+        mavenLocal()
         maven {
             url =
                 uri("https://raw.githubusercontent.com/a-sit-plus/gradle-conventions-plugin/mvn/repo")
             name = "aspConventions"
         }
+        maven("https://central.sonatype.com/repository/maven-snapshots/")
     }
 }
 
-includeBuild("..")
+includeBuild("..") {
+    dependencySubstitution {
+        substitute(module("at.asitplus.signum:supreme")).using(project(":supreme"))
+    }
+}
 
 dependencyResolutionManagement {
     repositories {

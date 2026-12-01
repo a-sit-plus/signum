@@ -12,6 +12,7 @@ import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.digest.Digest
 
+/** An ECDSA signature algorithm, with an optional [digest] and an optional required curve. */
 class EcdsaAlgorithm(
     /** The digest to apply to the data, or `null` to directly process the raw data. */
     val digest: Digest?,
@@ -60,6 +61,7 @@ class EcdsaAlgorithm(
     }
 }
 
+/** An RSA signature algorithm, defined by its [parameters]. */
 class RsaAlgorithm(
     val parameters: Parameters<*>,
 ) : SignatureAlgorithm {
@@ -224,6 +226,7 @@ class RsaAlgorithm(
 
 }
 
+/** Built-in [Asn1SignatureAlgorithmProvider] for ECDSA and RSA with SHA-2 digests. */
 object IndispensableAsn1SignatureAlgorithmProvider : Asn1SignatureAlgorithmProvider {
     override val knownAlgorithms: Iterable<SignatureAlgorithm>
         get() = listOf(

@@ -6,43 +6,64 @@ hide:
 # Signum Feature Matrix
 
 This page contains feature matrices, providing a detailed summary of what is and isn't supported.
+Every entry is backed by the sources of this release.
+
+## Targets
+
+The data modules _Indispensable_, _Indispensable PKIX_, _Indispensable Josef_ and _Indispensable Cosef_ share one target set.
+_Supreme_ is the crypto provider and runs on the JVM, Android and iOS only.
+
+| Target                                       | Data modules | _Supreme_ |
+|:---------------------------------------------|:------------:|:---------:|
+| JVM                                          |      ✔       |     ✔     |
+| Android (Indispensable: SDK 26, Supreme: SDK 30) |      ✔       |     ✔     |
+| iOS (device and simulator, arm64)            |      ✔       |     ✔     |
+| Other Apple (macOS, tvOS, watchOS; arm64)    |      ✔       |     ✗     |
+| JS and Wasm/JS                               |      ✔       |     ✗     |
+| Linux (x64, arm64), Windows (mingwX64)       |      ✔       |     ✗     |
+| Android Native (x64, x86, arm32, arm64)      |      ✔†      |     ✗     |
+
+† Android Native targets are only built if the Android NDK is available.
+There are no Intel Apple targets, and no `watchosDeviceArm64` target. For other platforms, the data modules can still be combined with a provider such as the one in
+[Signum on the Web with cryptography-kotlin](examples.md#signum-on-the-web-with-cryptography-kotlin).
 
 ## Operations
 
-The following table provides an overview about the current status of supported and unsupported cryptographic functionality.
-More details about the supported algorithms is provided in the next section.
+The following table provides an overview about the current status of supported and unsupported cryptographic functionality of _Supreme_.
+More details about the supported algorithms are provided in [Supported Algorithms](#supported-algorithms).
 
-| Operation                   |          JVM          | Android |       iOS       |
-|:----------------------------|:---------------------:|:-------:|:---------------:|
-| ASN.1 Encoding + Decoding   |           ✔           |    ✔    |        ✔        |
-| Signature Creation          |           ✔           |    ✔    |        ✔        |
-| Signature Verification      |           ✔           |    ✔    |        ✔        |
-| Digest Calculation          |           ✔           |    ✔    |        ✔        |
-| Attestation                 |           ❋           |    ✔    |       ✔*        |
-| Biometric Auth              |           ✗           |    ✔    |        ✔        |
-| Hardware-Backed Key Storage | through dedicated HSM |    ✔    | P-256 keys only |
-| Key Agreement               |           ✔           |   ✔†    |        ✔        |
-| Asymmetric Encryption       |           ✔           |    ✔    |        ✔        |
-| Symmetric Encryption        |           ✔           |    ✔    |        ✔        |
-| MAC                         |           ✔           |    ✔    |        ✔        |
-| KDF/KSF                     |           ✔           |    ✔    |        ✔        |
+| Operation                          |          JVM          | Android |       iOS       |
+|:-----------------------------------|:---------------------:|:-------:|:---------------:|
+| Signature Creation and Verification |           ✔           |    ✔    |        ✔        |
+| Digest Calculation                 |           ✔           |    ✔    |        ✔        |
+| MAC (HMAC)                         |           ✔           |    ✔    |        ✔        |
+| KDF (PBKDF2, HKDF, scrypt)         |           ✔           |    ✔    |        ✔        |
+| Symmetric Encryption               |           ✔           |    ✔    |        ✔        |
+| Asymmetric (RSA) Encryption        |           ✔           |    ✔    |        ✔        |
+| Key Agreement (ECDH)               |           ✔           |   ✔†    |        ✔        |
+| HPKE                               |           ✔           |    ✔    |        ✔        |
+| Hardware-Backed Key Storage        | through dedicated HSM |    ✔    | P-256 keys only |
+| Biometric / Authentication-Gated Keys |         ✗           |    ✔    |        ✔        |
+| Attestation                        |           ❋           |    ✔    |       ✔*        |
+| Private Key Export                 | ephemeral and imported keys | ephemeral and imported keys | ephemeral and imported keys |
+| Key Persistence                    |  JKS `KeyStore`       | Android KeyStore | Keychain |
 
-Hardware-backed key agreement, asymmetric and symmetric encryption are WIP and will be supported in an upcoming release.
-This is more than a mere lip service, since we (A-SIT Plus GmbH) need this functionality urgently ourselves and are already working on it.
+Hardware-backed keys are created through the `PlatformSigningProvider` on Android and iOS, and can be used for signing and, with the `keyAgreement` purpose, for key agreement (see the notes on [Android](#android-key-agreement) below).
+Symmetric and asymmetric encryption, HPKE, digests, MACs and KDFs work on in-memory keys and data: they are not executed in secure hardware.
+Keys held by platform key stores cannot be exported. Importing private keys into them is not supported either.
 
 ### ❋ JVM Attestation
-The JVM supports a custom attestation format, which can convey attestation
-information inside an X.509 certificate.
-By default, no semantics are attached to it. It can, therefore be used in any way desired, although this is
-highly context-specific.
+On the JVM, the signer of a `JKSProvider` carries a `SelfAttestation`: the X.509 certificate stored with the key in the keystore.
+By default, no semantics are attached to it. It can, therefore, be used in any way desired, although this is highly context-specific.
 For example, if a hardware security module is plugged into the JVM crypto provider (e.g. using PKCS11) and this HSM
-supports attestation, the JVM-specific attestation format can carry this information. WIP!
+supports attestation, the certificate can carry this information.
 If you have suggestions, experience or a concrete use-case where you need this, check the footer and let us know!
 
 ### ✔* iOS Attestation
 iOS supports App attestation, but no direct key attestation. The Supreme crypto provider emulates key attestation
 through app attestation, by _asserting_ the creation of a fresh public/private key pair inside the secure enclave
-through application-layer logic encapsulated by the Supreme crypto provider.  
+through application-layer logic encapsulated by the Supreme crypto provider.
+This only works for Secure Enclave keys on devices that support App Attest. Otherwise, the signer's `attestation` is `null` (the simulator never provides it).
 Additional details are described in the [Attestation](supreme.md#attestation) section of the _Supreme_ manual.
 
 ### † Android Key Agreement
@@ -51,87 +72,119 @@ Additional details are described in the [Attestation](supreme.md#attestation) se
     to perform key agreement using an auth-on-every-use key. The bugfix is hidden behind a disabled-by-default
     feature flag in the Android source code.
     **Hence, do not require biometric authentication for keys you want to use for key agreement or
-    use a timeout of at leas one second!**
+    use a timeout of at least one second!**
 
-Key Agreement support in Hardware is spotty on Android: It is only implemented starting with SDK&nbsp;31 (Android&nbsp;12).
+Key Agreement support in hardware is spotty on Android: It is only implemented starting with SDK&nbsp;31 (Android&nbsp;12).
 Since this is indeed dependent on the crypto hardware (and _KeyMaster_/_KeyMint_ version, etc.), not every device running Android&nbsp;12 or later
 will support key agreement in hardware. The reason for this is that devices launched with an earlier version of Android are exempt
-from certain (otherwise) hard requirements for Devices launched with later Android versions.
+from certain (otherwise) hard requirements for devices launched with later Android versions.
 Hence, a device launched with Android&nbsp;10, and later updated to Android&nbsp;12 may still not support key agreement in
 hardware.
-The Supreme crypto provider will return a failure, in if key agreement is not supported in hardware.
+The Supreme crypto provider will return a failure, if key agreement is not supported in hardware.
 <br>
 **You can still, however, use key agreement based on software (ephemeral) keys.**
 
+## Extensibility
+
+Which areas can a custom provider extend in this release? The table below mirrors [What Can Be Extended](extensibility.md#what-can-be-extended), which has the hooks and the details.
+Full providerization of the "no" rows is planned, but not part of this release.
+
+| Area                                          | Extensible by a custom provider? |
+|:----------------------------------------------|:--------------------------------:|
+| Digests, MACs, KDFs                           |               yes                |
+| Signature algorithms and formats              |               yes                |
+| Keys (formats, derivation, in-memory signers) |               yes                |
+| Elliptic curves                               |               yes                |
+| Platform key stores and type mappings         |               yes                |
+| PKIX types                                    |               yes                |
+| Key agreement: ECDH                           |               yes                |
+| Certificate validation                        |         interfaces only          |
+| Symmetric encryption                          |                no                |
+| Asymmetric encryption                         |                no                |
+| Key agreement: other schemes                  |                no                |
+| HPKE                                          |                no                |
+| JOSE (`indispensable-josef`)                  |                no                |
+| COSE (`indispensable-cosef`)                  |                no                |
+
 ## Supported Algorithms
 
-The following matrix lists all supported algorithms and details.
-Since everything is supported on all platforms equally,
-a separate platform listing is omitted.
+The following matrix lists the supported algorithms. Where a platform differs, the last column says so.
+Supreme delegates to the platform's native crypto, so the availability of an algorithm in a given configuration is ultimately up to the platform.
 
-| Primitive          | Details                                                                              |
-|--------------------|--------------------------------------------------------------------------------------|
-| Signature Creation | RSA/ECDSA with SHA2-family hash functions + raw signatures on pre-hashed data        |
-| RSA Key Sizes      | 512 (useful for faster tests) up to 4096 (larger keys may not work on all platforms) |
-| RSA Padding        | PKCS1 and PSS (with sensible defaults)                                               |
-| Elliptic Curves    | NIST Curves (P-256, P-384, P-521)                                                    |
-| Digests            | SHA-1 and SHA-2 family (SHA-256, SHA-384, SHA-512)                                   |
+| Primitive                 | Details                                                                                                          | Platform differences                                                    |
+|---------------------------|------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
+| Signatures                | ECDSA with SHA-256, SHA-384 and SHA-512; RSA PKCS1 and PSS with SHA-256, SHA-384 and SHA-512; raw signatures on pre-hashed data | iOS: ECDSA digests are SHA-2 only. Secure Enclave keys: P-256 only |
+| RSA Key Sizes             | 512 (useful for faster tests) up to 4096                                                                         | larger keys may not work on all platforms                               |
+| Elliptic Curves           | NIST curves P-256, P-384, P-521                                                                                  | Secure Enclave: P-256 only. External curves via providers: see [Extensibility](extensibility.md#curves) |
+| Digests                   | SHA-1, SHA-256, SHA-384, SHA-512                                                                                 |                                                                         |
+| MACs                      | HMAC with SHA-1, SHA-256, SHA-384, SHA-512                                                                       |                                                                         |
+| KDFs                      | PBKDF2 (HMAC-SHA1 to HMAC-SHA512), HKDF (SHA-1 to SHA-512), scrypt                                               |                                                                         |
+| Symmetric Encryption      | AES-GCM (128/192/256), AES-CBC-HMAC (SHA-1 to SHA-512), ChaCha20-Poly1305, AES key wrap (RFC 3394), AES-CBC unauthenticated; ECB behind a hazardous-materials opt-in |                                    |
+| RSA Encryption            | PKCS1, OAEP with SHA-1, SHA-256, SHA-384, SHA-512, and no padding                                                |                                                                         |
+| Key Agreement             | ECDH on P-256, P-384, P-521                                                                                      | Android hardware keys: SDK 31+ and device support, see [†](#android-key-agreement) |
+| HPKE (RFC 9180)           | KEMs: DHKEM P-256/HKDF-SHA256, P-384/HKDF-SHA384, P-521/HKDF-SHA512. KDFs: HKDF-SHA256/384/512. AEADs: AES-128-GCM, AES-256-GCM, ChaCha20-Poly1305. Modes: base, auth, PSK, auth-PSK | X25519 and X448 KEMs are declared but unsupported |
 
 On the JVM and on Android, supporting more algorithms is rather easy, since Bouncy Castle works on both platforms
 and can be used to provide more algorithms than natively supported. However, we aim for tight platform integration,
 especially wrt. hardware-backed key storage and in-hardware computation of cryptographic operations.
-We have therefore limited ourselves to what is natively supported on all platforms and most relevant in practice.
+We have therefore limited ourselves to what is natively supported and most relevant in practice.
 Different block cipher modes of operation can be added on request.
 
-## High-Level ASN.1 Abstractions
+## Data Structures and Formats
 
-The `indispensable-asn1` module comes with a fully-featured ASN.1 engine including a builder DSL.
-In addition to low-level, generic abstractions, it also provides higher-level datatypes with enriched
-semantics. The `indispensable` module builds on top of it, adding cryptography-specific data types.
-Combined these two modules provide the following abstractions:
+The data modules provide the data structures below. Everything involving ASN.1 primitives (integers, times, strings, OIDs, octet and bit strings, the builder DSL, parsing)
+is handled by awesn1, see [ASN.1 (awesn1)](indispensable-asn1.md).
 
-| Abstraction                  |   | Remarks                                                                                                                                                                              |
-|------------------------------|:-:|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| X.509 Certificate            | ❋ | Only supported algorithms can be parsed as certificate.<br> Certificates containing other algorithm can be parsed as generic ASN.1 structure. Parser is too lenient in some aspects. |
-| X.509 Certificate Extension  | ❋ | Almost no predefined extensions. Need to be manually created.                                                                                                                        |
-| Relative Distinguished Names | ❋ | Rather barebones with little to no validation.                                                                                                                                       |
-| Alternative Names            | ❋ | Only basic structural validation.                                                                                                                                                    |
-| PKCS10 CSR                   | ❋ | Almost certainly a bit too lenient.                                                                                                                                                  |
-| PKCS10 CSR Attributes        | ❋ | No predefined attributes. Need to be manually created.                                                                                                                               |
-| X.509 Signature Algorithm    | ❋ | Only supported algorithms.                                                                                                                                                           |
-| Public Keys                  | ❋ | Only supported types.                                                                                                                                                                |
-| Private Keys                 | ❋ | Only supported types.                                                                                                                                                                |
-| ASN.1 Integer                |   | Supports `Int`, `UInt`, `Long`, `ULong`, and `BigInteger` and custom varint `Asn1Integer`.                                                                                           |
-| ASN.1 Time                   |   | Maps from/to kotlinx-datetime `Instant`. Automatic choice of `GENERALIZED` and  `UTC` time.                                                                                          |
-| ASN.1 String                 |   | All types supported, with little to no validation, however.                                                                                                                          |
-| ASN.1 Object Identifier      |   | Only `1` and `2` subtrees supported. `KnownOIDs` is generated from _dumpasn1_.                                                                                                       |
-| ASN.1 Octet String           |   | Primitive octet strings and encapsulating complex structures natively supported for encoding and parsing.                                                                            |
-| ASN.1 Bit String             |   | Relies on custom `BitSet` implementation, but also supports encoding raw bytes.                                                                                                      |
+| Module                | Data structures and formats                                                                                                                                                                                            |
+|-----------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| _Indispensable_       | Public and private keys (RSA and EC), signatures, signature, digest and MAC algorithm identifiers, X.509 certificates, certification requests (PKCS#10), CSR attributes, KDF definitions, Multibase                  |
+| _Indispensable PKIX_  | Typed certificate extensions, nine `GeneralName` variants (plus open `OtherName`s), typed X.500 attributes and names, trust anchors and trust stores, interfaces for certificate validation (without a built-in validator) |
+| _Indispensable Josef_ | JWS in compact, flattened and general serialization, JWK and JWKS, JWT claims, JWE data model and parsing only (no encryption flow)                                                                                  |
+| _Indispensable Cosef_ | `COSE_Sign1`, `COSE_Mac0`, `COSE_Key`, CWT claims, and the `x5chain`, `x5t` and `x5u` headers                                                                                                                         |
 
-!!! info
-    ❋ marks abstractions added by the `indispensable` module
+Unknown extensions, names and attributes stay readable and re-encode byte-exactly; see [Unknown vs. Malformed Values](indispensable-pkix.md#unknown-vs-malformed-values).
+Limits: certificates and CSRs are parsed leniently in some respects, so a parsed structure is not a validated one. Algorithms outside the supported set cannot be mapped to a `SignatureAlgorithm` (unless a custom provider adds them).
+JOSE and COSE algorithm sets are closed. Certificate chain validation is not built in.
+
+### Semantic Types and Representations
+
+What a value means is separate from how it is encoded; see [Semantic Data Classes vs. Representations](indispensable.md#semantic-data-classes-vs-representations).
+
+| Semantic type                                                                   | Representations                                             | Retains its source? |
+|---------------------------------------------------------------------------------|-------------------------------------------------------------|---------------------|
+| `PublicKey`, `PrivateKey`                                                       | ASN.1 (SPKI, PKCS#8, PKCS#1, SEC1), DER, PEM; JWK; COSE_Key; platform keys | ASN.1: yes. JWK, COSE_Key, platform types: no |
+| `Signature`, `SignatureAlgorithm`, `Digest`, `MessageAuthenticationCode`        | X.509 wire models, DER; JWS and COSE algorithm identifiers  | ASN.1: yes. JOSE, COSE: no |
+| `Certificate`, `CertificationRequest` and their TBS parts                       | X.509 and PKCS#10 wire models, DER, PEM                     | yes                 |
+| `CertificateExtension`, `GeneralName`, `AttributeTypeAndValue`, `Name`, `CsrAttribute` | ASN.1 wire models                                    | yes                 |
+| JWS and COSE structures                                                         | JOSE and COSE wire models                                   | received bytes in their own wire models |
+| `ECCurve`, KDF and symmetric encryption definitions                             | none                                                        | no                  |
 
 ## Signum vs. cryptography-kotlin
 
-Signum and [cryptography-kotlin](https://github.com/whyoleg/cryptography-kotlin) pursue different goals but their features sets have grown to
-overlap considerably.
-The following table provides overview about what is supported by Signum and cryptography-kotlin, respectively.
+Signum and [cryptography-kotlin](https://whyoleg.github.io/cryptography-kotlin/) complement each other more than they compete.
+Signum's data model and APIs work everywhere, and cryptography-kotlin can serve as a provider where _Supreme_ does not run:
+[Signum on the Web with cryptography-kotlin](examples.md#signum-on-the-web-with-cryptography-kotlin) implements one in about 90 lines.
+The following table provides an overview about what is supported by Signum and cryptography-kotlin, respectively.
+The cryptography-kotlin column reflects its [official documentation](https://github.com/whyoleg/cryptography-kotlin#readme) as of 2026-12-01.
 
 !!! tip inline end
     For a rationale behind Signum's design, see the corresponding section in the [project overview](index.md#rationale).
 
-|                             | Signum                   | cryptography-kotlin       |
-|-----------------------------|--------------------------|---------------------------|
-| Digital Signatures          | ✔ (ECDSA, RSA)           | ✔ (ECDSA, RSA)            |
-| Symmetric Encryption        | ✔ (AES + ChaChaPoly)     | ✔ (AES)                   |
-| Asymmetric (RSA) Encryption | ✔ RAW, PKCS1, OAEP       | ✔ RAW, PKCS1, OAEP        |
-| Digest                      | ✔ (SHA-1, SHA-2)         | ✔ (MD5, SHA-1, SHA-2)     |
-| MAC                         | ✔ (HMAC)                 | ✔ (HMAC)                  |
-| Key Agreement               | ✔ (ECDH)                 | ✔ (ECDH)                  |
-| KDF/PRF/KSF                 | ✔ (PBKDF2, HKDF, scrypt) | ✔ (PBKDF2, HKDF)          |
-| Hardware-Backed Crypto      | ✔                        | ✗                         |
-| Attestation                 | ✔                        | ✗                         |
-| Fully-Featured ASN.1 Engine | ✔                        | ✗                         |
-| COSE                        | ✔                        | ✗                         |
-| JOSE                        | ✔                        | ✗                         |
-| Provider Targets            | JVM, Android, iOS        | All KMP-supported targets |
+|                             | Signum                                         | cryptography-kotlin                                   |
+|-----------------------------|------------------------------------------------|-------------------------------------------------------|
+| Digital Signatures          | ✔ (ECDSA, RSA)                                 | ✔ (ECDSA, EdDSA, RSA-PSS, RSA-PKCS1, DSA)             |
+| Symmetric Encryption        | ✔ (AES, ChaCha20-Poly1305)                     | ✔ (AES modes, AES-GCM, AES-CCM, ChaCha20-Poly1305)   |
+| Asymmetric (RSA) Encryption | ✔ RAW, PKCS1, OAEP                             | ✔ RAW, PKCS1, OAEP                                    |
+| Digest                      | ✔ (SHA-1, SHA-2)                               | ✔ (MD5, SHA-1, SHA-2, SHA-3, RIPEMD160)               |
+| MAC                         | ✔ (HMAC)                                       | ✔ (HMAC, AES-CMAC)                                    |
+| Key Agreement               | ✔ (ECDH)                                       | ✔ (ECDH, XDH, DH)                                     |
+| KDF/PRF/KSF                 | ✔ (PBKDF2, HKDF, scrypt)                       | ✔ (PBKDF2, HKDF, scrypt)                              |
+| HPKE                        | ✔ (P-256, P-384, P-521 KEMs)                   | not listed in its documentation                       |
+| Hardware-Backed Crypto      | ✔                                              | not listed in its documentation                       |
+| Attestation                 | ✔                                              | not listed in its documentation                       |
+| X.509, CSR, PKIX types      | ✔                                              | basic ASN.1 and PEM serialization modules             |
+| COSE                        | ✔                                              | not listed in its documentation                       |
+| JOSE                        | ✔                                              | not listed in its documentation                       |
+| Provider Targets            | JVM, Android, iOS (and any custom provider)    | wraps JDK, Apple, WebCrypto and OpenSSL3 providers    |
+
+"Not listed" means that the documentation page does not mention the feature; it does not claim that it cannot be done.
