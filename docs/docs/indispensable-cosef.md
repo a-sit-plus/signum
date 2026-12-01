@@ -7,11 +7,14 @@
 This [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html) library provides platform-independent COSE data
 types and utility functions. It comes with predefined COSE algorithm identifiers and compliant CBOR
 serialization, leveraging kotlinx.serialization.
-There's really not much more to it; it's data structures with self-describing names that interop with
-_Indispensable_ data classes such as `SignatureAlgorithm`, `Signature`,  and `PublicKey`.
+Its data structures interoperate with _Indispensable_ data classes such as `SignatureAlgorithm`, `Signature`, and `PublicKey`,
+and keep the bytes that signatures and MACs cover while providing typed access to headers and payloads.
 
-`CoseSigned` (COSE_Sign1), `CoseMac` (COSE_Mac0) and `CborWebToken` come with `serialize()` and `deserialize()` functions
-that take a `KSerializer` for the payload type and take care of the COSE-specific parts.
+* COSE_Key: convert Signum keys from and to COSE keys &rarr; [COSE_Key](#cose_key)
+* Header models owned by your application, with the placement of each parameter in the protected or unprotected bucket &rarr; [Header Models](#header-models)
+* `COSE_Sign1`, `COSE_Sign` and `COSE_Mac0`, created through `CoseSigner` and `CoseMacCreator` &rarr; [COSE_Sign1](#cose_sign1)
+* Raw messages that keep the received bytes, unknown parameters included, and typed views on top &rarr; [Raw and Typed Views](#raw-and-typed-views)
+
 The preconfigured serializer ensuring compliant serialization of all COSE-related data structures is called `coseCompliantSerializer`.
 
 !!! tip
@@ -23,6 +26,7 @@ The preconfigured serializer ensuring compliant serialization of all COSE-relate
 This library was built for [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html). Currently, it supports all KMP targets except `watchosDeviceArm64`.
 
 Simply declare the desired dependency to get going: `at.asitplus.signum:indispensable-cosef:4.0.0`.
+Signing needs a signing provider such as [_Supreme_](supreme.md), which is not pulled in transitively.
 
 !!! tip "Extensible by design"
     Signum is open for extension: third-party libraries can add signature schemes, digests and other building blocks that integrate with the rest of Signum just like the built-ins do.
@@ -38,12 +42,12 @@ types of _Indispensable_.
 |-----------|----------------------|-----------------|
 | `CoseKey` | `PublicKey`, `SymmetricKey` (via `toCoseKey()` / `toPublicKey()`) | No |
 | `CoseAlgorithm` | `SignatureAlgorithm`, `MessageAuthenticationCode`, `Digest` (via `toCoseAlgorithm()` / `algorithm`) | No |
-| `CoseSigned`, `CoseMac` | none; these are COSE wire models | Received protected-header bytes only (`CoseBytes.rawProtectedHeader`) |
-| `CoseHeader`, `CborWebToken` | none; these are COSE wire models | No |
+| `CoseSign1`, `CoseSign`, `CoseMac0` | none; these are COSE wire models | The received message (`raw`), byte-exact |
+| `CoseHeader` implementations, `CoseHeaderWrapped`, `CborWebToken` | none; these are COSE wire models | No |
 
 Decoding a COSE structure never populates the semantic source slot, and converting a `CoseKey` to a `PublicKey` retains nothing
-of the COSE_Key it came from. What _is_ retained are the received protected-header bytes, because signatures and MACs are computed over
-them; see [Protected-Header Retention](#protected-header-retention) below.
+of the COSE_Key it came from. What _is_ retained is the received message: signatures and MACs are computed over its protected-header
+and payload bytes, and forwarding it must not lose parameters; see [Protected-Header Retention](#protected-header-retention) below.
 How semantic types relate to their representations is explained in [Indispensable](indispensable.md#semantic-data-classes-vs-representations)
 and [Extensibility](extensibility.md#representations-and-encoding).
 
@@ -87,24 +91,45 @@ COSE identifies algorithms by integer values. `CoseAlgorithm` maps them to and f
 `CoseAlgorithm` is a sealed interface. There is no way to register additional algorithm identifiers; see
 [current limitations](extensibility.md#current-limitations).
 
-## COSE_Sign1
+## Header Models
 
-Creating a `COSE_Sign1` takes three steps: prepare the signature input, sign it, and assemble the structure.
-Signing itself is not part of this module; any Signum `Signer` (see [Supreme](supreme.md)) does the job.
+A COSE structure has two header buckets: the protected header, which the signature or MAC covers, and the unprotected header, which it does not.
+`CoseHeader` is an interface, and your application declares a serializable model containing exactly the parameters it uses.
+As in [_Indispensable Josef_](indispensable-josef.md#custom-headers-and-typed-access), one model covers both buckets:
 
 ```kotlin
---8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-sign1-prepare"
+--8<-- "at/asitplus/signum/examples/cosef/CoseHeaders.kt:cose-header-model"
 ```
 
-1. This is the `Sig_structure` of [RFC 9052](https://www.rfc-editor.org/rfc/rfc9052.html), context `Signature1`. It is what gets signed.
+1. `CoseHeader` defines the common parameters, all absent by default. A model overrides those it uses.
+2. Every parameter needs its COSE label, here `1` (`alg`). Annotations on the interface are not inherited.
+3. Optional parameters default to `null` and are left out of the encoding.
+
+Where a parameter goes is not part of the model: by default all parameters are protected, and you name the labels to leave unprotected
+when signing. `CoseHeaderWrapped` holds a header together with this placement, mirroring `JwsHeaderWrapped`. `EmptyCoseHeader` is the
+header without parameters. Models can carry private parameters, with an integer or a text label:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/cosef/CoseHeaders.kt:cose-header-buckets"
+```
+
+1. A private-use integer label.
+2. Without a `@CborLabel`, the serial name is the text label.
+3. The key ID only helps selecting the key. The example below leaves it unprotected, so the signature does not cover it.
+
+Signing and decoding check both buckets against RFC 9052 over **all** of their labels, including those your model does not declare:
+no label twice in a bucket or in both buckets, and `crit` only in the protected one, referring to parameters present there.
+
+## COSE_Sign1
+
+`CoseSigner` creates a `COSE_Sign1` from your header model and payload with any _Signum_ `Signer` (see [Supreme](supreme.md)):
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-sign1-create"
 ```
 
-1. `toBeSigned` is the `Sig_structure` built with `CoseSigned.prepare`. Sign its CBOR encoding with any _Signum_ `Signer`.
-2. `create` encodes the protected header and keeps those bytes, so serialization reproduces exactly what was signed.
-3. The result is the CBOR encoding of the `COSE_Sign1`.
+1. `sign1` splits the header into its buckets, builds the `Sig_structure` of [RFC 9052](https://www.rfc-editor.org/rfc/rfc9052.html) (context `Signature1`), and signs it. The header's algorithm selects the signer, which must match it.
+2. The result is the CBOR encoding of the `COSE_Sign1`.
 
 Verification does the reverse. The signature input is rebuilt from the **received** structure:
 
@@ -112,39 +137,90 @@ Verification does the reverse. The signature input is rebuilt from the **receive
 --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-sign1-verify"
 ```
 
-1. COSE allows other algorithm kinds in the `alg` header; for a COSE_Sign1 only a signature algorithm makes sense.
-2. Throws `InvalidSignature` if the signature does not match.
+1. The type arguments are the header model and the payload type. Decoding verifies nothing.
+2. COSE allows other algorithm kinds in the `alg` header; for a COSE_Sign1 only a signature algorithm makes sense.
+3. Throws `InvalidSignature` if the signature does not match.
 
 !!! info
     Verifying requires you to bring the public key. This module does no trust decisions; deciding which key to trust is up to your application.
 
+To place parameters in the unprotected bucket, name their labels:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-sign1-buckets"
+```
+
+1. The key ID (label 4) goes into the unprotected bucket; all other parameters stay protected. A `CoseHeaderWrapped` can be passed instead of header and labels.
+2. Decoding combines both buckets into one `WalletHeader`. `unprotectedLabels` tells you which parameters were unprotected.
+
+`sign1` also takes `externalAad`, and `detached = true` creates a structure without payload. The created view then holds the payload bytes to transport
+externally in `detachedPayload`, and verification requires `signatureInput(detachedPayload = …)`. External AAD must be supplied for verification exactly as on creation.
+
 &rarr; For a complete walkthrough with CWT claims and a certificate in the protected header, see
 [COSE_Sign1 as a CWT](examples.md#cose_sign1-as-a-cwt).
+
+### Raw and Typed Views
+
+Decoding takes two steps, which you can also take separately: the raw message needs no model at all, and the typed view adds the header
+model and the payload type:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-sign1-raw-typed"
+```
+
+1. `CoseSign1.Raw` keeps the protected header and the payload as received bytes, and the unprotected header as a `CborRaw` (see [below](#payloads-of-unknown-structure)).
+2. `typed` decodes the header and the payload. Its `raw` property is the message it was decoded from.
+
+`Raw(bytes)` and `encodeToByteArray()` are byte-exact, for raw messages and typed views alike: a forwarded message keeps its protected header,
+its payload and its unprotected header, including parameters your model does not declare and their encoding.
+
+!!! warning
+    Embedded inline in another serializable class (through `coseCompliantSerializer`), a COSE message is decoded and encoded by kotlinx-serialization,
+    which cannot hand out or write the bytes of the unprotected header map. Its items are rebuilt one by one instead: CBOR tags inside the unprotected
+    header are lost, and its encoding is normalized. The protected header and the payload stay byte-exact, so signatures and MACs still verify.
 
 ### Payloads of Unknown Structure
 
 The payload type is usually known in advance. When it is not, decode the payload as `CborRaw`: a read-only view of a single CBOR data item that keeps
-its exact bytes and all of its tags. Typed payloads are decoded deterministically: a byte string tagged with 24 (embedded CBOR, which is how
-`create` writes typed payloads) is unwrapped, anything else is decoded as it is. `CborRaw` makes that tag visible instead of guessing:
+its exact bytes and all of its tags, which is also how raw messages hold the unprotected header. Typed payloads are decoded deterministically: a byte string tagged with 24 (embedded CBOR, which is how
+`CoseSigner` writes typed payloads) is unwrapped, anything else is decoded as it is. `CborRaw` makes that tag visible instead of guessing:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-payload-cborraw"
 ```
 
-1. `CborRaw.ByteStringSerializer` reads the payload bytes as one CBOR data item, without assuming any structure.
+1. `CborRaw` has no default serializer: `CborRaw.ByteStringSerializer` reads the payload bytes as one CBOR data item, without assuming any structure. As in _Indispensable Josef_, the payload serializer comes first.
 2. `payload` is `null` only for `nil`, i.e., a detached payload. An empty byte string is not the same and does not decode to `null`.
 3. `tags` lists the tags of the data item, outermost first. `unwrapEmbedded()` parses the content of a tag-24 byte string.
 4. Navigating the data item is plain Kotlin: `get` looks up map entries, `entries()` lists all of them in order (duplicates included), and `items()` lists array elements.
 
-Serializing a `CoseSigned<CborRaw>` writes the payload bytes back unchanged, so forwarding the structure keeps the signature valid.
+## COSE_Sign
+
+A `COSE_Sign` carries several signatures over the same payload, each with its own header buckets. `CoseSigner` takes all the signers it may choose from:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-sign-multi"
+```
+
+1. Each signature's algorithm (and key ID, if any) selects one of the signers. All of them are checked before the first one signs. The body header is a `CoseHeaderWrapped` as well.
+2. One `CoseHeaderWrapped` per signature. Body and signature headers must not share parameters.
+3. The type arguments are the body header model, the signature header model, and the payload type. The signatures keep their order.
+4. `signatureInput(index)` builds the `Sig_structure` with context `Signature` for the signature at `index`. `trustedKeys` are the signers' public keys.
 
 ## Headers
 
-`CoseHeader` models protected and unprotected headers, including the standard labels. A few of them deserve a closer look.
+Header parameters are properties of your header models. A few of them deserve a closer look.
 
 ### x5chain
 
 `x5chain` carries an ordered list of DER-encoded X.509 certificates, e.g. the signer's certificate and its issuers:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/cosef/CoseHeaders.kt:cose-header-x5chain-model"
+```
+
+1. `X5ChainSerializer` writes a single certificate as a byte string and a chain as an array of byte strings, as RFC 9360 requires, and reads both.
+2. `x5t`, see below.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-header-x5chain"
@@ -169,23 +245,34 @@ Serializing a `CoseSigned<CborRaw>` writes the payload bytes back unchanged, so 
 
 ### crit
 
-`crit` lists header labels a recipient **must** understand; if it encounters one it does not know, it must reject the message. The list must not be empty.
-Signum parses and serializes the labels, but enforcing `crit` is your job:
+`crit` lists header labels a recipient **must** understand; if it encounters one it does not know, it must reject the message. The list must not be empty,
+and it must refer to parameters present in the protected header:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/cosef/CoseHeaders.kt:cose-header-crit-model"
+```
+
+1. `CriticalHeadersSerializer` rejects an empty list.
+
+Signum checks where `crit` is placed and what it refers to, but what the critical parameters mean is up to your application. Signing therefore
+requires you to confirm every critical parameter, and after decoding, enforcing `crit` is your job:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-header-crit"
 ```
 
-1. Label 16 (`typ`) is present in this header, which is what RFC 9052 requires of every label listed in `crit`.
-2. The labels your application understands.
+1. The labels your application understands.
+2. Label 16 (`typ`) is present in this header, which is what RFC 9052 requires of every label listed in `crit`.
+3. Signing fails unless `processCritical` accepts every critical label.
+4. Reject received messages whose critical parameters you do not understand.
 
 ## Protected-Header Retention
 
 Signatures and MACs cover the protected header **as the sender encoded it**
 ([RFC 9052, Section 4.4](https://www.rfc-editor.org/rfc/rfc9052.html#section-4.4)). Two encoders may write the very same header with its entries in
 a different order, and re-encoding a parsed header does not necessarily reproduce the signed bytes.
-Signum therefore keeps the received bytes of the protected header (`CoseBytes.rawProtectedHeader`) next to the parsed `CoseHeader`.
-They are used to rebuild the signature or MAC input, for serialization, and for equality of `CoseSigned` and `CoseMac`.
+Signum therefore keeps the received bytes of the protected header (`raw.plainProtectedHeader`) next to the parsed header.
+They are used to rebuild the signature or MAC input, for serialization, and for equality.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-raw-protected-header"
@@ -200,18 +287,23 @@ They are used to rebuild the signature or MAC input, for serialization, and for 
 
 !!! warning
     **Never** build the signature input by re-encoding `protectedHeader` yourself. It verifies only for senders that encode their headers just like Signum does.
-    Use `prepareCoseSignatureInput()` (or `prepareCoseMacInput()`) on the received structure.
+    Use `signatureInput()` (or `macInput()`) on the received structure.
 
 ## COSE_Mac0
 
-`COSE_Mac0` works just like `COSE_Sign1`, but with a symmetric key and a MAC instead of a signature: `CoseMac.prepare`, compute the tag, `CoseMac.create`,
-then `serialize()`; and on the receiving side `deserialize()` and `prepareCoseMacInput()`.
+`COSE_Mac0` works just like `COSE_Sign1`, but with a symmetric key and a MAC instead of a signature: `CoseMacCreator` takes the MAC algorithm and the key,
+and its `mac0` function creates the structure from a header and its placement. On the receiving side, decode the bytes as `CoseMac0` and compare the tag recomputed over `macInput()`.
 
 &rarr; See [COSE_Mac0](examples.md#cose_mac0) for the complete flow.
 
 !!! note
     Signum has no public constant-time comparison for MAC tags, and the example compares tags with `contentEquals`.
     For production use, compare tags with a constant-time comparison from your platform or crypto library.
+
+## Migrating
+
+Header models with explicit placement replace `CoseSigned`, `CoseMac` and the `CoseHeader` data class of earlier versions.
+The [migration guide](migration.md#cose-indispensable-cosef) compares both APIs, and [COSE Header Buckets](cosef-migration.md) covers the design and its boundaries in depth.
 
 ## Examples
 

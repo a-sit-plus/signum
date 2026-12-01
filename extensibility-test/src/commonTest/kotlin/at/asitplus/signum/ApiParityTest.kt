@@ -41,16 +41,16 @@ private data class JoseHeader(
 }
 
 @Serializable
-private data class CoseProtected(
+private data class CoseAppHeader(
     @CborLabel(1) override val algorithm: CoseAlgorithm,
-)
-    : CoseHeader
-
-@Serializable
-private data class CoseUnprotected(@CborLabel(4) override val kid: ByteArray? = null) : CoseHeader {
-    override fun equals(other: Any?) = other is CoseUnprotected && kid.contentEquals(other.kid)
-    override fun hashCode() = kid?.contentHashCode() ?: 0
+    @CborLabel(4) override val kid: ByteArray? = null,
+) : CoseHeader {
+    override fun equals(other: Any?) = other is CoseAppHeader && algorithm == other.algorithm && kid.contentEquals(other.kid)
+    override fun hashCode() = 31 * algorithm.hashCode() + (kid?.contentHashCode() ?: 0)
 }
+
+private val KID = setOf<CoseHeaderLabel>(CoseHeaderLabel.Numeric(4))
+
 
 private class ObservedSigner(private val delegate: Signer) : Signer by delegate {
     var calls = 0
@@ -91,23 +91,23 @@ val ApiParityTest by matrixSuite {
         val jose = JwsSigner(signers)
         val cose = CoseSigner(signers)
         val joseHeader = JoseHeader(JwsAlgorithm.Signature.ES256, keyId = case.requested)
-        val coseHeader = CoseUnprotected(case.requested?.encodeToByteArray())
+        val coseHeader = CoseAppHeader(CoseAlgorithm.Signature.ES256, case.requested?.encodeToByteArray())
         val payload = JsonObject(mapOf("sub" to JsonPrimitive("alice")))
         val selected = case.selected
         if (selected == null) {
             shouldThrow<IllegalArgumentException> { jose.signCompact(joseHeader, payload) }
-            shouldThrow<IllegalArgumentException> { cose.sign1(protectedHeader = CoseProtected(CoseAlgorithm.Signature.ES256), unprotectedHeader = coseHeader, payload = byteArrayOf(1)) }
+            shouldThrow<IllegalArgumentException> { cose.sign1(header = coseHeader, payload = byteArrayOf(1), unprotectedLabels = KID) }
             signers.forEach { it.calls shouldBe 0 }
         } else {
             val jws = jose.signCompact(joseHeader, payload)
-            val cos = cose.sign1(protectedHeader = CoseProtected(CoseAlgorithm.Signature.ES256), unprotectedHeader = coseHeader, payload = byteArrayOf(1))
+            val cos = cose.sign1(header = coseHeader, payload = byteArrayOf(1), unprotectedLabels = KID)
             signers[selected].makeVerifier().verify(jws.signatureInput, jws.signature) shouldBe SignatureVerifier.Success
             signers[selected].makeVerifier().verify(cos.signatureInput(), cos.signature) shouldBe SignatureVerifier.Success
             signers.map { it.calls } shouldBe signers.indices.map { if (it == selected) 2 else 0 }
             jws.header.keyId shouldBe case.requested
-            cos.unprotectedHeader.kid shouldBe case.requested?.encodeToByteArray()
-            val bytes = coseCompliantSerializer.encodeToByteArray(cos)
-            val roundtrip = CoseSign1<CoseProtected, CoseUnprotected, ByteArray>(bytes)
+            cos.header.kid shouldBe case.requested?.encodeToByteArray()
+            val bytes = cos.encodeToByteArray()
+            val roundtrip = CoseSign1<CoseAppHeader, ByteArray>(bytes)
             roundtrip shouldBe cos
             roundtrip.hashCode() shouldBe cos.hashCode()
         }
@@ -124,29 +124,29 @@ val ApiParityTest by matrixSuite {
         val cose = CoseSigner(signers)
         val headers = listOf("b", "a")
         val jws = jose.signGeneral("payload", headers.map { JwsHeaderWrapped(JoseHeader(JwsAlgorithm.Signature.ES256, keyId = it)) })
-        val cos = cose.sign(EmptyCoseHeader, EmptyCoseHeader, byteArrayOf(1), headers.map {
-            CoseSignatureParameters(CoseProtected(CoseAlgorithm.Signature.ES256), CoseUnprotected(it.encodeToByteArray()))
+        val cos = cose.sign(CoseHeaderWrapped(EmptyCoseHeader), byteArrayOf(1), headers.map {
+            CoseHeaderWrapped(CoseAppHeader(CoseAlgorithm.Signature.ES256, it.encodeToByteArray()), KID)
         })
         for (i in headers.indices) {
             val verifier = signers[1 - i].makeVerifier()
             verifier.verify(jws.signatureInputs[i], jws.signatures[i]) shouldBe SignatureVerifier.Success
-            verifier.verify(cos.signatureInput(i), cos.signature(i)) shouldBe SignatureVerifier.Success
+            verifier.verify(cos.signatureInput(i), cos.signatures[i]) shouldBe SignatureVerifier.Success
         }
         val calls = signers.map { it.calls }
         shouldThrow<IllegalArgumentException> {
             jose.signGeneral("payload", listOf("a", "unknown").map { JwsHeaderWrapped(JoseHeader(JwsAlgorithm.Signature.ES256, keyId = it)) })
         }
         shouldThrow<IllegalArgumentException> {
-            cose.sign(EmptyCoseHeader, EmptyCoseHeader, byteArrayOf(1), listOf("a", "unknown").map {
-                CoseSignatureParameters(CoseProtected(CoseAlgorithm.Signature.ES256), CoseUnprotected(it.encodeToByteArray()))
+            cose.sign(CoseHeaderWrapped(EmptyCoseHeader), byteArrayOf(1), listOf("a", "unknown").map {
+                CoseHeaderWrapped(CoseAppHeader(CoseAlgorithm.Signature.ES256, it.encodeToByteArray()), KID)
             })
         }
         signers.map { it.calls } shouldBe calls
-        val bytes = coseCompliantSerializer.encodeToByteArray(cos)
-        val decoded = CoseSign.Raw<EmptyCoseHeader, CoseUnprotected>(bytes).typed<EmptyCoseHeader, CoseProtected, ByteArray>()
+        val bytes = cos.encodeToByteArray()
+        val decoded = CoseSign.Raw(bytes).typed<EmptyCoseHeader, CoseAppHeader, ByteArray>()
         decoded shouldBe cos
         decoded.hashCode() shouldBe cos.hashCode()
-        val widened: CoseSign<CoseHeader, CoseHeader, CoseHeader, CoseHeader, Any?> = decoded
+        val widened: CoseSign<CoseHeader, CoseHeader, Any?> = decoded
         widened.payload shouldBe byteArrayOf(1)
         coseCompliantSerializer.encodeToByteArray(decoded) shouldBe bytes
     }
@@ -209,13 +209,13 @@ val ApiParityTest by matrixSuite {
 
     "MAC typed equality and covariance retain the existing wire encoding" {
         val mac = CoseMacCreator(CoseAlgorithm.MAC.HS256, ByteArray(32)).mac0(
-            CoseProtected(CoseAlgorithm.MAC.HS256), byteArrayOf(1, 2),
+            CoseAppHeader(CoseAlgorithm.MAC.HS256), byteArrayOf(1, 2),
         )
-        val bytes = coseCompliantSerializer.encodeToByteArray(mac)
-        val decoded = CoseMac0<CoseProtected, EmptyCoseHeader, ByteArray>(bytes)
+        val bytes = mac.encodeToByteArray()
+        val decoded = CoseMac0<CoseAppHeader, ByteArray>(bytes)
         decoded shouldBe mac
         decoded.hashCode() shouldBe mac.hashCode()
-        val widened: CoseMac0<CoseHeader, CoseHeader, Any?> = decoded
+        val widened: CoseMac0<CoseHeader, Any?> = decoded
         widened.payload shouldBe byteArrayOf(1, 2)
         coseCompliantSerializer.encodeToByteArray(decoded) shouldBe bytes
     }
@@ -223,14 +223,14 @@ val ApiParityTest by matrixSuite {
     "generic COSE ES algorithms use the trusted key curve while ESP enforces its required curve" {
         val signer = ObservedSigner(Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1; digest = Digest.SHA256 } })
         val signing = CoseSigner(signer)
-        val signed = signing.sign1(CoseProtected(CoseAlgorithm.Signature.ES256), byteArrayOf(1))
+        val signed = signing.sign1(CoseAppHeader(CoseAlgorithm.Signature.ES256), byteArrayOf(1))
         signer.makeVerifier().verify(signed.signatureInput(), signed.signature) shouldBe SignatureVerifier.Success
         val bytes = coseCompliantSerializer.encodeToByteArray(signed)
-        val decoded = CoseSign1<CoseProtected, EmptyCoseHeader, ByteArray>(bytes)
+        val decoded = CoseSign1<CoseAppHeader, ByteArray>(bytes)
         signer.makeVerifier().verify(decoded.signatureInput(), decoded.signature) shouldBe SignatureVerifier.Success
         coseCompliantSerializer.encodeToByteArray(decoded) shouldBe bytes
         shouldThrow<IllegalArgumentException> {
-            signing.sign1(CoseProtected(CoseAlgorithm.Signature.ESP256), byteArrayOf(1))
+            signing.sign1(CoseAppHeader(CoseAlgorithm.Signature.ESP256), byteArrayOf(1))
         }
         signer.calls shouldBe 1
     }
@@ -244,7 +244,7 @@ val ApiParityTest by matrixSuite {
             JwsSigner(listOf(incompatible)).signCompact(JoseHeader(JwsAlgorithm.Signature.PS256), "payload")
         }
         shouldThrow<IllegalArgumentException> {
-            CoseSigner(incompatible).sign1(CoseProtected(CoseAlgorithm.Signature.PS256), byteArrayOf(1))
+            CoseSigner(incompatible).sign1(CoseAppHeader(CoseAlgorithm.Signature.PS256), byteArrayOf(1))
         }
         incompatible.calls shouldBe 0
     }

@@ -18,8 +18,8 @@ val CoseSignedRegressionTest by matrixSuite {
             val protectedBytes = header.toProtectedHeaderBytes()
             val legacy = CoseSigned.create(header, FixtureHeader(kid = byteArrayOf(1)), CONTENT, RsaSignature(FAKE_SIGNATURE), ByteArraySerializer())
             val bytes = legacy.serialize(ByteArraySerializer())
-            val sign = CoseSign1.Raw<FixtureHeader>(bytes)
-            val mac = CoseMac0.Raw<FixtureHeader>(bytes).typed<FixtureHeader, ByteArray>()
+            val sign = CoseSign1.Raw(bytes)
+            val mac = CoseMac0.Raw(bytes).typed<FixtureHeader, ByteArray>()
             sign.signatureInput(aad) shouldBe legacy.prepareCoseSignatureInput(aad)
             mac.macInput(aad) shouldBe COSE.mac0StructureInput(protectedBytes, aad, CONTENT)
             coseCompliantSerializer.encodeToByteArray(sign) shouldBe bytes
@@ -36,7 +36,7 @@ val CoseSignedRegressionTest by matrixSuite {
         val payload = DataClass("bob")
         val legacy = CoseSigned.create(RS256_HEADER, null, payload, RsaSignature(FAKE_SIGNATURE), DataClass.serializer())
         val bytes = legacy.serialize(DataClass.serializer())
-        val typed = CoseSign1<FixtureHeader, FixtureHeader, DataClass>(bytes)
+        val typed = CoseSign1<FixtureHeader, DataClass>(bytes)
         typed.payload shouldBe payload
         typed.raw.plainPayload shouldBe encodePayload(payload, DataClass.serializer())
         coseCompliantSerializer.encodeToByteArray(typed) shouldBe bytes

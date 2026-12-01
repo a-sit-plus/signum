@@ -5,24 +5,15 @@ import at.asitplus.signum.indispensable.sign.*
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.serializer
 
-/** Explicit signer-level buckets for COSE_Sign. Serializes and validates each bucket once. */
-class CoseSignatureParameters<out ProtectedHeader : CoseHeader, out UnprotectedHeader : CoseHeader>(
-    protectedHeader: ProtectedHeader, unprotectedHeader: UnprotectedHeader,
-    protectedHeaderSerializer: KSerializer<ProtectedHeader>, unprotectedHeaderSerializer: KSerializer<UnprotectedHeader>,
-) {
-    internal val protected = encodeHeader(protectedHeader, protectedHeaderSerializer, true)
-    internal val unprotected = encodeHeader(unprotectedHeader, unprotectedHeaderSerializer, false)
-    init { validateBuckets(protected.header, unprotected.header, protected.labels, unprotected.labels) }
-    companion object {
-        inline operator fun <reified ProtectedHeader : CoseHeader, reified UnprotectedHeader : CoseHeader> invoke(protectedHeader: ProtectedHeader, unprotectedHeader: UnprotectedHeader) =
-            CoseSignatureParameters(protectedHeader, unprotectedHeader, coseCompliantSerializer.serializersModule.serializer<ProtectedHeader>(), coseCompliantSerializer.serializersModule.serializer<UnprotectedHeader>())
-        inline operator fun <reified ProtectedHeader : CoseHeader> invoke(protectedHeader: ProtectedHeader) = invoke(protectedHeader, EmptyCoseHeader)
-    }
-}
-
 /**
- * Signs using existing Signum primitives. Validates every header/key pair before signing, and serializes payloads once.
- * A supplied kid is compared to the key's coseKid when available. Application critical semantics require an explicit callback.
+ * Signs `COSE_Sign1` and `COSE_Sign` messages with existing _Signum_ [Signer]s, mirroring `JwsSigner` of
+ * _Indispensable Josef_.
+ *
+ * The algorithm (and key ID, if any) of a header selects one of the [signers]. A supplied key ID is compared to the
+ * key's `coseKid` when available. Every header and key pair is checked before signing, and the payload is serialized
+ * once. Typed payloads are encoded as a byte string tagged with 24; a `ByteArray` payload is used as is, and a
+ * `CborRaw` payload verbatim.
+ * Critical parameters require an explicit `processCritical` callback that accepts every one of them.
  * Signer exceptions and cancellation propagate without wrapping.
  */
 class CoseSigner(signers: List<Signer>) {
@@ -30,64 +21,106 @@ class CoseSigner(signers: List<Signer>) {
     constructor(signer: Signer) : this(listOf(signer))
     init { require(this.signers.isNotEmpty()) { "At least one signer is required" } }
 
-    suspend fun <ProtectedHeader : CoseHeader, UnprotectedHeader : CoseHeader, Payload> sign1(
-        protectedHeader: ProtectedHeader, unprotectedHeader: UnprotectedHeader, payload: Payload,
-        payloadSerializer: KSerializer<Payload>, protectedHeaderSerializer: KSerializer<ProtectedHeader>, unprotectedHeaderSerializer: KSerializer<UnprotectedHeader>,
-        externalAad: ByteArray = byteArrayOf(), detached: Boolean = false,
+    /**
+     * Signs a `COSE_Sign1` whose buckets are given by [header].
+     *
+     * @param detached leaves the payload out of the message; the created view holds its bytes in `detachedPayload`
+     * @param processCritical must accept every label listed in `crit`
+     */
+    suspend fun <H : CoseHeader, P> sign1(
+        header: CoseHeaderWrapped<H>,
+        payload: P,
+        payloadSerializer: KSerializer<P>,
+        externalAad: ByteArray = byteArrayOf(),
+        detached: Boolean = false,
         processCritical: (CoseHeaderLabel) -> Boolean = { false },
-    ): CoseSign1<ProtectedHeader, UnprotectedHeader, Payload> {
-        val parameters = CoseSignatureParameters(protectedHeader, unprotectedHeader, protectedHeaderSerializer, unprotectedHeaderSerializer)
-        val protected = parameters.protected
-        val unprotected = parameters.unprotected
-        processCritical(protected.header, processCritical)
-        val signer = selectSigner(listOf(protected.header, unprotected.header))
+    ): CoseSign1<H, P> {
+        processCritical(header.header, processCritical)
+        val signer = selectSigner(listOf(header.header))
         val bytes = encodePayload(payload, payloadSerializer)
-        val signature = signer.sign(COSE.sign1StructureInput(protected.bytes, externalAad, bytes)).signature
-        return CoseSign1(CoseSign1.Raw(protected.bytes, unprotected.header, if (detached) null else bytes, signature.coseBytes.copyOf(), unprotected.labels), protected.header, payload, if (detached) bytes else null)
+        val signature = signer.sign(COSE.sign1StructureInput(header.plainProtectedHeader, externalAad, bytes)).signature
+        val raw = CoseSign1.Raw(header.plainProtectedHeader, header.unprotectedHeader, if (detached) null else bytes, signature.coseBytes.copyOf())
+        return CoseSign1(raw, payload, header, if (detached) bytes else null)
     }
 
-    suspend inline fun <reified ProtectedHeader : CoseHeader, reified UnprotectedHeader : CoseHeader, reified Payload> sign1(
-        protectedHeader: ProtectedHeader, unprotectedHeader: UnprotectedHeader, payload: Payload,
-        externalAad: ByteArray = byteArrayOf(), detached: Boolean = false, noinline processCritical: (CoseHeaderLabel) -> Boolean = { false },
-    ) = sign1(protectedHeader, unprotectedHeader, payload, coseCompliantSerializer.serializersModule.serializer<Payload>(), coseCompliantSerializer.serializersModule.serializer<ProtectedHeader>(), coseCompliantSerializer.serializersModule.serializer<UnprotectedHeader>(), externalAad, detached, processCritical)
+    /** Signs a `COSE_Sign1` while [P] is still reified at the call site. See the non-reified overload. */
+    suspend inline fun <H : CoseHeader, reified P> sign1(
+        header: CoseHeaderWrapped<H>,
+        payload: P,
+        externalAad: ByteArray = byteArrayOf(),
+        detached: Boolean = false,
+        noinline processCritical: (CoseHeaderLabel) -> Boolean = { false },
+    ): CoseSign1<H, P> = sign1(header, payload, coseCompliantSerializer.serializersModule.serializer<P>(), externalAad, detached, processCritical)
 
-    suspend fun <ProtectedHeader : CoseHeader, Payload> sign1(
-        protectedHeader: ProtectedHeader, payload: Payload, payloadSerializer: KSerializer<Payload>, protectedHeaderSerializer: KSerializer<ProtectedHeader>,
-        externalAad: ByteArray = byteArrayOf(), detached: Boolean = false, processCritical: (CoseHeaderLabel) -> Boolean = { false },
-    ) = sign1(protectedHeader, EmptyCoseHeader, payload, payloadSerializer, protectedHeaderSerializer, EmptyCoseHeader.serializer(), externalAad, detached, processCritical)
+    /**
+     * Signs a `COSE_Sign1`. Parameters of [header] whose label is in [unprotectedLabels] go into the unprotected
+     * bucket, all others into the protected one.
+     */
+    suspend fun <H : CoseHeader, P> sign1(
+        header: H,
+        payload: P,
+        payloadSerializer: KSerializer<P>,
+        headerSerializer: KSerializer<H>,
+        unprotectedLabels: Set<CoseHeaderLabel> = emptySet(),
+        externalAad: ByteArray = byteArrayOf(),
+        detached: Boolean = false,
+        processCritical: (CoseHeaderLabel) -> Boolean = { false },
+    ): CoseSign1<H, P> = sign1(CoseHeaderWrapped(header, headerSerializer, unprotectedLabels), payload, payloadSerializer, externalAad, detached, processCritical)
 
-    suspend inline fun <reified ProtectedHeader : CoseHeader, reified Payload> sign1(
-        protectedHeader: ProtectedHeader, payload: Payload, externalAad: ByteArray = byteArrayOf(), detached: Boolean = false, noinline processCritical: (CoseHeaderLabel) -> Boolean = { false },
-    ) = sign1(protectedHeader, EmptyCoseHeader, payload, externalAad, detached, processCritical)
+    /** Signs a `COSE_Sign1` while [H] and [P] are still reified at the call site. See the non-reified overload. */
+    suspend inline fun <reified H : CoseHeader, reified P> sign1(
+        header: H,
+        payload: P,
+        unprotectedLabels: Set<CoseHeaderLabel> = emptySet(),
+        externalAad: ByteArray = byteArrayOf(),
+        detached: Boolean = false,
+        noinline processCritical: (CoseHeaderLabel) -> Boolean = { false },
+    ): CoseSign1<H, P> = sign1(
+        header, payload,
+        coseCompliantSerializer.serializersModule.serializer<P>(),
+        coseCompliantSerializer.serializersModule.serializer<H>(),
+        unprotectedLabels, externalAad, detached, processCritical,
+    )
 
-    suspend fun <BodyProtectedHeader : CoseHeader, BodyUnprotectedHeader : CoseHeader, SignerProtectedHeader : CoseHeader, SignerUnprotectedHeader : CoseHeader, Payload> sign(
-        protectedHeader: BodyProtectedHeader, unprotectedHeader: BodyUnprotectedHeader, payload: Payload,
-        signatures: List<CoseSignatureParameters<SignerProtectedHeader, SignerUnprotectedHeader>>,
-        payloadSerializer: KSerializer<Payload>, bodyProtectedHeaderSerializer: KSerializer<BodyProtectedHeader>, bodyUnprotectedHeaderSerializer: KSerializer<BodyUnprotectedHeader>,
-        externalAad: ByteArray = byteArrayOf(), detached: Boolean = false, processCritical: (CoseHeaderLabel) -> Boolean = { false },
-    ): CoseSign<BodyProtectedHeader, BodyUnprotectedHeader, SignerProtectedHeader, SignerUnprotectedHeader, Payload> {
+    /**
+     * Signs a `COSE_Sign` with body header [header] and one signature per entry of [signatures]. All signatures are
+     * checked before the first signer runs, and body and signature buckets must not share parameters.
+     */
+    suspend fun <H : CoseHeader, S : CoseHeader, P> sign(
+        header: CoseHeaderWrapped<H>,
+        payload: P,
+        signatures: List<CoseHeaderWrapped<S>>,
+        payloadSerializer: KSerializer<P>,
+        externalAad: ByteArray = byteArrayOf(),
+        detached: Boolean = false,
+        processCritical: (CoseHeaderLabel) -> Boolean = { false },
+    ): CoseSign<H, S, P> {
         val parameters = signatures.toList()
         require(parameters.isNotEmpty()) { "COSE_Sign requires at least one signature" }
-        val body = CoseSignatureParameters(protectedHeader, unprotectedHeader, bodyProtectedHeaderSerializer, bodyUnprotectedHeaderSerializer)
-        processCritical(body.protected.header, processCritical)
+        processCritical(header.header, processCritical)
         val selected = parameters.map {
-            require(((body.protected.labels + body.unprotected.labels) intersect (it.protected.labels + it.unprotected.labels)).isEmpty()) { "Body and signer parameters conflict" }
-            processCritical(it.protected.header, processCritical)
-            selectSigner(listOf(it.protected.header, it.unprotected.header, body.protected.header, body.unprotected.header))
+            requireDisjoint(header, it)
+            processCritical(it.header, processCritical)
+            selectSigner(listOf(it.header, header.header))
         }
         val bytes = encodePayload(payload, payloadSerializer)
-        val signed = parameters.zip(selected).map { (headers, signer) ->
-            val signature = signer.sign(COSE.signStructureInput(body.protected.bytes, headers.protected.bytes, externalAad, bytes)).signature
-            CoseSign.SignatureRaw(headers.protected.bytes, headers.unprotected.header, signature.coseBytes.copyOf(), headers.unprotected.labels)
+        val signed = parameters.zip(selected).map { (signerHeader, signer) ->
+            val signature = signer.sign(COSE.signStructureInput(header.plainProtectedHeader, signerHeader.plainProtectedHeader, externalAad, bytes)).signature
+            CoseSign.SignatureRaw(signerHeader.plainProtectedHeader, signerHeader.unprotectedHeader, signature.coseBytes.copyOf())
         }
-        val raw = CoseSign.Raw(body.protected.bytes, body.unprotected.header, if (detached) null else bytes, signed, body.unprotected.labels)
-        return CoseSign(raw, body.protected.header, signed.zip(parameters).map { (rawSignature, headers) -> CoseSign.Signature(rawSignature, headers.protected.header) }, payload, if (detached) bytes else null)
+        val raw = CoseSign.Raw(header.plainProtectedHeader, header.unprotectedHeader, if (detached) null else bytes, signed)
+        return CoseSign(raw, payload, header, parameters, if (detached) bytes else null)
     }
 
-    suspend inline fun <reified BodyProtectedHeader : CoseHeader, reified BodyUnprotectedHeader : CoseHeader, SignerProtectedHeader : CoseHeader, SignerUnprotectedHeader : CoseHeader, reified Payload> sign(
-        protectedHeader: BodyProtectedHeader, unprotectedHeader: BodyUnprotectedHeader, payload: Payload, signatures: List<CoseSignatureParameters<SignerProtectedHeader, SignerUnprotectedHeader>>,
-        externalAad: ByteArray = byteArrayOf(), detached: Boolean = false, noinline processCritical: (CoseHeaderLabel) -> Boolean = { false },
-    ) = sign(protectedHeader, unprotectedHeader, payload, signatures, coseCompliantSerializer.serializersModule.serializer<Payload>(), coseCompliantSerializer.serializersModule.serializer<BodyProtectedHeader>(), coseCompliantSerializer.serializersModule.serializer<BodyUnprotectedHeader>(), externalAad, detached, processCritical)
+    /** Signs a `COSE_Sign` while [P] is still reified at the call site. See the non-reified overload. */
+    suspend inline fun <H : CoseHeader, S : CoseHeader, reified P> sign(
+        header: CoseHeaderWrapped<H>,
+        payload: P,
+        signatures: List<CoseHeaderWrapped<S>>,
+        externalAad: ByteArray = byteArrayOf(),
+        detached: Boolean = false,
+        noinline processCritical: (CoseHeaderLabel) -> Boolean = { false },
+    ): CoseSign<H, S, P> = sign(header, payload, signatures, coseCompliantSerializer.serializersModule.serializer<P>(), externalAad, detached, processCritical)
 
     private fun selectSigner(headers: List<CoseHeader>): Signer {
         val algorithm = headers.firstNotNullOfOrNull { it.algorithm } as? CoseAlgorithm.Signature

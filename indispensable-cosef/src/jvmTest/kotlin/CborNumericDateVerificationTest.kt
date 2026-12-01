@@ -46,7 +46,7 @@ val CborNumericDateVerificationTest by matrixSuite {
         val input = bytes(0x84) + protectedHeader.byteString() + bytes(0xA0) + payload.byteString() +
                 signature.coseBytes.byteString()
 
-        val cose = CoseSign1<CoseHeader, EmptyCoseHeader, CborWebToken>(input)
+        val cose = CoseSign1<CoseHeader, CborWebToken>(input)
 
         cose.payload?.expiration shouldBe Instant.fromEpochSeconds(1700000000, 500_000_000)
         cose.payload?.issuedAt shouldBe Instant.fromEpochSeconds(1)

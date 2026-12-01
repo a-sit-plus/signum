@@ -52,8 +52,8 @@ private val eudiwStatusListCwt = (
                 "ZcPHC3OYFRhYQH7yBmD6FZxd4AQulNQiOemIg3Ov7Onnj7I/ta3KBRNHGRI3zz12gM9mxeH5ZLh1BpLthMAIe2skglSeZo+TPCc="
         ).decodeToByteArray(Base64())
 
-private fun CoseSign1<CoseHeader, EmptyCoseHeader, *>.verify(publicKey: PublicKey): Boolean =
-    (protectedHeader.algorithm as CoseAlgorithm.Signature).algorithm.getJCASignatureInstance().run {
+private fun CoseSign1<CoseHeader, *>.verify(publicKey: PublicKey): Boolean =
+    (header.algorithm as CoseAlgorithm.Signature).algorithm.getJCASignatureInstance().run {
         initVerify(publicKey)
         update(signatureInput())
         verify(signature.jcaSignatureBytes)
@@ -88,13 +88,13 @@ val CoseProtectedHeaderVerificationTest by matrixSuite {
         }
         val input = cbor("84") + protectedEs256.bstr() + cbor("A0") + payload.bstr() + signature.coseBytes.bstr()
 
-        val cose = CoseSign1<CoseHeader, EmptyCoseHeader, ByteArray>(input)
+        val cose = CoseSign1<CoseHeader, ByteArray>(input)
 
-        cose.protectedHeader.type shouldBe "application/test"
+        cose.header.type shouldBe "application/test"
         cose.signatureInput() shouldBe sigStructure
         cose.verify(keyPair.public) shouldBe true
         coseCompliantSerializer.encodeToByteArray(cose) shouldBe input
-        CoseSign1<CoseHeader, EmptyCoseHeader, ByteArray>(coseCompliantSerializer.encodeToByteArray(cose))
+        CoseSign1<CoseHeader, ByteArray>(coseCompliantSerializer.encodeToByteArray(cose))
             .verify(keyPair.public) shouldBe true
     }
 
@@ -106,7 +106,7 @@ val CoseProtectedHeaderVerificationTest by matrixSuite {
         val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(key, "HmacSHA256")) }
         val input = cbor("84") + protectedHs256.bstr() + cbor("A0") + payload.bstr() + mac.doFinal(macStructure).bstr()
 
-        val cose = CoseMac0<CoseHeader, EmptyCoseHeader, ByteArray>(input)
+        val cose = CoseMac0<CoseHeader, ByteArray>(input)
 
         cose.macInput() shouldBe macStructure
         mac.doFinal(cose.macInput()) shouldBe cose.tag
@@ -114,12 +114,12 @@ val CoseProtectedHeaderVerificationTest by matrixSuite {
     }
 
     "EUDIW status list CWT verifies" {
-        val cose = CoseSign1<CoseHeader, EmptyCoseHeader, ByteArray>(eudiwStatusListCwt)
-        val leaf = cose.protectedHeader.certificateChain.shouldNotBeNull().first()
+        val cose = CoseSign1<CoseHeader, ByteArray>(eudiwStatusListCwt)
+        val leaf = cose.header.certificateChain.shouldNotBeNull().first()
         val publicKey = CertificateFactory.getInstance("X.509").generateCertificate(leaf.inputStream()).publicKey
 
-        cose.protectedHeader.algorithm shouldBe CoseAlgorithm.Signature.ES256
-        cose.protectedHeader.type shouldBe "application/statuslist+cwt"
+        cose.header.algorithm shouldBe CoseAlgorithm.Signature.ES256
+        cose.header.type shouldBe "application/statuslist+cwt"
         cose.verify(publicKey) shouldBe true
         // input is tagged with 18 (COSE_Sign1), serialization does not add the tag
         coseCompliantSerializer.encodeToByteArray(cose) shouldBe eudiwStatusListCwt.drop(1).toByteArray()

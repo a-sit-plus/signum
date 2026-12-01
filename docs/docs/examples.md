@@ -334,7 +334,16 @@ are placed in the protected header, so that the signature covers them. The readi
 --8<-- "at/asitplus/signum/examples/cosef/CwtSign1Example.kt:cose-cwt-payload"
 ```
 
-The sender prepares the signature input, signs it, and serializes the result:
+The header is a model of the application's own (see [Header Models](indispensable-cosef.md#header-models)), holding the algorithm, the content type, the claims and the chain. All of them stay in the protected bucket:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/cosef/CoseHeaders.kt:cose-cwt-header"
+```
+
+1. `CborWebToken` is _Signum_'s CWT claim set. Your own claims class works too, if it implements `CwtClaims`.
+2. `certificateChain` is the `x5chain` header: a list of DER-encoded certificates, written as RFC 9360 requires.
+
+The sender signs and serializes the result:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/cosef/CwtSign1Example.kt:cose-cwt-sign"
@@ -343,11 +352,9 @@ The sender prepares the signature input, signs it, and serializes the result:
 1. `issuedAt` is the issuance time as a `kotlin.time.Instant`. The CWT claim set carries the issuer, subject and validity of the reading.
 2. The algorithm is derived from `signer`, an ephemeral P-256 signer.
 3. `cwtClaims` places the CWT claim set in the protected header.
-4. `certificateChain` is the `x5chain` header: a list of DER-encoded certificates. `certificate` holds the signer's DER-encoded certificate.
-5. `prepare` builds the `Sig_structure`, which is what gets signed.
-6. The signature is computed over the CBOR encoding of the `Sig_structure`.
-7. `create` encodes the protected header and keeps those bytes.
-8. The result is the CBOR encoding of the `COSE_Sign1`.
+4. `certificate` holds the signer's DER-encoded certificate.
+5. `sign1` encodes the protected header and the payload, builds the `Sig_structure` and signs it. The created structure keeps the encoded bytes.
+6. The result is the CBOR encoding of the `COSE_Sign1`.
 
 The recipient parses the bytes, verifies the signature and inspects claims and certificate chain:
 
@@ -355,7 +362,7 @@ The recipient parses the bytes, verifies the signature and inspects claims and c
 --8<-- "at/asitplus/signum/examples/cosef/CwtSign1Example.kt:cose-cwt-verify"
 ```
 
-1. `bytes` is the serialized `COSE_Sign1`. Deserializing retains the received protected-header bytes and verifies nothing.
+1. `bytes` is the serialized `COSE_Sign1`. Decoding retains the received protected-header bytes and verifies nothing.
 2. Check the algorithm before mapping it to a _Signum_ signature algorithm and creating a verifier.
 3. `publicKey` is the sensor's public key. Deciding to trust it is up to the application.
 4. The signature input is built from the **received** protected-header bytes. Throws `InvalidSignature` if the signature does not match.
@@ -371,7 +378,7 @@ Protected headers are signed as bytes, and another implementation may encode the
 1. `foreignBytes` holds a `COSE_Sign1` written by a foreign sender, which put the claims and the chain into the header in a different order.
 2. `signer.publicKey` is the sender's public key.
 3. It verifies, because the signature input is built from the received bytes.
-4. Forwarding re-serializes the received bytes unchanged.
+4. Serializing writes the received bytes unchanged.
 5. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
 
 See [Protected-Header Retention](indispensable-cosef.md#protected-header-retention) for the details.
@@ -382,7 +389,7 @@ See [Protected-Header Retention](indispensable-cosef.md#protected-header-retenti
     This example requires _Supreme_ and _Indispensable Cosef_.
 
 The same flow works with a symmetric key. A `COSE_Mac0` authenticates the same kind of claims and payload with an HMAC tag instead of a signature.
-The example reuses the sensor reading from the previous one.
+The example reuses the sensor reading and the header model from the previous one.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/cosef/CoseMac0Example.kt:cose-mac0-create"
@@ -390,10 +397,8 @@ The example reuses the sensor reading from the previous one.
 
 1. `HS256` is HMAC with SHA-256.
 2. The CWT claims travel in the protected header, and the tag covers them. `issuedAt` is the issuance time as a `kotlin.time.Instant`.
-3. `CoseMac.prepare` builds the MAC input from the protected header and the payload.
-4. `mac` computes HMAC-SHA-256 over it. The result is the tag. `key` is a fixed 32-byte test key; a real key comes from a key store or a KDF.
-5. `create` assembles the structure from the protected header, the payload and the tag.
-6. The result is the CBOR encoding of the `COSE_Mac0`.
+3. `CoseMacCreator` builds the MAC input from the protected header and the payload and computes the tag. `key` is a fixed 32-byte test key; a real key comes from a key store or a KDF.
+4. The result is the CBOR encoding of the `COSE_Mac0`.
 
 The recipient recomputes the tag over the received protected header and payload, and compares:
 
@@ -401,7 +406,7 @@ The recipient recomputes the tag over the received protected header and payload,
 --8<-- "at/asitplus/signum/examples/cosef/CoseMac0Example.kt:cose-mac0-verify"
 ```
 
-1. `bytes` is the serialized `COSE_Mac0`. Deserializing verifies nothing.
+1. `bytes` is the serialized `COSE_Mac0`. Decoding verifies nothing.
 2. Check that the algorithm is a MAC algorithm.
 3. Again, the MAC input is built from the received protected-header bytes.
 4. Compares the recomputed tag with the received one. See the warning below.

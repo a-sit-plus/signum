@@ -2,15 +2,21 @@
 
 package at.asitplus.signum.indispensable.cosef
 
+import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.signum.indispensable.cosef.legacy.CoseHeader as FixtureHeader
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.shouldBe
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.cbor.CborLabel
+import kotlinx.serialization.encoding.Encoder
+
+private val EMPTY = CborRaw.deserialize("A0".hexBytes())
+
+private fun decode(protected: String, unprotected: String = "A0") =
+    CoseHeaderWrapped.fromParts(FixtureHeader.serializer(), protected.hexBytes(), CborRaw.deserialize(unprotected.hexBytes()))
 
 val HeaderBucketsTest by matrixSuite {
     "Negative numeric labels encode correctly with upstream serialization" {
@@ -21,40 +27,87 @@ val HeaderBucketsTest by matrixSuite {
 
     "x5chain alternatives do not consume the following field" {
         for (encoded in listOf("A21821420102106178", "A2182182420102420304106178")) {
-            val decoded = decodeHeader(encoded.hexBytes(), FixtureHeader.serializer(), coseCompliantSerializer)
+            val decoded = decode(encoded)
             decoded.header.type shouldBe "x"
             decoded.header.certificateChain!!.first().hex() shouldBe "0102"
         }
         for (bad in listOf("A1182101", "A118218101", "A118214201", "A1182182420102", "A1182180")) {
-            shouldThrowAny { decodeHeader(bad.hexBytes(), FixtureHeader.serializer(), coseCompliantSerializer) }
+            shouldThrowAny { decode(bad) }
         }
     }
 
-    "Duplicate modeled labels and cross-bucket presence are rejected" {
-        shouldThrowAny { decodeHeader("A2012601390100".hexBytes(), FixtureHeader.serializer(), coseCompliantSerializer) }
-        shouldThrowAny { encodeHeader(DuplicateHeader(), DuplicateHeader.serializer(), true) }
-        val protected = encodeHeader(FixtureHeader(algorithm = CoseAlgorithm.Signature.ES256), FixtureHeader.serializer(), true)
-        val empty = encodeHeader(FixtureHeader(), FixtureHeader.serializer(), false)
-        // Optional descriptor properties are not present parameters.
-        validateBuckets(protected.header, empty.header, protected.labels, empty.labels)
-        shouldThrowAny { validateBuckets(protected.header, protected.header, protected.labels, protected.labels) }
+    "Duplicate labels are rejected in a bucket and across buckets, including unknown labels" {
+        shouldThrowAny { decode("A2012601390100") }
+        shouldThrowAny { decode("A2012601390100".replace("01390100", "0126")) }
+        // unknown labels the model does not declare
+        shouldThrowAny { decode("A23A0001000001" + "3A0001000002") }
+        shouldThrowAny { decode("A1" + "3A0001000001", "A1" + "3A0001000002") }
+        shouldThrowAny { decode("A1" + "6170" + "01", "A1" + "6170" + "02") }
+        shouldThrowAny { CoseHeaderWrapped(DuplicateHeader(first = 3, second = 4), DuplicateHeader.serializer()) }
+        // optional properties that are absent are not present parameters
+        val wrapped = CoseHeaderWrapped(FixtureHeader(algorithm = CoseAlgorithm.Signature.ES256), FixtureHeader.serializer())
+        wrapped.protectedLabels shouldBe setOf(CoseHeaderLabel.Numeric(1))
+        wrapped.unprotectedLabels shouldBe emptySet()
+    }
+
+    "Labels the model does not declare are reported and kept" {
+        val decoded = decode("A2" + "0126" + "3A00010000" + "01", "A2" + "6170" + "02" + "04" + "4101")
+        decoded.header.algorithm shouldBe CoseAlgorithm.Signature.ES256
+        decoded.header.kid!!.hex() shouldBe "01"
+        decoded.protectedLabels shouldBe setOf(CoseHeaderLabel.Numeric(1), CoseHeaderLabel.Numeric(-65537))
+        decoded.unprotectedLabels shouldBe setOf(CoseHeaderLabel.Text("p"), CoseHeaderLabel.Numeric(4))
+        decoded.unprotectedHeader.encoded.hex() shouldBe "A2617002044101"
+    }
+
+    "Placement splits one header into buckets" {
+        val header = FixtureHeader(algorithm = CoseAlgorithm.Signature.ES256, kid = byteArrayOf(1), type = "x")
+        val wrapped = CoseHeaderWrapped(header, FixtureHeader.serializer(), setOf(CoseHeaderLabel.Numeric(4)))
+        wrapped.header shouldBe header
+        wrapped.unprotectedLabels shouldBe setOf(CoseHeaderLabel.Numeric(4))
+        wrapped.protectedLabels shouldBe setOf(CoseHeaderLabel.Numeric(1), CoseHeaderLabel.Numeric(16))
+        wrapped.unprotectedHeader.encoded.hex() shouldBe "A1044101"
+        CoseHeaderWrapped.fromParts(FixtureHeader.serializer(), wrapped.plainProtectedHeader, wrapped.unprotectedHeader) shouldBe wrapped
+        // a fully unprotected header leaves an empty protected bucket, encoded as h''
+        val unprotected = CoseHeaderWrapped(FixtureHeader(type = "x"), FixtureHeader.serializer(), setOf(CoseHeaderLabel.Numeric(16)))
+        unprotected.plainProtectedHeader.size shouldBe 0
+        // labels that are not emitted are not reported
+        CoseHeaderWrapped(FixtureHeader(type = "x"), FixtureHeader.serializer(), setOf(CoseHeaderLabel.Numeric(4)))
+            .unprotectedLabels shouldBe emptySet()
     }
 
     "Integer and text unions retain following fields and reject malformed alternatives" {
-        for (encoded in listOf("A203183C106178", "A2036463626F72106178", "A20282206161106178")) {
-            decodeHeader(encoded.hexBytes(), FixtureHeader.serializer(), coseCompliantSerializer).header.type shouldBe "x"
+        for (encoded in listOf("A203183C106178", "A2036463626F72106178", "A2028110106178")) {
+            decode(encoded).header.type shouldBe "x"
         }
         for (bad in listOf("A10381", "A10318", "A1036463", "A102811A", "A1028180")) {
-            shouldThrowAny { decodeHeader(bad.hexBytes(), FixtureHeader.serializer(), coseCompliantSerializer) }
+            shouldThrowAny { decode(bad) }
         }
     }
 
+    "Buckets must be untagged maps with integer or text labels" {
+        shouldThrowAny { decode("80") }
+        shouldThrowAny { decode("A0", "C1A0") }
+        shouldThrowAny { decode("A1" + "4101" + "01") }
+        shouldThrowAny { decode("A1" + "C101" + "01") }
+        shouldThrowAny { CoseHeaderWrapped.fromParts(FixtureHeader.serializer(), byteArrayOf(), CborRaw.deserialize("80".hexBytes())) }
+    }
+
     "crit is nonempty, protected, unique, and refers to present parameters" {
-        shouldThrowAny { coseCompliantSerializer.decodeFromByteArray(FixtureHeader.serializer(), "A10280".hexBytes()) }
-        shouldThrowAny { encodeHeader(FixtureHeader(criticalHeaders = emptyList()), FixtureHeader.serializer(), true) }
-        val critical = FixtureHeader(criticalHeaders = listOf(CoseHeaderLabel.Numeric(-65537)))
-        shouldThrowAny { validateBuckets(critical, EmptyCoseHeader, setOf(CoseHeaderLabel.Numeric(2)), emptySet()) }
-        shouldThrowAny { validateBuckets(EmptyCoseHeader, critical, emptySet(), setOf(CoseHeaderLabel.Numeric(2))) }
+        shouldThrowAny { decode("A10280") }
+        shouldThrowAny { CoseHeaderWrapped(FixtureHeader(criticalHeaders = emptyList()), FixtureHeader.serializer()) }
+        // crit referring to a missing parameter
+        shouldThrowAny { decode("A102813A00010000") }
+        // crit referring to an unknown, but present protected parameter
+        decode("A2" + "02813A00010000" + "3A00010000" + "01").header.criticalHeaders shouldBe listOf(CoseHeaderLabel.Numeric(-65537))
+        // crit referring to an unprotected parameter, crit in the unprotected bucket, duplicates, crit itself
+        shouldThrowAny { decode("A102813A00010000", "A13A0001000001") }
+        shouldThrowAny { decode("A0", "A1028110") }
+        shouldThrowAny { decode("A1028102") }
+        shouldThrowAny { decode("A2" + "02821010" + "106178") }
+    }
+
+    "IV and Partial IV are mutually exclusive across buckets" {
+        shouldThrowAny { decode("A1054101", "A1064101") }
     }
 
     "Header round trips reject changed authentication parameters and retain decoded nonauthentication values" {
@@ -67,13 +120,21 @@ val HeaderBucketsTest by matrixSuite {
             val serializer = object : KSerializer<FixtureHeader> by FixtureHeader.serializer() {
                 override fun serialize(encoder: Encoder, value: FixtureHeader) = FixtureHeader.serializer().serialize(encoder, changed)
             }
-            shouldThrowAny { encodeHeader(header, serializer, true) }
+            shouldThrowAny { CoseHeaderWrapped(header, serializer) }
         }
         val serializer = object : KSerializer<FixtureHeader> by FixtureHeader.serializer() {
             override fun serialize(encoder: Encoder, value: FixtureHeader) = FixtureHeader.serializer().serialize(encoder, value.copy(type = "NORMALIZED"))
         }
-        encodeHeader(header, serializer, true).header.type shouldBe "NORMALIZED"
+        CoseHeaderWrapped(header, serializer).header.type shouldBe "NORMALIZED"
         header.type shouldBe "original"
+    }
+
+    "Equality covers header and placement" {
+        val header = FixtureHeader(algorithm = CoseAlgorithm.Signature.ES256, kid = byteArrayOf(1))
+        CoseHeaderWrapped(header, FixtureHeader.serializer()) shouldBe CoseHeaderWrapped(header, FixtureHeader.serializer())
+        (CoseHeaderWrapped(header, FixtureHeader.serializer()) ==
+                CoseHeaderWrapped(header, FixtureHeader.serializer(), setOf(CoseHeaderLabel.Numeric(4)))) shouldBe false
+        EMPTY.type shouldBe CborRaw.Type.MAP
     }
 }
 

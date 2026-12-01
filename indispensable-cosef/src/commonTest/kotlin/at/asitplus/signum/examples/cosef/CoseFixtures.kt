@@ -3,7 +3,9 @@ package at.asitplus.signum.examples.cosef
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.cosef.toCoseAlgorithm
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
+import at.asitplus.signum.indispensable.cosef.CborWebToken
 import at.asitplus.signum.indispensable.cosef.CoseHeader
+import at.asitplus.signum.indispensable.cosef.X5ChainSerializer
 import at.asitplus.signum.indispensable.mac.mac
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.signum.indispensable.pki.Name
@@ -13,6 +15,9 @@ import at.asitplus.signum.indispensable.sign.sign
 import at.asitplus.signum.indispensable.sign.signature
 import com.ionspin.kotlin.bignum.integer.BigInteger
 import kotlin.time.Instant
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.cbor.CborLabel
 
 /** Test scaffolding (not included in the manual): a self-signed certificate, DER-encoded. */
 internal suspend fun selfSignedCertificateDer(signer: Signer, commonName: String = "Example CWT Issuer"): ByteArray {
@@ -38,16 +43,38 @@ internal fun ByteArray.cborBstr(): ByteArray = when {
     else -> error("fixture too large")
 } + this
 
-private fun headerEntries(h: CoseHeader) =
-    coseCompliantSerializer.encodeToByteArray(CoseHeader.serializer(), h).drop(1).toByteArray()
+@Serializable
+private data class AlgorithmOnly(@CborLabel(1) override val algorithm: CoseAlgorithm) : CoseHeader
+
+@Serializable
+private data class TypeOnly(@CborLabel(16) override val type: String) : CoseHeader
+
+@Serializable
+private data class CwtClaimsOnly(@CborLabel(15) override val cwtClaims: CborWebToken) : CoseHeader
+
+@Serializable
+private data class CertificateChainOnly(
+    @CborLabel(33) @Serializable(with = X5ChainSerializer::class) override val certificateChain: List<ByteArray>,
+) : CoseHeader
+
+/** The entry bytes (label and value, without the map head) of a single-entry header. */
+private fun <H : CoseHeader> headerEntry(serializer: KSerializer<H>, header: H): ByteArray =
+    coseCompliantSerializer.encodeToByteArray(serializer, header).drop(1).toByteArray()
+
+internal fun cwtClaimsEntry(claims: CborWebToken) = headerEntry(CwtClaimsOnly.serializer(), CwtClaimsOnly(claims))
+internal fun certificateChainEntry(chain: List<ByteArray>) =
+    headerEntry(CertificateChainOnly.serializer(), CertificateChainOnly(chain))
 
 /**
  * Test scaffolding simulating a foreign COSE implementation: the protected header entries (the algorithm, `typ` and
- * every single-entry header in [extras]) are written in the opposite order from the one Signum uses. Returns the
- * authenticated protected header bytes (the content of the byte string).
+ * every single-entry header in [extras], see [cwtClaimsEntry] and [certificateChainEntry]) are written in the opposite
+ * order from the one Signum uses. Returns the authenticated protected header bytes (the content of the byte string).
  */
-private fun foreignProtectedHeader(algorithm: CoseAlgorithm, typ: String, extras: List<CoseHeader>): ByteArray {
-    val entries = extras.map(::headerEntries) + listOf(headerEntries(CoseHeader(type = typ)), headerEntries(CoseHeader(algorithm = algorithm)))
+private fun foreignProtectedHeader(algorithm: CoseAlgorithm, typ: String, extras: List<ByteArray>): ByteArray {
+    val entries = extras + listOf(
+        headerEntry(TypeOnly.serializer(), TypeOnly(typ)),
+        headerEntry(AlgorithmOnly.serializer(), AlgorithmOnly(algorithm)),
+    )
     return byteArrayOf((0xA0 + entries.size).toByte()) + entries.fold(byteArrayOf()) { a, e -> a + e }
 }
 
@@ -56,7 +83,7 @@ internal suspend fun foreignOrderedSign1(
     signer: Signer,
     typ: String,
     payload: ByteArray,
-    extras: List<CoseHeader> = emptyList(),
+    extras: List<ByteArray> = emptyList(),
 ): ByteArray {
     val protectedBytes = foreignProtectedHeader(signer.signatureAlgorithm.toCoseAlgorithm(), typ, extras)
     val sigStructure = byteArrayOf(0x84.toByte(), 0x6A) + "Signature1".encodeToByteArray() +
@@ -72,7 +99,7 @@ internal suspend fun foreignOrderedMac0(
     key: ByteArray,
     typ: String,
     payload: ByteArray,
-    extras: List<CoseHeader> = emptyList(),
+    extras: List<ByteArray> = emptyList(),
 ): ByteArray {
     val protectedBytes = foreignProtectedHeader(algorithm, typ, extras)
     val macStructure = byteArrayOf(0x84.toByte(), 0x64) + "MAC0".encodeToByteArray() +

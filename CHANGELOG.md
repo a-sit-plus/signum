@@ -12,7 +12,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Select same-algorithm signers by unambiguous key ID, preferring exact matches over unlabeled keys; reject registration ambiguity before signing
     * Validate JOSE critical-header placement/references and serialized authentication parameters; signing requires explicit processing of critical extensions
     * Decode typed COSE signatures eagerly, validate required ESP curve lengths, and add covariance and structural COSE_Sign equality
-    * Preserve existing valid wire encodings, authenticated bytes, tag-24 payload policy, and the upstream CBOR preservation boundary
+    * Preserve existing valid wire encodings, authenticated bytes, and the tag-24 payload policy
 
 * awesn1 instead of indispensable-asn1
 * Remove the unused `kotlinx-datetime` exports from Signum XCFrameworks (**breaking**)
@@ -49,7 +49,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * COSE: `ECCurve.toCoseCurve()` throws `UnsupportedCryptoException` for curves without a COSE identifier
 * COSE: Add `CborRaw`, a read-only, byte-exact view of a single CBOR data item that retains all tags, for data of unknown structure
     * `CborRaw.deserialize()` validates the input strictly (definite lengths only, valid UTF-8, bounded nesting); `type`, `tags`, typed accessors, `items()`, `entries()` (order and duplicates preserved), `get()` and `unwrapEmbedded()` navigate it, and `decodeAs()` hands any part to a typed serializer
-    * `CborRaw.ByteStringSerializer` (de)serializes CBOR embedded in a byte string; use it as the payload serializer of typed `CoseSign1`/`CoseMac0` views, whose payload bytes are written back unchanged
+    * `CborRaw.ByteStringSerializer` (de)serializes CBOR embedded in a byte string; use it as the payload serializer of typed views such as `CoseSign1`/`CoseMac0`; raw messages also hold their unprotected headers as `CborRaw`
 * COSE payload decoding is deterministic (**breaking**):
     * Typed payloads are unwrapped only from a byte string tagged with 24, and are otherwise decoded as they are, instead of trying both. Payloads with trailing bytes are rejected
     * An empty byte string payload no longer decodes to `null`: `null` now means `nil` (a detached payload) only, a `ByteArray` payload is empty, and typed payloads fail to decode
@@ -129,15 +129,18 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * kotlinx.serialization 1.13.0
     * kotlinx.io 0.9.3
     * bignum 0.4.0
-* COSEF explicit header buckets (**breaking**), building on Srdjan Stjepanovic's contributions in PRs [#506](https://github.com/a-sit-plus/signum/pull/506) and [#507](https://github.com/a-sit-plus/signum/pull/507); all 29 original commits remain individually attributed beneath the rewrite.
-    * `CoseHeader` is an interface. Applications define annotated protected and unprotected models; reusable `X5ChainSerializer` and `CriticalHeadersSerializer` handle special properties.
-    * Add `CoseSign1<ProtectedHeader, UnprotectedHeader, Payload>`, `CoseMac0<ProtectedHeader, UnprotectedHeader, Payload>`, and their nested `.Raw<UnprotectedHeader>` envelopes.
-    * Add `CoseSigner`, `CoseMacCreator`, and `CoseSign` with ordered signature entries, distinct body/signer buckets, and one serialized payload.
-    * Retain received protected/payload bytes for authentication and typed reserialization, including detached versus attached-empty payloads. Typed payload creation keeps the legacy tag-24 policy.
-    * Use upstream kotlinx.serialization 1.13.0 and Kotlin 2.4.21. No fork repository or CBOR tree backend is required.
-    * Reject duplicate modeled labels, bucket conflicts, invalid critical references, algorithm/curve/key-ID mismatches, and unprocessed critical parameters before signing.
-    * Add `CwtClaims` for application-owned CWT implementations; `CborWebToken` implements it.
-    * Remove the legacy signed/MAC factories and combined-header APIs. Compatibility implementations live only in test fixtures. Raw unprotected headers are model-dependent and do not preserve ignored fields. See the [migration guide](https://a-sit-plus.github.io/signum/cosef-migration/).
+* COSE messages modeled after _Indispensable Josef_ (**breaking**), building on Srdjan Stjepanovic's contributions in PRs [#506](https://github.com/a-sit-plus/signum/pull/506) and [#507](https://github.com/a-sit-plus/signum/pull/507); all 29 original commits remain individually attributed beneath the rewrite.
+    * `CoseHeader` is an interface. Applications define one annotated model per header, covering both buckets; reusable `X5ChainSerializer` and `CriticalHeadersSerializer` handle special properties. `EmptyCoseHeader` is the header without parameters
+    * Add `CoseHeaderWrapped<H>`, mirroring `JwsHeaderWrapped`: a header with the labels placed in the unprotected bucket (`unprotectedLabels`); `fromParts` decodes the union of received buckets
+    * Add raw messages `CoseSign1.Raw`, `CoseMac0.Raw` and `CoseSign.Raw` (with `CoseSign.SignatureRaw`), which hold unprotected headers as `CborRaw`. `Raw(bytes)` (accepting an outer COSE tag) and `encodeToByteArray()` are byte-exact, including unprotected parameters no model declares; `getPayload()` decodes the payload
+    * Add typed views `CoseSign1<H, P>`, `CoseMac0<H, P>` and `CoseSign<H, S, P>` with the sealed base `CoseTyped`, created with `Raw.typed()` or `CoseSign1<H, P>(bytes)` etc., and `CoseTypedSerializerTemplate` for their serializers. Typed views serialize through their raw message
+    * Embedded inline in another serializable class, a COSE message's unprotected headers are rebuilt item by item, as kotlinx-serialization cannot access their bytes: CBOR tags inside them are lost and their encoding is normalized. Protected headers and payloads stay byte-exact
+    * Add `CoseSigner` (`sign1`, `sign`) and `CoseMacCreator` (`mac0`), taking a header with `unprotectedLabels` or a `CoseHeaderWrapped`; `COSE_Sign` keeps ordered signatures, separate body and signature headers, and one serialized payload
+    * Retain received protected/payload bytes for authentication and typed reserialization, including detached versus attached-empty payloads. Typed payload creation keeps the legacy tag-24 policy
+    * Check both buckets over all labels, including undeclared ones: reject duplicate labels, bucket overlaps, non-protected or dangling `crit` references, `IV` with `Partial IV`, algorithm/curve/key-ID mismatches, and unprocessed critical parameters before signing
+    * Use upstream kotlinx.serialization 1.13.0 and Kotlin 2.4.21. No fork repository or CBOR tree backend is required
+    * Add `CwtClaims` for application-owned CWT implementations; `CborWebToken` implements it
+    * Remove the legacy signed/MAC factories, `CoseSigned`, `CoseMac`, `CoseBytes`, `CoseInput` and `CoseHeaderSerializer`. Compatibility implementations live only in test fixtures. See the [migration guide](https://a-sit-plus.github.io/signum/cosef-migration/)
 * Dependency Updates:
     * Kotlin 2.4.21
     * Bouncy Castle 1.87

@@ -5,7 +5,12 @@ import at.asitplus.signum.indispensable.mac.mac
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.serializer
 
-/** Creates COSE_Mac0 using the selected MAC primitive and explicit buckets. Owns a copy of the key and optional kid. */
+/**
+ * Creates `COSE_Mac0` messages with the MAC [algorithm] and a copy of [key], mirroring [CoseSigner].
+ *
+ * The header's algorithm must be [algorithm], and a key ID in the header must match [kid] when it is set.
+ * Critical parameters require an explicit `processCritical` callback that accepts every one of them.
+ */
 class CoseMacCreator(val algorithm: CoseAlgorithm.MAC, key: ByteArray, kid: ByteArray? = null) {
     private val key = key.copyOf()
     private val kid = kid?.copyOf()
@@ -19,32 +24,66 @@ class CoseMacCreator(val algorithm: CoseAlgorithm.MAC, key: ByteArray, kid: Byte
         require(this.key.size >= minimumBytes) { "MAC key must contain at least $minimumBytes bytes" }
     }
 
-    suspend fun <ProtectedHeader : CoseHeader, UnprotectedHeader : CoseHeader, Payload> mac0(
-        protectedHeader: ProtectedHeader, unprotectedHeader: UnprotectedHeader, payload: Payload,
-        payloadSerializer: KSerializer<Payload>, protectedHeaderSerializer: KSerializer<ProtectedHeader>, unprotectedHeaderSerializer: KSerializer<UnprotectedHeader>,
-        externalAad: ByteArray = byteArrayOf(), detached: Boolean = false, processCritical: (CoseHeaderLabel) -> Boolean = { false },
-    ): CoseMac0<ProtectedHeader, UnprotectedHeader, Payload> {
-        val headers = CoseSignatureParameters(protectedHeader, unprotectedHeader, protectedHeaderSerializer, unprotectedHeaderSerializer)
-        require((headers.protected.header.algorithm ?: headers.unprotected.header.algorithm) == algorithm) { "MAC algorithm does not match the headers" }
-        val headerKid = headers.protected.header.kid ?: headers.unprotected.header.kid
+    /**
+     * Creates a `COSE_Mac0` whose buckets are given by [header].
+     *
+     * @param detached leaves the payload out of the message; the created view holds its bytes in `detachedPayload`
+     * @param processCritical must accept every label listed in `crit`
+     */
+    suspend fun <H : CoseHeader, P> mac0(
+        header: CoseHeaderWrapped<H>,
+        payload: P,
+        payloadSerializer: KSerializer<P>,
+        externalAad: ByteArray = byteArrayOf(),
+        detached: Boolean = false,
+        processCritical: (CoseHeaderLabel) -> Boolean = { false },
+    ): CoseMac0<H, P> {
+        require(header.header.algorithm == algorithm) { "MAC algorithm does not match the headers" }
+        val headerKid = header.header.kid
         require(kid == null || headerKid == null || kid.contentEquals(headerKid)) { "MAC key ID does not match the headers" }
-        processCritical(headers.protected.header, processCritical)
+        processCritical(header.header, processCritical)
         val bytes = encodePayload(payload, payloadSerializer)
-        val tag = algorithm.mac(key, COSE.mac0StructureInput(headers.protected.bytes, externalAad, bytes))
-        return CoseMac0(CoseMac0.Raw(headers.protected.bytes, headers.unprotected.header, if (detached) null else bytes, tag.copyOf(), headers.unprotected.labels), headers.protected.header, payload, if (detached) bytes else null)
+        val tag = algorithm.mac(key, COSE.mac0StructureInput(header.plainProtectedHeader, externalAad, bytes))
+        val raw = CoseMac0.Raw(header.plainProtectedHeader, header.unprotectedHeader, if (detached) null else bytes, tag.copyOf())
+        return CoseMac0(raw, payload, header, if (detached) bytes else null)
     }
 
-    suspend inline fun <reified ProtectedHeader : CoseHeader, reified UnprotectedHeader : CoseHeader, reified Payload> mac0(
-        protectedHeader: ProtectedHeader, unprotectedHeader: UnprotectedHeader, payload: Payload,
-        externalAad: ByteArray = byteArrayOf(), detached: Boolean = false, noinline processCritical: (CoseHeaderLabel) -> Boolean = { false },
-    ) = mac0(protectedHeader, unprotectedHeader, payload, coseCompliantSerializer.serializersModule.serializer<Payload>(), coseCompliantSerializer.serializersModule.serializer<ProtectedHeader>(), coseCompliantSerializer.serializersModule.serializer<UnprotectedHeader>(), externalAad, detached, processCritical)
+    /** Creates a `COSE_Mac0` while [P] is still reified at the call site. See the non-reified overload. */
+    suspend inline fun <H : CoseHeader, reified P> mac0(
+        header: CoseHeaderWrapped<H>,
+        payload: P,
+        externalAad: ByteArray = byteArrayOf(),
+        detached: Boolean = false,
+        noinline processCritical: (CoseHeaderLabel) -> Boolean = { false },
+    ): CoseMac0<H, P> = mac0(header, payload, coseCompliantSerializer.serializersModule.serializer<P>(), externalAad, detached, processCritical)
 
-    suspend fun <ProtectedHeader : CoseHeader, Payload> mac0(
-        protectedHeader: ProtectedHeader, payload: Payload, payloadSerializer: KSerializer<Payload>, protectedHeaderSerializer: KSerializer<ProtectedHeader>,
-        externalAad: ByteArray = byteArrayOf(), detached: Boolean = false, processCritical: (CoseHeaderLabel) -> Boolean = { false },
-    ) = mac0(protectedHeader, EmptyCoseHeader, payload, payloadSerializer, protectedHeaderSerializer, EmptyCoseHeader.serializer(), externalAad, detached, processCritical)
+    /**
+     * Creates a `COSE_Mac0`. Parameters of [header] whose label is in [unprotectedLabels] go into the unprotected
+     * bucket, all others into the protected one.
+     */
+    suspend fun <H : CoseHeader, P> mac0(
+        header: H,
+        payload: P,
+        payloadSerializer: KSerializer<P>,
+        headerSerializer: KSerializer<H>,
+        unprotectedLabels: Set<CoseHeaderLabel> = emptySet(),
+        externalAad: ByteArray = byteArrayOf(),
+        detached: Boolean = false,
+        processCritical: (CoseHeaderLabel) -> Boolean = { false },
+    ): CoseMac0<H, P> = mac0(CoseHeaderWrapped(header, headerSerializer, unprotectedLabels), payload, payloadSerializer, externalAad, detached, processCritical)
 
-    suspend inline fun <reified ProtectedHeader : CoseHeader, reified Payload> mac0(
-        protectedHeader: ProtectedHeader, payload: Payload, externalAad: ByteArray = byteArrayOf(), detached: Boolean = false, noinline processCritical: (CoseHeaderLabel) -> Boolean = { false },
-    ) = mac0(protectedHeader, EmptyCoseHeader, payload, externalAad, detached, processCritical)
+    /** Creates a `COSE_Mac0` while [H] and [P] are still reified at the call site. See the non-reified overload. */
+    suspend inline fun <reified H : CoseHeader, reified P> mac0(
+        header: H,
+        payload: P,
+        unprotectedLabels: Set<CoseHeaderLabel> = emptySet(),
+        externalAad: ByteArray = byteArrayOf(),
+        detached: Boolean = false,
+        noinline processCritical: (CoseHeaderLabel) -> Boolean = { false },
+    ): CoseMac0<H, P> = mac0(
+        header, payload,
+        coseCompliantSerializer.serializersModule.serializer<P>(),
+        coseCompliantSerializer.serializersModule.serializer<H>(),
+        unprotectedLabels, externalAad, detached, processCritical,
+    )
 }

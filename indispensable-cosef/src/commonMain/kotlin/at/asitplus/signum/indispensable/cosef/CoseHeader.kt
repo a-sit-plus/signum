@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 /**
  * Common COSE parameters. Applications own their concrete @Serializable header models and annotations.
  * Defaults describe absent parameters; serializer descriptors alone do not establish their presence.
- * Protected and unprotected buckets are always separate models.
+ * One model covers both buckets; [CoseHeaderWrapped] records which parameters are unprotected.
  */
 interface CoseHeader {
     val algorithm: CoseAlgorithm? get() = null
@@ -21,6 +21,6 @@ interface CoseHeader {
     val cwtClaims: CwtClaims? get() = null
 }
 
-/** Encodes an empty bucket as a CBOR map. Protected empty maps are emitted as h'' on creation. */
+/** The header without parameters. An empty protected bucket is emitted as h'' on creation. */
 @Serializable
 data object EmptyCoseHeader : CoseHeader

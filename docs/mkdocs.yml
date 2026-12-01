@@ -90,7 +90,7 @@ nav:
       - Migration: migration.md
       - Examples: examples.md
       - Extensibility: extensibility.md
-      - COSEF Migration: cosef-migration.md
+      - COSE Header Buckets: cosef-migration.md
       - Modules:
           - Indispensable: indispensable.md
           - Indispensable PKIX: indispensable-pkix.md

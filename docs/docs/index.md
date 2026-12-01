@@ -253,7 +253,7 @@ Signing a JWS using _Supreme_ signers looks like this:
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-sign-minimal"
 ```
 
-1. `JwsSigner` takes the signers it may choose from. The header's algorithm selects the signer, so every signer needs a distinct JWS algorithm. `signer` is any _Signum_ `Signer`.
+1. `JwsSigner` takes the signers it may choose from. The header's algorithm and key ID select the signer. `signer` is any _Signum_ `Signer`.
 2. `AppHeader` is the application's own `JwsHeader` implementation, and `tenant` is a custom header member.
 3. `AppClaims` is the application's own `JwtPayload` implementation.
 4. `toString()` is the compact serialization: header, payload and signature, separated by dots.
@@ -264,9 +264,8 @@ And this is how to create a `COSE_Sign1`:
 --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-sign1-create"
 ```
 
-1. `toBeSigned` is the `Sig_structure` built with `CoseSigned.prepare`. Sign its CBOR encoding with any _Signum_ `Signer`.
-2. `create` encodes the protected header and keeps those bytes, so serialization reproduces exactly what was signed.
-3. The result is the CBOR encoding of the `COSE_Sign1`.
+1. `SigningHeader` is the application's own header model. `sign1` builds the `Sig_structure` and signs it with any _Signum_ `Signer`, keeping the encoded bytes, so serialization reproduces exactly what was signed.
+2. The result is the CBOR encoding of the `COSE_Sign1`.
 
 The [examples](examples.md) walk through complete JWT, JWS, JWKS, CWT and COSE_Mac0 workflows.
 
