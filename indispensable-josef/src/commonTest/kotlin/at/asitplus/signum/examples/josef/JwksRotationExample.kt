@@ -2,7 +2,7 @@ package at.asitplus.signum.examples.josef
 
 import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.ec
-import at.asitplus.signum.indispensable.CryptoPublicKey
+import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.josef.*
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import at.asitplus.signum.indispensable.sign.InvalidSignature
@@ -18,7 +18,7 @@ import io.kotest.matchers.string.shouldNotContain
 
 // --8<-- [start:josef-jwks-publish-helpers]
 /** The RFC 7638 thumbprint is the bare digest of the JWK URI as returned by [JsonWebKey.jwkThumbprint]. */
-fun CryptoPublicKey.thumbprintKid(): String =
+fun PublicKey.thumbprintKid(): String =
     /* (1)! */ toJsonWebKey().jwkThumbprint.substringAfterLast(':')
 
 fun JsonWebKeySet.select(keyId: String?): JsonWebKey =

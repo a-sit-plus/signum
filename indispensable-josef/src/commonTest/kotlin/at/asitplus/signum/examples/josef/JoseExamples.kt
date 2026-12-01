@@ -2,7 +2,7 @@ package at.asitplus.signum.examples.josef
 
 import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.ec
-import at.asitplus.signum.indispensable.CryptoPublicKey
+import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.josef.*
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import at.asitplus.signum.indispensable.pki.CertificateChain
@@ -52,7 +52,7 @@ val JoseExamples by testSuite {
     Signum.installSupreme()
 
     test("JWK from a Signum key and back") {
-        val publicKey: CryptoPublicKey = Signer.Ephemeral { ec {} }.publicKey
+        val publicKey: PublicKey = Signer.Ephemeral { ec {} }.publicKey
 
         // --8<-- [start:josef-jwk-from-key]
         val jwk: JsonWebKey = publicKey.toJsonWebKey(keyId = "signing-key-1")
@@ -64,7 +64,7 @@ val JoseExamples by testSuite {
         jwk.y?.size shouldBe 32
 
         // --8<-- [start:josef-jwk-to-key]
-        val restored: CryptoPublicKey = jwk.toPublicKey()
+        val restored: PublicKey = jwk.toPublicKey()
         /* (1)! */ val restoredKeyId: String? = restored.jwkId
         // --8<-- [end:josef-jwk-to-key]
         restored shouldBe publicKey
@@ -72,7 +72,7 @@ val JoseExamples by testSuite {
     }
 
     test("JWK thumbprint") {
-        val publicKey: CryptoPublicKey = Signer.Ephemeral { ec {} }.publicKey
+        val publicKey: PublicKey = Signer.Ephemeral { ec {} }.publicKey
 
         // --8<-- [start:josef-jwk-thumbprint]
         val jwk = publicKey.toJsonWebKey(keyId = "signing-key-1")
