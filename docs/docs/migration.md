@@ -113,7 +113,7 @@ In Signum 3.x, `JwsHeader` was a data class; in Signum 4, it is an interface tha
 | `SignatureElement` exposed `jwsHeader`, `unprotectedHeader: JwsHeader.Part?` and `protectedHeader` | `unprotectedHeader` is a `JsonObject?`; use `.typed` to decode a typed view |
 | `JwsHeader` was the data class containing the standard header fields, including timestamps and attestation fields; `publicKey` was derived from the JWK | `JwsHeader` is an interface; implement it with a serializable data class. It retains the standard fields listed in its API, including `crit`; use `jsonWebKey?.toPublicKey()` for the key |
 | `JwsHeader.Part`, `fromParts`, `toPart` and protected-header constructor parameters | `JwsHeaderWrapped<H>` combines the typed header with protected and unprotected JSON; use its constructors and `fromParts` / `fromJsonObjects` |
-| `JwsTyped<J, P>` wrapped a `JWS`; `jws.typed<P>()` returned that wrapper | `JwsTyped<J, H, P>` is a sealed typed view; call `typed<H, P>()` on a raw concrete form |
+| `JwsTyped<J, P>` wrapped a `JWS`; the `JWS.typed()` extension was declared with generic parameters `<P, J : JWS>` and returned `JwsTyped<J, P>` | `JwsTyped<J, H, P>` is a sealed typed view; call `typed<H, P>()` on a raw concrete form |
 | `JwsCompactTyped<P>`, `JwsFlattenedTyped<P>`, `JwsGeneralTyped<P>` | `JwsCompact<H, P>`, `JwsFlattened<H, P>`, `JwsGeneral<H, P>` |
 | `JwsProtectedHeaderSerializer` | Removed |
 | `JwsHeader.publicKey`, `keyAttestationParsed`, `verifierAttestationParsed` | Removed from the interface; use `header.jsonWebKey?.toPublicKey()` for the key |
@@ -133,7 +133,7 @@ In Signum 3.x, `JwsHeader` was a data class; in Signum 4, it is an interface tha
 | `JwsCompact(base64UrlString)` decoded an untyped compact value; `JwsCompact.parse<P>` and `JwsTyped<P>(string)` returned `KmmResult` | Parse as `JwsCompact.Raw(string)`, then call `raw.typed<H, P>()`, or construct `JwsCompact<H, P>(string)`; malformed input throws `SerializationException` |
 | `jws.getPayload<P>(serialFormat)` returned `KmmResult<P>` | `raw.getPayload<P>(payloadFormat)` returns `P` or throws |
 | `toJwsFlattened()`, `toJwsCompact()`, `toJwsGeneral()` and typed conversion variants | Use `toFlattened()`, `toCompact()` and `toGeneral()` on raw or typed values |
-| `JwsTypedSerializerTemplate(wireSerializer, payloadSerializer, headerSerializer)` | This template did not exist in 3.x; in 4, it takes `headerSerializer` and `payloadSerializer`, with `jwsCompactSerializer()`, `jwsFlattenedSerializer()` and `jwsGeneralSerializer()` |
+| None | `JwsTypedSerializerTemplate(headerSerializer, payloadSerializer)` with `jwsCompactSerializer()`, `jwsFlattenedSerializer()` and `jwsGeneralSerializer()` |
 | Typed constructors and `copy()` were public | Internal |
 | Wire objects exposed `jwsHeader` and `signature` | Typed views expose `header` and `signature`; decoding does not verify the signature |
 | `JwsCompactStringSerializer` | Removed |
@@ -143,104 +143,106 @@ In Signum 3.x, `JwsHeader` was a data class; in Signum 4, it is an interface tha
 
 === "Signum 3.x / Supreme 0.x"
 
-```kotlin
---8<-- "at/asitplus/signum/legacy/josef/LegacyJoseExamples.kt:legacy-jws-header"
-```
-1. `JwsHeader` was a concrete data class whose standard fields could be supplied to its constructor.
-2. The algorithm was read from the data class directly.
+    ```kotlin
+    --8<-- "at/asitplus/signum/legacy/josef/LegacyJoseExamples.kt:legacy-jws-header"
+    ```
+    1. `JwsHeader` was a concrete data class whose standard fields could be supplied to its constructor.
+    2. The constructor was replaced by implementing `JwsHeader` and supplying its interface properties.
 
 === "Signum 4 / Supreme 1"
 
-```kotlin
---8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-custom-header"
-```
-1. Add application-specific fields to the implementing serializable type.
-2. Supply the standard interface properties that the application does not serialize.
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-custom-header"
+    ```
+    1. Add application-specific fields to the implementing serializable type.
+    2. Supply the standard interface properties that the application does not serialize.
 
 ### Signing
 
 === "Signum 3.x / Supreme 0.x"
 
-```kotlin
---8<-- "at/asitplus/signum/legacy/josef/LegacyJoseExamples.kt:legacy-jws-sign"
-```
-1. Encode the typed payload into the signing input and pass it to the signer callback.
-2. The raw signature bytes were interpreted using the header algorithm.
-3. `JwsSigned` carried the header, payload, signature and signing input.
-4. `JwsSigned.serialize()` produced the compact token.
+    ```kotlin
+    --8<-- "at/asitplus/signum/legacy/josef/LegacyJoseExamples.kt:legacy-jws-sign"
+    ```
+    1. The typed payload was encoded into the signing input and passed to the signer callback.
+    2. The raw signature bytes were interpreted using the header algorithm.
+    3. `JwsSigned` carried the header, payload, signature and signing input.
+    4. `JwsSigned.serialize()` was replaced by `JwsCompact.toString()` for compact output.
 
 === "Signum 4 / Supreme 1"
 
-```kotlin
---8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-sign-minimal"
-```
-1. `JwsSigner` selects the signer and creates the JWS.
-2. The result is a typed `JwsCompact`.
-3. `toString()` returns its compact representation.
-4. The typed result exposes the selected algorithm for later verification.
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-sign-minimal"
+    ```
+    1. `JwsSigner` selects the signer and creates the JWS.
+    2. The result is a typed `JwsCompact`.
+    3. `toString()` returns its compact representation.
+    4. The typed result exposes the selected algorithm for later verification.
 
 ### Parsing
 
 === "Signum 3.x / Supreme 0.x"
 
-```kotlin
---8<-- "at/asitplus/signum/legacy/josef/LegacyJoseExamples.kt:legacy-jws-parse"
-```
-1. Deserialization returned `KmmResult`, so callers unwrapped it.
-2. The typed payload was accessed on `JwsSigned`.
+    ```kotlin
+    --8<-- "at/asitplus/signum/legacy/josef/LegacyJoseExamples.kt:legacy-jws-parse"
+    ```
+    1. Deserialization returned `KmmResult`, so callers unwrapped it.
+    2. The typed payload access was replaced by decoding a raw form with `typed<H, P>()`.
 
 === "Signum 4 / Supreme 1"
 
-```kotlin
---8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-raw-parse"
-```
-1. Parse the compact token as a raw wire form; invalid input throws.
-2. The raw form exposes protected-header and payload bytes before typed decoding.
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-raw-parse"
+    ```
+    1. Parse the compact token as a raw wire form; invalid input throws.
+    2. The raw form exposes protected-header and payload bytes before typed decoding.
 
-```kotlin
---8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-typed"
-```
-1. Resolve the raw form to a typed view using the header and payload types.
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-typed"
+    ```
+    1. Resolve the raw form to a typed view using the header and payload types.
 
 ### JWT Claims
 
 === "Signum 3.x / Supreme 0.x"
 
-```kotlin
---8<-- "at/asitplus/signum/legacy/josef/LegacyJoseExamples.kt:legacy-jwt"
-```
-1. `JsonWebToken` provided the standard claims model.
+    ```kotlin
+    --8<-- "at/asitplus/signum/legacy/josef/LegacyJoseExamples.kt:legacy-jwt"
+    ```
+    1. `JsonWebToken` was replaced by an application type implementing `JwtPayload`.
+    2. The old claims were encoded with the JOSE serializer.
+    3. This concrete model was replaced by an application `JwtPayload` implementation.
 
 === "Signum 4 / Supreme 1"
 
-```kotlin
---8<-- "at/asitplus/signum/examples/josef/JwtExample.kt:josef-jwt-claims"
-```
-1. Use the shared NumericDate serializer for time claims.
-2. Add application-specific claims to the type implementing `JwtPayload`.
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/josef/JwtExample.kt:josef-jwt-claims"
+    ```
+    1. Use the shared NumericDate serializer for time claims.
+    2. Add application-specific claims to the type implementing `JwtPayload`.
 
 ### JSON Web Keys
 
 === "Signum 3.x / Supreme 0.x"
 
-```kotlin
---8<-- "at/asitplus/signum/legacy/josef/LegacyJoseExamples.kt:legacy-jwk"
-```
-1. Convert a key to JWK with `toJsonWebKey()`.
-2. Convert back with `toCryptoPublicKey()` and unwrap the result.
+    ```kotlin
+    --8<-- "at/asitplus/signum/legacy/josef/LegacyJoseExamples.kt:legacy-jwk"
+    ```
+    1. The public key was converted to JWK with `toJsonWebKey()`.
+    2. `toCryptoPublicKey()` and its `KmmResult` were replaced by `toPublicKey()` returning a value or throwing.
 
 === "Signum 4 / Supreme 1"
 
-```kotlin
---8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwk-from-key"
-```
-1. `PublicKey.toJsonWebKey()` returns the JWK directly.
-2. The result can be encoded with the JOSE serializer.
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwk-from-key"
+    ```
+    1. `PublicKey.toJsonWebKey()` returns the JWK directly.
+    2. The result can be encoded with the JOSE serializer.
 
-```kotlin
---8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwk-to-key"
-```
-1. `toPublicKey()` returns the key or throws; its `jwkId` carries the key identifier.
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwk-to-key"
+    ```
+    1. `toPublicKey()` returns the key or throws; its `jwkId` carries the key identifier.
 
 
 ## COSE (Indispensable Cosef)
@@ -251,83 +253,84 @@ For received COSE messages, protected header bytes are retained and used to reco
 
 === "Signum 3.x / Supreme 0.x"
 
-```kotlin
---8<-- "at/asitplus/signum/legacy/cosef/LegacyCoseExamples.kt:legacy-cose-sign1"
-```
-1. Prepare the COSE signature input from the protected header and payload.
-2. Build the signed structure from the signature.
-3. Serialize the COSE message.
+    ```kotlin
+    --8<-- "at/asitplus/signum/legacy/cosef/LegacyCoseExamples.kt:legacy-cose-sign1"
+    ```
+    1. Preparation returned `CoseInput` from the protected header and payload; the `CoseSigned.prepare()` flow was retained.
+    2. The signer returned `CryptoSignature.RawByteEncodable`; the `CoseSigned.create()` parameter was replaced by `Signature`.
+    3. The old signature argument was replaced by `Signature` in `CoseSigned.create()`.
 
 === "Signum 4 / Supreme 1"
 
-```kotlin
---8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-sign1-prepare"
-```
-1. Prepare the bytes to sign using the current API.
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-sign1-prepare"
+    ```
+    1. Prepare the bytes to sign using the current API.
 
-```kotlin
---8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-sign1-create"
-```
-1. `sign` returns a signature directly; `CoseSigned.create` takes `Signature`.
-2. Create the signed structure.
-3. Serialize it.
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-sign1-create"
+    ```
+    1. `sign` returns a signature directly; `CoseSigned.create` takes `Signature`.
+    2. Create the signed structure.
+    3. Serialize it.
 
 ### Verifying COSE_Sign1
 
 === "Signum 3.x / Supreme 0.x"
 
-```kotlin
---8<-- "at/asitplus/signum/legacy/cosef/LegacyCoseExamples.kt:legacy-cose-verify"
-```
-1. Deserialization returned `KmmResult`; unwrap it before reading the message.
+    ```kotlin
+    --8<-- "at/asitplus/signum/legacy/cosef/LegacyCoseExamples.kt:legacy-cose-verify"
+    ```
+    1. Deserialization returned `KmmResult`; this was replaced by the direct `CoseSigned.deserialize()` result.
+    2. The input preparation was replaced by `verifier.verify(received.prepareCoseSignatureInput(), received.signature)`.
 
 === "Signum 4 / Supreme 1"
 
-```kotlin
---8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-sign1-verify"
-```
-1. Deserialization returns the message directly.
-2. Narrow the algorithm and select a verifier.
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-sign1-verify"
+    ```
+    1. Deserialization returns the message directly.
+    2. Narrow the algorithm and select a verifier.
 
 ### Header Parameters
 
 === "Signum 3.x / Supreme 0.x"
 
-```kotlin
---8<-- "at/asitplus/signum/legacy/cosef/LegacyCoseExamples.kt:legacy-cose-header"
-```
-1. `criticalHeaders` and `contentType` were strings.
+    ```kotlin
+    --8<-- "at/asitplus/signum/legacy/cosef/LegacyCoseExamples.kt:legacy-cose-header"
+    ```
+    1. These string fields were replaced by `List<CoseHeaderLabel>` and `CoseContentType`.
 
 === "Signum 4 / Supreme 1"
 
-```kotlin
---8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-header-crit"
-```
-1. Critical headers are typed labels; RFC 9052 requires a non-empty list.
-2. Build the set of labels understood by the application.
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-header-crit"
+    ```
+    1. Critical headers are typed labels; RFC 9052 requires a non-empty list.
+    2. Build the set of labels understood by the application.
 
 ### COSE Keys
 
 === "Signum 3.x / Supreme 0.x"
 
-```kotlin
---8<-- "at/asitplus/signum/legacy/cosef/LegacyCoseExamples.kt:legacy-cose-key"
-```
-1. `toCoseKey()` returned `KmmResult`.
-2. `toCryptoPublicKey()` returned `KmmResult`.
+    ```kotlin
+    --8<-- "at/asitplus/signum/legacy/cosef/LegacyCoseExamples.kt:legacy-cose-key"
+    ```
+    1. `toCoseKey()` returned `KmmResult`.
+    2. `toCryptoPublicKey()` returned `KmmResult`; it was replaced by `toPublicKey()` returning a value or throwing.
 
 === "Signum 4 / Supreme 1"
 
-```kotlin
---8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-key-from-key"
-```
-1. `PublicKey.toCoseKey()` returns the COSE key directly.
-2. Encoding the key is handled by the COSE serializer.
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-key-from-key"
+    ```
+    1. `PublicKey.toCoseKey()` returns the COSE key directly.
+    2. Encoding the key is handled by the COSE serializer.
 
-```kotlin
---8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-key-to-key"
-```
-1. `toPublicKey()` returns the key or throws.
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-key-to-key"
+    ```
+    1. `toPublicKey()` returns the key or throws.
 
 !!! tip "New in Signum 4"
     COSE can now retain and authenticate the exact protected-header bytes received on the wire. The new header parameters include `x5t` (`CoseCertificateHash`), `x5u` (`certificateUrl`) and `CWT Claims` (`cwtClaims`).
@@ -335,12 +338,12 @@ For received COSE messages, protected header bytes are retained and used to reco
     ```kotlin
     --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-raw-protected-header"
     ```
-    1. Read the received protected-header bytes and verify against them.
-    2. Forwarding preserves the original message bytes.
-    3. The protected header is parsed separately for algorithm selection.
-    4. Verify the signature over the retained protected-header bytes.
-    5. The raw protected-header byte array is available when needed.
-    6. The example asserts that forwarding is byte-for-byte identical.
+    1. `foreignBytes` holds a `COSE_Sign1` written by a sender that encodes its protected header differently from _Signum_ (entries in a different order).
+    2. The bytes exactly as they were transferred.
+    3. `publicKey` is the sender's public key. The cast assumes a signature algorithm; check it as shown in [COSE_Sign1](#verifying-cose_sign1).
+    4. Verification runs over the received bytes, not over a re-encoding of the parsed header.
+    5. Forwarding the structure writes the received bytes unchanged.
+    6. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
 
 <!-- migration:jc:end -->
 

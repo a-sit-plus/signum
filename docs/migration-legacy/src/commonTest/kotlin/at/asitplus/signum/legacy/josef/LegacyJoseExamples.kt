@@ -60,8 +60,8 @@ class LegacyJoseExamples {
 
         // --8<-- [start:legacy-jwt]
         /* (1)! */ val jwt = JsonWebToken(subject = "alice", issuer = "https://issuer.example")
-        val claimsJson = joseCompliantSerializer.encodeToString(jwt)
-        val parsedJwt: JsonWebToken = joseCompliantSerializer.decodeFromString(claimsJson)
+        /* (2)! */ val claimsJson = joseCompliantSerializer.encodeToString(jwt)
+        /* (3)! */ val parsedJwt: JsonWebToken = joseCompliantSerializer.decodeFromString(claimsJson)
         // --8<-- [end:legacy-jwt]
 
         // --8<-- [start:legacy-jwk]

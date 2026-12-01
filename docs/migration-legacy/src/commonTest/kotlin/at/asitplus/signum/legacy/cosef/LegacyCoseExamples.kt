@@ -26,19 +26,19 @@ class LegacyCoseExamples {
             payload = payload,
             payloadSerializer = ByteArraySerializer(),
         )
-        val signature = signer.sign(coseCompliantSerializer.encodeToByteArray(toBeSigned)).signature
-        /* (2)! */ val signed = CoseSigned.create(
+        /* (2)! */ val signature = signer.sign(coseCompliantSerializer.encodeToByteArray(toBeSigned)).signature
+        /* (3)! */ val signed = CoseSigned.create(
             protectedHeader = protectedHeader,
             payload = payload,
             signature = signature,
             payloadSerializer = ByteArraySerializer(),
         )
-        /* (3)! */ val encoded = signed.serialize(ByteArraySerializer())
         // --8<-- [end:legacy-cose-sign1]
+        val encoded = signed.serialize(ByteArraySerializer())
 
         // --8<-- [start:legacy-cose-verify]
         /* (1)! */ val received = CoseSigned.deserialize(ByteArraySerializer(), encoded).getOrThrow()
-        val signatureInput = received.prepareCoseSignatureInput()
+        /* (2)! */ val signatureInput = received.prepareCoseSignatureInput()
         // --8<-- [end:legacy-cose-verify]
         assertEquals(payload.toList(), received.payload?.toList())
         assertEquals(signature.rawByteArray.toList(), received.signature.rawByteArray.toList())
