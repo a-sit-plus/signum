@@ -1,74 +1,74 @@
 package at.asitplus.signum.legacy.josef
 
 import at.asitplus.signum.indispensable.CryptoPublicKey
-import at.asitplus.signum.indispensable.CryptoSignature
-import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.josef.*
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import at.asitplus.signum.supreme.sign.Signer
 import at.asitplus.signum.supreme.signature
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encodeToString
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 
 class LegacyJoseExamples {
     @Test
     fun headerShape() {
         // --8<-- [start:legacy-jws-header]
         /* (1)! */ val header = JwsHeader(
+            algorithm = JwsAlgorithm.Signature.ES256,
             keyId = "key-1",
             type = "JWT",
-            algorithm = JwsAlgorithm.Signature.ES256,
-            contentType = "application/json",
         )
-        /* (2)! */ val algorithm: JwsAlgorithm = header.algorithm
         // --8<-- [end:legacy-jws-header]
-        assertEquals(JwsAlgorithm.Signature.ES256, algorithm)
+        header.keyId shouldBe "key-1"
+    }
+
+    @Test
+    fun jwtClaims() {
+        // --8<-- [start:legacy-jwt]
+        /* (1)! */ val claims = JsonWebToken(issuer = "https://issuer.example", subject = "alice")
+        /* (2)! */ val json = joseCompliantSerializer.encodeToString(claims)
+        /* (3)! */ val parsed: JsonWebToken = joseCompliantSerializer.decodeFromString(json)
+        // --8<-- [end:legacy-jwt]
+        parsed shouldBe claims
     }
 
     @Test
     fun signAndParse() = runTest {
-        val signer = Signer.Ephemeral().getOrThrow()
-        val header = JwsHeader(algorithm = JwsAlgorithm.Signature.ES256)
-        val claims = "alice"
-        val signatureInput = JwsSigned.prepareJwsSignatureInput(header, claims, String.serializer())
-        val sign: suspend (ByteArray) -> ByteArray = { input -> signer.sign(input).signature.rawByteArray }
+        val signer = Signer.Ephemeral { ec { } }.getOrThrow()
+        val header = JwsHeader(algorithm = JwsAlgorithm.Signature.ES256, keyId = "key-1", type = "JWT")
+        val claims = JsonWebToken(issuer = "https://issuer.example", subject = "alice")
 
         // --8<-- [start:legacy-jws-sign]
-        /* (1)! */ val rawSignature = sign(signatureInput)
-        /* (2)! */ val signature = CryptoSignature.EC.fromRawBytes(ECCurve.SECP_256_R_1, rawSignature)
-        /* (3)! */ val signed = JwsSigned(header, claims, signature, signatureInput)
-        /* (4)! */ val compact: String = signed.serialize()
+        /* (1)! */ val sign: suspend (ByteArray) -> ByteArray = { input -> signer.sign(input).signature.rawByteArray }
+        /* (2)! */ val jws: JwsCompactTyped<JsonWebToken> = JwsTyped(
+            protectedHeader = header,
+            payload = claims,
+            signer = sign,
+        )
+        /* (3)! */ val compact: String = jws.toString()
         // --8<-- [end:legacy-jws-sign]
 
         // --8<-- [start:legacy-jws-parse]
-        /* (1)! */ val received = JwsSigned.deserialize(String.serializer(), compact).getOrThrow()
-        /* (2)! */ val subject: String = received.payload
+        /* (1)! */ val received: JwsCompactTyped<JsonWebToken> = JwsTyped(compact)
+        /* (2)! */ val keyId = received.jws.jwsHeader.keyId
+        /* (3)! */ val subject = received.payload.subject
         // --8<-- [end:legacy-jws-parse]
-        assertEquals("alice", subject)
-        assertNotNull(received.signature)
+        keyId shouldBe "key-1"
+        subject shouldBe "alice"
     }
 
     @Test
-    fun jwtAndJwkConversions() = runTest {
-        val signer = Signer.Ephemeral().getOrThrow()
-        val publicKey: CryptoPublicKey = signer.publicKey
-
-        // --8<-- [start:legacy-jwt]
-        /* (1)! */ val jwt = JsonWebToken(subject = "alice", issuer = "https://issuer.example")
-        /* (2)! */ val claimsJson = joseCompliantSerializer.encodeToString(jwt)
-        /* (3)! */ val parsedJwt: JsonWebToken = joseCompliantSerializer.decodeFromString(claimsJson)
-        // --8<-- [end:legacy-jwt]
+    fun jwkConversions() = runTest {
+        val publicKey: CryptoPublicKey = Signer.Ephemeral { ec { } }.getOrThrow().publicKey
 
         // --8<-- [start:legacy-jwk]
         /* (1)! */ val jwk: JsonWebKey = publicKey.toJsonWebKey(keyId = "signing-key-1")
         /* (2)! */ val restored: CryptoPublicKey = jwk.toCryptoPublicKey().getOrThrow()
+        /* (3)! */ val keyId: String? = restored.jwkId
         // --8<-- [end:legacy-jwk]
-        assertEquals("alice", parsedJwt.subject)
-        assertEquals(publicKey, restored)
+        restored shouldBe publicKey
+        keyId shouldBe "signing-key-1"
     }
 }
