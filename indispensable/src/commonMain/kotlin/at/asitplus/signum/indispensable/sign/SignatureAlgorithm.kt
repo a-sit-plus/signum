@@ -13,7 +13,7 @@ import at.asitplus.signum.providerEntries
 interface SignatureAlgorithm : WithSourceRepresentation {
 
     @Deprecated(message = "Concrete algorithms migrated out of SignatureAlgorithm as part of providerization",
-        replaceWith = ReplaceWith("EcdsaAAlgorithm"))
+        replaceWith = ReplaceWith("EcdsaAlgorithm"))
     typealias ECDSA = EcdsaAlgorithm
 
     @Deprecated(message = "Concrete algorithms migrated out of SignatureAlgorithm as part of providerization",
