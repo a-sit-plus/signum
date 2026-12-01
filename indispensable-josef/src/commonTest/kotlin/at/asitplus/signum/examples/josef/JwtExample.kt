@@ -25,11 +25,11 @@ data class AppClaims(
     @SerialName("iss") override val issuer: String? = null,
     @SerialName("sub") override val subject: String? = null,
     @SerialName("aud") override val audience: String? = null,
-    @SerialName("nbf") @Serializable(with = InstantLongSerializer::class) override val notBefore: Instant? = null, /* (1)! */
+    /* (1)! */ @SerialName("nbf") @Serializable(with = InstantLongSerializer::class) override val notBefore: Instant? = null,
     @SerialName("iat") @Serializable(with = InstantLongSerializer::class) override val issuedAt: Instant? = null,
     @SerialName("exp") @Serializable(with = InstantLongSerializer::class) override val expiration: Instant? = null,
     @SerialName("jti") override val jwtId: String? = null,
-    val scope: String? = null, /* (2)! */
+    /* (2)! */ val scope: String? = null,
 ) : JwtPayload
 // --8<-- [end:josef-jwt-claims]
 
@@ -42,31 +42,31 @@ val JwtExample by testSuite {
         val issuedAt = Instant.fromEpochSeconds(1_700_000_000)
 
         // --8<-- [start:josef-jwt-issue]
-        val jwsSigner = JwsSigner(listOf(signer)) /* (1)! */
+        /* (1)! */ val jwsSigner = JwsSigner(listOf(signer))
         val jwt: JwsCompact<AppHeader, AppClaims> = jwsSigner.signCompact(
-            AppHeader(algorithm = JwsAlgorithm.Signature.ES256, keyId = "jwt-key-1", type = "JWT", tenant = "acme"),
-            AppClaims(
+            /* (2)! */ AppHeader(algorithm = JwsAlgorithm.Signature.ES256, keyId = "jwt-key-1", type = "JWT", tenant = "acme"),
+            /* (3)! */ AppClaims(
                 issuer = "https://issuer.example",
                 subject = "alice",
                 audience = "https://api.example",
-                issuedAt = issuedAt,
+                /* (4)! */ issuedAt = issuedAt,
                 expiration = issuedAt + 3600.seconds,
                 scope = "read",
             ),
         )
-        val token: String = jwt.toString() /* (2)! */
+        /* (5)! */ val token: String = jwt.toString()
         // --8<-- [end:josef-jwt-issue]
         token.count { it == '.' } shouldBe 2
 
         val now = issuedAt + 60.seconds
         // --8<-- [start:josef-jwt-verify]
-        val received = JwsCompact<AppHeader, AppClaims>(token) /* (1)! */
-        require(received.header.algorithm == JwsAlgorithm.Signature.ES256) { "Unexpected algorithm" } /* (2)! */
-        val verifier = JwsAlgorithm.Signature.ES256.verifierFor(publicKey)
-        verifier.verify(received.signatureInput, received.signature) /* (3)! */
+        /* (1)! */ val received = JwsCompact<AppHeader, AppClaims>(token)
+        /* (2)! */ require(received.header.algorithm == JwsAlgorithm.Signature.ES256) { "Unexpected algorithm" }
+        /* (3)! */ val verifier = JwsAlgorithm.Signature.ES256.verifierFor(publicKey)
+        /* (4)! */ verifier.verify(received.signatureInput, received.signature)
 
         val expiration = received.payload.expiration
-        val stillValid = expiration != null && now < expiration /* (4)! */
+        /* (5)! */ val stillValid = expiration != null && now < expiration
         // --8<-- [end:josef-jwt-verify]
         stillValid shouldBe true
         received.header.tenant shouldBe "acme"

@@ -203,8 +203,11 @@ The issuer signs with an ephemeral P-256 signer:
 --8<-- "at/asitplus/signum/examples/josef/JwtExample.kt:josef-jwt-issue"
 ```
 
-1. A `JwsSigner` picks the signer that matches the `alg` of the header it is asked to sign.
-2. `toString()` is the compact serialization: header, payload and signature, separated by dots.
+1. A `JwsSigner` picks the signer that matches the `alg` of the header it is asked to sign. `signer` is an ephemeral P-256 signer.
+2. `ES256` selects the signer. `typ` marks the token as a JWT, and `tenant` is the custom member of `AppHeader`. Header members are protected by default.
+3. `AppClaims` is the application's own `JwtPayload` implementation.
+4. `issuedAt` is the issuance time as a `kotlin.time.Instant`. `iat` and `exp` are written as NumericDate values.
+5. `toString()` is the compact serialization: header, payload and signature, separated by dots.
 
 The relying party parses the token and verifies it:
 
@@ -214,11 +217,9 @@ The relying party parses the token and verifies it:
 
 1. Parsing yields the typed header and payload. It does **not** verify anything.
 2. JWS is very permissive, so check that the algorithm is the one you expect **before** verifying!
-3. Throws `InvalidSignature` if the signature does not match.
-4. A valid signature says nothing about time. Checking `exp` (and the remaining claims) is up to you.
-
-**What was asserted:** the token has three parts, the custom `tenant` header and the claims are decoded, and the signature verifies at a point in time before `exp`.
-A token with a modified payload and a verifier built from another key both throw `InvalidSignature`, and the token is no longer valid once the clock passes `exp`.
+3. `publicKey` is the issuer's public key. Deciding to trust it is up to the application.
+4. Throws `InvalidSignature` if the signature does not match.
+5. A valid signature says nothing about time. Checking `exp` (and the remaining claims) is up to you. `now` is the current time.
 
 Establishing trust in the key is up to the application. See [_Indispensable Josef_](indispensable-josef.md#serialization-and-verification) for the general verification rules.
 
@@ -234,9 +235,10 @@ Both signatures share a payload, but each has its own protected header.
 --8<-- "at/asitplus/signum/examples/josef/MultiSignerJwsExample.kt:josef-multisig-sign"
 ```
 
-1. A `JwsSigner` selects the signer by algorithm, so each signature of a multi-signer JWS needs a different one.
-2. `tenant` is marked as an **unprotected** header member. It travels next to the signature and is not covered by it.
-3. A general JWS serializes as a JSON object with a `signatures` array.
+1. A `JwsSigner` selects the signer by algorithm, so each signature of a multi-signer JWS needs a different one. `es256Signer` is an ephemeral P-256 signer, `es384Signer` an ephemeral P-384 signer.
+2. Each signature gets its own header. Wrapping it states which of its members are unprotected.
+3. `tenant` is marked as an **unprotected** header member. It travels next to the signature and is not covered by it.
+4. A general JWS serializes as a JSON object with a `signatures` array.
 
 !!! warning
     Unprotected header members are not integrity-protected. Never base security decisions on them!
@@ -247,8 +249,9 @@ The recipient parses the JSON, looks up the key of each signature by `kid`, and 
 --8<-- "at/asitplus/signum/examples/josef/MultiSignerJwsExample.kt:josef-multisig-verify"
 ```
 
-1. Unknown keys are rejected.
-2. Throws `InvalidSignature` for the first signature that does not match.
+1. `json` is the general JWS JSON as received. Parsing it and decoding its headers and payload does not verify anything.
+2. `verifiers` maps each `kid` to a verifier for the corresponding public key. Unknown keys are rejected.
+3. Throws `InvalidSignature` for the first signature that does not match.
 
 Signers do not have to sit in the same place. Each party can create a flattened JWS on its own, and the flattened signatures are combined into a general JWS afterwards:
 
@@ -256,13 +259,11 @@ Signers do not have to sit in the same place. Each party can create a flattened 
 --8<-- "at/asitplus/signum/examples/josef/MultiSignerJwsExample.kt:josef-multisig-flattened"
 ```
 
-1. A single signature serializes as flattened JWS JSON with a `signature` member.
-2. `toGeneral()` combines flattened signatures over the same payload.
-3. `appendSignature` adds a signature to an existing general JWS. The result equals the combined one.
-
-**What was asserted:** the general JWS has two signatures, both verify by `kid`, and changing the unprotected `tenant` member keeps them valid.
-Changing the protected header of one signature breaks exactly that signature, and changing the payload breaks every signature.
-The flattened JWS has a `signature` and no `signatures` member, combining and appending yield the same general JWS, and both signatures verify.
+1. Each party signs on its own, here over the same `claims`, an `AppClaims` instance. The result is a flattened JWS.
+2. A single signature serializes as flattened JWS JSON with a `signature` member.
+3. `toGeneral()` combines flattened signatures over the same payload.
+4. `appendSignature` adds a signature to an existing general JWS.
+5. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code. Appending yields the same general JWS as combining.
 
 ## JWKS and Key Rotation
 
@@ -287,7 +288,8 @@ The issuer publishes both its current and its previous public key:
 --8<-- "at/asitplus/signum/examples/josef/JwksRotationExample.kt:josef-jwks-publish"
 ```
 
-1. `joseCompliantSerializer` produces the JSON to serve. It contains public keys only.
+1. `oldSigner` and `newSigner` are ephemeral P-256 signers, standing for the issuer's previous and current key. Only their public keys go into the set, each labelled with its thumbprint as `kid`.
+2. `joseCompliantSerializer` produces the JSON to serve. It contains public keys only.
 
 New tokens carry the thumbprint of the signing key as `kid`:
 
@@ -295,13 +297,19 @@ New tokens carry the thumbprint of the signing key as `kid`:
 --8<-- "at/asitplus/signum/examples/josef/JwksRotationExample.kt:josef-jwks-sign"
 ```
 
+1. The `kid` is the thumbprint of the signing key, so that a relying party can find the key in the JWKS.
+2. The `kid` travels in the protected header.
+
 A relying party fetches the JWKS, selects the key by the token's `kid` and verifies:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JwksRotationExample.kt:josef-jwks-verify"
 ```
 
-1. This is what a client would do with the response of the JWKS endpoint.
+1. `token` is the compact JWS received from the issuer. Parsing does not verify anything.
+2. This is what a client would do with the response of the JWKS endpoint.
+3. The `kid` of the token selects the key. Unknown and missing `kid`s are rejected.
+4. Throws `InvalidSignature` if the signature does not match the selected key.
 
 Rotation is publishing a set without the old key:
 
@@ -310,10 +318,6 @@ Rotation is publishing a set without the old key:
 ```
 
 1. Tokens that carry the old `kid` are rejected from now on. In practice, you keep the old key in the set until the tokens signed with it have expired.
-
-**What was asserted:** the JWKS holds two EC public keys with thumbprint `kid`s, and its JSON contains no `k` or `d` member.
-The `kid` of a token equals the RFC 9278 thumbprint of the signing key, and the key selected by it verifies the token. Unknown and missing `kid`s are rejected,
-and so is a signature checked with another published key. Before rotation, tokens from the old key verify; afterwards they are rejected, while new tokens still verify.
 
 !!! warning
     A JWKS you publish must only contain **public** keys. See [JSON Web Key Sets](indispensable-josef.md#json-web-key-sets).
@@ -336,9 +340,14 @@ The sender prepares the signature input, signs it, and serializes the result:
 --8<-- "at/asitplus/signum/examples/cosef/CwtSign1Example.kt:cose-cwt-sign"
 ```
 
-1. `cwtClaims` places the CWT claim set in the protected header.
-2. `certificateChain` is the `x5chain` header: a list of DER-encoded certificates.
-3. The result is the CBOR encoding of the `COSE_Sign1`.
+1. `issuedAt` is the issuance time as a `kotlin.time.Instant`. The CWT claim set carries the issuer, subject and validity of the reading.
+2. The algorithm is derived from `signer`, an ephemeral P-256 signer.
+3. `cwtClaims` places the CWT claim set in the protected header.
+4. `certificateChain` is the `x5chain` header: a list of DER-encoded certificates. `certificate` holds the signer's DER-encoded certificate.
+5. `prepare` builds the `Sig_structure`, which is what gets signed.
+6. The signature is computed over the CBOR encoding of the `Sig_structure`.
+7. `create` encodes the protected header and keeps those bytes.
+8. The result is the CBOR encoding of the `COSE_Sign1`.
 
 The recipient parses the bytes, verifies the signature and inspects claims and certificate chain:
 
@@ -346,10 +355,12 @@ The recipient parses the bytes, verifies the signature and inspects claims and c
 --8<-- "at/asitplus/signum/examples/cosef/CwtSign1Example.kt:cose-cwt-verify"
 ```
 
-1. Check the algorithm before mapping it to a _Signum_ signature algorithm and creating a verifier.
-2. The signature input is built from the **received** protected-header bytes. Throws `InvalidSignature` if the signature does not match.
-3. As with JWT, a valid signature says nothing about time. Check `exp` yourself.
-4. _Signum_ hands you the certificates, but deciding whether to trust them is up to you. See the [validation interfaces](indispensable-pkix.md#validation-interfaces).
+1. `bytes` is the serialized `COSE_Sign1`. Deserializing retains the received protected-header bytes and verifies nothing.
+2. Check the algorithm before mapping it to a _Signum_ signature algorithm and creating a verifier.
+3. `publicKey` is the sensor's public key. Deciding to trust it is up to the application.
+4. The signature input is built from the **received** protected-header bytes. Throws `InvalidSignature` if the signature does not match.
+5. As with JWT, a valid signature says nothing about time. Check `exp` yourself. `now` is the current time.
+6. _Signum_ hands you the certificates, but deciding whether to trust them is up to you. See the [validation interfaces](indispensable-pkix.md#validation-interfaces).
 
 Protected headers are signed as bytes, and another implementation may encode the very same header differently than _Signum_ would. This is why the received bytes are retained:
 
@@ -357,12 +368,11 @@ Protected headers are signed as bytes, and another implementation may encode the
 --8<-- "at/asitplus/signum/examples/cosef/CwtSign1Example.kt:cose-cwt-foreign"
 ```
 
-1. This message was written by a foreign sender, which put the claims and the chain into the header in a different order. It verifies, because the received bytes are used.
-2. Forwarding re-serializes the received bytes unchanged.
-
-**What was asserted:** claims and certificate chain survive serialization, the signature verifies, and the reading is valid before `exp` and not afterwards.
-Changed claims, a changed payload and a different key all throw `InvalidSignature`, and re-serializing yields the original bytes.
-For the foreign message, a re-encoding of the parsed header would not be the signed byte string, and the received bytes verify and are forwarded unchanged.
+1. `foreignBytes` holds a `COSE_Sign1` written by a foreign sender, which put the claims and the chain into the header in a different order.
+2. `signer.publicKey` is the sender's public key.
+3. It verifies, because the signature input is built from the received bytes.
+4. Forwarding re-serializes the received bytes unchanged.
+5. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
 
 See [Protected-Header Retention](indispensable-cosef.md#protected-header-retention) for the details.
 
@@ -372,14 +382,18 @@ See [Protected-Header Retention](indispensable-cosef.md#protected-header-retenti
     This example requires _Supreme_ and _Indispensable Cosef_.
 
 The same flow works with a symmetric key. A `COSE_Mac0` authenticates the same kind of claims and payload with an HMAC tag instead of a signature.
-The example reuses the sensor reading from the previous one, and uses a fixed test key; real keys come from a key store or a KDF.
+The example reuses the sensor reading from the previous one.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/cosef/CoseMac0Example.kt:cose-mac0-create"
 ```
 
-1. `CoseMac.prepare` builds the MAC input from the protected header and the payload.
-2. `mac` computes HMAC-SHA-256 over it. The result is the tag.
+1. `HS256` is HMAC with SHA-256.
+2. The CWT claims travel in the protected header, and the tag covers them. `issuedAt` is the issuance time as a `kotlin.time.Instant`.
+3. `CoseMac.prepare` builds the MAC input from the protected header and the payload.
+4. `mac` computes HMAC-SHA-256 over it. The result is the tag. `key` is a fixed 32-byte test key; a real key comes from a key store or a KDF.
+5. `create` assembles the structure from the protected header, the payload and the tag.
+6. The result is the CBOR encoding of the `COSE_Mac0`.
 
 The recipient recomputes the tag over the received protected header and payload, and compares:
 
@@ -387,13 +401,13 @@ The recipient recomputes the tag over the received protected header and payload,
 --8<-- "at/asitplus/signum/examples/cosef/CoseMac0Example.kt:cose-mac0-verify"
 ```
 
-1. Again, the MAC input is built from the received protected-header bytes.
+1. `bytes` is the serialized `COSE_Mac0`. Deserializing verifies nothing.
+2. Check that the algorithm is a MAC algorithm.
+3. Again, the MAC input is built from the received protected-header bytes.
+4. Compares the recomputed tag with the received one. See the warning below.
 
 !!! warning
     `contentEquals` is not a constant-time comparison. Use a constant-time comparison from your platform where timing attacks matter!
-
-**What was asserted:** the tag is 32 bytes long, the recomputed tag matches, and the payload and claims survive serialization, which yields the original bytes again.
-A wrong key and a modified payload under the same tag do not authenticate, and a message with a differently ordered protected header authenticates over the received bytes.
 
 ## Password-Protected Data at Rest (NIST)
 

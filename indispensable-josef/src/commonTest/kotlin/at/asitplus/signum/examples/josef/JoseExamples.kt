@@ -27,7 +27,7 @@ data class AppHeader(
     @SerialName("alg") override val algorithm: JwsAlgorithm,
     @SerialName("kid") override val keyId: String? = null,
     @SerialName("typ") override val type: String? = null,
-    val tenant: String? = null, /* (1)! */
+    /* (1)! */ val tenant: String? = null,
 ) : JwsHeader {
     /* (2)! */
     @Transient override val contentType: String? = null
@@ -65,7 +65,7 @@ val JoseExamples by testSuite {
 
         // --8<-- [start:josef-jwk-to-key]
         val restored: CryptoPublicKey = jwk.toPublicKey()
-        val restoredKeyId: String? = restored.jwkId /* (1)! */
+        /* (1)! */ val restoredKeyId: String? = restored.jwkId
         // --8<-- [end:josef-jwk-to-key]
         restored shouldBe publicKey
         restoredKeyId shouldBe "signing-key-1"
@@ -76,8 +76,8 @@ val JoseExamples by testSuite {
 
         // --8<-- [start:josef-jwk-thumbprint]
         val jwk = publicKey.toJsonWebKey(keyId = "signing-key-1")
-        val thumbprint: String = jwk.jwkThumbprint /* (1)! */
-        val kid: String = thumbprint.substringAfterLast(':') /* (2)! */
+        /* (1)! */ val thumbprint: String = jwk.jwkThumbprint
+        /* (2)! */ val kid: String = thumbprint.substringAfterLast(':')
         // --8<-- [end:josef-jwk-thumbprint]
         thumbprint shouldStartWith "urn:ietf:params:oauth:jwk-thumbprint:sha256:"
         kid.length shouldBe 43 // unpadded base64url of a SHA-256 digest
@@ -89,7 +89,7 @@ val JoseExamples by testSuite {
     test("symmetric JWK") {
         // --8<-- [start:josef-jwk-symmetric]
         val key = SymmetricEncryptionAlgorithm.AES_128.WRAP.RFC3394.randomKey()
-        val jwk: JsonWebKey = key.toJsonWebKey("wrap-key-1", "wrapKey", "unwrapKey") /* (1)! */
+        /* (1)! */ val jwk: JsonWebKey = key.toJsonWebKey("wrap-key-1", "wrapKey", "unwrapKey")
         val restored = jwk.toSymmetricKey()
         // --8<-- [end:josef-jwk-symmetric]
         jwk.type shouldBe JwkType.SYM
@@ -103,10 +103,10 @@ val JoseExamples by testSuite {
     test("algorithm mapping") {
         // --8<-- [start:josef-alg-mapping]
         val jws: JwsAlgorithm.Signature = JwsAlgorithm.Signature.ES256
-        val signum = jws.algorithm /* (1)! */
+        /* (1)! */ val signum = jws.algorithm
         val backAgain: JwsAlgorithm = signum.toJwsAlgorithm()
 
-        val onTheWire = joseCompliantSerializer.encodeToString(JwsAlgorithmSerializer, jws) /* (2)! */
+        /* (2)! */ val onTheWire = joseCompliantSerializer.encodeToString(JwsAlgorithmSerializer, jws)
         val parsed = joseCompliantSerializer.decodeFromString(JwsAlgorithmSerializer, onTheWire)
 
         val keyWrap: JweAlgorithm = SymmetricEncryptionAlgorithm.AES_128.WRAP.RFC3394.toJweKwAlgorithm()
@@ -130,11 +130,11 @@ val JoseExamples by testSuite {
         )
 
         // --8<-- [start:josef-jws-raw-parse]
-        val raw = JwsCompact.Raw(token) /* (1)! */
+        /* (1)! */ val raw = JwsCompact.Raw(token)
         val protectedHeaderJson: String = raw.plainProtectedHeader.decodeToString()
         val payloadJson: String = raw.plainPayload.decodeToString()
 
-        val received: JwsRaw = joseCompliantSerializer.decodeFromString(JwsRaw.serializer(), flattenedJson) /* (2)! */
+        /* (2)! */ val received: JwsRaw = joseCompliantSerializer.decodeFromString(JwsRaw.serializer(), flattenedJson)
         val shape = when (received) {
             is JwsCompact.Raw -> "compact"
             is JwsFlattened.Raw -> "flattened"
@@ -147,7 +147,7 @@ val JoseExamples by testSuite {
         raw.toString() shouldBe token
 
         // --8<-- [start:josef-jws-typed]
-        val typed: JwsCompact<AppHeader, AppClaims> = raw.typed() /* (1)! */
+        /* (1)! */ val typed: JwsCompact<AppHeader, AppClaims> = raw.typed()
         val header: AppHeader = typed.header
         val claims: AppClaims = typed.payload
         // --8<-- [end:josef-jws-typed]
@@ -158,7 +158,7 @@ val JoseExamples by testSuite {
         typed.toString() shouldBe token
 
         // --8<-- [start:josef-jws-convert]
-        val flattened: JwsFlattened<AppHeader, AppClaims> = typed.toFlattened() /* (1)! */
+        /* (1)! */ val flattened: JwsFlattened<AppHeader, AppClaims> = typed.toFlattened()
         val general: JwsGeneral<AppHeader, AppClaims> =
             listOf(flattened.raw).toGeneral().typed<AppHeader, AppClaims>()
         val compact: JwsCompact<AppHeader, AppClaims> = flattened.toCompact()
@@ -174,12 +174,12 @@ val JoseExamples by testSuite {
         val signer = Signer.Ephemeral { ec {} }
 
         // --8<-- [start:josef-jws-sign-minimal]
-        val jwsSigner = JwsSigner(listOf(signer)) /* (1)! */
+        /* (1)! */ val jwsSigner = JwsSigner(listOf(signer))
         val jws: JwsCompact<AppHeader, AppClaims> = jwsSigner.signCompact(
-            AppHeader(algorithm = JwsAlgorithm.Signature.ES256, tenant = "acme"),
-            AppClaims(subject = "alice"),
+            /* (2)! */ AppHeader(algorithm = JwsAlgorithm.Signature.ES256, tenant = "acme"),
+            /* (3)! */ AppClaims(subject = "alice"),
         )
-        val compactString: String = jws.toString()
+        /* (4)! */ val compactString: String = jws.toString()
         // --8<-- [end:josef-jws-sign-minimal]
         JwsCompact<AppHeader, AppClaims>(compactString) shouldBe jws
         jws.header.tenant shouldBe "acme"
@@ -206,7 +206,7 @@ val JoseExamples by testSuite {
 
     test("JWE parsing") {
         // --8<-- [start:josef-jwe-parse]
-        val jwe: JweEncrypted = JweEncrypted.deserialize(receivedJwe) /* (1)! */
+        /* (1)! */ val jwe: JweEncrypted = JweEncrypted.deserialize(receivedJwe)
         val algorithm: JweAlgorithm? = jwe.header.algorithm
         val encryption: JweEncryption? = jwe.header.encryption
         val ciphertext: ByteArray = jwe.ciphertext
