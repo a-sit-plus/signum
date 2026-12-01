@@ -25,10 +25,10 @@ jobs:
       TESTBALLOON_VERSION_OVERRIDE: ${{ inputs.testballoon-version }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
           submodules: recursive
-      - uses: actions/setup-java@v3
+      - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -71,7 +71,7 @@ jobs:
           find "$ART_DIR" -type f \( -name "*.jar" -o -name "*.klib" -o -name "*.aar" -o -name "*.pom" \) \
             | sort \
             | while read -r file; do
-                rel="${file#${ART_DIR}/}"        # => module/version/filename
+                rel="${file#"${ART_DIR}"/}"        # => module/version/filename
                 IFS='/' read -r module version filename <<< "$rel"
                 echo "| \`$module\` | \`$version\` | \`$filename\` |" >> "$GITHUB_STEP_SUMMARY"
               done
@@ -99,10 +99,10 @@ jobs:
       TESTBALLOON_VERSION_OVERRIDE: ${{ inputs.testballoon-version }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
           submodules: recursive
-      - uses: actions/setup-java@v3
+      - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -110,7 +110,7 @@ jobs:
         with:
           python-version: 3.x
       - run: pip install mkdocs-material==9.5.40
-      - run: pip install mkdocs-material[imaging]==9.5.40
+      - run: pip install 'mkdocs-material[imaging]==9.5.40'
       - name: Build Dokka HTML
         run: |
           export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib
