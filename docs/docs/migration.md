@@ -2,7 +2,8 @@
 
 ## Overview
 
-Signum 4.0 and Supreme 1.0 open Signum to third-party extensions for algorithms, providers and platforms, with breaking changes to existing APIs. Most changes involve renaming types, updating imports and removing `KmmResult` handling. JOSE, certificates and PKIX, and ASN.1 have been reworked. The ASN.1 engine is now awesn1.
+Signum 4.0 and Supreme 1.0 open Signum to third-party extensions for algorithms, providers and platforms, with breaking changes to existing APIs. Most changes involve renaming types, updating imports and removing `KmmResult` handling. JOSE, certificates and PKIX, and ASN.1 have been reworked.
+The ASN.1 engine has been externalised into its own library, [Awesome Syntax Notation One (awesn1)](https://a-sit-plus.github.io/awesn1/).
 
 | 3.x / 0.x | 4 / 1 | Note |
 | --- | --- | --- |
