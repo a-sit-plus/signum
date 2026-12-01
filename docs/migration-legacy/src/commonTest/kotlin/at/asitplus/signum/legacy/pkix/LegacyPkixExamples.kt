@@ -43,7 +43,7 @@ class LegacyPkixExamples {
             signatureAlgorithm = X509SignatureAlgorithm.ES256,
             issuerName = name,
             validFrom = Asn1Time(now),
-            validUntil = Asn1Time(now),
+            validUntil = Asn1Time(Instant.parse("2027-01-01T00:00:00Z")),
             subjectName = name,
             publicKey = signer.publicKey,
         )
