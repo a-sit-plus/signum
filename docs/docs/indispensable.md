@@ -8,26 +8,21 @@
 This [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html) library provides platform-independent data
 types and functionality related to crypto and PKI applications:
 
-* EC Math
-  * EC Point Class
-    * EC Curve Class
-    * Mathematical operations
-    * Bit Length
-    * Point Compression
-* Public Keys (RSA and EC)
-* Private Keys (RSA and EC)
-* KDF definitions for HKDF, PBKDF2, and scrypt
-* Algorithm Identifiers (Signatures, Hashing)
-* X.509 Certificate Class (create, encode, decode)
-  * Extensions
-    * Alternative Names
-    * Distinguished Names
-* Certification Request (CSR)
-    * CSR Attributes
+* **Extensible by design** &rarr; signature schemes, digests, MACs, KDFs, curves, key formats, encodings and platform type mappings
+  are looked up through providers, so your own plug in just like the built-ins &rarr; see [Extensibility](extensibility.md)
+* **Semantic data types** &rarr; what a value _means_, independent of how it is encoded:
+    * Public and private keys (RSA, EC, and your own)
+    * Signatures, and algorithm identifiers for signatures, digests, MACs and KDFs (including HKDF, PBKDF2 and scrypt)
+    * Certificates and certification requests, with their extensions, names and attributes
+      (typed PKIX extensions and names come with [_Indispensable PKIX_](indispensable-pkix.md))
+* **Arbitrary encodings** &rarr; every semantic type can have any number of representations. ASN.1 (DER and PEM) is
+  provided through [awesn1](indispensable-asn1.md), and decoded values retain their source and round-trip byte-exact
+* **EC math** &rarr; curve and point classes, point arithmetic and point compression
+* **Platform interop** &rarr; conversions to and from JCA types on the JVM and Android, and `SecKey` on iOS
 * Exposes Multibase Encoder/Decoder as an API dependency
   including [Matthew Nelson's smashing Base16, Base32, and Base64 encoders](https://github.com/05nelsonm/encoding)
 
-In effect, you can work with X.509 Certificates, public keys, CSRs and arbitrary ASN.1 structures on all KMP targets except `watchosDeviceArm64`!
+In effect, you can work with keys, signatures, certificates, certification requests and their encodings on all KMP targets except `watchosDeviceArm64`!
 
 !!! tip
     **Do check out the full API docs [here](dokka/indispensable/index.html)**!
