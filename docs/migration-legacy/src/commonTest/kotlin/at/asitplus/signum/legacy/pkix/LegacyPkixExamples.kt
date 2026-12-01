@@ -1,13 +1,18 @@
 package at.asitplus.signum.legacy.pkix
 
+import at.asitplus.signum.indispensable.X509SignatureAlgorithm
+import at.asitplus.signum.indispensable.asn1.Asn1EncapsulatingOctetString
 import at.asitplus.signum.indispensable.asn1.Asn1String
 import at.asitplus.signum.indispensable.asn1.Asn1Time
-import at.asitplus.signum.indispensable.X509SignatureAlgorithm
+import at.asitplus.signum.indispensable.asn1.ObjectIdentifier
+import at.asitplus.signum.indispensable.asn1.encoding.Asn1
 import at.asitplus.signum.indispensable.pki.AttributeTypeAndValue
+import at.asitplus.signum.indispensable.pki.Pkcs10CertificationRequest
 import at.asitplus.signum.indispensable.pki.RelativeDistinguishedName
 import at.asitplus.signum.indispensable.pki.TbsCertificate
 import at.asitplus.signum.indispensable.pki.TbsCertificationRequest
 import at.asitplus.signum.indispensable.pki.X509Certificate
+import at.asitplus.signum.indispensable.pki.X509CertificateExtension
 import at.asitplus.signum.supreme.sign.Signer
 import at.asitplus.signum.supreme.sign
 import io.kotest.matchers.shouldBe
@@ -16,7 +21,7 @@ import kotlin.test.Test
 import kotlinx.coroutines.test.runTest
 import kotlin.time.Instant
 
-private val legacyCertificatePem = """
+private val certificatePem = """
     -----BEGIN CERTIFICATE-----
     MIIBYDCCAQagAwIBAgICEmcwCgYIKoZIzj0EAwIwHjEcMBoGA1UEAwwTU2lnbnVt
     IERvY3MgRXhhbXBsZTAgFw0yNjExMzAyMDE3MzNaGA8yMTI2MTEwNjIwMTczM1ow
@@ -33,45 +38,55 @@ class LegacyPkixExamples {
     @Test
     fun legacyCertificateSigning() = runTest {
         val signer = Signer.Ephemeral { ec { } }.getOrThrow()
-        val name = listOf(RelativeDistinguishedName(
-            AttributeTypeAndValue.CommonName(Asn1String.UTF8("Example CA"))
-        ))
-        val now = Instant.parse("2026-01-01T00:00:00Z")
         // --8<-- [start:legacy-cert-create]
-        /* (1)! */ val tbs = TbsCertificate(
+        /* (1)! */ val name = listOf(
+            RelativeDistinguishedName(AttributeTypeAndValue.CommonName(Asn1String.UTF8("Example CA"))),
+        )
+        /* (2)! */ val tbs = TbsCertificate(
             serialNumber = byteArrayOf(1),
             signatureAlgorithm = X509SignatureAlgorithm.ES256,
             issuerName = name,
-            validFrom = Asn1Time(now),
+            validFrom = Asn1Time(Instant.parse("2026-01-01T00:00:00Z")),
             validUntil = Asn1Time(Instant.parse("2027-01-01T00:00:00Z")),
             subjectName = name,
             publicKey = signer.publicKey,
         )
-        /* (2)! */ val certificate: X509Certificate = signer.sign(tbs).getOrThrow()
+        /* (3)! */ val certificate: X509Certificate = signer.sign(tbs).getOrThrow()
         // --8<-- [end:legacy-cert-create]
         certificate.tbsCertificate.serialNumber shouldBe byteArrayOf(1)
+        certificate.tbsCertificate.subjectName shouldBe name
     }
 
     @Test
     fun legacyCertificationRequestSigning() = runTest {
         val signer = Signer.Ephemeral { ec { } }.getOrThrow()
-        val subject = listOf(RelativeDistinguishedName(
-            AttributeTypeAndValue.CommonName(Asn1String.UTF8("device.example.com"))
-        ))
         // --8<-- [start:legacy-csr-create]
-        /* (1)! */ val tbs = TbsCertificationRequest(subjectName = subject, publicKey = signer.publicKey)
-        /* (2)! */ val request = signer.sign(tbs).getOrThrow()
+        /* (1)! */ val subject = listOf(
+            RelativeDistinguishedName(AttributeTypeAndValue.CommonName(Asn1String.UTF8("device.example.com"))),
+        )
+        /* (2)! */ val tbs = TbsCertificationRequest(
+            subjectName = subject,
+            publicKey = signer.publicKey,
+            extensions = listOf(
+                X509CertificateExtension(
+                    oid = ObjectIdentifier("2.5.29.19"),
+                    critical = true,
+                    value = Asn1EncapsulatingOctetString(listOf(Asn1.Sequence { })),
+                ),
+            ),
+        )
+        /* (3)! */ val request: Pkcs10CertificationRequest = signer.sign(tbs).getOrThrow()
         // --8<-- [end:legacy-csr-create]
         request.tbsCsr.subjectName shouldBe subject
+        request.tbsCsr.attributes.size shouldBe 1
     }
 
     @Test
     fun legacyExtensionsWereLookedUpAsRawOidValues() {
         // --8<-- [start:legacy-cert-extensions]
-        /* (1)! */ val certificate = X509Certificate.decodeFromPem(legacyCertificatePem).getOrThrow()
-        /* (2)! */ val basicConstraintsOid = "2.5.29.19"
-        /* (3)! */ val basicConstraints =
-            certificate.tbsCertificate.extensions?.firstOrNull { it.oid.toString() == basicConstraintsOid }
+        /* (1)! */ val certificate = X509Certificate.decodeFromPem(certificatePem).getOrThrow()
+        /* (2)! */ val basicConstraints = certificate.tbsCertificate.extensions
+            ?.firstOrNull { it.oid == ObjectIdentifier("2.5.29.19") }
         // --8<-- [end:legacy-cert-extensions]
         basicConstraints shouldNotBe null
     }
@@ -79,13 +94,15 @@ class LegacyPkixExamples {
     @Test
     fun legacyDistinguishedNamesWereListsOfRdns() {
         // --8<-- [start:legacy-names]
-        /* (1)! */ val name: List<RelativeDistinguishedName> = listOf(
-            RelativeDistinguishedName(listOf(
-                /* (2)! */ AttributeTypeAndValue.CommonName(Asn1String.UTF8("Example Issuing CA"))
-            )),
+        /* (1)! */ val name = listOf(
+            RelativeDistinguishedName(AttributeTypeAndValue.Country(Asn1String.Printable("AT"))),
+            RelativeDistinguishedName(AttributeTypeAndValue.Organization(Asn1String.UTF8("Example PKI"))),
+            RelativeDistinguishedName(AttributeTypeAndValue.CommonName(Asn1String.UTF8("Example Issuing CA"))),
         )
+        /* (2)! */ val commonName = name.flatMap { it.attrsAndValues }
+            .filterIsInstance<AttributeTypeAndValue.CommonName>()
+            .single()
         // --8<-- [end:legacy-names]
-        name.single().attrsAndValues.single() shouldBe
-            AttributeTypeAndValue.CommonName(Asn1String.UTF8("Example Issuing CA"))
+        commonName shouldBe AttributeTypeAndValue.CommonName(Asn1String.UTF8("Example Issuing CA"))
     }
 }
