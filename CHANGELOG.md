@@ -46,6 +46,31 @@ at the cost of introducing breaking changes**
 * Add ordered provider dispatch for PKIX `OtherName` values and retain unrecognized ASN.1 values as generic DER data
 * Expose the iOS authentication timeout in the signing configuration
 * Rename public signing and verification types to remove redundant `Crypto` prefixes
+* Reshape the core data types (**breaking**; deprecated typealiases remain where noted):
+    * `CryptoPublicKey`, `CryptoPrivateKey` and `CryptoSignature` become the interfaces `PublicKey`, `PrivateKey` and `Signature`, with `EcdsaPublicKey`/`RsaPublicKey`, `EcdsaPrivateKey`/`RsaPrivateKey` and `EcdsaSignature`/`RsaSignature` in `at.asitplus.signum.indispensable.sign` (deprecated typealiases remain). Keys and signatures are no longer kotlinx-serializable
+    * `SignatureAlgorithm.ECDSA`/`.RSA` become `EcdsaAlgorithm`/`RsaAlgorithm` in `at.asitplus.signum.indispensable.sign` (deprecated typealiases and `ECDSAwithSHA*`/`RSAwithSHA*` constants remain); `RSAPadding` (signatures) becomes `RsaAlgorithm.Padding`
+    * Remove `X509SignatureAlgorithm`, `X509SignatureAlgorithmDescription` and `DataIntegrityAlgorithm`. Use `SignatureAlgorithm` directly, with `.asn1` and `SignatureAlgorithm.fromAsn1(…)`
+    * `Digest`, `HMAC`, `HKDF` and `PBKDF2` are no longer enums; `Digest` is an interface with `WellKnownDigest` for the built-ins, and `MessageAuthenticationCode` and `KDF` are open interfaces. Constants such as `Digest.SHA256`, `HMAC.SHA256` and `HKDF.SHA256` still compile, but `values()`, `ordinal` and exhaustive `when` are gone
+    * `ECCurve` is an interface (built-ins via `ECCurve.SECP_256_R_1` etc.), and `ECPoint` becomes `ShortWeierstrassCurve.Point`
+    * `SymmetricEncryptionAlgorithm<A, I, K>` becomes `SymmetricEncryptionAlgorithm<A, I>`, and `SymmetricKey` and `SealedBox` take the algorithm type as their only type parameter; `KeyType` has been removed
+    * Remove `CryptoException`; `UnsupportedCryptoException` now extends `UnsupportedOperationException` and `CryptoOperationFailed` extends `RuntimeException`
+* Certificates and CSRs (**breaking**):
+    * New module `indispensable-pkix` with typed certificate extensions, general names, X.500 attributes, trust anchors, trust stores and certificate validation interfaces. Call `Signum.installPkix()` to decode these into their typed classes; otherwise, they are retained as generic values
+    * `X509Certificate` becomes `Certificate`, `Pkcs10CertificationRequest` becomes `CertificationRequest`, `Pkcs10CertificationRequestAttribute` becomes `CsrAttribute` and `X509CertificateExtension` becomes `CertificateExtension`
+    * `TbsCertificate` takes a `BigInteger` serial number, a `SignatureAlgorithm`, `Name`s instead of lists of `RelativeDistinguishedName`s, `Instant` validity and a `PublicKey`; `TbsCertificationRequest` takes a `Name` and a `PublicKey`, and has a convenience constructor for requested extensions
+    * Add `Name.commonNames` to read the common names of a distinguished name
+* Signing and verification (**breaking**):
+    * Signing and verification types (`Signer`, `SignatureVerifier`, `SignatureResult`, `SignatureInput`, `verifierFor`, `signerFor`, `makeVerifier`, signing of `TbsCertificate`s and `TbsCertificationRequest`s) move from Supreme to `at.asitplus.signum.indispensable.sign`; deprecated typealiases remain in Supreme for `Signer`, `SignatureResult`, `UserInitiatedCancellation` and `UnlockFailed`
+    * Remove `SignatureResult.Error`: unexpected signing failures are thrown. `UserInitiatedCancellationReason` becomes `UserInitiatedCancellation`
+    * `exportPrivateKey()` is only available on `Signer.WithExportableKey`
+    * Remove `PlatformVerifier`, `KotlinVerifier` and their configuration; verifiers are selected through providers and configured with `VerifierConfiguration`
+    * Digest, MAC, KDF and key-agreement operations move from Supreme to `at.asitplus.signum.indispensable.digest`, `.mac`, `.kdf` and `.agree`
+    * `Signer.Ephemeral`, signing of `TbsCertificate`s and `TbsCertificationRequest`s, `SignatureVerifier.verify`, `digest`, `mac`, `deriveKey`, `keyAgreement`, `ECDH.Ephemeral` and the HPKE operations are now `suspend`
+    * DSL types move to `at.asitplus.signum.dsl`, and the DSL accessors (`ec`, `rsa`, `hardware`, `purposes`, …) are extension properties that need to be imported from there
+    * `Signum.installSupreme()` must be called before using any Supreme operation
+    * `JKSProvider` is now also available on Android
+* Add the `@SignumInternals` opt-in for declarations that are only public for technical reasons
+* Remove `JsonWebKey.fromIosEncoded`, `CoseKey.fromIosEncoded` and the deprecated `at.asitplus.signum.indispensable.josef.io.InstantLongSerializer`
 * Provider selection and algorithm extensibility:
     * Route typed SPKI conversion for non-built-in EC curves through registered public-key codecs
     * Select ECDH-capable provider results for ephemeral ECDH and private-key agreement. Fall back to the built-in NIST JCA mapping when registered providers decline.
@@ -59,7 +84,7 @@ at the cost of introducing breaking changes**
     * Add `SignatureAlgorithm.entries`, collected from the new defaulted `Asn1SignatureAlgorithmProvider.knownAlgorithms`. `EcdsaAlgorithm.entries` and `RsaAlgorithm.entries` are views of it
     * Add `ECCurveProvider`. `ECCurve.entries` is provider-backed and returns `Set<ECCurve>`; `ECCurve.withOid` and `ECCurve.valueOf` search it and return `ECCurve`
     * Remove `ECCurve.of(bits)`
-    * Remove `ShortWeierstrassCurve.jwkName`, `ECCurveSerializer` and `ECPointSerializer`; curves and points are no longer kotlinx-serializable. `indispensable-josef` serializes the JWK `crv` member itself
+    * Remove `ECCurve.jwkName`, `ECCurveSerializer` and `ECPointSerializer`; curves and points are no longer kotlinx-serializable. `indispensable-josef` serializes the JWK `crv` member itself
     * `BlockCipher.ModeOfOperation` no longer exposes enum-like API (`values()`, `valueOf()`, `ordinal`, `name`). Its `entries` are derived from `SymmetricEncryptionAlgorithm.entries`
 * Dependency Updates:
     * Kotlin 2.4.21
