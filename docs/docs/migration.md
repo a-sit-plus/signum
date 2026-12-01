@@ -660,7 +660,13 @@ The operations below became `suspend`. Signing certificates and certification re
 
 ## ASN.1 and awesn1
 
-Signum's ASN.1 engine became [awesn1](indispensable-asn1.md) and moved from `at.asitplus.signum.indispensable.asn1` to `at.asitplus.awesn1`. Semantic types previously encoded themselves with `encodeToDer()`, `encodeToTlv()` and `encodeToPEM()` and decoded themselves with `decodeFromDer()` and related methods. `X.fromAsn1(…)` now accepts DER bytes, PEM text or an awesn1 model. Encode with `x.asn1.toDer()`, `.toTlv()` or `.toPem()` for PEM-capable types. See [ASN.1 and awesn1](indispensable-asn1.md) for details.
+Signum's ASN.1 engine moved to awesn1, from `at.asitplus.signum.indispensable.asn1` to `at.asitplus.awesn1`. With it, Signum's semantic types stopped being `Asn1Encodable` themselves:
+
+* **Decoding:** Signum 3.x decoded through the companions, with `decodeFromDer()`, `decodeFromTlv()` and `decodeFromPem()`. Now, `X.fromAsn1(…)` accepts DER bytes, PEM text, an `Asn1Element` or the awesn1 wire model.
+* **Encoding:** Signum 3.x values encoded themselves with `encodeToDer()`, `encodeToTlv()` and `encodeToPEM()`. Now, `x.asn1` offers `toDer()`, `toTlv()`, `toRepresentation()` and, for [PEM-capable types](indispensable-asn1.md#pem-capable-types), `toPem()`.
+* **Results:** the PEM functions returned a `KmmResult`. Both directions now return the value directly and throw on failure.
+
+See [ASN.1 and awesn1](indispensable-asn1.md) for the full picture.
 
 ### Keys: DER, PEM and TLV
 
@@ -670,24 +676,25 @@ Signum's ASN.1 engine became [awesn1](indispensable-asn1.md) and moved from `at.
     --8<-- "at/asitplus/signum/legacy/asn1/LegacyAsn1Examples.kt:legacy-asn1-key"
     ```
 
-    1. The parser decoded DER bytes. `legacyPublicKeyDer` and `legacyPublicKeyPem` are fixtures for the same key.
-    2. `decodeFromPem` decoded the key from PEM and returned a `KmmResult`.
-    3. The key decoded from an `Asn1Element`.
-    4. The key encoded itself to DER bytes.
-    5. `encodeToPEM` returned the PEM encoding as a `KmmResult`.
-    6. The key encoded itself to an `Asn1Element`. The current key exposes that operation as `key.asn1.toTlv()`.
+    1. `decodeFromDer` decoded DER bytes.
+    2. `decodeFromPem` returned a `KmmResult`.
+    3. `decodeFromTlv` required an `Asn1Sequence`, so the parsed element had to be cast.
+    4. The key encoded itself to DER.
+    5. `encodeToPEM` returned a `KmmResult`.
+    6. The key encoded itself to an `Asn1Element`.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/core/Asn1InteropExamples.kt:asn1-seam-pem"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationAsn1Examples.kt:migration-asn1-key"
     ```
 
-    1. Encodes a public key to PEM. `.asn1.toPem()` is available for PEM-capable types.
-    2. Encodes the key to DER bytes.
-    3. Encodes the key to an awesn1 `Asn1Element`.
-    4. Exposes the awesn1 wire representation.
-    5. Decodes the key from PEM. `PublicKey.fromAsn1(…)` also accepts DER bytes, TLV and the wire representation.
+    1. `PublicKey.fromAsn1(…)` decodes DER bytes.
+    2. The same function decodes PEM text and returns the key directly.
+    3. It also decodes any `Asn1Element`. No cast is needed.
+    4. All encodings are reached through `.asn1`.
+    5. `toPem()` returns the PEM text directly.
+    6. `toTlv()` returns an awesn1 `Asn1Element`. `toRepresentation()` returns the awesn1 wire model, a `SubjectPublicKeyInfo`.
 
 ### Algorithm Identifiers
 
@@ -697,18 +704,19 @@ Signum's ASN.1 engine became [awesn1](indispensable-asn1.md) and moved from `at.
     --8<-- "at/asitplus/signum/legacy/asn1/LegacyAsn1Examples.kt:legacy-asn1-algorithm"
     ```
 
-    1. `X509SignatureAlgorithm.ES256` selected the X.509 signature algorithm identifier.
-    2. The identifier encoded itself as an ASN.1 TLV element.
-    3. The identifier decoded directly from TLV. Use `SignatureAlgorithm.fromAsn1(…)` now.
+    1. X.509 signature algorithms had a type of their own, `X509SignatureAlgorithm`.
+    2. The algorithm encoded itself as an `AlgorithmIdentifier`.
+    3. Its companion decoded it again.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/core/Asn1InteropExamples.kt:asn1-seam-nopem"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationAsn1Examples.kt:migration-asn1-algorithm"
     ```
 
-    1. `toRepresentation()` exposes the awesn1 wire model for the algorithm identifier.
-    2. `SignatureAlgorithm.fromAsn1(…)` accepts DER, TLV and the wire model for an algorithm identifier.
+    1. X.509 uses the regular `SignatureAlgorithm`s of _Indispensable_.
+    2. `.asn1` encodes the algorithm as an `AlgorithmIdentifier`. Algorithms have no PEM form.
+    3. `SignatureAlgorithm.fromAsn1(…)` decodes it again.
 
 ### Embedding in ASN.1 Structures
 
@@ -718,15 +726,15 @@ Signum's ASN.1 engine became [awesn1](indispensable-asn1.md) and moved from `at.
     --8<-- "at/asitplus/signum/legacy/asn1/LegacyAsn1Examples.kt:legacy-asn1-builder"
     ```
 
-    1. The key encoded itself to TLV for the sequence. Use `key.asn1.toTlv()` with the awesn1 builder now.
+    1. The key was `Asn1Encodable`, so the builder accepted it as is.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/core/Asn1InteropExamples.kt:asn1-seam-builder"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationAsn1Examples.kt:migration-asn1-builder"
     ```
 
-    1. Converts the Signum key to an awesn1 `Asn1Element` before adding it to the sequence.
+    1. Signum types are no longer `Asn1Encodable`. Convert the key to an `Asn1Element` first.
 
 ### Certificates
 
@@ -736,35 +744,45 @@ Signum's ASN.1 engine became [awesn1](indispensable-asn1.md) and moved from `at.
     --8<-- "at/asitplus/signum/legacy/asn1/LegacyAsn1Examples.kt:legacy-asn1-certificate"
     ```
 
-    1. Decoding the fixed `legacyCertificatePem` fixture returned a `KmmResult`.
-    2. The certificate also decoded from DER bytes. `Certificate.fromAsn1(…)` accepts both formats now.
+    1. `decodeFromPem` returned a `KmmResult`.
+    2. `decodeFromDer` decoded DER bytes.
+    3. The certificate encoded itself to DER.
+    4. `encodeToPEM` returned a `KmmResult`.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/core/CertificateExamples.kt:core-cert-parse"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationAsn1Examples.kt:migration-asn1-certificate"
     ```
 
-    1. Decodes a certificate from PEM with `Certificate.fromAsn1(…)`. It returns the value directly.
+    1. `Certificate.fromAsn1(…)` decodes PEM text and returns the certificate directly. For a PEM bundle, use `Certificate.fromAsn1.list(…)`.
+    2. The same function decodes DER bytes.
+    3. `.asn1` encodes the certificate to DER.
+    4. Certificates are PEM-capable, so `toPem()` is available.
 
 ## Certificates, CSRs and PKIX
 
-The new `indispensable-pkix` module provides typed extensions, names and attributes, trust anchors and validation interfaces. Call `Signum.installPkix()` before parsing certificates, CSRs, extensions or names when you need typed PKIX values. Parsing uses generic values until the module is installed.
+The certificate model in _Indispensable_ is now built from semantic types: `SignatureAlgorithm`, `PublicKey`, `Name` and typed extensions take the place of X.509-specific descriptions and raw ASN.1 values.
+Typed extensions, names and attributes live in the new _Indispensable PKIX_ module, which also adds trust anchors and validation interfaces.
+
+!!! warning
+    Call `Signum.installPkix()` before parsing certificates, CSRs, extensions or names if you need typed values! Without it, parsing still succeeds, but extensions, general names and attributes stay generic: `findExtension<BasicConstraints>()` returns `null`, for example.
+    Signing certificates and CSRs additionally needs `Signum.installSupreme()`. See [Installation and Registry Ordering](indispensable-pkix.md#installation-and-registry-ordering).
 
 | 3.x / 0.x | 4 / 1 |
 | --- | --- |
-| `X509Certificate` encoded and decoded itself. Its constructor accepted a TBS certificate, an X.509 signature algorithm description and a signature. | `Certificate(tbsCertificate, signatureValue)` carries the certificate and source representation. |
-| `TbsCertificate` used a `ByteArray` serial, `X509SignatureAlgorithmDescription`, lists of RDNs, `Asn1Time` values and `CryptoPublicKey`. It also had `version`, `issuerUniqueID` and `subjectUniqueID` fields. | `TbsCertificate` uses a `BigInteger` serial, `SignatureAlgorithm`, `Name`, `kotlin.time.Instant` and `PublicKey`. It has no `version`, `rawPublicKey` or `decodedPublicKey`. |
-| `Pkcs10CertificationRequest(tbsCsr, algorithm, signature)` represented a request. | `CertificationRequest(tbsCsr, signatureAlgorithm, signatureValue)` represents a request. |
-| `TbsCertificationRequest` used a version, a list of RDNs, a public key and `Pkcs10CertificationRequestAttribute`s. | `TbsCertificationRequest` uses a `Name`, `PublicKey` and `CsrAttribute`s, with a convenience constructor for requested extensions. |
-| `Pkcs10CertificationRequestAttribute` represented request attributes. | `CsrAttribute` is the interface. `ExtensionRequest` represents requested extensions. |
-| `X509CertificateExtension(oid, critical, value)` held an untyped ASN.1 value. | `CertificateExtension` is typed where a provider is installed. Unknown values are retained as `CertificateExtension.Unknown`. |
-| `CertificateChain` was a list of `X509Certificate`s, with `.leaf` and `.root`. | `CertificateChain` is a list of `Certificate`s, with `.leaf` and `.root`. |
-| Subject and issuer names were `List<RelativeDistinguishedName>`. An RDN held a list of attributes. | `Name` contains the RDNs and supports RFC 2253 parsing and formatting. An RDN holds a set of attributes. |
-| `AttributeTypeAndValue` was a sealed class with `CommonName`, `Country`, `Organization`, `OrganizationalUnit` and `Other`. | `AttributeTypeAndValue` is an interface. Typed attributes such as `CommonName`, `Country` and `Organization` are in `indispensable-pkix`. |
-| `AlternativeNames` exposed separate collections of DNS names, email addresses, URIs, IP addresses and other names. | `AlternativeNames` contains `GeneralName`s. PKIX supplies typed names such as `DNSName`, `RFC822Name`, `UriName` and `IPAddressName`. |
-| `SubjectAltNameImplicitTags`, `Asn1BitStringSerializer` and `ListSerializerTemplate` were Signum helpers. | Those helpers are removed. Awesn1 provides `X509GeneralName`, and kotlinx.serialization provides `ListSerializer`. |
-| JCA conversions used `X509Certificate.toJcaCertificate()`, `toJcaCertificateBlocking()` and `java.security.cert.X509Certificate.toKmpCertificate()`. | `Certificate.toJcaCertificate()` and `toJcaCertificateBlocking()` return the JCA certificate directly. `java.security.cert.Certificate.toKmpCertificate()` converts it back. |
+| `X509Certificate(tbsCertificate, signatureAlgorithm, signature)` took an `X509SignatureAlgorithmDescription` and a `CryptoSignature`. | `Certificate(tbsCertificate, signatureValue)` takes the signature algorithm from the TBS certificate. |
+| `TbsCertificate` used a `ByteArray` serial, an `X509SignatureAlgorithmDescription`, `List<RelativeDistinguishedName>` names, `Asn1Time` validity and a `CryptoPublicKey`. It also had `version`, `rawPublicKey` and `decodedPublicKey`. | `TbsCertificate` uses a `BigInteger` serial, a `SignatureAlgorithm`, `Name`s, `kotlin.time.Instant` validity and a `PublicKey`. `version`, `rawPublicKey` and `decodedPublicKey` are gone: read the key from `publicKey`. By default, the serial must be positive and at most 20 octets long. |
+| `Pkcs10CertificationRequest(tbsCsr, signatureAlgorithm, signature)` took an `X509SignatureAlgorithmDescription` and a `CryptoSignature`. | `CertificationRequest(tbsCsr, signatureAlgorithm, signatureValue)` takes a `SignatureAlgorithm`. |
+| `TbsCertificationRequest` used a `version`, `List<RelativeDistinguishedName>` names, a `CryptoPublicKey` and `Pkcs10CertificationRequestAttribute`s. Its convenience constructor took `X509CertificateExtension`s. | `TbsCertificationRequest` uses a `Name`, a `PublicKey` and `CsrAttribute`s. Its convenience constructor takes `CertificateExtension`s. |
+| `Pkcs10CertificationRequestAttribute(oid, value)` held untyped ASN.1 values. | `CsrAttribute` is an interface. `ExtensionRequest` holds the requested extensions. |
+| `X509CertificateExtension(oid, critical, value)` held an untyped ASN.1 value. Only the subject and issuer alternative names were interpreted. | `CertificateExtension` is an interface. With _Indispensable PKIX_ installed, extensions decode to typed values such as `BasicConstraints` and `KeyUsage`. Look them up with `findExtension<T>()`. |
+| `CertificateChain` was a `List<X509Certificate>`, with `.leaf` and `.root`. | `CertificateChain` is a `List<Certificate>`, with `.leaf` and `.root`. |
+| Names were `List<RelativeDistinguishedName>`. An RDN held a `List` of attributes. | `Name` wraps the RDNs and adds RFC 2253 parsing (`Name.fromString(…)`) and formatting (`toRfc2253String()`). An RDN holds a `Set` of attributes. |
+| `AttributeTypeAndValue` was a sealed class with `CommonName`, `Country`, `Organization`, `OrganizationalUnit` and `Other`, each holding an ASN.1 value. | `AttributeTypeAndValue` is an interface. _Indispensable PKIX_ adds typed attributes, such as `CommonName`, `Country` and `Organization`, which take plain strings. |
+| `AlternativeNames` was a read-only view of a certificate's alternative names, with separate lists for DNS names, email addresses, URIs, IP addresses and others. | `AlternativeNames` holds a list of `GeneralName`s. _Indispensable PKIX_ adds typed names, such as `DNSName`, `RFC822Name`, `UriName` and `IPAddressName`, and the `SubjectAlternativeName` and `IssuerAlternativeName` extensions to create them. |
+| `SubjectAltNameImplicitTags`, `Asn1BitStringSerializer` and `ListSerializerTemplate` were public helpers. | Removed. Typed general names replace the implicit tags. Use `ListSerializer` from kotlinx.serialization in place of `ListSerializerTemplate`. |
+| On the JVM and Android, `X509Certificate.toJcaCertificate()`, `toJcaCertificateBlocking()` and `java.security.cert.X509Certificate.toKmpCertificate()` returned `KmmResult`s. | `Certificate.toJcaCertificate()` and `toJcaCertificateBlocking()` return the JCA certificate directly. `java.security.cert.Certificate.toKmpCertificate()` returns a `Certificate` and requires an X.509 certificate. |
 
 ### Creating Certificates
 
@@ -774,8 +792,9 @@ The new `indispensable-pkix` module provides typed extensions, names and attribu
     --8<-- "at/asitplus/signum/legacy/pkix/LegacyPkixExamples.kt:legacy-cert-create"
     ```
 
-    1. The old TBS model used a byte-array serial, algorithm description, RDN lists, `Asn1Time` and `CryptoPublicKey`.
-    2. `sign(tbs)` returned a `KmmResult`. The current suspending call returns the `Certificate` directly.
+    1. Names were plain lists of RDNs, and attributes held ASN.1 strings.
+    2. The TBS certificate used a byte-array serial, an `X509SignatureAlgorithm` and `Asn1Time` validity.
+    3. `sign(tbs)` returned a `KmmResult`.
 
 === "Signum 4 / Supreme 1"
 
@@ -783,8 +802,9 @@ The new `indispensable-pkix` module provides typed extensions, names and attribu
     --8<-- "at/asitplus/signum/examples/migration/MigrationPkixExamples.kt:migration-cert-create"
     ```
 
-    1. The current TBS model uses a `BigInteger` serial, `SignatureAlgorithm`, `Name`, `Instant` and `PublicKey`.
-    2. Signing is suspending and returns the certificate directly. Unexpected failures throw.
+    1. `Name` wraps the RDNs, and attributes take plain strings.
+    2. The TBS certificate uses a `BigInteger` serial, a `SignatureAlgorithm` and `Instant` validity. The algorithm must match the signer's.
+    3. `sign(tbs)` returns the `Certificate` directly.
 
 ### Certification Requests
 
@@ -794,8 +814,9 @@ The new `indispensable-pkix` module provides typed extensions, names and attribu
     --8<-- "at/asitplus/signum/legacy/pkix/LegacyPkixExamples.kt:legacy-csr-create"
     ```
 
-    1. The old request used a list of RDNs and the public key.
-    2. `sign(tbs)` returned a `KmmResult`. The current suspending call returns the `CertificationRequest` directly.
+    1. The subject was a plain list of RDNs.
+    2. Requested extensions were raw ASN.1, here an empty basic constraints extension (2.5.29.19), which marks an end entity.
+    3. `sign(tbs)` returned a `KmmResult`.
 
 === "Signum 4 / Supreme 1"
 
@@ -803,8 +824,9 @@ The new `indispensable-pkix` module provides typed extensions, names and attribu
     --8<-- "at/asitplus/signum/examples/migration/MigrationPkixExamples.kt:migration-csr-create"
     ```
 
-    1. The TBS request uses a `Name` and `PublicKey`. The convenience constructor accepts requested extensions.
-    2. Signing returns the `CertificationRequest` directly.
+    1. The subject is a `Name`.
+    2. Requested extensions are typed values.
+    3. `sign(tbs)` returns the `CertificationRequest` directly.
 
 ### Extensions
 
@@ -814,19 +836,17 @@ The new `indispensable-pkix` module provides typed extensions, names and attribu
     --8<-- "at/asitplus/signum/legacy/pkix/LegacyPkixExamples.kt:legacy-cert-extensions"
     ```
 
-    1. The parser decoded the fixed `legacyCertificatePem` fixture from PEM.
-    2. The basic constraints extension was identified by its OID.
-    3. The lookup returned an untyped `X509CertificateExtension`. Use `findExtension<BasicConstraints>()` now.
+    1. `decodeFromPem` returned a `KmmResult`.
+    2. Extensions were found by their OID. The result was an untyped `X509CertificateExtension`, whose value had to be decoded by hand.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-ext-read"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationPkixExamples.kt:migration-cert-extensions"
     ```
 
-    1. Reads the leaf certificate from a PEM chain.
-    2. Looks up the typed `KeyUsage` extension.
-    3. The lookup returns `null` because the certificate has no `BasicConstraints` extension.
+    1. `Certificate.fromAsn1(…)` returns the certificate directly.
+    2. `findExtension<T>()` returns the typed extension, here with its `ca` and `pathLenConstraint` fields. It requires `Signum.installPkix()`.
 
 ### Names
 
@@ -836,22 +856,22 @@ The new `indispensable-pkix` module provides typed extensions, names and attribu
     --8<-- "at/asitplus/signum/legacy/pkix/LegacyPkixExamples.kt:legacy-names"
     ```
 
-    1. A distinguished name was a list of RDNs.
-    2. `CommonName` held an ASN.1 string value. The current `Name` supports RFC 2253 parsing into typed attributes.
+    1. A distinguished name was a list of RDNs, and each attribute held an ASN.1 string.
+    2. Finding the common name meant filtering all attributes.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-dn-rfc2253"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationPkixExamples.kt:migration-names"
     ```
 
-    1. Parses an RFC 2253 string into a `Name` of typed attributes.
-    2. Writes the name back as an RFC 2253 string.
-    3. Collects the `CommonName` attributes.
-    4. Reads the typed country attribute.
+    1. `Name` wraps the RDNs, and typed attributes take plain strings.
+    2. `commonNames` collects the `CommonName` attributes.
+
+`Name.fromString("CN=Example Issuing CA,O=Example PKI,C=AT")` creates the same name from its RFC 2253 string, and `toRfc2253String()` turns it back into one. See [Distinguished Names](indispensable-pkix.md#distinguished-names).
 
 !!! tip "New in Signum 4"
-    `indispensable-pkix` also adds [`TrustAnchor` and `TrustStore`](indispensable-pkix.md#trust-anchors-and-trust-stores) and [certificate validation interfaces](indispensable-pkix.md#validation-interfaces).
+    _Indispensable PKIX_ also adds [`TrustAnchor` and `TrustStore`](indispensable-pkix.md#trust-anchors-and-trust-stores) and [certificate validation interfaces](indispensable-pkix.md#validation-interfaces).
 
 <!-- migration:asn1pkix:end -->
 
@@ -859,45 +879,47 @@ The new `indispensable-pkix` module provides typed extensions, names and attribu
 
 ## JOSE (Indispensable Josef)
 
-Implement the `JwsHeader` interface in place of the former data class. Decoded views (`JwsCompact`, `JwsFlattened` and `JwsGeneral`) are now separate from their raw wire forms (`JwsRaw` and each form's `.Raw` type). Signing now goes through `JwsSigner`. `JwsSigned`, `JsonWebToken` and the JWT and attestation models were removed.
+_Indispensable Josef_ was reworked around typed JWS views. In short:
+
+* **Headers:** `JwsHeader` is an interface. Implement it with your own serializable class, with exactly the header members you need.
+* **Wire forms and typed views:** every JWS serialization has a wire form (`JwsCompact.Raw`, `JwsFlattened.Raw` and `JwsGeneral.Raw`, all of them `JwsRaw`) and a typed view (`JwsCompact<H, P>`, `JwsFlattened<H, P>` and `JwsGeneral<H, P>`) that decodes header and payload.
+* **Signing:** `JwsSigner` creates all three serializations from Signum `Signer`s.
+* **JWT:** `JsonWebToken` and the attestation models were removed. Implement `JwtPayload` for your claims.
+* **Results:** no function returns a `KmmResult` anymore. Malformed input throws.
 
 | 3.x | 4 |
-|---|---|
-| `JwsSigned<P>(header, payload, signature, plainSignatureInput)`. `JwsSigned.deserialize(…)` returned `KmmResult`. `serialize()` emitted compact form | `JwsCompact<H, P>` holds a typed header, payload, `Signature`, input and raw form. Use `toString()` for compact form |
-| `JWS` (`plainPayload`, `getPayload`, `SerialNames`, `JwsSerializer`) | `JwsRaw` keeps the wire-level members. Source file renamed from `Jws.kt` to `JwsRaw.kt` |
-| `JwsCompact` combined wire fields and typed values (`plainProtectedHeader`, `plainPayload`, `plainSignature`, `jwsHeader`, `signature`, `signatureInput`) | `JwsCompact.Raw` is the wire object. `JwsCompact<H, P>` is its typed view |
-| `JwsFlattened` combined wire fields and typed values | `JwsFlattened.Raw` is the wire object. `JwsFlattened<H, P>` is its typed view |
-| `JwsGeneral` exposed `signatureElements`, `jwsHeaders`, `signatures`, `signatureInputs` and `appendSignature(JwsFlattened)` | `JwsGeneral.Raw` and `JwsGeneral<H, P>` expose the wire form and typed view. `Raw.appendSignature` takes `JwsFlattened.Raw` |
-| `SignatureElement` exposed `jwsHeader`, `unprotectedHeader: JwsHeader.Part?` and `protectedHeader` | `unprotectedHeader` is a `JsonObject?`. Use `.typed` to decode a typed view |
-| `JwsHeader` was the data class containing the standard header fields, including timestamps and attestation fields. `publicKey` was derived from the JWK | `JwsHeader` is an interface. Implement it with a serializable data class. It retains the standard fields listed in its API, including `crit`. Use `jsonWebKey?.toPublicKey()` for the key |
-| `JwsHeader.Part`, `fromParts`, `toPart` and protected-header constructor parameters | `JwsHeaderWrapped<H>` combines the typed header with protected and unprotected JSON. Use its constructors and `fromParts` / `fromJsonObjects` |
-| `JwsTyped<J, P>` wrapped a `JWS`. The `JWS.typed()` extension was declared with generic parameters `<P, J : JWS>` and returned `JwsTyped<J, P>` | `JwsTyped<J, H, P>` is a sealed typed view. Call `typed<H, P>()` on a raw concrete form |
-| `JwsCompactTyped<P>`, `JwsFlattenedTyped<P>`, `JwsGeneralTyped<P>` | `JwsCompact<H, P>`, `JwsFlattened<H, P>`, `JwsGeneral<H, P>` |
-| `JwsProtectedHeaderSerializer` | Removed |
-| `JwsHeader.publicKey`, `keyAttestationParsed`, `verifierAttestationParsed` | Removed from the interface. Use `header.jsonWebKey?.toPublicKey()` for the key |
-| `JsonWebToken` and the JWT attestation models | Removed. Implement `JwtPayload` with an application claims type and use `JwtClaimNames` |
-| `CryptoPublicKey.jwkId` | `PublicKey.jwkId` and `SymmetricKey<*>.jwkId` |
-| `JsonWebKey.toCryptoPublicKey()` / `CryptoPublicKey.toJsonWebKey()` | `JsonWebKey.toPublicKey()` / `PublicKey.toJsonWebKey()`. Conversion returns a value or throws |
-| `JsonWebKey.curve` used `ECCurveSerializer` | Use `JwkCurveSerializer`. Supported curves are P-256, P-384 and P-521, and unsupported custom curves fail during encoding |
-| `JwsAlgorithm.Signature.algorithm` lived on the sealed base type | The algorithm is on `.EC` and `.RSA` subclasses. ES256 is curve-bound to P-256 and compare algorithms with `equalsCryptographically` |
-| JOSE algorithms implemented `Enumerable`. `entries` was `Iterable`, `List` or `Collection` | Enumeration markers were removed. `entries` is a `Set` of currently known values |
-| `JwsAlgorithm.Signature.ES256.algorithm` was `SignatureAlgorithm.ECDSAwithSHA256` | It is `EcdsaAlgorithm(SHA256, SECP_256_R_1)` |
-| `JweAlgorithm.Symmetric.algorithm` had three symmetric type parameters | `SymmetricEncryptionAlgorithm` has two type parameters |
-| `JweEncrypted.deserialize` returned `KmmResult`. `JweEncryptedSerializer` lived in `ConfirmationClaim.kt` | Deserialization returns a value or throws. `JweEncryptedSerializer` has its own file |
-| `JweEncryption.text` | Deprecated alias retained. Use `JweEncryption.identifier` |
-| `JwsTyped(protectedHeader, payload, signer)` or `JwsCompact(protectedHeader, payload, signer)` constructed signed output | `JwsSigner(signers).signCompact(header, payload)` returns `JwsCompact<H, P>` |
-| `JwsTyped(protectedHeader, unprotectedHeader, payload, signer)` or `JwsFlattened(protectedHeader, unprotectedHeader, payload, signer)` | `JwsSigner(signers).signFlattened(header, payload, unprotectedHeaderMembers = …)` returns `JwsFlattened<H, P>` |
-| `JwsGeneral(listOfFlattened)` / `List<JwsFlattened>.toJwsGeneral()` | Use `JwsSigner(signers).signGeneral(…)` or `List<JwsFlattened.Raw>.toGeneral()` |
-| `JwsCompact(base64UrlString)` decoded an untyped compact value. `JwsCompact.parse<P>` and `JwsTyped<P>(string)` returned `KmmResult` | Parse as `JwsCompact.Raw(string)`, then call `raw.typed<H, P>()`, or construct `JwsCompact<H, P>(string)`. Malformed input throws `SerializationException` |
-| `jws.getPayload<P>(serialFormat)` returned `KmmResult<P>` | `raw.getPayload<P>(payloadFormat)` returns `P` or throws |
-| `toJwsFlattened()`, `toJwsCompact()`, `toJwsGeneral()` and typed conversion variants | Use `toFlattened()`, `toCompact()` and `toGeneral()` on raw or typed values |
-| None | `JwsTypedSerializerTemplate(headerSerializer, payloadSerializer)` with `jwsCompactSerializer()`, `jwsFlattenedSerializer()` and `jwsGeneralSerializer()` |
-| Typed constructors and `copy()` were public | Internal |
-| Wire objects exposed `jwsHeader` and `signature` | Typed views expose `header` and `signature`. Decoding does not verify the signature |
-| `JwsCompactStringSerializer` | Removed |
-| `InstantLongSerializer` was in `josef.io` | The JOSE-specific serializer was deleted. Use the shared `indispensable.io.InstantLongSerializer` where needed |
+| --- | --- |
+| `JwsSigned<P>`, already deprecated in 3.x, with `JwsSigned.deserialize(…)` and `serialize()`. | Removed. Use `JwsCompact<H, P>`. |
+| `JWS` was the sealed base of the wire forms. `getPayload(…)` returned a `KmmResult`. | `JwsRaw` is the sealed base. `getPayload(…)` returns the payload, and its `serialFormat` parameter is called `payloadFormat`. |
+| `JwsCompact`, `JwsFlattened` and `JwsGeneral` mixed wire fields with decoded values such as `jwsHeader` and `signature`. | The wire forms `JwsCompact.Raw`, `JwsFlattened.Raw` and `JwsGeneral.Raw` hold the encoded parts. The typed views `JwsCompact<H, P>`, `JwsFlattened<H, P>` and `JwsGeneral<H, P>` expose `header`, `payload` and `signature`. |
+| `JwsTyped<J, P>` wrapped a `JWS` and its payload, created with `jws.typed<P>()`. `JwsCompactTyped<P>`, `JwsFlattenedTyped<P>` and `JwsGeneralTyped<P>` were typealiases. | `JwsTyped<J, H, P>` is the sealed base of the typed views. Call `raw.typed<H, P>()` on a wire form. Typed views are created by parsing or signing only: their constructors and `copy()` are internal. |
+| `JwsHeader` was a data class with a fixed set of members, including `notBefore`, `issuedAt`, `expiration`, attestation members, `vcTypeMetadata` and `clientId`. | `JwsHeader` is an interface with the registered header parameters, including the new `crit`. Implement it with a serializable class. |
+| `JwsHeader.Part`, `JwsHeader.fromParts(…)` and `toPart()` split a header into protected and unprotected members. | `JwsHeaderWrapped<H>` combines a typed header with its protected and unprotected JSON members. |
+| `JwsHeader.publicKey`, `keyAttestationParsed` and `verifierAttestationParsed` decoded embedded values. | Removed. Use `header.jsonWebKey?.toPublicKey()`. |
+| `SignatureElement` exposed `jwsHeader` and `signature`, and its `unprotectedHeader` was a `JwsHeader.Part?`. | `SignatureElement.unprotectedHeader` is a `JsonObject?`. Decode headers and signatures through `JwsGeneral<H, P>`. |
+| `JwsTyped(protectedHeader, payload, signer)` and `JwsCompact(protectedHeader, payload, signer)` signed with a `suspend (ByteArray) -> ByteArray` function. | `JwsSigner(signers).signCompact(protectedHeader, payload)` signs with Signum `Signer`s. |
+| `JwsTyped(…)` and `JwsFlattened(…)` with protected and unprotected `JwsHeader.Part`s created a flattened JWS. | `JwsSigner(signers).signFlattened(header, payload, unprotectedHeaderMembers = …)` names the header members to leave unprotected. |
+| `JwsGeneral(listOfFlattened)` and `List<JwsFlattened>.toJwsGeneral()` | `JwsSigner(signers).signGeneral(…)` or `List<JwsFlattened.Raw>.toGeneral()`. |
+| `JwsCompact(string)` parsed the wire form. `JwsTyped<P>(string)` and `JwsCompact.parse<P>(string)` also decoded the payload, and `parse` returned a `KmmResult`. | `JwsCompact.Raw(string)` parses the wire form. `JwsCompact<H, P>(string)` also decodes header and payload. Malformed input throws a `SerializationException`. |
+| `toJwsFlattened()`, `toJwsCompact()`, `toJwsFlattenedTyped()` and `toJwsCompactTyped()` | `toFlattened()` and `toCompact()`, on wire forms and typed views alike. |
+| `JwsProtectedHeaderSerializer` and `JwsCompactStringSerializer` | Removed. `JwsCompactRawStringSerializer` serializes a `JwsCompact.Raw` as a string. The new `JwsTypedSerializerTemplate(headerSerializer, payloadSerializer)` provides serializers for the typed views. |
+| `JsonWebToken` and the attestation models, such as `KeyAttestationJwt` and `ConfirmationClaim` | Removed. Implement `JwtPayload` for your claims. `JwtClaimNames` lists the registered claim names. |
+| `at.asitplus.signum.indispensable.josef.io.InstantLongSerializer` | Removed. Use `at.asitplus.signum.indispensable.io.InstantLongSerializer`. |
+| `CryptoPublicKey.toJsonWebKey()`, `JsonWebKey.toCryptoPublicKey()` and `CryptoPublicKey.jwkId`. The conversion back returned a `KmmResult`, and so did the `SymmetricKey` conversions. | `PublicKey.toJsonWebKey()`, `JsonWebKey.toPublicKey()` and `PublicKey.jwkId`. All conversions return the value and throw on failure. |
+| `JsonWebKey.fromIosEncoded(…)` | Removed. Use `PublicKey.toJsonWebKey()`. |
+| `JsonWebKey.curve` used the serializer of `ECCurve`. | `JsonWebKey.curve` uses `JwkCurveSerializer`, which knows P-256, P-384 and P-521 only. Encoding a JWK on any other curve throws. |
+| `ES256`, `ES384` and `ES512` mapped to ECDSA without a curve. | `ES256`, `ES384` and `ES512` map to `EcdsaAlgorithm`s bound to P-256, P-384 and P-521, as RFC 7518 requires. Compare algorithms with `equalsCryptographically`. |
+| JOSE algorithms implemented `Enumerable`, and `entries` was a `Collection`. | `Enumerable` is gone, and `entries` is a `Set`. |
+| `JweAlgorithm.Symmetric.algorithm` and `JweEncryption.algorithm` had three type parameters. | They have two. |
+| `JweEncrypted.deserialize(…)` returned a `KmmResult`. | It returns the value and throws on failure. |
+| `JweEncryption.text` | Deprecated. Use `identifier`. |
+| `serialize()` and `deserialize()` of `JsonWebKey`, `JsonWebKeySet` and `JweHeader` | Deprecated. Use `joseCompliantSerializer`. |
 
 ### Headers
+
+`JwsHeader` is now an interface, and the example implements it with `AppHeader`, which adds a custom header member, `tenant`.
+Signum 3.x could not do that at all: `JwsHeader` was a final data class with a fixed set of members, and every JWS type was bound to it.
+See [Custom Headers and Typed Access](indispensable-josef.md#custom-headers-and-typed-access).
 
 === "Signum 3.x / Supreme 0.x"
 
@@ -905,8 +927,7 @@ Implement the `JwsHeader` interface in place of the former data class. Decoded v
     --8<-- "at/asitplus/signum/legacy/josef/LegacyJoseExamples.kt:legacy-jws-header"
     ```
 
-    1. `JwsHeader` was a concrete data class whose standard fields could be supplied to its constructor.
-    2. The constructor was replaced by implementing `JwsHeader` and supplying its interface properties.
+    1. `JwsHeader` was a data class with a fixed set of members.
 
 === "Signum 4 / Supreme 1"
 
@@ -914,8 +935,46 @@ Implement the `JwsHeader` interface in place of the former data class. Decoded v
     --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-custom-header"
     ```
 
-    1. Add application-specific fields to the implementing serializable type.
-    2. Supply the standard interface properties that the application does not serialize.
+    1. `tenant` is a custom header member.
+    2. Members the application does not use are `@Transient` and `null`.
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/migration/MigrationJoseExamples.kt:migration-jws-header"
+    ```
+
+    1. The header is created like any data class.
+    2. The custom member is serialized next to the registered ones.
+
+### JWT Claims
+
+`JsonWebToken` was removed. Implement `JwtPayload` with your own serializable class instead, with exactly the claims you need. See [JWT Payloads](indispensable-josef.md#jwt-payloads).
+
+=== "Signum 3.x / Supreme 0.x"
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/legacy/josef/LegacyJoseExamples.kt:legacy-jwt"
+    ```
+
+    1. `JsonWebToken` was Signum's model of the JWT claims.
+    2. It was encoded with `joseCompliantSerializer`…
+    3. …and decoded the same way.
+
+=== "Signum 4 / Supreme 1"
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/josef/JwtExample.kt:josef-jwt-claims"
+    ```
+
+    1. Time claims use the shared NumericDate serializer, `InstantLongSerializer`.
+    2. Application-specific claims sit next to the registered ones.
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/migration/MigrationJoseExamples.kt:migration-jwt"
+    ```
+
+    1. The claims are created like any data class.
+    2. They are encoded with `joseCompliantSerializer`…
+    3. …and decoded the same way.
 
 ### Signing
 
@@ -925,23 +984,23 @@ Implement the `JwsHeader` interface in place of the former data class. Decoded v
     --8<-- "at/asitplus/signum/legacy/josef/LegacyJoseExamples.kt:legacy-jws-sign"
     ```
 
-    1. The typed payload was encoded into the signing input and passed to the signer callback.
-    2. The raw signature bytes were interpreted using the header algorithm.
-    3. `JwsSigned` carried the header, payload, signature and signing input.
-    4. `JwsSigned.serialize()` was replaced by `JwsCompact.toString()` for compact output.
+    1. The signing function returned the raw signature bytes. For ECDSA, `rawByteArray` was the concatenation of `r` and `s`, as JWS requires.
+    2. `JwsTyped(…)` signed the header and payload and returned a `JwsCompactTyped`.
+    3. `toString()` returned the compact serialization.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-sign-minimal"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationJoseExamples.kt:migration-jws-sign"
     ```
 
-    1. `JwsSigner` selects the signer and creates the JWS.
-    2. The result is a typed `JwsCompact`.
-    3. `toString()` returns its compact representation.
-    4. The typed result exposes the selected algorithm for later verification.
+    1. `JwsSigner` takes Signum `Signer`s and picks the one that matches the header's `alg`. It also checks the header's `kid` and `jwk` against the signer's key.
+    2. `signCompact(…)` signs the header and payload and returns a typed `JwsCompact`.
+    3. `toString()` returns the compact serialization.
 
 ### Parsing
+
+Parsing never verified the signature, and still does not. Verify it with `signatureInput` and `signature`, as shown in [Signing and Verification](indispensable-josef.md#signing-and-verification).
 
 === "Signum 3.x / Supreme 0.x"
 
@@ -949,44 +1008,19 @@ Implement the `JwsHeader` interface in place of the former data class. Decoded v
     --8<-- "at/asitplus/signum/legacy/josef/LegacyJoseExamples.kt:legacy-jws-parse"
     ```
 
-    1. Deserialization returned `KmmResult`, so callers unwrapped it.
-    2. The typed payload access was replaced by decoding a raw form with `typed<H, P>()`.
+    1. `JwsTyped(…)` parsed the compact serialization and decoded the payload.
+    2. The header was a member of the wrapped `JwsCompact`.
+    3. The payload was a member of the wrapper.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-raw-parse"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationJoseExamples.kt:migration-jws-parse"
     ```
 
-    1. Parse the compact token as a raw wire form. Invalid input throws.
-    2. The raw form exposes protected-header and payload bytes before typed decoding.
-
-    ```kotlin
-    --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-typed"
-    ```
-
-    1. Resolve the raw form to a typed view using the header and payload types.
-
-### JWT Claims
-
-=== "Signum 3.x / Supreme 0.x"
-
-    ```kotlin
-    --8<-- "at/asitplus/signum/legacy/josef/LegacyJoseExamples.kt:legacy-jwt"
-    ```
-
-    1. `JsonWebToken` provided the standard claims model.
-    2. The old claims were encoded with the JOSE serializer.
-    3. This concrete model was replaced by an application `JwtPayload` implementation.
-
-=== "Signum 4 / Supreme 1"
-
-    ```kotlin
-    --8<-- "at/asitplus/signum/examples/josef/JwtExample.kt:josef-jwt-claims"
-    ```
-
-    1. Use the shared NumericDate serializer for time claims.
-    2. Add application-specific claims to the type implementing `JwtPayload`.
+    1. `JwsCompact(…)` parses the compact serialization and decodes header and payload. To parse the wire form only, use `JwsCompact.Raw(…)`.
+    2. The typed header is a member of the view.
+    3. So is the payload.
 
 ### JSON Web Keys
 
@@ -996,28 +1030,52 @@ Implement the `JwsHeader` interface in place of the former data class. Decoded v
     --8<-- "at/asitplus/signum/legacy/josef/LegacyJoseExamples.kt:legacy-jwk"
     ```
 
-    1. The public key was converted to JWK with `toJsonWebKey()`.
-    2. `toCryptoPublicKey()` and its `KmmResult` were replaced by `toPublicKey()` returning a value or throwing.
+    1. `toJsonWebKey(…)` returned the JWK directly.
+    2. `toCryptoPublicKey()` returned a `KmmResult`.
+    3. The key identifier was carried over as `jwkId`.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwk-from-key"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationJoseExamples.kt:migration-jwk"
     ```
 
-    1. `PublicKey.toJsonWebKey()` returns the JWK directly.
-    2. The result can be encoded with the JOSE serializer.
-
-    ```kotlin
-    --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwk-to-key"
-    ```
-
-    1. `toPublicKey()` returns the key or throws. Its `jwkId` carries the key identifier.
-
+    1. `toJsonWebKey(…)` is unchanged, apart from its receiver type.
+    2. `toPublicKey()` returns the key directly and throws on failure.
+    3. The key identifier is carried over as `jwkId`, as before.
 
 ## COSE (Indispensable Cosef)
 
-For received COSE messages, protected header bytes are retained and used to reconstruct the signature input, as required by RFC 9052 §4.4. `CoseBytes` equality now compares these bytes. `CoseSigned` changed from `val (protectedHeader, unprotectedHeader, payload, signature, wireFormat) = signed` to `val (payload, signature, wireFormat) = signed`. `CoseMac` similarly changed from `val (protectedHeader, unprotectedHeader, payload, tag, wireFormat) = mac` to `val (payload, tag, wireFormat) = mac`. The header properties remain available as getters. `CoseSigned.create` now accepts `Signature` and encodes its COSE representation. `criticalHeaders` changed from `String?` to `List<CoseHeaderLabel>?`, and `contentType` from `String?` to `CoseContentType?`. `CoseKey` conversion now uses `PublicKey` and returns plain values. `fromIosEncoded` was removed. `CoseAlgorithm` no longer implements `Enumerable`, and its `entries` is a `Set`. Signature algorithms use the curve-bound Signum algorithm types. `ECCurve.toCoseCurve()` supports built-in curves. COSE codecs return values directly and throw on failure. The COSE `InstantLongSerializer` is deprecated and delegates to `indispensable.io.InstantLongSerializer`.
+_Indispensable Cosef_ kept its structure: `CoseSigned`, `CoseMac`, `CoseHeader` and `CoseKey` are still there, and so is the `prepare`, `create`, `serialize` flow.
+What changed are some header value types, how received protected headers are handled, and the removal of `KmmResult`.
+
+### Changed Types and Functions
+
+| 3.x | 4 |
+| --- | --- |
+| `CoseSigned` had five components: `protectedHeader`, `unprotectedHeader`, `payload`, `signature` and `wireFormat`. | `CoseSigned` has three components: `payload`, `signature` and `wireFormat`. `protectedHeader` and `unprotectedHeader` are still available as properties, but destructuring declarations must be adapted. |
+| `CoseMac` had five components: `protectedHeader`, `unprotectedHeader`, `payload`, `tag` and `wireFormat`. | `CoseMac` has three components: `payload`, `tag` and `wireFormat`. The header properties remain. |
+| `CoseSigned.create(…)` took a `CryptoSignature.RawByteEncodable`. | `CoseSigned.create(…)` takes a `Signature` and encodes it as COSE requires. |
+| `CoseHeader.criticalHeaders` was a `String?`. | `CoseHeader.criticalHeaders` is a `List<CoseHeaderLabel>?`. RFC 9052 requires it to be non-empty. |
+| `CoseHeader.contentType` was a `String?`. | `CoseHeader.contentType` is a `CoseContentType?`: either a `MediaType` or a CoAP `ContentFormat`. |
+| `CoseBytes` held the parsed protected header. | `CoseBytes` holds the protected header bytes as received (`rawProtectedHeader`) and parses `protectedHeader` from them. Equality compares the bytes. |
+| `deserialize(…)` of `CoseSigned`, `CoseMac`, `CoseHeader`, `CoseInput`, `CoseBytes` and `CborWebToken` returned a `KmmResult`. | They return the value and throw on failure. The `serialize()` and `deserialize()` functions of `CoseHeader`, `CoseKey`, `CoseInput`, `CoseBytes` and `CborWebToken` are deprecated: use `coseCompliantSerializer`. |
+| `CryptoPublicKey.toCoseKey(…)`, `CoseKey.toCryptoPublicKey()`, `CoseKey.fromDid(…)` and `CoseKey.fromCoordinates(…)` returned `KmmResult`s. | `PublicKey.toCoseKey(…)`, `CoseKey.toPublicKey()`, `CoseKey.fromDid(…)` and `CoseKey.fromCoordinates(…)` return the value and throw on failure. |
+| `CoseKey.fromIosEncoded(…)` | Removed. Use `PublicKey.toCoseKey()`. |
+| `toCoseAlgorithm()` returned a `KmmResult` and was also defined for `DataIntegrityAlgorithm`s. | `toCoseAlgorithm()` returns the `CoseAlgorithm` directly. The `DataIntegrityAlgorithm` variants were removed, and the new `Digest.toCoseAlgorithm()` returns a `CoseAlgorithm.Hash`. |
+| `CoseAlgorithm` implemented `Enumerable`. | `Enumerable` is gone, and `entries` is a `Set`. |
+| `ECCurve.toCoseCurve()` covered every curve. | `ECCurve.toCoseCurve()` throws an `UnsupportedCryptoException` for curves without a COSE mapping, such as third-party curves. |
+| `at.asitplus.signum.indispensable.cosef.InstantLongSerializer` | Deprecated. It delegates to `at.asitplus.signum.indispensable.io.InstantLongSerializer`, which decodes every RFC 8392 NumericDate, including floating-point values. |
+
+### Received Protected Headers
+
+Signatures and MACs cover the protected header bytes, so these bytes are now kept exactly as they were received:
+
+* `wireFormat.rawProtectedHeader` holds the received bytes.
+* `prepareCoseSignatureInput()` and `prepareCoseMacInput()` build the input from these bytes, as RFC 9052, Section 4.4, requires. Signum 3.x re-encoded the parsed header instead, so verification failed for senders that encode their headers differently, for example in a different member order.
+* `serialize(…)` writes the received bytes unchanged, so forwarding a message no longer breaks its signature.
+
+See [Protected-Header Retention](indispensable-cosef.md#protected-header-retention) for an example.
 
 ### Creating COSE_Sign1
 
@@ -1027,25 +1085,21 @@ For received COSE messages, protected header bytes are retained and used to reco
     --8<-- "at/asitplus/signum/legacy/cosef/LegacyCoseExamples.kt:legacy-cose-sign1"
     ```
 
-    1. Preparation returned `CoseInput` from the protected header and payload. The `CoseSigned.prepare()` flow was retained.
-    2. The signer returned `CryptoSignature.RawByteEncodable`. The `CoseSigned.create()` parameter was replaced by `Signature`.
-    3. `CoseSigned.create()` built the signed structure and `serialize()` produced its bytes. The current `create()` takes `Signature` directly.
+    1. `prepare(…)` returned the `CoseInput` to sign.
+    2. `.signature` was a `CryptoSignature`.
+    3. `create(…)` took the signature as a `CryptoSignature.RawByteEncodable`.
+    4. `serialize(…)` encoded the `COSE_Sign1`.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-sign1-prepare"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationCoseExamples.kt:migration-cose-sign1"
     ```
 
-    1. Prepare the bytes to sign using the current API.
-
-    ```kotlin
-    --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-sign1-create"
-    ```
-
-    1. `sign` returns a signature directly. `CoseSigned.create` takes `Signature`.
-    2. Create the signed structure.
-    3. Serialize it.
+    1. `prepare(…)` is unchanged and returns the `CoseInput` to sign.
+    2. `.signature` is a `Signature`.
+    3. `create(…)` takes the `Signature` and encodes it as COSE requires.
+    4. `serialize(…)` encodes the `COSE_Sign1`.
 
 ### Verifying COSE_Sign1
 
@@ -1055,17 +1109,21 @@ For received COSE messages, protected header bytes are retained and used to reco
     --8<-- "at/asitplus/signum/legacy/cosef/LegacyCoseExamples.kt:legacy-cose-verify"
     ```
 
-    1. Deserialization returned `KmmResult`. This was replaced by the direct `CoseSigned.deserialize()` result.
-    2. The input preparation was replaced by `verifier.verify(received.prepareCoseSignatureInput(), received.signature)`.
+    1. `deserialize(…)` returned a `KmmResult`.
+    2. Only signature algorithms could be verified.
+    3. `verifierFor(…)` returned a `KmmResult`.
+    4. The signature input was built from the re-encoded protected header, and `verify(…)` returned a `KmmResult`.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-sign1-verify"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationCoseExamples.kt:migration-cose-verify"
     ```
 
-    1. Deserialization returns the message directly.
-    2. Narrow the algorithm and select a verifier.
+    1. `deserialize(…)` returns the message directly.
+    2. Only signature algorithms can be verified.
+    3. `verifierFor(…)` returns the verifier directly.
+    4. The signature input is built from the received protected header bytes, and `verify(…)` throws on an invalid signature.
 
 ### Header Parameters
 
@@ -1075,16 +1133,20 @@ For received COSE messages, protected header bytes are retained and used to reco
     --8<-- "at/asitplus/signum/legacy/cosef/LegacyCoseExamples.kt:legacy-cose-header"
     ```
 
-    1. These string fields were replaced by `List<CoseHeaderLabel>` and `CoseContentType`.
+    1. `criticalHeaders` was a plain string.
+    2. So was `contentType`.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-header-crit"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationCoseExamples.kt:migration-cose-header"
     ```
 
-    1. Critical headers are typed labels. RFC 9052 requires a non-empty list.
-    2. Build the set of labels understood by the application.
+    1. `criticalHeaders` is a non-empty list of `CoseHeaderLabel`s. Label 16 is `typ`.
+    2. `contentType` is a `CoseContentType`.
+
+!!! tip "New in Signum 4"
+    `CoseHeader` gained the `x5t` (`certificateHash`), `x5u` (`certificateUrl`) and `CWT Claims` (`cwtClaims`) header parameters. See [Headers](indispensable-cosef.md#headers).
 
 ### COSE Keys
 
@@ -1094,37 +1156,17 @@ For received COSE messages, protected header bytes are retained and used to reco
     --8<-- "at/asitplus/signum/legacy/cosef/LegacyCoseExamples.kt:legacy-cose-key"
     ```
 
-    1. `toCoseKey()` returned `KmmResult`.
-    2. `toCryptoPublicKey()` returned `KmmResult`. It was replaced by `toPublicKey()` returning a value or throwing.
+    1. `toCoseKey()` returned a `KmmResult`.
+    2. So did `toCryptoPublicKey()`.
 
 === "Signum 4 / Supreme 1"
 
     ```kotlin
-    --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-key-from-key"
+    --8<-- "at/asitplus/signum/examples/migration/MigrationCoseExamples.kt:migration-cose-key"
     ```
 
-    1. `PublicKey.toCoseKey()` returns the COSE key directly.
-    2. Encoding the key is handled by the COSE serializer.
-
-    ```kotlin
-    --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-key-to-key"
-    ```
-
-    1. `toPublicKey()` returns the key or throws.
-
-!!! tip "New in Signum 4"
-    The new header parameters include `x5t` (`CoseCertificateHash`), `x5u` (`certificateUrl`) and `CWT Claims` (`cwtClaims`).
-
-    ```kotlin
-    --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-raw-protected-header"
-    ```
-
-    1. `foreignBytes` holds a `COSE_Sign1` written by a sender that encodes its protected header differently from _Signum_ (entries in a different order).
-    2. The bytes exactly as they were transferred.
-    3. `publicKey` is the sender's public key. The cast assumes a signature algorithm. Check it as shown in [COSE_Sign1](#verifying-cose_sign1).
-    4. Verification runs over the received bytes, not over a re-encoding of the parsed header.
-    5. Forwarding the structure writes the received bytes unchanged.
-    6. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
+    1. `toCoseKey()` returns the COSE key directly.
+    2. `toPublicKey()` returns the key directly and throws on failure.
 
 <!-- migration:jc:end -->
 
