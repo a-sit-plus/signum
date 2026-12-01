@@ -1,5 +1,6 @@
 package at.asitplus.signum.legacy.core
 
+import at.asitplus.KmmResult
 import at.asitplus.signum.indispensable.SignatureAlgorithm
 import at.asitplus.signum.indispensable.toJcaPublicKey
 import at.asitplus.signum.supreme.SignatureResult
@@ -23,9 +24,10 @@ class LegacyJvmMigrationExamples {
         // --8<-- [start:legacy-kmmresult]
         /* (1)! */ val jcaKey = key.toJcaPublicKey().getOrThrow()
         /* (2)! */ val verifier = algorithm.verifierFor(key).getOrThrow()
+        /* (3)! */ val result: KmmResult<Verifier.Success> = verifier.verify(data, signature)
         // --8<-- [end:legacy-kmmresult]
 
         jcaKey.algorithm shouldBe "EC"
-        verifier.verify(data, signature).getOrThrow() shouldBe Verifier.Success
+        result.getOrThrow() shouldBe Verifier.Success
     }
 }
