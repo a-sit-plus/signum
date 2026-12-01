@@ -23,7 +23,7 @@ The table is exact for this release. It lists what a custom provider can and can
 | Platform key stores                           | **Yes**                                                                                                                                                                                                                                                                                                    | `AndroidKeyStoreOperationsProvider`, `IosKeychainOperationsProvider`, `JavaKeyStoreOperationsProvider`                                                                                                   |
 | Platform type mappings                        | **Yes**                                                                                                                                                                                                                                                                                                    | `JcaMappingProvider` (JVM and Android), `IosMappingProvider` (iOS)                                                                                                                                       |
 | PKIX types                                    | **Yes**                                                                                                                                                                                                                                                                                                    | `CertificateExtensionProvider`, `AttributeTypeAndValueProvider`, `AttributeTypeAndValueAsn1Provider`, `GeneralNameFormatProvider`, `OtherNameAsn1Provider`, `PolicyQualifierAsn1Provider`, `CsrAttributeAsn1Provider` |
-| Certificate validation                        | **Interfaces only**: you implement them yourself, there is no built-in implementation on this branch                                                                                                                                                                                                      | `CertificateValidator`, `CertificateChainValidator`, `ChainConstructor`, `TrustStore`                                                                                                                    |
+| Certificate validation                        | **Interfaces only**: you implement them yourself, there is no built-in implementation in this release                                                                                                                                                                                                      | `CertificateValidator`, `CertificateChainValidator`, `ChainConstructor`, `TrustStore`                                                                                                                    |
 | Symmetric encryption                          | **No**: external `SymmetricEncryptionAlgorithm` and `SymmetricKey` types are possible, but they must bring their own operations. _Supreme_'s `encrypt` and `decrypt` throw `UnsupportedCryptoException` for them                                                                                          | n/a                                                                                                                                                                                                      |
 | Asymmetric encryption                         | **No**: same pattern                                                                                                                                                                                                                                                                                       | n/a                                                                                                                                                                                                      |
 | Key agreement: ECDH                           | **Yes**: an `InMemoryKeysProvider` whose signer implements `UsableECDHPrivateValue` is selected both for ephemeral ECDH (`KeyAgreementPrivateValue.ECDH.Ephemeral`, configured through _Supreme_'s `ec { }` option) and for agreement with an `EcdsaPrivateKey` (via `createSignerForKey`)                  | `InMemoryKeysProvider` + `UsableECDHPrivateValue`                                                                                                                                                        |
@@ -32,24 +32,28 @@ The table is exact for this release. It lists what a custom provider can and can
 | JOSE (_Indispensable Josef_)                  | **No**: `JwsAlgorithm` and `JweAlgorithm` are sealed, their `entries` are static, closed sets, and external curves are rejected by the JWK mapping                                                                                                                                                         | n/a                                                                                                                                                                                                      |
 | COSE (_Indispensable Cosef_)                  | **No**: `CoseAlgorithm` is a sealed interface, and external curves are rejected by the COSE mapping                                                                                                                                                                                                       | n/a                                                                                                                                                                                                      |
 
-The sections below describe each **yes** row. [Current Limitations](#current-limitations) spells out the rest.
-
 ## Current Limitations
 
-Full providerization of the areas marked **No** above is planned. It is **not** part of this release, and this page describes the release as it is.
+!!! info "Not everything is a provider yet"
+    The rows marked **No** above are closed to provider-based extension. Opening these areas to providers as well is a goal, but nothing on this page depends on it:
+    the page describes this release as it is, and the list below is its boundary.
 
 - **Symmetric and asymmetric encryption** are closed to _Supreme_'s built-in algorithms. You can define your own `SymmetricEncryptionAlgorithm`, `AsymmetricEncryptionAlgorithm` or `SymmetricKey` types, but _Supreme_ will not run them: its `encrypt` and `decrypt` operations throw `UnsupportedCryptoException`, so such types must bring their own operations. See [Encryption and Key Agreement](#encryption-and-key-agreement).
 - **Key agreement** is extensible for ECDH only. Any other `KeyAgreementPrivateValue` makes `keyAgreement` throw `UnsupportedCryptoException`.
 - **HPKE** uses fixed suites. The X25519 and X448 KEMs throw `UnsupportedCryptoException`.
 - **JOSE and COSE** do not take part in provider-based extension. `JwsAlgorithm`, `JweAlgorithm` and `CoseAlgorithm` are sealed, and their `entries` are closed sets, so a custom signature algorithm cannot be used in a JWS or a COSE structure. External curves are rejected by the JWK and COSE mappings as well.
 - **Custom curves** are known to `ECCurve.entries`, `ECCurve.withOid` and `ECCurve.valueOf`, and your own verifier and key-format providers can use them. Signum's built-in EC arithmetic and _Supreme_'s built-in operations support P-256, P-384 and P-521 only, so _Supreme_ cannot generate a key on a custom curve.
-- **Certificate validation** has interfaces only. `CertificateValidator`, `CertificateChainValidator`, `ChainConstructor` and `TrustStore` are there for you to implement, but there is no built-in implementation on this branch.
+- **Certificate validation** has interfaces only. `CertificateValidator`, `CertificateChainValidator`, `ChainConstructor` and `TrustStore` are there for you to implement, but there is no built-in implementation in this release.
 - **iOS signers:** the constructor of `IosSigner` and `IosKeychainOperationsProvider.generateOpaqueKey` require `@OptIn(SignumInternals::class)`, so providers that bring their own iOS signer class need that opt-in. Android's `supportsStrongBox` is `@SignumInternals` as well.
+
+Everything marked **Yes** above works through providers. The following sections cover how to register them and in which order they are consulted, and then go through the areas one by one.
 
 ## Registration and Ordering
 
-Extensions should expose one `install()` function that registers providers, any optional wire
-serializers, and semantic attribute providers. Applications call it during startup before using those types.
+Extension libraries expose one `Signum.installXxx()` extension function that registers their providers, any optional wire
+serializers, and semantic attribute providers. This is the convention that Signum's own `Signum.installIndispensable()`, `Signum.installPkix()` and `Signum.installSupreme()` follow.
+Applications call it during startup before using those types.
+Functions that register additional things, rather than installing a whole extension, follow the `Signum.registerXxx()` pattern, with `Signum.registerAsn1Serializers` as the blueprint.
 
 Register core and platform providers through `ServiceLoader.register`.
 If a provider needs additional wire serializers on `Signum.Der`, it can also contribute them during registration through `Signum.registerAsn1Serializers`.
@@ -107,6 +111,10 @@ Provider-only registration remains mutable,
 including attribute names, aliases, and text construction. Later providers take precedence; previous
 lookups do not freeze registration.
 
+Registering providers after startup is supported in exactly this sense, but it is **highly discouraged**.
+Register everything you need at startup, before calling into any business logic, and do not add providers on the go.
+Signum supports late registration on a best-effort basis only.
+
 ### DER Templates
 
 Signum uses one application-wide `Signum.Der` instance. Public signing, verification, platform conversion,
@@ -124,7 +132,7 @@ that registry.
 
 Optionally select a custom configuration **before** installing extensions: call `Signum.setDer(DER { ... })`
 with your limits (for example `maxInputLength` and `maxNestingDepth`), then `Signum.installSupreme()` when using Supreme
-(install its defaults before overrides), and then your own extension's `install()`.
+(install its defaults before overrides), and then your own extension's `Signum.installXxx()` function.
 Signum copies all four template settings (`encodeDefaults`, `explicitNulls`, `maxInputLength`, and
 `maxNestingDepth`) and its serializers. `Signum.Der` is distinct from a custom template too. Selecting
 a custom template does not initialize awesn1's default `DER` or seal its `DefaultDer` registry.
@@ -330,7 +338,8 @@ then supply an algorithm using `withSignatureAlgorithm`.
 ### A Cursory Signature Scheme
 
 The cursory scheme is a deliberately silly signature scheme, built only to show every moving part.
-(It is, as the name suggests, not secure in the slightest: one bit of key, one bit of signature.)
+It is, as the name suggests, not secure in the slightest: one bit of key, one bit of signature, and an attacker who needs nothing more than a coin toss.
+Please do not protect anything you care about with it, not even a single bit.
 [Bring your own signature scheme](examples.md#bring-your-own-signature-scheme) walks through it as an example, the regions here are the same.
 
 The scheme's types come first: an algorithm, a signature, a public key and a private key. Each semantic class carries its own source storage.
@@ -339,9 +348,17 @@ The scheme's types come first: an algorithm, a signature, a public key and a pri
 --8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-types"
 ```
 
-1. The scheme implements `SignatureAlgorithm`, so that it has an identity in Signum.
-2. Its X.509 algorithm identifier is a fresh OID. Use one you own.
-3. Signatures are semantic classes, too.
+1. The scheme implements `SignatureAlgorithm`, so that it has an identity in Signum. There is nothing to configure, so an `object` suffices.
+2. Each semantic class carries its own source storage, which remembers the representation an instance was parsed from.
+3. A fresh OID from the UUID arc (2.25), which needs no registration. Use one you own for a real scheme.
+4. The scheme's X.509 algorithm identifier, without parameters. There is nothing to parameterize here, which is about the only thing this scheme has in common with a one-time pad.
+5. Signatures are semantic classes, too. This one carries a single bit: an attacker who guesses it is right half of the time, without any effort. That is not a bug, it is the security level.
+6. Signatures are semantic classes, so they carry source storage, too.
+7. One bit of public key. The private key is the very same bit, which makes this a rather symmetric flavour of asymmetric cryptography.
+8. The multicodec prefix identifies this key type in `did:key` encodings. The value is made up.
+9. The raw key material for `did:key`: one byte to carry one bit. The other seven bits are, informationally speaking, pure padding.
+10. Keys get an identifier of their own, which is distinct from the algorithm's.
+11. A private key that knows its public key. Here, they are the same bit, so _private_ is a generous term.
 
 The operations are a signer and a verifier. Both are small, because the factories only wire things up and the work happens in `suspend` functions.
 
@@ -349,8 +366,15 @@ The operations are a signer and a verifier. Both are small, because the factorie
 --8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-operations"
 ```
 
-1. `sign` runs in a `suspend` function, so asynchronous work can go here. This scheme refuses pre-hashed input.
-2. A verifier reports failure with `InvalidSignature`, and not a generic exception.
+1. The entire "hash function": the top bit of the first byte of the data (a negative `Byte` has its top bit set). Its digest is one bit wide, so about half of all messages collide with each other. The remaining bits of the message are, cryptographically speaking, decoration.
+2. A signer that can export its key. The signer's key is also its public key, so exporting is not much of a leak.
+3. `sign` is a `suspend` function, so asynchronous work can go here. `SignatureResult.make` turns an exception into a failure result, instead of throwing it.
+4. This scheme refuses pre-hashed input: it needs the data's first bit, and a one-bit digest would have been of little help anyway.
+5. **The entire signing algorithm**: XOR the message bit with the key bit. Anyone who sees one message and its signature learns the key: one bit in, one bit out, zero bits of secrecy left.
+6. Exporting key material requires the `SecretExposure` opt-in, which makes such call sites easy to find. It is rather a formality here, since the secret is a single bit.
+7. The verifier needs nothing but the public key, which, as discussed, is also the private key.
+8. Signatures of any other scheme are rejected.
+9. The verifier recomputes the expected bit and compares. It reports failure with `InvalidSignature`, and not a generic exception. A forger succeeds with a probability of one half, so the scheme offers precisely one bit of security: two attempts suffice on average.
 
 Key generation takes options, which you add to the DSL.
 
@@ -358,7 +382,9 @@ Key generation takes options, which you add to the DSL.
 --8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-config"
 ```
 
-1. `option` makes your block mutually exclusive with other algorithm-specific blocks, so `Signer.Ephemeral { cursory { } }` selects your scheme.
+1. The options of your block. `AlgorithmSpecific` is the public hook for algorithm-specific blocks of `Signer.Ephemeral { }`.
+2. The one thing to configure is the key. With a key space of two, there is not a lot of room for choice. `null` leaves it to a coin toss.
+3. `option` makes your block mutually exclusive with other algorithm-specific blocks, so `Signer.Ephemeral { cursory { } }` selects your scheme.
 
 The format providers map the scheme to and from ASN.1.
 
@@ -366,9 +392,18 @@ The format providers map the scheme to and from ASN.1.
 --8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-formats"
 ```
 
-1. One object can implement all four format providers.
+1. One object can implement all four format providers: signature algorithm identifiers, public keys, private keys and signatures.
 2. This makes the scheme show up in `SignatureAlgorithm.entries`.
-3. Return `null` for everything that is not yours.
+3. Return `null` for everything that is not yours, so that other providers get their turn.
+4. Decoding works the same way: only your own identifier decodes to your scheme.
+5. A public key is a `SubjectPublicKeyInfo` that wraps a `BIT STRING` of exactly one bit. The surrounding ASN.1 takes dozens of bytes to carry it, which is not great in terms of information-theoretic efficiency.
+6. Anything but exactly one bit is rejected. A two-bit key would be an unreasonable luxury.
+7. Decoding from `did:key` is not supported for this scheme. Returning `null` declines.
+8. A private key is a PKCS#8 structure, whose key material is an `OCTET STRING`: a whole byte for the one bit.
+9. Any byte other than zero reads as a set bit.
+10. A signature becomes a `BIT STRING`, which is the shape X.509 expects for signature values, and suits a one-bit signature remarkably well.
+11. A signature does not know its algorithm. The caller supplies it, and anything that is not your scheme is declined. Again, exactly one bit is accepted.
+12. The overload that receives the algorithm identifier from a certificate delegates to the one above.
 
 The operation provider creates signers and verifiers.
 
@@ -376,19 +411,28 @@ The operation provider creates signers and verifiers.
 --8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-provider"
 ```
 
-1. No `cursory { }` block configured means another provider was selected, so decline.
+1. The operation provider is the factory for signers and verifiers.
+2. No `cursory { }` block configured means another provider was selected, so decline.
+3. Key generation: flip a coin. A fair coin toss yields one bit of entropy, which is the most that this scheme can ever hold. Note that `kotlin.random.Random` is **not** a cryptographically secure random number generator. That is fine for a scheme without any security, and never for a real one!
+4. Signers for existing keys are only created for the cursory scheme. For every other algorithm, the provider declines.
+5. The right algorithm with the wrong kind of key is a programming error, so this throws instead of declining.
+6. The verifier factory declines everything that is not the cursory scheme.
 
-Registration is a plain function; call it once at startup.
+Registration is a plain extension function on `Signum`. Call it once at startup.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-register"
 ```
 
-1. Registering your own `install()` function is the pattern to follow for any extension library.
+1. An extension function on `Signum`, named `installXxx`: the pattern to follow for any extension library, just like `Signum.installSupreme()`.
+2. Every provider interface is registered separately, even though one object implements the four format providers.
+3. Providers registered later are tried first.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-register-call"
 ```
+
+1. Call it once, at startup, before any business logic. From here on, `SignatureAlgorithm.entries` includes the scheme.
 
 From here on, the scheme is a citizen of the ASN.1 world:
 
@@ -396,8 +440,10 @@ From here on, the scheme is a citizen of the ASN.1 world:
 --8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-asn1"
 ```
 
-1. Algorithm identifiers decode to your scheme.
-2. A signature does not know its algorithm. The verifier supplies it.
+1. Algorithm identifiers decode to your scheme. `asn1` encodes a value, and `toDer()` yields the bytes.
+2. The round trip yields the scheme itself. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
+3. Public keys round trip through `SubjectPublicKeyInfo`, and equal their original.
+4. A signature does not know its algorithm. The verifier supplies it.
 
 Sign and verify with it, as with any other algorithm:
 
@@ -405,8 +451,12 @@ Sign and verify with it, as with any other algorithm:
 --8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-sign"
 ```
 
-1. Your option block selects your provider.
-2. Verifiers are looked up through `SignatureVerifierProvider`, so the call is the same as for built-in algorithms.
+1. Your option block selects your provider. `bit = true` fixes the key, i.e. all of it.
+2. A single byte with its top bit set: the one bit that the scheme looks at.
+3. Signing returns a `SignatureResult`, and `.signature` unwraps it.
+4. Verifiers are looked up through `SignatureVerifierProvider`, so the call is the same as for built-in algorithms.
+5. Verification returns `SignatureVerifier.Success` or throws `InvalidSignature`.
+6. Flipping the top bit changes the verdict, as it should. Flipping any of the other 7 bits does not, which is rather the problem. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
 
 And since it implements `SignatureAlgorithm`, `PublicKey` and `Signature`, it works in X.509 certificates:
 
@@ -414,9 +464,15 @@ And since it implements `SignatureAlgorithm`, `PublicKey` and `Signature`, it wo
 --8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-certificate"
 ```
 
-1. The certificate is signed with the new scheme.
-2. It survives a DER round trip.
-3. The parsed certificate verifies against its own key.
+1. A throwaway key for the scheme. Of the two keys that exist, this is the other one. Both are equally secure.
+2. The same name is used as issuer and as subject, so the certificate is self-signed.
+3. A fixed instant keeps the example deterministic.
+4. The to-be-signed part of the certificate. Its named arguments are self-explanatory.
+5. The certificate names the scheme as its signature algorithm. This works, because the scheme is registered as an `Asn1SignatureAlgorithmProvider`.
+6. The certificate is signed with the new scheme. A DER `SEQUENCE` always starts with the byte `0x30`, so the one bit that is signed is always zero. Every certificate signed with the same key therefore carries the very same signature.
+7. A DER round trip, which parses the certificate through the scheme's format providers.
+8. The parsed certificate equals the original. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
+9. The parsed certificate verifies against its own key.
 
 JOSE and COSE have closed algorithm sets, so the scheme cannot be used there; see [Current Limitations](#current-limitations).
 
@@ -426,7 +482,7 @@ Signum does not have to implement every operation itself. A provider can delegat
 [Signum on the web with cryptography-kotlin](examples.md#signum-on-the-web-with-cryptography-kotlin) does exactly that: it implements
 `SignatureVerifierProvider` and `InMemoryKeysProvider` (about 90 lines of provider code) on top of cryptography-kotlin's WebCrypto backend,
 so that Signum's ECDSA signing and verification run on the web.
-**No Signum source changes were needed**: the public provider API was enough.
+**No Signum source changes are needed**: the public provider API provides everything that is needed to accomplish this.
 
 Three details are worth knowing, because they apply to any provider that wraps an asynchronous library:
 
