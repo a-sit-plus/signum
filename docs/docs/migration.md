@@ -1186,16 +1186,7 @@ See [Protected-Header Retention](indispensable-cosef.md#protected-header-retenti
 * `@SignumInternals` marks declarations that are public only for technical reasons and requires an explicit opt-in. PKIX validators use `@ExperimentalPkiApi`.
 * `@Throws(Throwable::class)` is added to codec and conversion functions, so that Swift and Objective-C callers can observe thrown failures.
 
-## Dependency Updates
-
-The release uses these updated dependency versions.
-
-* Kotlin 2.4.21
-* Bouncy Castle 1.87
-* kotlinx.serialization 1.13.0
-* kotlinx-io 0.9.3
-* multibase 1.4.1
-* bignum 0.4.0
+## Dependency Notes
 
 _Indispensable_ newly depends on awesn1 0.10.1 (`crypto`, `oids` and `kxs-io`), and _Indispensable PKIX_ depends on cidre 0.4.0 and uri-kmp 0.0.21.
 
