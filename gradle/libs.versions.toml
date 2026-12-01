@@ -15,6 +15,8 @@ serialization = "1.13.0"
 cidre = "0.4.0"
 urikmp = "0.0.21"
 awesn1 = "0.10.1"
+# test-only: remote-provider harness in extensibility-test
+ktor = "3.6.1"
 
 [libraries]
 bignum = { group = "com.ionspin.kotlin", name = "bignum", version.ref = "bignum" }
@@ -32,6 +34,9 @@ urikmp = {module = "com.eygraber:uri-kmp", version.ref = "urikmp"}
 
 #for build logic conventions plugin, as it needs the artefact, not the plugin ID
 agp = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+
+ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 
 [plugins]
 asp = { id = "at.asitplus.gradle.conventions", version.ref = "asp" }

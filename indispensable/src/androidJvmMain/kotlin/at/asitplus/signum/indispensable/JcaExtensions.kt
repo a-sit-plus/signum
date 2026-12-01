@@ -4,6 +4,7 @@ import at.asitplus.awesn1.toAsn1Integer
 import at.asitplus.awesn1.toJavaBigInteger
 import at.asitplus.signum.HazardousMaterials
 import at.asitplus.signum.ServiceLoader
+import at.asitplus.signum.Signum
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.JCAProviderRef
 import at.asitplus.signum.dsl.Of
@@ -116,9 +117,15 @@ interface JcaMappingProvider {
     fun jcaNameForCurve(curve: ECCurve): String? = null
 }
 
+/** The registered [JcaMappingProvider]s, after making sure that the built-in mappings are installed. */
+private fun jcaMappings(): ServiceLoader.ServiceProviders<JcaMappingProvider> {
+    Signum.installIndispensable()
+    return ServiceLoader.load<JcaMappingProvider>()
+}
+
 /** Get a pre-configured JCA [MessageDigest] instance for this digest */
 fun Digest.getJCAMessageDigestInstance(provider: JCAProviderRef) =
-    ServiceLoader.load<JcaMappingProvider>().get(this)
+    jcaMappings().get(this)
         { getJCAMessageDigestInstance(it, provider) }
 
 /** Get a pre-configured JCA [MessageDigest] instance for this digest */
@@ -131,7 +138,7 @@ fun Digest.getJCAMessageDigestInstance(provider: Provider?) =
 
 /** Get a pre-configured JCA instance for this algorithm */
 fun SignatureAlgorithm.getJCASignatureInstance(provider: JCAProviderRef) =
-    ServiceLoader.load<JcaMappingProvider>().get(this)
+    jcaMappings().get(this)
         { getJCASignatureInstance(it, provider) }
 
 /** Get a pre-configured JCA instance for this algorithm */
@@ -156,7 +163,7 @@ fun SpecializedSignatureAlgorithm.getJCASignatureInstance(provider: Provider?) =
 
 /** Get a pre-configured JCA instance for pre-hashed data for this algorithm */
 fun SignatureAlgorithm.getJCASignatureInstancePreHashed(provider: JCAProviderRef) =
-    ServiceLoader.load<JcaMappingProvider>().get(this)
+    jcaMappings().get(this)
         { getJCASignatureInstancePreHashed(it, provider) }
 
 /** Get a pre-configured JCA instance for pre-hashed data for this algorithm */
@@ -181,12 +188,12 @@ fun SpecializedSignatureAlgorithm.getJCASignatureInstancePreHashed(provider: Pro
 
 /** The bytes of this signature in the format expected by the JCA, as determined by the loaded [JcaMappingProvider]s. */
 val Signature.jcaSignatureBytes: ByteArray get() =
-    ServiceLoader.load<JcaMappingProvider>()
+    jcaMappings()
         .get(this, JcaMappingProvider::getJCASignatureBytes)
 
 /** Parses the signature produced by the instances from [SignatureAlgorithm.getJCASignatureInstance]. */
 fun SignatureAlgorithm.parseJCASignature(sigBytes: ByteArray) =
-    ServiceLoader.load<JcaMappingProvider>()
+    jcaMappings()
         .get(this) { parseJCASignatureBytes(it, sigBytes) }
 
 /** Parses the signature produced by the instances from [SignatureAlgorithm.getJCASignatureInstance]. */
@@ -220,39 +227,32 @@ internal val WellKnownDigest?.jcaAlgorithmComponent
         is WellKnownDigest.SHA512 -> "SHA512"
     }
 
-/** Resolves a curve's JCA name using installed mappings and the built-in curve names. */
+/**
+ * Resolves a curve's JCA name using the registered [JcaMappingProvider]s (which include the built-in curve names).
+ * @throws UnsupportedCryptoException if no mapping knows the curve
+ */
 val ECCurve.jcaName: String
-    get() = try {
-        ServiceLoader.load<JcaMappingProvider>().get(this, JcaMappingProvider::jcaNameForCurve)
-    } catch (failure: UnsupportedCryptoException) {
-        IndispensableJcaExtensionProvider.jcaNameForCurve(this) ?: throw failure
-    }
+    get() = jcaMappings().get(this, JcaMappingProvider::jcaNameForCurve)
 
-/** Resolves a JCA curve name using installed mappings and the built-in curve names. */
+/**
+ * Resolves a JCA curve name using the registered [JcaMappingProvider]s (which include the built-in curve names).
+ * Returns `null` if no mapping knows the name; a terminal mapping failure propagates.
+ */
 fun ECCurve.Companion.byJcaName(name: String): ECCurve? = try {
-    ServiceLoader.load<JcaMappingProvider>().get(name, JcaMappingProvider::curveForJcaName)
+    jcaMappings().get(name, JcaMappingProvider::curveForJcaName)
 } catch (_: UnsupportedCryptoException) {
-    IndispensableJcaExtensionProvider.curveForJcaName(name)
+    null
 }
 
 /** Converts this key to a JCA public key, as determined by the loaded [JcaMappingProvider]s. */
 fun PublicKey.toJcaPublicKey() =
-    ServiceLoader.load<JcaMappingProvider>().get(this, JcaMappingProvider::publicKeyToJcaPublicKey)
+    jcaMappings().get(this, JcaMappingProvider::publicKeyToJcaPublicKey)
 
+/** Maps a typed EC key through the registered [JcaMappingProvider]s, accepting only results of the requested type. */
 private inline fun <reified Key, Result : Any> mapTypedEcKey(
     key: Key,
     mapping: JcaMappingProvider.(Key) -> Result?,
-): Result {
-    val providers = ServiceLoader.load<JcaMappingProvider>()
-    if (providers.none()) IndispensableJcaExtensionProvider.mapping(key)?.let { return it }
-    // Registered providers take precedence. If all of them decline (e.g. only an add-on is registered because the
-    // built-ins were never installed), still try the built-in NIST mapping before failing.
-    return try {
-        providers.get(key, mapping)
-    } catch (failure: UnsupportedCryptoException) {
-        IndispensableJcaExtensionProvider.mapping(key) ?: throw failure
-    }
-}
+): Result = jcaMappings().get(key, mapping)
 
 /** Converts this key to a JCA [ECPublicKey]. */
 fun EcdsaPublicKey.toJcaPublicKey(): ECPublicKey =
@@ -276,7 +276,7 @@ fun java.security.interfaces.RSAPublicKey.toPublicKey(): RsaPublicKey =
 
 /** Converts this JCA key to a [PublicKey], as determined by the loaded [JcaMappingProvider]s. */
 fun JCAPublicKey.toPublicKey(): PublicKey =
-    ServiceLoader.load<JcaMappingProvider>()
+    jcaMappings()
         .get(this) { jcaPublicKeyToPublicKey(it) }
 
 /**
@@ -304,7 +304,7 @@ fun java.security.cert.Certificate.toKmpCertificate() : Certificate {
 
 /** Converts this key to a JCA private key, as determined by the loaded [JcaMappingProvider]s. */
 fun PrivateKey.toJcaPrivateKey() =
-    ServiceLoader.load<JcaMappingProvider>()
+    jcaMappings()
         .get(this) { privateKeyToJcaPrivateKey(it) }
 
 /** Converts this key to a JCA [ECPrivateKey]. */
@@ -319,7 +319,7 @@ fun RsaPrivateKey.toJcaPrivateKey() =
 
 /** Converts this JCA key to a [PrivateKey]. */
 fun JCAPrivateKey.toPrivateKey() =
-    ServiceLoader.load<JcaMappingProvider>()
+    jcaMappings()
         .get(this) { jcaPrivateKeyToPrivateKey(it) }
 
 /** Converts this JCA key to an [EcdsaPrivateKey.WithPublicKey]. */

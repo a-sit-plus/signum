@@ -6,6 +6,7 @@ import at.asitplus.awesn1.crypto.Sec1EcPublicKeyInfo
 import at.asitplus.catchingUnwrapped
 import at.asitplus.io.UVarInt
 import at.asitplus.io.UVarInt.Companion.varint
+import at.asitplus.signum.MalformedEncodingException
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.Signum
 import at.asitplus.signum.indispensable.*
@@ -198,7 +199,13 @@ class EcdsaPublicKey(
     }
 }
 
-/** Built-in [Asn1PublicKeyFormatProvider] and [ECCurveProvider] for RSA keys and the built-in curves. */
+/**
+ * Built-in [Asn1PublicKeyFormatProvider] and [ECCurveProvider] for RSA keys and the built-in curves.
+ *
+ * Decoding declines EC keys with explicit or unknown curve parameters, so that other providers can handle them. A
+ * recognised key (RSA, or EC on a built-in named curve) with a malformed encoding throws [MalformedEncodingException].
+ */
+@OptIn(SignumInternals::class)
 object IndispensableAsn1PublicKeyFormatsProvider : Asn1PublicKeyFormatProvider, ECCurveProvider {
     override val curves: Iterable<ECCurve>
         get() = BuiltInECCurve.entries
@@ -209,25 +216,32 @@ object IndispensableAsn1PublicKeyFormatsProvider : Asn1PublicKeyFormatProvider, 
         else -> null
     }
 
-    override fun decodeFromAsn1(publicKeyInfo: SubjectPublicKeyInfo) = when(publicKeyInfo.algorithmOid) {
+    override fun decodeFromAsn1(publicKeyInfo: SubjectPublicKeyInfo): PublicKey? = when(publicKeyInfo.algorithmOid) {
         EcdsaPublicKey.oid -> {
-            val spki = Sec1EcPublicKeyInfo.of(publicKeyInfo, Signum.Der)
-            if (BuiltInECCurve.entries.none { it.oid == spki.curveOid }) null
-            else EcdsaPublicKey.fromAsn1.SEC1(spki)
+            // recognise the named curve before parsing: explicit (structured) or unknown curves belong to other providers
+            val curveOid = when (val parameters = publicKeyInfo.algorithmParameters) {
+                is Asn1Primitive -> parsingPublicEncoding("EC SubjectPublicKeyInfo curve") { ObjectIdentifier.decodeFromTlv(parameters) }
+                null -> throw MalformedEncodingException("EC SubjectPublicKeyInfo lacks curve parameters")
+                else -> null
+            }
+            if (curveOid == null || BuiltInECCurve.entries.none { it.oid == curveOid }) null
+            else parsingPublicEncoding("EC SubjectPublicKeyInfo") {
+                EcdsaPublicKey.fromAsn1.SEC1(Sec1EcPublicKeyInfo.of(publicKeyInfo, Signum.Der))
+            }
         }
-        RsaPublicKey.oid -> RsaPublicKey.fromAsn1(publicKeyInfo)
+        RsaPublicKey.oid -> parsingPublicEncoding("RSA SubjectPublicKeyInfo") { RsaPublicKey.fromAsn1(publicKeyInfo) }
         else -> null
     }
 
-    override fun decodeFromDidKey(codec: UVarInt, keyBytes: ByteArray) = when(codec) {
+    override fun decodeFromDidKey(codec: UVarInt, keyBytes: ByteArray): PublicKey? = when(codec) {
         RsaPublicKey.DID_KEY_CODEC ->
-            RsaPublicKey.fromAsn1.PKCS1(keyBytes)
+            parsingPublicEncoding("RSA did:key") { RsaPublicKey.fromAsn1.PKCS1(keyBytes) }
         EcdsaPublicKey.DID_KEY_CODEC_P256, UVarInt(0x1290u) ->
-            EcdsaPublicKey.fromAnsiX963Bytes(ECCurve.SECP_256_R_1, keyBytes)
+            parsingPublicEncoding("P-256 did:key") { EcdsaPublicKey.fromAnsiX963Bytes(ECCurve.SECP_256_R_1, keyBytes) }
         EcdsaPublicKey.DID_KEY_CODEC_P384, UVarInt(0x1291u), UVarInt(8u) ->
-            EcdsaPublicKey.fromAnsiX963Bytes(ECCurve.SECP_384_R_1, keyBytes)
+            parsingPublicEncoding("P-384 did:key") { EcdsaPublicKey.fromAnsiX963Bytes(ECCurve.SECP_384_R_1, keyBytes) }
         EcdsaPublicKey.DID_KEY_CODEC_P521, UVarInt(0x1292u) ->
-            EcdsaPublicKey.fromAnsiX963Bytes(ECCurve.SECP_521_R_1, keyBytes)
+            parsingPublicEncoding("P-521 did:key") { EcdsaPublicKey.fromAnsiX963Bytes(ECCurve.SECP_521_R_1, keyBytes) }
         else -> null
     }
 }

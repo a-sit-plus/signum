@@ -3,6 +3,7 @@ package at.asitplus.signum.indispensable.agree
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
 import at.asitplus.signum.indispensable.sign.EcdsaPrivateKey
 import at.asitplus.signum.indispensable.sign.InMemoryKeysProvider
+import at.asitplus.signum.indispensable.sign.requireCapabilities
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.dsl.DSL
 import at.asitplus.signum.dsl.InMemorySignerConfiguration
@@ -36,12 +37,12 @@ suspend fun KeyAgreementPrivateValue.keyAgreement(publicValue: KeyAgreementPubli
         is UsableECDHPrivateValue -> this.keyAgreement(publicValue.requireECDHPeer())
         is EcdsaPrivateKey.WithPublicKey -> {
             val peer = publicValue.requireECDHPeer()
-            // Select on the agreement capability rather than on a concrete signer type, so that a provider returning
-            // any signer that can perform ECDH for this key is usable.
-            val config = DSL.resolve(::InMemorySignerConfiguration, null)
-            ServiceLoader.load<InMemoryKeysProvider>().get(this) {
-                createSignerForKey(EcdsaAlgorithm.withSHA256, it, config) as? UsableECDHPrivateValue
-            }.keyAgreement(peer)
+            // The request carries the ECDH intent, so that providers without key agreement decline before importing
+            // the key. A signer without key agreement support for this request is terminal.
+            val config = DSL.resolve(::InMemorySignerConfiguration) { keyAgreement = true }
+            ServiceLoader.load<InMemoryKeysProvider>().getSuspending(this) {
+                createSignerForKey(EcdsaAlgorithm.withSHA256, it, config)?.requireCapabilities(config, this)
+            }.let { it as UsableECDHPrivateValue }.keyAgreement(peer)
         }
 
         else -> throw UnsupportedCryptoException("Key agreement is not supported for ${this::class.simpleName ?: "<unknown>"}")

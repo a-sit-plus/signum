@@ -153,7 +153,7 @@ val RemainingEncodingTest by matrixSuite {
         }
         val algorithm = RsaAlgorithm.withSHA256andPKCS1Padding.asn1.toRepresentation()
         val failure = shouldThrow<UnsupportedCryptoException> { signature.withX509Algorithm(algorithm) }
-        failure.suppressedExceptions.single().shouldBeInstanceOf<Asn1Exception>()
+        failure.cause.shouldBeInstanceOf<Asn1Exception>()
     }
 
     "CSR equality uses supplied semantics without requesting an X509 representation" {

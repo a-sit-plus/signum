@@ -5,6 +5,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
 import androidx.test.platform.app.InstrumentationRegistry
+import at.asitplus.signum.ProviderOperationFailed
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.UnsupportedCryptoException
@@ -22,10 +23,10 @@ import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.security.KeyPair
-import java.security.NoSuchAlgorithmException
 import java.security.PrivateKey
 import java.security.spec.ECGenParameterSpec
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.seconds
 
 private class ExternalTeeConfiguration : DSL.Data()
@@ -33,6 +34,9 @@ private val AndroidSigningKeyConfiguration.externalTee get() =
     _algSpecific.option("EXT_TEST_TEE_ECDSA", ::ExternalTeeConfiguration)
 
 private const val UNSUPPORTED_TEST_ALGORITHM = "SIGNUM_UNSUPPORTED_TEST_ALGORITHM"
+/** Aliases with these prefixes make [ExternalTeeProvider.initKeyGenSpec] decline by throwing, or fail. */
+private const val SPEC_DECLINE = "spec-decline-"
+private const val SPEC_FAILURE = "spec-failure-"
 
 private object ExternalTeeProvider : AndroidKeyStoreOperationsProvider {
     @OptIn(at.asitplus.signum.SignumInternals::class)
@@ -42,6 +46,8 @@ private object ExternalTeeProvider : AndroidKeyStoreOperationsProvider {
         alias: String,
         config: AndroidSigningKeyConfiguration,
     ): Pair<String, KeyGenParameterSpec.Builder>? {
+        if (alias.startsWith(SPEC_DECLINE)) throw UnsupportedCryptoException("external spec declines")
+        check(!alias.startsWith(SPEC_FAILURE)) { "external spec construction failed" }
         if (config.externalTee.v == null) return null
         val algorithm = if (alias.startsWith("external-tee-generation-failure-")) UNSUPPORTED_TEST_ALGORITHM
         else KeyProperties.KEY_ALGORITHM_EC
@@ -70,9 +76,11 @@ private object ExternalTeeProvider : AndroidKeyStoreOperationsProvider {
     }
 }
 
+/** Sits between [ExternalTeeProvider] and the built-in; records which aliases reached it, then declines. */
 private object FallbackProbeProvider : AndroidKeyStoreOperationsProvider by SupremeAndroidKeyStoreOperationsProvider {
+    val reached: MutableSet<String> = ConcurrentHashMap.newKeySet()
     override fun generateKeyPair(alias: String, config: AndroidSigningKeyConfiguration): KeyPair? {
-        check(!alias.startsWith("external-tee-generation-failure-")) { "generation fell through after an error" }
+        reached += alias
         return null
     }
 }
@@ -116,7 +124,8 @@ val AndroidProviderReuseTests by matrixSuite {
             if (!created.isInsideSecureHardware) {
                 val requiredAlias = "external-tee-required-backing-" + UUID.randomUUID()
                 try {
-                    shouldThrow<UnsupportedCryptoException> {
+                    // REQUIRED that the provider cannot meet is terminal
+                    shouldThrow<ProviderOperationFailed> {
                         provider.createSigningKey(requiredAlias) {
                             externalTee {}
                             hardware {
@@ -138,22 +147,46 @@ val AndroidProviderReuseTests by matrixSuite {
         shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
     }
 
-    "generation failures retain their diagnostic" {
+    "generation failures are terminal and safe: ProviderOperationFailed, no later provider, no alias" {
         val alias = "external-tee-generation-failure-" + UUID.randomUUID()
-        val error = shouldThrow<NoSuchAlgorithmException> {
+        val error = shouldThrow<ProviderOperationFailed> {
             provider.createSigningKey(alias) {
                 externalTee {}
                 hardware { strongBox = PREFERRED }
             }
         }
-        error.message.orEmpty().contains(UNSUPPORTED_TEST_ALGORITHM) shouldBe true
+        error.cause shouldBe null
+        error.message.orEmpty().contains(UNSUPPORTED_TEST_ALGORITHM) shouldBe false
+        (alias in FallbackProbeProvider.reached) shouldBe false
         shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
+    }
+
+    "initKeyGenSpec throwing UnsupportedCryptoException declines, so a later provider generates the key" {
+        val alias = SPEC_DECLINE + UUID.randomUUID()
+        try {
+            val created = provider.createSigningKey(alias)
+            (alias in FallbackProbeProvider.reached) shouldBe true
+            provider.getSignerForKey(alias).publicKey shouldBe created.publicKey
+        } finally {
+            provider.deleteSigningKey(alias)
+        }
+    }
+
+    "initKeyGenSpec failing otherwise is terminal: ProviderOperationFailed, no later provider, no alias" {
+        val alias = SPEC_FAILURE + UUID.randomUUID()
+        try {
+            shouldThrow<ProviderOperationFailed> { provider.createSigningKey(alias) }
+            (alias in FallbackProbeProvider.reached) shouldBe false
+            shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
+        } finally {
+            provider.deleteSigningKey(alias)
+        }
     }
 
     "TEE-only keys reject REQUIRED StrongBox before generation" {
         val alias = "external-tee-strongbox-" + UUID.randomUUID()
         try {
-            shouldThrow<UnsupportedCryptoException> {
+            shouldThrow<ProviderOperationFailed> {
                 provider.createSigningKey(alias) {
                     externalTee {}
                     hardware { strongBox = REQUIRED }
@@ -165,10 +198,10 @@ val AndroidProviderReuseTests by matrixSuite {
         }
     }
 
-    "signer construction failure rolls back the new alias" {
+    "signer construction failure is terminal and rolls back the new alias" {
         val alias = "external-tee-signer-failure-" + UUID.randomUUID()
         try {
-            shouldThrow<UnsupportedCryptoException> {
+            shouldThrow<ProviderOperationFailed> {
                 provider.createSigningKey(alias) {
                     externalTee {}
                     signer { ec { digest = Digest.SHA512 } }

@@ -1,6 +1,8 @@
 package at.asitplus.signum.indispensable.pki
 
+import at.asitplus.awesn1.Asn1Exception
 import at.asitplus.awesn1.Asn1String
+import at.asitplus.signum.MalformedEncodingException
 import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
 import at.asitplus.signum.indispensable.pki.AttributeTypeAndValueProvider.*
@@ -27,8 +29,13 @@ internal class NicknameProvider(private val alias: String, private val strict: B
 
     override fun decodeFromAsn1(value: X500AttributeTypeAndValue): AttributeTypeAndValue? {
         if (value.oid != Nickname.oid) return null
-        val text = Asn1String.decodeFromTlv(value.value.asPrimitive())
-        require(text.isValid != false) { "Malformed nickname string" }
+        // recognised: a malformed public payload declines with its diagnostic, so that a later provider can recover it
+        val text = try {
+            Asn1String.decodeFromTlv(value.value.asPrimitive())
+        } catch (e: Asn1Exception) {
+            throw MalformedEncodingException("Malformed nickname: ${e.message}", e)
+        }
+        if (text.isValid == false) throw MalformedEncodingException("Malformed nickname string")
         return nickname(text.value)
     }
 
@@ -36,9 +43,9 @@ internal class NicknameProvider(private val alias: String, private val strict: B
         if (value is Nickname) X500AttributeTypeAndValue(value.oid, Asn1String.UTF8(value.text)) else null
 
     private fun nickname(text: String): Nickname {
-        require(text.isNotEmpty()) { "Nickname cannot be empty" }
+        if (text.isEmpty()) throw MalformedEncodingException("Nickname cannot be empty")
         val lowercase = text.lowercase()
-        require(!strict || text == lowercase) { "Nickname must be lowercase" }
+        if (strict && text != lowercase) throw MalformedEncodingException("Nickname must be lowercase")
         return Nickname(lowercase)
     }
 }

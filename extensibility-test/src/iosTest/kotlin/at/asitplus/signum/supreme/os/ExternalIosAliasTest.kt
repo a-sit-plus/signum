@@ -5,7 +5,7 @@ package at.asitplus.signum.supreme.os
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
-import at.asitplus.signum.UnsupportedCryptoException
+import at.asitplus.signum.ProviderOperationFailed
 import at.asitplus.signum.dsl.*
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.sign.*
@@ -116,6 +116,9 @@ private val PlatformSigningKeyConfigurationBase<*>.opaqueP256
 
 private val opaqueAlgorithmMetadata = JsonPrimitive("external.opaque.p256")
 
+/** Aliases with this prefix make [ExternalOpaqueProvider.generateOpaqueKey] fail after it claimed the request. */
+private const val OPAQUE_GENERATION_FAILURE = "external-ios-opaque-genfail-"
+
 private fun privateKeyFromBlob(blob: ByteArray): OwnedCFValue<SecKeyRef> = memScoped {
     OwnedCFValue(corecall {
         SecKeyCreateWithData(blob.toNSData().giveToCF(), createCFDictionary {
@@ -162,6 +165,7 @@ private object ExternalOpaqueProvider : IosKeychainOperationsProvider {
         alias: String, config: IosSigningKeyConfiguration, accessControl: SecAccessControlRef,
     ): IosOpaqueKey? {
         config.opaqueP256.v ?: return null
+        check(!alias.startsWith(OPAQUE_GENERATION_FAILURE)) { "opaque backend failed" }
         lastAccessControl = accessControl
         return memScoped {
             val key = OwnedCFValue(corecall {
@@ -304,7 +308,7 @@ val ExternalIosAliasTest by matrixSuite {
         val provider = PlatformSigningProvider
         val alias = "external-ios-failure-${Uuid.random()}"
         try {
-            shouldThrow<UnsupportedCryptoException> {
+            shouldThrow<ProviderOperationFailed> {
                 provider.createSigningKey(alias) {
                     sha224 {}
                     signer { failExternalSigner {} }
@@ -360,14 +364,14 @@ val ExternalIosAliasTest by matrixSuite {
         val provider = PlatformSigningProvider
         val alias = "external-ios-opaque-failure-${Uuid.random()}"
         try {
-            shouldThrow<UnsupportedCryptoException> {
+            shouldThrow<ProviderOperationFailed> {
                 provider.createSigningKey(alias) {
                     opaqueP256 {}
                     signer { failExternalSigner {} }
                 }
             }
             shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
-            shouldThrow<UnsupportedCryptoException> {
+            shouldThrow<ProviderOperationFailed> {
                 provider.createSigningKey(alias) {
                     opaqueP256 {}
                     hardware { backing = REQUIRED }
@@ -375,6 +379,30 @@ val ExternalIosAliasTest by matrixSuite {
             }
             shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
             provider.createSigningKey(alias) { opaqueP256 {} }.shouldBeInstanceOf<ExternalOpaqueSigner>()
+        } finally {
+            provider.deleteSigningKey(alias)
+        }
+    }
+
+    "opaque generation failing after it claimed the request is terminal: ProviderOperationFailed, no SecKey fallback, no alias" {
+        val provider = PlatformSigningProvider
+        val alias = OPAQUE_GENERATION_FAILURE + Uuid.random()
+        try {
+            shouldThrow<ProviderOperationFailed> { provider.createSigningKey(alias) { opaqueP256 {} } }
+            shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
+        } finally {
+            provider.deleteSigningKey(alias)
+        }
+    }
+
+    "PREFERRED backing accepts an opaque key outside the Secure Enclave" {
+        val provider = PlatformSigningProvider
+        val alias = "external-ios-opaque-preferred-${Uuid.random()}"
+        try {
+            provider.createSigningKey(alias) {
+                opaqueP256 {}
+                hardware { backing = PREFERRED }
+            }.shouldBeInstanceOf<ExternalOpaqueSigner>()
         } finally {
             provider.deleteSigningKey(alias)
         }

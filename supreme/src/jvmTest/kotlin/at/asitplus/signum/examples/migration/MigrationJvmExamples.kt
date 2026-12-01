@@ -1,13 +1,10 @@
 package at.asitplus.signum.examples.migration
 
-import at.asitplus.KmmResult
-import at.asitplus.catching
 import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.dsl.rsa
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.sign.RsaAlgorithm
-import at.asitplus.signum.indispensable.sign.SignatureVerifier
 import at.asitplus.signum.indispensable.sign.Signer
 import at.asitplus.signum.indispensable.sign.signature
 import at.asitplus.signum.indispensable.sign.sign
@@ -32,11 +29,10 @@ val MigrationJvmExamples by testSuite {
         // --8<-- [start:migration-kmmresult]
         /* (1)! */ val jcaKey = key.toJcaPublicKey()
         /* (2)! */ val verifier = algorithm.verifierFor(key)
-        /* (3)! */ val result: KmmResult<SignatureVerifier.Success> = catching { verifier.verify(data, signature) }
+        /* (3)! */ verifier.verify(data, signature)
         // --8<-- [end:migration-kmmresult]
 
         jcaKey.algorithm shouldBe "EC"
-        result.getOrThrow() shouldBe SignatureVerifier.Success
     }
 
     test("migration-keygen-jvm") {

@@ -85,8 +85,14 @@ val SpecializedSignatureAlgorithm.secKeyAlgorithmPreHashed get() = this.algorith
  * signature methods do not. This returns a suitable pre-hashed algorithm+format combination if available. If not,
  * it returns the algorithm without pre-hashing. */
 val SignatureAlgorithm.suitableSecKeyAlgAndFormat get(): Pair<SecKeyAlgorithm, SignatureInputFormat> {
-    val phAlg = try { secKeyAlgorithmPreHashed } catch (_: UnsupportedCryptoException) { null }
     val phFormat = preHashedSignatureFormat
+    // the pre-hashed mapping is optional: only its absence (every provider declined) falls back to plain signing;
+    // a terminal mapping failure propagates
+    val phAlg = if (phFormat == null) null else try {
+        secKeyAlgorithmPreHashed
+    } catch (_: UnsupportedCryptoException) {
+        null
+    }
     return when {
         (phAlg != null && phFormat != null) -> Pair(phAlg, phFormat)
         else -> Pair(secKeyAlgorithm, null)

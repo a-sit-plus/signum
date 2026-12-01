@@ -28,6 +28,6 @@ interface KDFOperationProvider {
  * @param derivedKeyLength the length of the derived key
  */
 suspend fun KDF.deriveKey(salt: ByteArray, ikm: ByteArray, derivedKeyLength: BitLength): ByteArray =
-    ServiceLoader.load<KDFOperationProvider>().get(this) {
+    ServiceLoader.load<KDFOperationProvider>().getSuspending(this) {
         deriveKey(it, salt, ikm, derivedKeyLength)
     }

@@ -108,7 +108,11 @@ internal fun getKPGInstance(alg: String, provider: JCAProviderRef) =
         else -> throw ImplementationError("invalid JCAProvider ref")
     }
 
-/** Built-in [InMemoryKeysProvider] for JVM and Android: generates and wraps in-memory keys using the JCA. Handles EC keys on built-in curves and RSA keys. */
+/**
+ * Built-in [InMemoryKeysProvider] for JVM and Android: generates and wraps in-memory keys using the JCA. Handles EC keys
+ * on built-in curves and RSA keys of Signum's own key types; declines everything else, and RSA when key agreement is
+ * requested.
+ */
 object SupremeJVMInMemoryKeysProvider : InMemoryKeysProvider {
     override suspend fun makeEphemeralSigner(config: EphemeralSignerConfiguration) : SupremeEphemeralJvmSigner? =
         when (val alg = DSL.options(config.ec, config.rsa)) {
@@ -124,7 +128,7 @@ object SupremeJVMInMemoryKeysProvider : InMemoryKeysProvider {
                         publicKey = pair.public.toPublicKey() as EcdsaPublicKey,
                         signatureAlgorithm = EcdsaAlgorithm(alg.digest, alg.curve))
                 }
-            is EphemeralRsaConfiguration ->
+            is EphemeralRsaConfiguration -> if (config.keyAgreement) null else
                 getKPGInstance("RSA", config.jvm.v.provider).run {
                     initialize(RSAKeyGenParameterSpec(alg.bits, RSAKeyGenParameterSpec.F4))
                     generateKeyPair()
@@ -144,14 +148,14 @@ object SupremeJVMInMemoryKeysProvider : InMemoryKeysProvider {
     ): Signer.WithExportableKey? =
         when (algorithm) {
             is RsaAlgorithm -> {
-                require(privateKey is at.asitplus.signum.indispensable.sign.RsaPrivateKey)
-                    { "Trying to use a non-RSA private key (${privateKey::class.simpleName}) with $algorithm" }
+                // a key type of another provider, or key agreement requested: not ours
+                if (privateKey !is at.asitplus.signum.indispensable.sign.RsaPrivateKey || config.keyAgreement) return null
                 return SupremeEphemeralJvmSigner.RSA(
                     privateKey.toJcaPrivateKey(), config.jvm.v.provider, privateKey.publicKey, algorithm)
             }
             is EcdsaAlgorithm -> {
-                require(privateKey is EcdsaPrivateKey.WithPublicKey)
-                    { "Trying to use a non-ECDSA private key (${privateKey::class.simpleName}) with $algorithm" }
+                // a key type of another provider: not ours (signerFor has checked that the key fits the algorithm)
+                if (privateKey !is EcdsaPrivateKey.WithPublicKey) return null
                 if (!privateKey.curve.isBuiltIn) return null
                 require(algorithm.matchesRequiredCurve(privateKey.curve)) { "ECDSA requires ${algorithm.requiredCurve}, key uses ${privateKey.curve}" }
                 return SupremeEphemeralJvmSigner.EC(

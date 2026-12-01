@@ -90,7 +90,7 @@ object CursorySignatureScheme : SignatureAlgorithm {
     }
 }
 val EphemeralSignerConfiguration.cursory get() =
-    _algSpecific.option("CURSORY", CursorySignatureScheme.Key::Config)
+    _algSpecific.option("CURSORY-EXTENSIBILITY-TEST", CursorySignatureScheme.Key::Config)
 
 object CursorySignatureSchemeProvider :
     Asn1SignatureAlgorithmProvider, InMemoryKeysProvider, Asn1PublicKeyFormatProvider, Asn1PrivateKeyFormatProvider,

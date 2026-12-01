@@ -172,9 +172,9 @@ The following snippets generate keys on each platform:
        supported by Android hardware and by iOS, so it is a safe default if your key may also live on iOS.
     3. `signing` is `true` by default; `keyAgreement` is `false` by default. Both can be combined in a single key.
     4. The `hardware` block configures secure hardware (the TEE or StrongBox on Android). `backing = PREFERRED` uses it if
-       present and silently falls back to software otherwise; `REQUIRED` fails if the device cannot provide hardware backing.
+       present and silently falls back to software otherwise; `REQUIRED` throws `ProviderOperationFailed` if the device cannot provide hardware backing.
     5. `strongBox` is `PREFERRED` by default: StrongBox is used if the device has it and supports the requested
-       algorithm, otherwise the key goes into the TEE. `REQUIRED` fails without StrongBox, `DISCOURAGED` never uses it.
+       algorithm, otherwise the key goes into the TEE. `REQUIRED` throws `ProviderOperationFailed` without StrongBox, `DISCOURAGED` never uses it.
     6. The `protection` block makes the key require user authentication. After a successful authentication, the key stays
        usable for `timeout`. Without a timeout, authentication is required on **every** use. If multiple `factors` are
        enabled, any one of them unlocks the key. Biometry covers fingerprint or face unlock, depending on the device and its configuration.
@@ -194,7 +194,7 @@ The following snippets generate keys on each platform:
        supports P-256 only.
     3. `signing` is `true` by default; `keyAgreement` is `false` by default. Both can be combined in a single key.
     4. The `hardware` block configures the Secure Enclave. `backing = PREFERRED` uses it if present and falls back to a
-       software key in the Keychain otherwise; `REQUIRED` fails if the Secure Enclave cannot be used. Without a `hardware`
+       software key in the Keychain otherwise; `REQUIRED` throws `ProviderOperationFailed` if the Secure Enclave cannot be used. Without a `hardware`
        block, no Secure Enclave is used. `allowBackup` defaults to `false`.
     5. When the key is accessible: `ALWAYS`, `AFTER_FIRST_UNLOCK` or `WHILE_UNLOCKED`. Here, the key can only be used while the
        device is unlocked.

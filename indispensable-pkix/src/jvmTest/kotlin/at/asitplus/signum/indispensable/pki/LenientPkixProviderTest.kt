@@ -5,6 +5,8 @@ package at.asitplus.signum.indispensable.pki
 import at.asitplus.awesn1.*
 import at.asitplus.awesn1.crypto.pki.X509CertificateExtension
 import at.asitplus.awesn1.crypto.pki.X509GeneralName
+import at.asitplus.signum.MalformedEncodingException
+import at.asitplus.signum.ProviderOperationFailed
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.UnsupportedCryptoException
@@ -22,7 +24,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlinx.serialization.builtins.ListSerializer
 
-/** Test-only recovery for deliberately narrow fixtures, registered below the built-in providers. */
+/** Test-only recovery for deliberately narrow fixtures; as a registered override it ranks ahead of the built-in providers. */
 internal object LenientPkixProvider : CertificateExtensionProvider, GeneralNameFormatProvider,
     OtherNameAsn1Provider, PolicyQualifierAsn1Provider {
     override fun decodeFromAsn1(asn1: X509CertificateExtension): CertificateExtension? =
@@ -62,10 +64,10 @@ private class MismatchedPolicyQualifier : PolicyQualifierInfo {
 }
 
 val LenientPkixProviderTest by matrixSuite {
-    "A lower-priority provider recovers extensions rejected by built-in construction checks" {
+    "A registered provider recovers extensions the built-in declines as malformed" {
         isolatedScenario(LenientPkixScenarios::class.java, "extensions")
     }
-    "A lower-priority provider recovers names rejected by the built-in parser" {
+    "A registered provider recovers names the built-in parser declines as malformed" {
         isolatedScenario(LenientPkixScenarios::class.java, "names")
     }
     "OtherName providers recover inner OID failures without hiding the name family" {
@@ -90,10 +92,8 @@ internal object LenientPkixScenarios {
     fun extensions() {
         ServiceLoader.register<CertificateExtensionProvider>(LenientPkixProvider)
         Signum.installPkix()
-        val providers = ServiceLoader.load<CertificateExtensionProvider>().toList()
-        (providers.indexOf(PkixAsn1Provider) < providers.indexOf(LenientPkixProvider)) shouldBe true
         val source = X509CertificateExtension(BasicConstraints.oid, true, "300302012a".hexToByteArray())
-        shouldThrowAny { PkixAsn1Provider.decodeFromAsn1(source) }
+        shouldThrow<MalformedEncodingException> { PkixAsn1Provider.decodeFromAsn1(source) }
         val recovered = CertificateExtension.fromAsn1(source).shouldBeInstanceOf<BasicConstraints>()
         recovered.ca shouldBe false
         recovered.pathLenConstraint shouldBe null
@@ -105,10 +105,8 @@ internal object LenientPkixScenarios {
     fun names() {
         ServiceLoader.register<GeneralNameFormatProvider>(LenientPkixProvider)
         Signum.installPkix()
-        val providers = ServiceLoader.load<GeneralNameFormatProvider>().toList()
-        (providers.indexOf(PkixAsn1Provider) < providers.indexOf(LenientPkixProvider)) shouldBe true
         val source = X509GeneralName.Dns(" lenient.example ")
-        shouldThrowAny { PkixAsn1Provider.decodeFromAsn1(source) }
+        shouldThrow<MalformedEncodingException> { PkixAsn1Provider.decodeFromAsn1(source) }
         val recovered = GeneralName.fromAsn1(source).shouldBeInstanceOf<DNSName>()
         recovered.value shouldBe "lenient.example"
         (recovered.asn1.toRepresentation() as X509GeneralName.Dns).rawValue shouldBeSameInstanceAs source.rawValue
@@ -121,7 +119,7 @@ internal object LenientPkixScenarios {
         val source = X509GeneralName.Other(X509GeneralName.Other.SemanticValue.Generic(
             MacAddressName.OID, Asn1OctetString(ByteArray(7) { 42 }),
         ))
-        shouldThrowAny { BuiltinOtherNames.decodeFromAsn1(source) }
+        shouldThrow<MalformedEncodingException> { BuiltinOtherNames.decodeFromAsn1(source) }
         val recovered = OtherName(source).shouldBeInstanceOf<MacAddressName>()
         recovered.address shouldBe ByteArray(6) { 42 }
         (recovered.asn1.toRepresentation() as X509GeneralName.Other).value shouldBeSameInstanceAs source.value
@@ -165,31 +163,31 @@ internal object LenientPkixScenarios {
                 "Expected OtherName for OID ${source.value.oid}, received DNSName"
         calls.toList() shouldBe listOf("high")
 
+        // registered overrides ("high", "low") rank ahead of the built-in PkixAsn1Provider, which consults the
+        // specialized OtherName providers; declines (UnsupportedCryptoException) move on to the next provider
         calls.clear()
         success = "specialized"
         OtherName(source).shouldBeInstanceOf<SmtpUtf8Mailbox>()
-        calls.toList() shouldBe listOf("high", "specialized")
+        calls.toList() shouldBe listOf("high", "low", "specialized")
 
         calls.clear()
         success = "low"
         GeneralName.fromAsn1(source).shouldBeInstanceOf<DNSName>().value shouldBe "low.example"
-        calls.toList() shouldBe listOf("high", "specialized", "last", "low")
+        calls.toList() shouldBe listOf("high", "low")
 
         calls.clear()
         success = null
         val opaque = GeneralName.fromAsn1(source).shouldBeInstanceOf<OtherName.Unknown>()
-        calls.toList() shouldBe listOf("high", "specialized", "last", "low")
-        val before = opaque.lookupResult.suppressedExceptions
-        before.first() shouldBeSameInstanceAs failures.getValue("high")
-        before[1].suppressedExceptions.single() shouldBeSameInstanceAs failures.getValue("specialized")
-        before.last() shouldBeSameInstanceAs failures.getValue("low")
+        calls.toList() shouldBe listOf("high", "low", "specialized", "last")
+        // safe diagnostics: no provider exceptions are retained
+        opaque.lookupResult.suppressedExceptions shouldBe emptyList()
         (opaque.asn1.toRepresentation() as X509GeneralName.Other).value shouldBeSameInstanceAs source.value
 
         calls.clear()
         val boxedSource: X509GeneralName = source
         val direct = PkixAsn1Provider.decodeFromAsn1(boxedSource).shouldBeInstanceOf<OtherName.Unknown>()
         calls.toList() shouldBe listOf("specialized", "last")
-        direct.lookupResult.suppressedExceptions.single() shouldBeSameInstanceAs failures.getValue("specialized")
+        direct.lookupResult.suppressedExceptions shouldBe emptyList()
         direct.asn1.toRepresentation() shouldBeSameInstanceAs boxedSource
         (PkixAsn1Provider.encodeToAsn1(direct) as X509GeneralName.Other).value shouldBeSameInstanceAs source.value
     }
@@ -218,7 +216,7 @@ internal object LenientPkixScenarios {
         ServiceLoader.register<PolicyQualifierAsn1Provider>(LenientPkixProvider)
         Signum.installPkix()
         val qualifier = Asn1String.UTF8("https://lenient.example/policy").encodeToTlv()
-        shouldThrowAny { BuiltinPolicyQualifiers.decodeFromAsn1(Asn1PolicyQualifier(KnownOIDs.cps, qualifier)) }
+        shouldThrow<MalformedEncodingException> { BuiltinPolicyQualifiers.decodeFromAsn1(Asn1PolicyQualifier(KnownOIDs.cps, qualifier)) }
         val body = Signum.Der.encodeToByteArray(ListSerializer(FallbackPolicyWire.serializer()), listOf(
             FallbackPolicyWire(ObjectIdentifier("1.2.3.4"), listOf(FallbackQualifierWire(KnownOIDs.cps, qualifier))),
         ))
@@ -234,11 +232,10 @@ internal object LenientPkixScenarios {
     fun mismatchedQualifierOid() {
         ServiceLoader.register<PolicyQualifierAsn1Provider>(LenientPkixProvider)
         Signum.installPkix()
-        val failure = shouldThrow<Asn1Exception> {
+        // an inconsistent provider result is a terminal failure of that provider
+        val failure = shouldThrow<ProviderOperationFailed> {
             encodeCertificatePolicies(listOf(PolicyInformation(ObjectIdentifier("1.2.3.4"), listOf(MismatchedPolicyQualifier()))))
         }
-        failure.cause.shouldBeInstanceOf<UnsupportedCryptoException>().suppressedExceptions.single()
-            .shouldBeInstanceOf<IllegalStateException>().message shouldBe
-            "Encoded policy qualifier OID ${KnownOIDs.unotice} does not match ${KnownOIDs.cps}"
+        failure.failureType shouldBe "IllegalStateException"
     }
 }

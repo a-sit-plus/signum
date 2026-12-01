@@ -1,6 +1,7 @@
 package at.asitplus.signum.indispensable.pki
 
 import at.asitplus.awesn1.crypto.pki.X509GeneralName
+import at.asitplus.signum.MalformedEncodingException
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
@@ -47,7 +48,8 @@ internal fun decodeAsn1GeneralName(source: X509GeneralName): GeneralName {
         providers.get(source) {
             decodeOtherNameForLookup(it) { failure, fallback ->
                 opaque = fallback
-                throw failure
+                // decline; a malformed recognised payload keeps its parse diagnostic in the final exhaustion
+                throw (failure.cause as? MalformedEncodingException) ?: failure
             }
         }
     } catch (failure: UnsupportedCryptoException) {

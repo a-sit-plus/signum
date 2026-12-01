@@ -10,6 +10,7 @@ import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.decodeWith
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.fromAsn1
+import at.asitplus.signum.indispensable.parsingPublicEncoding
 
 /** Provider contract for converting [AttributeTypeAndValue]s to and from their ASN.1 form. Functions return `null` if the provider does not support the value. */
 interface AttributeTypeAndValueAsn1Provider {
@@ -30,15 +31,20 @@ internal fun decodeAsn1Attribute(source: X500AttributeTypeAndValue): AttributeTy
         { wire, failure -> AttributeTypeAndValue.Unknown(wire.oid, wire, failure) },
     )(source)
 
-/** [AttributeTypeAndValueAsn1Provider] for text-valued attributes. */
+/**
+ * [AttributeTypeAndValueAsn1Provider] for text-valued attributes. Declines unknown OIDs; a known OID whose value is not
+ * a valid ASN.1 string throws [at.asitplus.signum.MalformedEncodingException].
+ */
+@OptIn(SignumInternals::class)
 object AttributeAsn1Provider : AttributeTypeAndValueAsn1Provider {
     override fun decodeFromAsn1(value: X500AttributeTypeAndValue) =
         decodeFromAsn1(value.oid, value.value)
 
     fun decodeFromAsn1(oid: ObjectIdentifier, value: Asn1Element): AttributeTypeAndValue? {
         if (encoderFor(oid) == null) return null
-        val str = Asn1String.decodeFromTlv(value.asPrimitive())
-        return TextAttributeTypeAndValue(oid, str.value)
+        return parsingPublicEncoding("text attribute $oid") {
+            TextAttributeTypeAndValue(oid, Asn1String.decodeFromTlv(value.asPrimitive()).value)
+        }
     }
 
     override fun encodeToAsn1(value: AttributeTypeAndValue): X500AttributeTypeAndValue? {
@@ -74,12 +80,16 @@ object AttributeAsn1Provider : AttributeTypeAndValueAsn1Provider {
     }
 }
 
-/** [CsrAttributeAsn1Provider] for the [ExtensionRequest] attribute. */
+/**
+ * [CsrAttributeAsn1Provider] for the [ExtensionRequest] attribute. Declines other attributes; a malformed
+ * extensionRequest throws [at.asitplus.signum.MalformedEncodingException].
+ */
+@OptIn(SignumInternals::class)
 object ExtensionRequestCsrProvider : CsrAttributeAsn1Provider {
     override fun decodeFromAsn1(value: Pkcs10CsrAttribute): CsrAttribute? =
-        if (value.oid == CsrAttribute.EXTENSION_REQUEST_OID)
+        if (value.oid == CsrAttribute.EXTENSION_REQUEST_OID) parsingPublicEncoding("extensionRequest CSR attribute") {
             ExtensionRequest(value.value.single().asSequence().map { CertificateExtension.fromAsn1(it) })
-        else null
+        } else null
 
     override fun encodeToAsn1(value: CsrAttribute): Pkcs10CsrAttribute? = when (value) {
         is ExtensionRequest -> Pkcs10CsrAttribute.ExtensionRequest(value.extensions.map { it.asn1.toRepresentation() }, Signum.Der)

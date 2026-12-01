@@ -10,15 +10,35 @@ import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.decodeFrom
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.asn1
+import at.asitplus.signum.indispensable.parsingPublicEncoding
 import at.asitplus.signum.indispensable.pki.extn.*
 import at.asitplus.signum.indispensable.pki.x500.*
 import kotlinx.serialization.decodeFromByteArray
 import kotlinx.serialization.encodeToByteArray
 import kotlin.jvm.JvmSynthetic
 
-/** ASN.1 is one representation of the PKIX types; dispatch uses the existing provider mechanism. */
+/**
+ * ASN.1 is one representation of the PKIX types; dispatch uses the existing provider mechanism.
+ *
+ * Decoding declines unknown extension OIDs. A known extension or name with a malformed body throws
+ * [at.asitplus.signum.MalformedEncodingException], so that a later provider can still recover it and otherwise the
+ * enclosing structure keeps it as an unknown value with its original encoding. An `otherName` without a registered
+ * [OtherNameAsn1Provider] becomes [OtherName.Unknown].
+ */
+@OptIn(SignumInternals::class)
 object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvider {
     override fun decodeFromAsn1(asn1: X509CertificateExtension): CertificateExtension? {
+        if (asn1.oid !in knownExtensionOids) return null
+        return parsingPublicEncoding("extension ${asn1.oid}") { decodeKnownExtension(asn1) }
+    }
+
+    private val knownExtensionOids = setOf(
+        BasicConstraints.oid, KeyUsage.oid, SubjectKeyIdentifier.oid, AuthorityKeyIdentifier.oid, ExtendedKeyUsage.oid,
+        InhibitAnyPolicy.oid, PolicyConstraints.oid, PolicyMappings.oid, CertificatePolicies.oid,
+        KnownOIDs.subjectAltName_2_5_29_17, KnownOIDs.issuerAltName_2_5_29_18, NameConstraints.oid,
+    )
+
+    private fun decodeKnownExtension(asn1: X509CertificateExtension): CertificateExtension? {
         return with(asn1) {
             when (oid) {
                 BasicConstraints.oid -> Signum.Der.decodeFromByteArray<BasicConstraints.Asn1Representation>(value).let {
@@ -80,6 +100,18 @@ object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvide
     }
 
     override fun decodeFromAsn1(generalName: X509GeneralName): GeneralName? =
+        if (generalName is X509GeneralName.Other) decodeOtherNameOrUnknown(generalName)
+        else parsingPublicEncoding("GeneralName") { decodeStructuredName(generalName) }
+
+    /** A missing OtherName codec is optional: the name stays an opaque [OtherName.Unknown] with its original encoding. */
+    // takes the boxed source, so that the retained representation stays the caller's instance
+    private fun decodeOtherNameOrUnknown(generalName: X509GeneralName): OtherName = try {
+        decodeFrom<X509GeneralName, OtherName> { decodeOtherName(generalName as X509GeneralName.Other) }(generalName)
+    } catch (failure: UnsupportedCryptoException) {
+        OtherName.Unknown(generalName, failure)
+    }
+
+    private fun decodeStructuredName(generalName: X509GeneralName): GeneralName? =
         when (generalName) {
             is X509GeneralName.Dns -> DNSName.fromAsn1Model(generalName)
             is X509GeneralName.Rfc822 -> RFC822Name.fromAsn1Model(generalName)
@@ -87,11 +119,6 @@ object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvide
             is X509GeneralName.IpAddress -> IPAddressName.fromAsn1Model(generalName)
             is X509GeneralName.Directory -> DirectoryName.fromAsn1Model(generalName)
             is X509GeneralName.RegisteredId -> RegisteredIDName.fromAsn1Model(generalName)
-            is X509GeneralName.Other -> try {
-                decodeFrom<X509GeneralName, OtherName> { decodeOtherName(generalName) }(generalName)
-            } catch (failure: UnsupportedCryptoException) {
-                OtherName.Unknown(generalName, failure)
-            }
             is X509GeneralName.EdiParty -> Signum.Der.decodeFromTlv(EDIPartyName.Asn1Representation.serializer(), Asn1Sequence(generalName.elements)).let {
                 EDIPartyName(it.partyName.value.value, it.nameAssigner?.value?.value)
             }

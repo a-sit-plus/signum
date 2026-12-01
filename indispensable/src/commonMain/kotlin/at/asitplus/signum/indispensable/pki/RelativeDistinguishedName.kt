@@ -3,6 +3,7 @@ package at.asitplus.signum.indispensable.pki
 import at.asitplus.awesn1.*
 import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
 import at.asitplus.catchingUnwrappedAs
+import at.asitplus.signum.ProviderOperationFailed
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
@@ -157,15 +158,23 @@ interface AttributeTypeAndValue : Identifiable, WithSourceRepresentation {
             return this.split(regex, limit = 2)
         }
 
-        /** constructs an ATV from type-value string form (e.g., `CN=Alice`) */
-        fun fromString(str: String) = catchingUnwrappedAs(a = ::UnsupportedCryptoException) {
+        /**
+         * Constructs an ATV from type-value string form (e.g., `CN=Alice`).
+         * @throws UnsupportedCryptoException if the string is invalid or no provider supports the attribute
+         * @throws ProviderOperationFailed if a provider fails terminally
+         */
+        fun fromString(str: String) = parsingAtvText {
             val parts = str.splitFirstUnescaped( '=')
             if (parts.size != 2) throw Asn1Exception("Invalid ATV string: $str")
             fromString(parts[0], parts[1])
-        }.getOrThrow()
+        }
 
-        /** constructs an ATV from a type-value pair */
-        fun fromString(type: String, value: String): AttributeTypeAndValue = catchingUnwrappedAs(a = ::UnsupportedCryptoException) {
+        /**
+         * Constructs an ATV from a type-value pair.
+         * @throws UnsupportedCryptoException if the pair is invalid or no provider supports the attribute
+         * @throws ProviderOperationFailed if a provider fails terminally
+         */
+        fun fromString(type: String, value: String): AttributeTypeAndValue = parsingAtvText {
             // covered options:
             // oid=kotlinstring
             // oid=#hexstring
@@ -195,9 +204,24 @@ interface AttributeTypeAndValue : Identifiable, WithSourceRepresentation {
             ServiceLoader.load<AttributeTypeAndValueProvider>().get(type) {
                 decodeATV(oid, resolvedValue)
             }
-        }.getOrThrow()
+        }
     }
 }
+
+/**
+ * Runs ATV text parsing: invalid text surfaces as [UnsupportedCryptoException] (as before), while a lookup's own
+ * [UnsupportedCryptoException] and a terminal [ProviderOperationFailed] propagate unchanged.
+ */
+private inline fun <T> parsingAtvText(block: () -> T): T =
+    try {
+        block()
+    } catch (terminal: ProviderOperationFailed) {
+        throw terminal
+    } catch (unsupported: UnsupportedCryptoException) {
+        throw unsupported
+    } catch (other: Throwable) {
+        catchingUnwrappedAs(a = ::UnsupportedCryptoException) { throw other }.getOrThrow()
+    }
 
 /** Text is semantic; its original ASN.1 string tag belongs to the retained representation. */
 open class TextAttributeTypeAndValue(

@@ -90,16 +90,28 @@ suspend fun SignatureVerifier.verify(input: CertificationRequest): SignatureVeri
 interface SignatureVerifierProvider {
     /**
      * If this [algorithm] is supported by this provider, return a verifier for the given [key].
-     * - If the [SignatureAlgorithm] is unsupported or unrecognized, providers should return null.
-     * - If the [SignatureAlgorithm] is supported, but the provided [PublicKey] does not match it, providers should throw.
+     * - If the [SignatureAlgorithm], the [key] or the [config] is unsupported or unrecognized, return `null` (or throw
+     *   [at.asitplus.signum.UnsupportedCryptoException]), so that the next provider is asked.
+     * - For ECDSA and RSA, [verifierFor] has already checked that the [key] fits the [algorithm]. For other algorithms,
+     *   a provider that recognizes the algorithm but gets a key that cannot fit it may throw
+     *   [IllegalArgumentException]; like any other exception, this ends the lookup with
+     *   [at.asitplus.signum.ProviderOperationFailed].
      */
     suspend fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration): SignatureVerifier?
 }
 
-/** Creates a [SignatureVerifier] for [key] from the loaded [SignatureVerifierProvider]s. [configure] adjusts the [VerifierConfiguration]. */
+/**
+ * Creates a [SignatureVerifier] for [key] from the loaded [SignatureVerifierProvider]s. [configure] adjusts the
+ * [VerifierConfiguration].
+ * @throws IllegalArgumentException if the key does not fit this algorithm (EC/RSA, or the curve an ECDSA algorithm
+ *   requires); checked before any provider is asked
+ * @throws at.asitplus.signum.UnsupportedCryptoException if no provider supports the algorithm and key
+ * @throws at.asitplus.signum.ProviderOperationFailed if the selected provider fails
+ */
 suspend fun SignatureAlgorithm.verifierFor(key: PublicKey, configure: DSLConfigureFn<VerifierConfiguration> = null): SignatureVerifier {
+    requireKeyFits(key)
     val config = DSL.resolve(::VerifierConfiguration, configure)
-    return ServiceLoader.load<SignatureVerifierProvider>().get(this) { verifierFor(it, key, config) }
+    return ServiceLoader.load<SignatureVerifierProvider>().getSuspending(this) { verifierFor(it, key, config) }
 }
 
 /** Creates a [SignatureVerifier] for [key] using `algorithm`. */

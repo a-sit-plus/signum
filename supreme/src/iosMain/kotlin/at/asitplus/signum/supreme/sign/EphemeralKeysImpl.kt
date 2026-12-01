@@ -75,6 +75,7 @@ sealed class SupremeIosEphemeralSigner(internal val privateKey: OwnedCFValue<Sec
 object SupremeIosInMemoryKeysProvider : InMemoryKeysProvider {
     override suspend fun makeEphemeralSigner(config: EphemeralSignerConfiguration): Signer.WithExportableKey? {
         val alg = DSL.options(config.ec, config.rsa) ?: return null
+        if (alg !is EphemeralEcdsaConfiguration && config.keyAgreement) return null
         if (alg is EphemeralEcdsaConfiguration && !alg.curve.isBuiltIn) return null
         memScoped {
             val attr = createCFDictionary {
@@ -129,15 +130,15 @@ object SupremeIosInMemoryKeysProvider : InMemoryKeysProvider {
     ): Signer.WithExportableKey? =
         when (algorithm) {
             is EcdsaAlgorithm -> {
-                require(privateKey is EcdsaPrivateKey.WithPublicKey)
-                    { "Trying to use a non-ECDSA private key (${privateKey::class.simpleName}) with $algorithm" }
+                // a key type of another provider: not ours (signerFor has checked that the key fits the algorithm)
+                if (privateKey !is EcdsaPrivateKey.WithPublicKey) return null
                 if (!privateKey.curve.isBuiltIn) return null
                 require(algorithm.matchesRequiredCurve(privateKey.curve)) { "ECDSA requires ${algorithm.requiredCurve}, key uses ${privateKey.curve}" }
                 SupremeIosEphemeralSigner.EC(privateKey.toSecKey(), privateKey.publicKey, algorithm)
             }
             is RsaAlgorithm -> {
-                require(privateKey is RsaPrivateKey)
-                    { "Trying to use a non-RSA private key (${privateKey::class.simpleName}) with $algorithm" }
+                // a key type of another provider, or key agreement requested: not ours
+                if (privateKey !is RsaPrivateKey || config.keyAgreement) return null
                 SupremeIosEphemeralSigner.RSA(privateKey.toSecKey(), privateKey.publicKey, algorithm)
             }
             else -> null

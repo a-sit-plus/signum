@@ -59,6 +59,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * The deprecated `at.asitplus.signum.indispensable.cosef.InstantLongSerializer` now delegates to `at.asitplus.signum.indispensable.io.InstantLongSerializer`
 * `EphemeralKey` has been retired. Use `Signer.Ephemeral` instead.
 * Remove `KmmResult` wrappers from key and algorithm conversions, JOSE and COSE codecs, and encryption and decryption. These APIs return values directly and throw on failure. Remove the corresponding `getOrThrow()` calls.
+* Show direct signature verification in the Signum 4 migration example.
 * Compile with Kotlin's return value checker (`-Xreturn-value-checker=full`) instead of relying on `KmmResult`: Signum's API is marked must-use, and functions whose result may be ignored, such as `SignatureVerifier.verify`, carry `@IgnorableReturnValue`. Enable `-Xreturn-value-checker=check` in your build to get warnings for ignored results
 * Change `Base64Strict` and `Base64UrlStrict` to no longer be lenient during de-/encoding.
 * Extend provider contracts for custom curves, ECDH and signature verification. Allow external symmetric and asymmetric encryption algorithm types with their own operations.
@@ -99,7 +100,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Let each `AESDefinition` enumerate its own instances and aggregate presets at the root. Skip providers that fail non-fatally while contributing `entries`.
     * Compare ECDSA required curves by identity in equality, matching curve selection
     * Add `SignatureAlgorithm.equalsCryptographically` and `cryptographicHashCode`, which ignore format-specific metadata such as an ECDSA required curve. Certificates and CSRs compare and hash their signature algorithms this way, so values signed with a curve-bound signer equal their decoded X.509 form, and decoded `TbsCertificate`s can be signed and verified with curve-bound signers and verifiers
-    * On Android, treat a throwing `initKeyGenSpec` as a provider decline, keep generation errors terminal, and roll back entries left by failed generation
+    * On Android, keep generation errors terminal and roll back entries left by failed generation
     * Provider registration must not race with provider lookups
 * Provider-backed `entries` (**breaking**):
     * Remove the `Enumerable` marker interface. `Enumeration<out T>` now means "currently known values" (built-ins plus registered providers' contributions, not exhaustive), returns `Set<T>`, and may be provider-backed

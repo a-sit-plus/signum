@@ -39,7 +39,7 @@ val UnknownPkixValueTest by matrixSuite {
             X509CertificateExtension(InhibitAnyPolicy.oid, true, "0201ff".hexToByteArray()),
         ).forEach { source ->
             val value = CertificateExtension.fromAsn1(source).shouldBeInstanceOf<CertificateExtension.Unknown>()
-            value.lookupResult.suppressedExceptions.isNotEmpty() shouldBe true
+            (value.lookupResult.cause is at.asitplus.signum.MalformedEncodingException) shouldBe true
             value.oid shouldBe source.oid
             value.asn1.toRepresentation() shouldBeSameInstanceAs source
         }
@@ -52,7 +52,7 @@ val UnknownPkixValueTest by matrixSuite {
         val fallback = request.extensions.single().shouldBeInstanceOf<CertificateExtension.Unknown>()
         fallback.oid shouldBe BasicConstraints.oid
         fallback.critical shouldBe true
-        fallback.lookupResult.suppressedExceptions.isNotEmpty() shouldBe true
+        (fallback.lookupResult.cause is at.asitplus.signum.MalformedEncodingException) shouldBe true
         fallback.asn1.toRepresentation().value shouldBe extension.value
 
         val csr = TbsCertificationRequest(Name.EMPTY, ECCurve.SECP_256_R_1.generator.asPublicKey(), attributes = listOf(request))
@@ -73,7 +73,7 @@ val UnknownPkixValueTest by matrixSuite {
         )
         sources.forEach { source ->
             val name = GeneralName.fromAsn1(source).shouldBeInstanceOf<GeneralName.Unknown>()
-            name.lookupResult.suppressedExceptions.isNotEmpty() shouldBe true
+            (name.lookupResult.cause is at.asitplus.signum.MalformedEncodingException) shouldBe true
             name.asn1.toRepresentation() shouldBeSameInstanceAs source
             GeneralName.fromAsn1(name.asn1.toDer()).shouldBeInstanceOf<GeneralName.Unknown>()
         }
@@ -86,7 +86,7 @@ val UnknownPkixValueTest by matrixSuite {
         )
         sources.forEach { source ->
             val atv = AttributeTypeAndValue.fromAsn1(source).also { it.shouldBeInstanceOf<ServiceLoader.UnknownShim>() }
-            (atv as ServiceLoader.UnknownShim).lookupResult.suppressedExceptions.isNotEmpty() shouldBe true
+            ((atv as ServiceLoader.UnknownShim).lookupResult.cause is at.asitplus.signum.MalformedEncodingException) shouldBe true
             atv.oid shouldBe source.oid
             atv.asn1.toRepresentation() shouldBeSameInstanceAs source
             val name = Name(listOf(RelativeDistinguishedName(atv)))
@@ -111,7 +111,7 @@ val UnknownPkixValueTest by matrixSuite {
     "Malformed known CSR attributes and OtherNames fall back to unknown carriers" {
         val csrSource = Pkcs10CsrAttribute(CsrAttribute.EXTENSION_REQUEST_OID, setOf(Asn1Integer(1).encodeToTlv()))
         val csr = CsrAttribute.fromAsn1(csrSource).also { it.shouldBeInstanceOf<ServiceLoader.UnknownShim>() }
-        (csr as ServiceLoader.UnknownShim).lookupResult.suppressedExceptions.isNotEmpty() shouldBe true
+        ((csr as ServiceLoader.UnknownShim).lookupResult.cause is at.asitplus.signum.MalformedEncodingException) shouldBe true
         csr.asn1.toRepresentation() shouldBeSameInstanceAs csrSource
         CsrAttribute.fromAsn1(csr.asn1.toDer()).also { it.shouldBeInstanceOf<ServiceLoader.UnknownShim>() }
         CsrAttribute(ObjectIdentifier("1.2.3.999"), Asn1Integer(1).encodeToTlv())
@@ -121,7 +121,7 @@ val UnknownPkixValueTest by matrixSuite {
             MacAddressName.OID, Asn1String.UTF8("wrong type").encodeToTlv(),
         ))
         val other = OtherName(otherSource).also { it.shouldBeInstanceOf<ServiceLoader.UnknownShim>() }
-        (other as ServiceLoader.UnknownShim).lookupResult.suppressedExceptions.isNotEmpty() shouldBe true
+        ((other as ServiceLoader.UnknownShim).lookupResult.cause is at.asitplus.signum.MalformedEncodingException) shouldBe true
         other.oid shouldBe MacAddressName.OID
         (other.asn1.toRepresentation() as X509GeneralName.Other).value shouldBeSameInstanceAs otherSource.value
         OtherName(X509GeneralName.Other(X509GeneralName.Other.SemanticValue.Generic(
@@ -138,7 +138,7 @@ val UnknownPkixValueTest by matrixSuite {
             .shouldBeInstanceOf<CertificatePolicies>()
         val qualifier = policies.certificatePolicies.single().policyQualifiers.single()
         qualifier.shouldBeInstanceOf<ServiceLoader.UnknownShim>()
-        qualifier.lookupResult.suppressedExceptions.isNotEmpty() shouldBe true
+        (qualifier.lookupResult.cause is at.asitplus.signum.MalformedEncodingException) shouldBe true
         CertificatePolicies(policies.certificatePolicies).asn1.toRepresentation().value shouldBe body
     }
 

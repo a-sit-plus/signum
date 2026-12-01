@@ -2,9 +2,9 @@ package at.asitplus.signum.examples.ext
 
 import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.awesn1.crypto.X509AlgorithmIdentifier
+import at.asitplus.signum.ProviderOperationFailed
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
-import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.SourceRepresentationStorage
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.digest.Asn1DigestAlgorithmProvider
@@ -103,10 +103,14 @@ fun registerProviders() {
 // --8<-- [end:ext-register-order]
 
 val OperationProviderExamples by testSuite {
+    // Register the providers during suite construction, before the concurrent tests start.
+    ServiceLoader.register<Asn1DigestAlgorithmProvider>(XorDigestProvider)
+    ServiceLoader.register<DigestOperationProvider>(XorDigestProvider)
+    ServiceLoader.register<Asn1MACAlgorithmProvider>(XorMacProvider)
+    ServiceLoader.register<MessageAuthenticationCodeOperationProvider>(XorMacProvider)
+    ServiceLoader.register<KDFOperationProvider>(RepeatingKdfProvider)
 
     test("ext-digest-provider: a custom digest with ASN.1 mapping and operation") {
-        ServiceLoader.register<Asn1DigestAlgorithmProvider>(XorDigestProvider)
-        ServiceLoader.register<DigestOperationProvider>(XorDigestProvider)
         // --8<-- [start:ext-digest-use]
         val digest = XorDigest.digest(byteArrayOf(0x0f, 0x33, 0x01))
         val roundTrip = Digest.fromAsn1(XorDigest.asn1.toDer())
@@ -118,10 +122,6 @@ val OperationProviderExamples by testSuite {
     }
 
     test("ext-mac-provider: a custom MAC with ASN.1 mapping and operation") {
-        ServiceLoader.register<Asn1DigestAlgorithmProvider>(XorDigestProvider)
-        ServiceLoader.register<DigestOperationProvider>(XorDigestProvider)
-        ServiceLoader.register<Asn1MACAlgorithmProvider>(XorMacProvider)
-        ServiceLoader.register<MessageAuthenticationCodeOperationProvider>(XorMacProvider)
         // --8<-- [start:ext-mac-use]
         val tag = XorMac.mac(byteArrayOf(0x55), byteArrayOf(0x0f, 0x33))
         val roundTrip = MessageAuthenticationCode.fromAsn1(XorMac.asn1.toDer())
@@ -131,12 +131,12 @@ val OperationProviderExamples by testSuite {
     }
 
     test("ext-kdf-provider: a custom KDF operation") {
-        ServiceLoader.register<KDFOperationProvider>(RepeatingKdfProvider)
         // --8<-- [start:ext-kdf-use]
         val key = RepeatingKdf.deriveKey(salt = byteArrayOf(1, 2), ikm = byteArrayOf(3), derivedKeyLength = 5.bytes)
         // --8<-- [end:ext-kdf-use]
         key.toList() shouldBe listOf<Byte>(1, 2, 3, 1, 2)
-        shouldThrow<UnsupportedCryptoException> { RepeatingKdf.deriveKey(byteArrayOf(), byteArrayOf(), 1.bytes) }
+        // a failure after the provider accepted the request is terminal
+        shouldThrow<ProviderOperationFailed> { RepeatingKdf.deriveKey(byteArrayOf(), byteArrayOf(), 1.bytes) }
     }
 
     test("ext-register-order: later registrations win, declining providers fall through") {
@@ -147,6 +147,5 @@ val OperationProviderExamples by testSuite {
         // --8<-- [end:ext-register-order-use]
         preferred.toList() shouldBe listOf<Byte>(2, 2)
         fallback.toList() shouldBe listOf<Byte>(1, 1)
-        ServiceLoader.load<KDFOperationProvider>().first() shouldBe LatestProvider
     }
 }

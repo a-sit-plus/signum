@@ -4,6 +4,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.security.keystore.KeyProperties
 import androidx.test.platform.app.InstrumentationRegistry
+import at.asitplus.catching
+import at.asitplus.signum.ProviderOperationFailed
 import at.asitplus.signum.dsl.hardware
 import at.asitplus.signum.dsl.DISCOURAGED
 import at.asitplus.signum.dsl.FeaturePreference
@@ -13,6 +15,7 @@ import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.engine.runBlocking
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import java.util.*
 
 private data class PreferenceCase(val name: String, val value: FeaturePreference)
@@ -82,7 +85,7 @@ val AndroidKeyStorePreferenceTests by matrixSuite {
                     ("device=${Build.MANUFACTURER}, " +
                             "SB=$hasStrongBox, default seclevel=$defaultSecurityLevel, ") - {
                         try {
-                            val result = runCatching { runBlocking {
+                            val result = catching { runBlocking {
                                 AndroidKeyStoreProvider.createSigningKey(alias) {
                                     hardware {
                                         this.backing = hardwareBacking.value
@@ -92,6 +95,10 @@ val AndroidKeyStorePreferenceTests by matrixSuite {
                             } }
                             "should succeed=${shouldSucceed}" { result.isSuccess shouldBe shouldSucceed }
                             if (!shouldSucceed) {
+                                // Contract: an unmet REQUIRED preference is a terminal provider failure, not a decline
+                                "An unmet REQUIRED preference fails with ProviderOperationFailed" {
+                                    result.exceptionOrNull().shouldBeInstanceOf<ProviderOperationFailed>()
+                                }
                                 "A failed REQUIRED request must not leave a key behind" {
                                     shouldThrow<NoSuchElementException> { AndroidKeyStoreProvider.getSignerForKey(alias) }
                                 }

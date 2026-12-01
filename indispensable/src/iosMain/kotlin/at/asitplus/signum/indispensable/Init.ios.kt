@@ -1,7 +1,9 @@
+@file:OptIn(at.asitplus.signum.SignumInternals::class)
+
 package at.asitplus.signum.indispensable
 
 import at.asitplus.signum.ServiceLoader
 
 actual fun indispensablePlatformInit() {
-    ServiceLoader.register<IosMappingProvider>(IndispensableIosExtensionProvider)
+    ServiceLoader.registerBuiltIn<IosMappingProvider>(IndispensableIosExtensionProvider)
 }

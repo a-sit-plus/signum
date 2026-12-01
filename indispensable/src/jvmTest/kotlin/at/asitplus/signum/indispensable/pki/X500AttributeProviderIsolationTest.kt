@@ -138,7 +138,7 @@ internal object X500AttributeProviderScenarios {
         val wire = Asn1String.UTF8("").encodeToTlv()
         val value = AttributeTypeAndValue.fromAsn1(X500AttributeTypeAndValue(Nickname.oid, wire))
         value.shouldBeInstanceOf<ServiceLoader.UnknownShim>()
-        value.lookupResult.suppressedExceptions.isNotEmpty() shouldBe true
+        (value.lookupResult.cause is at.asitplus.signum.MalformedEncodingException) shouldBe true
         value.oid shouldBe Nickname.oid
         value.asn1.toRepresentation().value shouldBe wire
         AttributeTypeAndValue.fromAsn1(value.asn1.toDer()).asn1.toDer() shouldBe value.asn1.toDer()

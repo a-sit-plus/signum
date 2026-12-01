@@ -1,8 +1,10 @@
+@file:OptIn(at.asitplus.signum.SignumInternals::class)
+
 package at.asitplus.signum.indispensable
 
 import at.asitplus.signum.ServiceLoader
 
 internal actual fun indispensablePlatformInit() {
-    ServiceLoader.register<JcaMappingProvider>(FallbackToDERFormat)
-    ServiceLoader.register<JcaMappingProvider>(IndispensableJcaExtensionProvider)
+    ServiceLoader.registerBuiltIn<JcaMappingProvider>(FallbackToDERFormat)
+    ServiceLoader.registerBuiltIn<JcaMappingProvider>(IndispensableJcaExtensionProvider)
 }

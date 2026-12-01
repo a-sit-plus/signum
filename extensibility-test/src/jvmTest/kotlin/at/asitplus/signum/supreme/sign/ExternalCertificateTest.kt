@@ -397,10 +397,10 @@ private object CertificateAddon : InMemoryKeysProvider, SignatureVerifierProvide
     override val knownAlgorithms: Iterable<SignatureAlgorithm>
         get() = listOf(MlDsa87, EcdsaAlgorithm(Digest.SHA256, brainpool))
 
-    override fun createKeyPair(config: JKSSigningKeyConfiguration): Pair<SignatureAlgorithm, java.security.KeyPair>? =
+    override suspend fun createKeyPair(config: JKSSigningKeyConfiguration): Pair<SignatureAlgorithm, java.security.KeyPair>? =
         config.mlDsa87.v?.let { MlDsa87 to KeyPairGenerator.getInstance(ML_DSA_87, bc).generateKeyPair() }
 
-    override fun getJKSSigner(
+    override suspend fun getJKSSigner(
         jcaPrivateKey: JcaPrivateKey,
         alias: String,
         config: JKSSignerConfiguration,

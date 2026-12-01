@@ -2,10 +2,12 @@
 
 package at.asitplus.signum.indispensable
 
+import at.asitplus.awesn1.Asn1Exception
 import at.asitplus.awesn1.crypto.X509AlgorithmIdentifier
 import at.asitplus.awesn1.crypto.X509SignatureValue
 import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.ServiceLoader
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.Signum
 import at.asitplus.signum.indispensable.sign.EcdsaSignature
 import at.asitplus.signum.indispensable.sign.RsaSignature
@@ -69,8 +71,11 @@ private inline fun <reified Algorithm : Any> AbstractSignature.parseX509Signatur
     algorithm: Algorithm,
     crossinline parse: SignatureFormatProvider.(Algorithm, X509SignatureValue) -> Signature?,
 ): Signature {
-    val raw by lazy(LazyThreadSafetyMode.NONE) {
-        realSourceRepresentation as? X509SignatureValue ?: asn1.toRepresentation()
+    // resolved before the lookup: a signature without an X.509 representation is unsupported, not a provider failure
+    val raw = realSourceRepresentation as? X509SignatureValue ?: try {
+        asn1.toRepresentation()
+    } catch (unavailable: Asn1Exception) {
+        throw UnsupportedCryptoException("This signature has no X.509 representation", unavailable)
     }
     val signature = ServiceLoader.load<SignatureFormatProvider>().get(algorithm) { parse(it, raw) }
     return decodeFrom<X509SignatureValue, Signature> { signature }(raw)

@@ -10,6 +10,8 @@ import at.asitplus.signum.indispensable.WithSourceRepresentation
 import at.asitplus.signum.indispensable.installIndispensable
 import at.asitplus.signum.indispensable.misc.BitLength
 import at.asitplus.signum.indispensable.misc.bit
+import at.asitplus.signum.indispensable.misc.ConsumptionGuardedSequence
+import at.asitplus.signum.indispensable.misc.attempt
 
 /** A message authentication code algorithm. */
 interface MessageAuthenticationCode : WithSourceRepresentation {
@@ -49,10 +51,21 @@ interface MessageAuthenticationCode : WithSourceRepresentation {
     }
 }
 
-/** Computes this MAC over the concatenation of [msg] using [key], as determined by the loaded [MessageAuthenticationCodeOperationProvider]s. */
-suspend fun MessageAuthenticationCode.mac(key: ByteArray, msg: Sequence<ByteArray>): ByteArray =
-    ServiceLoader.load<MessageAuthenticationCodeOperationProvider>()
-        .get(this@mac) { doMAC(it, key, msg) }
+/**
+ * Computes this MAC over the concatenation of [msg] using [key], as determined by the loaded
+ * [MessageAuthenticationCodeOperationProvider]s.
+ *
+ * [msg] is iterated at most once. If the provider that started reading it fails or declines,
+ * [at.asitplus.signum.ProviderOperationFailed] is thrown and no other provider is consulted.
+ * @throws UnsupportedCryptoException if no provider supports this MAC
+ * @throws at.asitplus.signum.ProviderOperationFailed if the selected provider fails
+ */
+suspend fun MessageAuthenticationCode.mac(key: ByteArray, msg: Sequence<ByteArray>): ByteArray {
+    val guarded = ConsumptionGuardedSequence(msg)
+    return ServiceLoader.load<MessageAuthenticationCodeOperationProvider>().getSuspending(this@mac) { mac ->
+        guarded.attempt("MAC computation", this) { doMAC(mac, key, guarded) }
+    }
+}
 /** Computes this MAC over [msg] using [key]. */
 suspend fun MessageAuthenticationCode.mac(key: ByteArray, msg: ByteArray) = mac(key, sequenceOf(msg))
 /** Computes this MAC over the concatenation of [msg] using [key]. */
@@ -82,6 +95,13 @@ interface Asn1MACAlgorithmProvider {
 // @Service
 /** Provider contract for computing message authentication codes. */
 interface MessageAuthenticationCodeOperationProvider {
-    /** If the [mac] is recognized, perform the MAC operation with the given [key] and [message] */
+    /**
+     * If the [mac] is recognized, perform the MAC operation with the given [key] and [message]; otherwise, return
+     * `null` or throw [UnsupportedCryptoException].
+     *
+     * [message] may be one-shot or stream-backed, so it is offered to one provider only: a provider must decline
+     * **before** obtaining its iterator. A decline after that fails the whole call with
+     * [at.asitplus.signum.ProviderOperationFailed]; the message is never passed on to another provider.
+     */
     suspend fun doMAC(mac: MessageAuthenticationCode, key: ByteArray, message: Sequence<ByteArray>): ByteArray?
 }

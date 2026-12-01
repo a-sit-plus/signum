@@ -1,3 +1,5 @@
+@file:OptIn(at.asitplus.signum.SignumInternals::class)
+
 package at.asitplus.signum.supreme
 
 import at.asitplus.signum.ServiceLoader
@@ -11,8 +13,8 @@ import at.asitplus.signum.supreme.sign.SupremeCCVerifierProvider
 import at.asitplus.signum.supreme.sign.SupremeIosInMemoryKeysProvider
 
 internal actual fun supremePlatformInit() {
-    ServiceLoader.register<DigestOperationProvider>(SupremeIosDigestProvider)
-    ServiceLoader.register<InMemoryKeysProvider>(SupremeIosInMemoryKeysProvider)
-    ServiceLoader.register<SignatureVerifierProvider>(SupremeCCVerifierProvider)
-    ServiceLoader.register<IosKeychainOperationsProvider>(SupremeIosKeychainOperationsProvider)
+    ServiceLoader.registerBuiltIn<DigestOperationProvider>(SupremeIosDigestProvider)
+    ServiceLoader.registerBuiltIn<InMemoryKeysProvider>(SupremeIosInMemoryKeysProvider)
+    ServiceLoader.registerBuiltIn<SignatureVerifierProvider>(SupremeCCVerifierProvider)
+    ServiceLoader.registerBuiltIn<IosKeychainOperationsProvider>(SupremeIosKeychainOperationsProvider)
 }

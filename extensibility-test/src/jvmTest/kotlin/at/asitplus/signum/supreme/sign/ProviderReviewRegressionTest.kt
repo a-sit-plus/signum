@@ -6,6 +6,7 @@ import at.asitplus.awesn1.crypto.Sec1EcPublicKeyInfo.Companion.from
 import at.asitplus.awesn1.crypto.SubjectPublicKeyInfo
 import at.asitplus.awesn1.crypto.X509AlgorithmIdentifier
 import at.asitplus.io.UVarInt
+import at.asitplus.signum.ProviderOperationFailed
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.UnsupportedCryptoException
@@ -34,7 +35,11 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.kotest.matchers.types.shouldNotBeInstanceOf
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.withContext
 import java.security.KeyPairGenerator
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 import java.security.interfaces.ECPublicKey
 import java.security.spec.ECGenParameterSpec
 
@@ -58,14 +63,21 @@ private object ReviewSpkiProvider : Asn1PublicKeyFormatProvider {
     override fun decodeFromDidKey(codec: UVarInt, keyBytes: ByteArray): PublicKey? = null
 }
 
-/** Inert unless one of its fields is set. */
+/** Arms [ReviewKeysProvider] for one coroutine, so that concurrently running suites never see its signers. */
+private class ReviewArm(
+    val ephemeral: Signer.WithExportableKey? = null,
+    val forKey: Signer.WithExportableKey? = null,
+) : AbstractCoroutineContextElement(Key) {
+    companion object Key : CoroutineContext.Key<ReviewArm>
+}
+
+/** Inert unless armed through [ReviewArm]. */
 private object ReviewKeysProvider : InMemoryKeysProvider {
-    @Volatile var ephemeral: Signer.WithExportableKey? = null
-    @Volatile var forKey: Signer.WithExportableKey? = null
-    override suspend fun makeEphemeralSigner(config: EphemeralSignerConfiguration) = ephemeral
+    override suspend fun makeEphemeralSigner(config: EphemeralSignerConfiguration) =
+        currentCoroutineContext()[ReviewArm]?.ephemeral
     override suspend fun createSignerForKey(
         algorithm: SignatureAlgorithm, privateKey: PrivateKey.WithPublicKey, config: InMemorySignerConfiguration
-    ) = forKey
+    ) = currentCoroutineContext()[ReviewArm]?.forKey
 }
 
 /** Has the ECDH marker, but cannot perform key agreement. */
@@ -122,9 +134,19 @@ object ColdStartJcaConversion {
 
 val ProviderReviewRegressionTest by matrixSuite {
     Signum.installSupreme()
+    // Registered exactly once per JVM, while the suite is built: the registry is not safe for registration during
+    // concurrent lookups. The providers are inert unless a test activates them.
+    ServiceLoader.register<Asn1PublicKeyFormatProvider>(ReviewSpkiProvider)
+    ServiceLoader.register<InMemoryKeysProvider>(ReviewKeysProvider)
+    ServiceLoader.register<ECCurveProvider>(FlakyCurveProvider)
+    val toggledCurveA = StructurallyEqualCurve(ObjectIdentifier("1.3.6.1.4.1.55555.77"), "A")
+    val toggledCurveB = StructurallyEqualCurve(ObjectIdentifier("1.3.6.1.4.1.55555.77"), "B")
+    val toggledA = EcdsaAlgorithm(Digest.SHA256, toggledCurveA)
+    val toggledB = EcdsaAlgorithm(Digest.SHA256, toggledCurveB)
+    val toggledProviders = listOf(ToggledAlgorithmProvider(toggledA), ToggledAlgorithmProvider(toggledB))
+    toggledProviders.forEach { ServiceLoader.register<Asn1SignatureAlgorithmProvider>(it) }
 
     "typed SPKI conversion of external-curve keys uses the installed codecs" {
-        ServiceLoader.register<Asn1PublicKeyFormatProvider>(ReviewSpkiProvider)
         val point = EcdsaPrivateKey.WithPublicKey(7.toBigInteger(), ECCurve.SECP_256_R_1).publicKey
         val key = EcdsaPublicKey.fromUncompressed(reviewExtCurve, point.xBytes, point.yBytes)
 
@@ -140,19 +162,18 @@ val ProviderReviewRegressionTest by matrixSuite {
         shouldThrow<Throwable> { EcdsaPublicKey.fromAsn1(rsa.asn1.toDer()) }
     }
 
-    "ephemeral ECDH skips providers whose keys cannot perform key agreement" {
+    "X5 ephemeral ECDH fails with ProviderOperationFailed when the selected provider returns a key that cannot agree" {
         val real = Signer.Ephemeral { ec { } } as Signer.WithExportableKey
-        val peer = (Signer.Ephemeral { ec { } } as ECDSASigner).publicKey
-        ServiceLoader.register<InMemoryKeysProvider>(ReviewKeysProvider)
-        ReviewKeysProvider.ephemeral = SigningOnlyEcdh(real)
-        try {
-            val value = KeyAgreementPrivateValue.ECDH.Ephemeral()
-            value.shouldNotBeInstanceOf<SigningOnlyEcdh>()
-            value.shouldBeInstanceOf<UsableECDHPrivateValue>()
-            value.keyAgreement(peer).size shouldBe 32
-        } finally {
-            ReviewKeysProvider.ephemeral = null
+        withContext(ReviewArm(ephemeral = SigningOnlyEcdh(real))) {
+            shouldThrow<ProviderOperationFailed> { KeyAgreementPrivateValue.ECDH.Ephemeral() }
         }
+    }
+
+    "X5 ephemeral ECDH without a third-party key yields a usable value" {
+        val peer = (Signer.Ephemeral { ec { } } as ECDSASigner).publicKey
+        val value = KeyAgreementPrivateValue.ECDH.Ephemeral()
+        value.shouldBeInstanceOf<UsableECDHPrivateValue>()
+        value.keyAgreement(peer).size shouldBe 32
     }
 
     "private-key ECDH accepts any agreement-capable signer from a provider" {
@@ -160,14 +181,10 @@ val ProviderReviewRegressionTest by matrixSuite {
         val peerPriv = EcdsaPrivateKey.WithPublicKey(13.toBigInteger(), ECCurve.SECP_256_R_1)
         val expected = (peerPriv as KeyAgreementPrivateValue).keyAgreement(priv.publicKey)
         val capable = AgreementCapableSigner(EcdsaAlgorithm.withSHA256.signerFor(priv) as ExportableECDSASigner)
-        ServiceLoader.register<InMemoryKeysProvider>(ReviewKeysProvider)
-        ReviewKeysProvider.forKey = capable
-        try {
+        withContext(ReviewArm(forKey = capable)) {
             (priv as KeyAgreementPrivateValue).keyAgreement(peerPriv.publicKey) shouldBe expected
-            capable.used shouldBe true
-        } finally {
-            ReviewKeysProvider.forKey = null
         }
+        capable.used shouldBe true
     }
 
     "JCA conversion falls back to the built-in NIST mapping when registered providers decline" {
@@ -195,7 +212,6 @@ val ProviderReviewRegressionTest by matrixSuite {
     }
 
     "a failing curve provider does not hide the built-in curves" {
-        ServiceLoader.register<ECCurveProvider>(FlakyCurveProvider)
         FlakyCurveProvider.failing = true
         try {
             ECCurve.withOid(ECCurve.SECP_256_R_1.oid) shouldBeSameInstanceAs ECCurve.SECP_256_R_1
@@ -206,17 +222,17 @@ val ProviderReviewRegressionTest by matrixSuite {
     }
 
     "ECDSA algorithm equality uses the same curve identity as curve matching" {
-        val curveA = StructurallyEqualCurve(ObjectIdentifier("1.3.6.1.4.1.55555.77"), "A")
-        val curveB = StructurallyEqualCurve(ObjectIdentifier("1.3.6.1.4.1.55555.77"), "B")
-        val a = EcdsaAlgorithm(Digest.SHA256, curveA)
-        val b = EcdsaAlgorithm(Digest.SHA256, curveB)
+        val curveA = toggledCurveA
+        val curveB = toggledCurveB
+        val a = toggledA
+        val b = toggledB
         a.matchesRequiredCurve(curveB) shouldBe false
         (a == b) shouldBe false
         (a == EcdsaAlgorithm(Digest.SHA256, curveA)) shouldBe true
         (EcdsaAlgorithm.withSHA256 == EcdsaAlgorithm(Digest.SHA256)) shouldBe true
 
-        val providers = listOf(ToggledAlgorithmProvider(a), ToggledAlgorithmProvider(b))
-        providers.forEach { ServiceLoader.register<Asn1SignatureAlgorithmProvider>(it); it.active = true }
+        val providers = toggledProviders
+        providers.forEach { it.active = true }
         try {
             val entries = SignatureAlgorithm.entries
             entries.any { it === a } shouldBe true

@@ -8,6 +8,7 @@ import at.asitplus.awesn1.crypto.pki.*
 import at.asitplus.awesn1.io.decodeFromSource
 import at.asitplus.awesn1.io.encodeToSink
 import at.asitplus.awesn1.serialization.*
+import at.asitplus.signum.ProviderOperationFailed
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
@@ -87,7 +88,7 @@ open class Asn1EncodersImpl<Asn1Type: Any> @SignumInternals constructor (
     private val convertingBuilder: ()->Asn1Type,
     protected val serializer: KSerializer<Asn1Type>,
 ) : Asn1Encoders<Asn1Type> {
-    override fun toRepresentation(): Asn1Type = runRethrowing { convertingBuilder() }
+    override fun toRepresentation(): Asn1Type = runRethrowingExceptTerminal { convertingBuilder() }
     override fun toTlv(): Asn1Element = Signum.Der.encodeToTlv(serializer, toRepresentation())
     override fun toDer(): ByteArray = Signum.Der.encodeToByteArray(serializer, toRepresentation())
     override fun toDer(sink: Sink) = Signum.Der.encodeToSink(serializer, toRepresentation(), sink)
@@ -188,13 +189,28 @@ interface Asn1Decoders<in Asn1Type: Any, out AbstractType: WithSourceRepresentat
     }
 }
 
+/**
+ * Like awesn1's `runRethrowing`, which reports conversion failures as [Asn1Exception], but lets a
+ * [ProviderOperationFailed] from a provider lookup escape unchanged, so that a terminal provider failure stays
+ * recognisable at the public entry point.
+ */
+@SignumInternals
+inline fun <R> runRethrowingExceptTerminal(block: () -> R): R =
+    try {
+        block()
+    } catch (terminal: ProviderOperationFailed) {
+        throw terminal
+    } catch (other: Throwable) {
+        runRethrowing { throw other }
+    }
+
 open class Asn1DecodersImpl<Asn1Type : Any, AbstractType : WithSourceRepresentation> @SignumInternals constructor (
     private val convertingBuilder: (Asn1Type)->AbstractType,
     protected val serializer: KSerializer<Asn1Type>
 ) : Asn1Decoders<Asn1Type, AbstractType> {
 
     override operator fun invoke(asn1Representation: Asn1Type): AbstractType =
-        runRethrowing { convertingBuilder(asn1Representation) }
+        runRethrowingExceptTerminal { convertingBuilder(asn1Representation) }
 
     override operator fun invoke(asn1Element: Asn1Element): AbstractType =
         invoke(Signum.Der.decodeFromTlv(serializer, asn1Element))

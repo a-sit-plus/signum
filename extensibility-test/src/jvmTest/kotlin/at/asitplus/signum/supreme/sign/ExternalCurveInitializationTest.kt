@@ -133,7 +133,7 @@ internal object ExternalCurveInitializationScenarios {
 
     @JvmStatic fun registerBeforeInstall() {
         ServiceLoader.register<ECCurveProvider>(ExternalCurveAddon)
-        ServiceLoader.load<ECCurveProvider>().single() shouldBeSameInstanceAs ExternalCurveAddon
+        // registering installs the built-ins first: three built-in curves plus the external one
         ECCurve.entries.size shouldBe 4
         ServiceLoader.register<Asn1PublicKeyFormatProvider>(ExternalCurveAddon)
         verifyCurveState()
@@ -142,13 +142,13 @@ internal object ExternalCurveInitializationScenarios {
     @JvmStatic fun shadowBeforeInstall() {
         ServiceLoader.register<ECCurveProvider>(ExternalCurveAddon)
         ServiceLoader.register<ECCurveProvider>(ShadowCurveProvider)
-        ServiceLoader.load<ECCurveProvider>().first() shouldBeSameInstanceAs ShadowCurveProvider
         val entries = ECCurve.entries
         entries.size shouldBe 5
         entries.any { it === ShadowP256 } shouldBe true
-        ECCurve.valueOf("SECP_256_R_1") shouldBeSameInstanceAs ECCurve.SECP_256_R_1
+        // built-ins rank behind overrides even when they are installed later
+        ECCurve.valueOf("SECP_256_R_1") shouldBeSameInstanceAs ShadowP256
         ServiceLoader.register<Asn1PublicKeyFormatProvider>(ExternalCurveAddon)
-        verifyCurveState()
+        verifyCurveState(expectedP256Lookup = ShadowP256)
     }
 
     @JvmStatic fun shadowAfterInstall() {

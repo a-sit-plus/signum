@@ -8,6 +8,8 @@ import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.WithSourceRepresentation
 import at.asitplus.signum.indispensable.installIndispensable
 import at.asitplus.signum.indispensable.misc.BitLength
+import at.asitplus.signum.indispensable.misc.ConsumptionGuardedSequence
+import at.asitplus.signum.indispensable.misc.attempt
 
 /** A digest (hash function) algorithm. */
 interface Digest : WithSourceRepresentation {
@@ -48,12 +50,30 @@ interface Asn1DigestAlgorithmProvider {
 // @Service
 /** Provider contract for computing digests. */
 interface DigestOperationProvider {
-    /** If the Digest in question is supported by this provider, return the digest value; otherwise, return null or throw */
+    /**
+     * If the [digest] in question is supported by this provider, return the digest value of the concatenation of
+     * [data]; otherwise, return `null` or throw [at.asitplus.signum.UnsupportedCryptoException].
+     *
+     * [data] may be one-shot or stream-backed, so it is offered to one provider only: a provider must decline
+     * **before** obtaining its iterator. A decline after that fails the whole call with
+     * [at.asitplus.signum.ProviderOperationFailed]; the input is never passed on to another provider.
+     */
     suspend fun doDigest(digest: Digest, data: Sequence<ByteArray>): ByteArray?
 }
 
-/** Computes this digest over the concatenation of [data], as determined by the loaded [DigestOperationProvider]s. */
-suspend fun Digest.digest(data: Sequence<ByteArray>): ByteArray =
-    ServiceLoader.load<DigestOperationProvider>().get(this) { doDigest(it, data) }
+/**
+ * Computes this digest over the concatenation of [data], as determined by the loaded [DigestOperationProvider]s.
+ *
+ * [data] is iterated at most once. If the provider that started reading it fails or declines,
+ * [at.asitplus.signum.ProviderOperationFailed] is thrown and no other provider is consulted.
+ * @throws at.asitplus.signum.UnsupportedCryptoException if no provider supports this digest
+ * @throws at.asitplus.signum.ProviderOperationFailed if the selected provider fails
+ */
+suspend fun Digest.digest(data: Sequence<ByteArray>): ByteArray {
+    val guarded = ConsumptionGuardedSequence(data)
+    return ServiceLoader.load<DigestOperationProvider>().getSuspending(this) { digest ->
+        guarded.attempt("Digest computation", this) { doDigest(digest, guarded) }
+    }
+}
 /** Computes this digest over [data]. */
 suspend fun Digest.digest(data: ByteArray) = digest(sequenceOf(data))

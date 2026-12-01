@@ -227,7 +227,15 @@ sealed class EcdsaPrivateKey private constructor(
 internal fun positive(value: BigInteger): Asn1Integer.Positive =
     value.toAsn1Integer() as Asn1Integer.Positive
 
-/** Built-in [Asn1PrivateKeyFormatProvider] for RSA and ECDSA keys. ECDSA keys that carry their public key are handled for built-in curves only. */
+/**
+ * Built-in [Asn1PrivateKeyFormatProvider] for RSA and ECDSA keys. ECDSA keys that carry their public key are handled for
+ * built-in curves only.
+ *
+ * Decoding declines unknown algorithms, EC keys with explicit or unknown curve parameters and malformed key bodies.
+ * Because the input is private, a malformed body is declined with a plain [at.asitplus.signum.UnsupportedCryptoException]
+ * that names only the key type, never with the parser's message.
+ */
+@OptIn(SignumInternals::class)
 object IndispensableAsn1PrivateKeyFormatsProvider : Asn1PrivateKeyFormatProvider {
     override fun encodeToAsn1(value: PrivateKey): Pkcs8PrivateKeyInfo? = when (value) {
         is RsaPrivateKey -> value.asn1.toRepresentation()
@@ -237,15 +245,21 @@ object IndispensableAsn1PrivateKeyFormatsProvider : Asn1PrivateKeyFormatProvider
     }
 
     override fun decodeFromAsn1(privateKeyInfo: Pkcs8PrivateKeyInfo) : PrivateKey? {
-        require(privateKeyInfo.version == Pkcs8PrivateKeyInfo.Version.V1) { "PKCS#8 Private Key VERSION must be 1" }
-        return when (privateKeyInfo.algorithmOid) {
-            RsaPrivateKey.oid -> RsaPrivateKey.fromAsn1(privateKeyInfo)
+        val decoded = when (privateKeyInfo.algorithmOid) {
+            RsaPrivateKey.oid -> parsingPrivateEncoding("RSA private key") { RsaPrivateKey.fromAsn1(privateKeyInfo) }
             EcdsaPrivateKey.oid -> {
-                val curveOid = (privateKeyInfo.algorithmParameters as? Asn1Primitive)?.let(ObjectIdentifier::decodeFromTlv)
-                if (curveOid != null && BuiltInECCurve.entries.none { it.oid == curveOid }) null
-                else EcdsaPrivateKey.fromAsn1(privateKeyInfo)
+                // recognise the named curve before parsing: explicit (structured) or unknown curves belong to other providers
+                val curveOid = when (val parameters = privateKeyInfo.algorithmParameters) {
+                    null -> null // SEC1 may name the curve inside the key body
+                    is Asn1Primitive -> parsingPrivateEncoding("EC private key curve") { ObjectIdentifier.decodeFromTlv(parameters) }
+                    else -> return null
+                }
+                if (curveOid != null && BuiltInECCurve.entries.none { it.oid == curveOid }) return null
+                parsingPrivateEncoding("EC private key") { EcdsaPrivateKey.fromAsn1(privateKeyInfo) }
             }
-            else -> null
+            else -> return null
         }
+        require(privateKeyInfo.version == Pkcs8PrivateKeyInfo.Version.V1) { "PKCS#8 Private Key VERSION must be 1" }
+        return decoded
     }
 }
