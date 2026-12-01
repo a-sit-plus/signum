@@ -8,6 +8,7 @@ import at.asitplus.signum.indispensable.pki.AttributeTypeAndValue
 import at.asitplus.signum.indispensable.pki.AttributeTypeAndValueAsn1Provider
 import at.asitplus.signum.indispensable.pki.AttributeTypeAndValueProvider
 import at.asitplus.signum.indispensable.pki.AttributeTypeAndValueProvider.*
+import at.asitplus.signum.indispensable.pki.Name
 import at.asitplus.signum.indispensable.pki.TextAttributeTypeAndValue
 import at.asitplus.signum.indispensable.pki.wellKnownAttributeOidForAlias
 
@@ -17,6 +18,16 @@ class CommonName(text: String) : TextAttributeTypeAndValue(Companion.oid, text) 
         override val oid = AttributeTypeAndValue.OID.commonName
     }
 }
+
+/**
+ * All [CommonName] attributes of this [Name], in encoding order. This includes attributes of multi-valued
+ * relative distinguished names. Empty if the name contains no common name.
+ *
+ * Attributes are only decoded into [CommonName] while the PKIX providers are installed
+ * (see `Signum.installPkix()`); otherwise, they remain generic attributes and are not listed.
+ */
+val Name.commonNames: List<CommonName>
+    get() = relativeDistinguishedNames.flatMap { it.attrsAndValues }.filterIsInstance<CommonName>()
 
 /** Text-valued attribute of type `countryName`, holding [text]. */
 class Country(text: String) : TextAttributeTypeAndValue(Companion.oid, text) {

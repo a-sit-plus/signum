@@ -23,12 +23,25 @@ so that the example is deterministic:
 --8<-- "at/asitplus/signum/examples/pkix/CertificateChainExample.kt:pkix-chain-keys"
 ```
 
+1. Registers _Supreme_ as the provider that creates and verifies signatures.
+2. Registers the PKIX decoders, so that extensions and names are read and written as typed classes.
+3. The validity period is fixed instead of derived from the clock, so that the example is deterministic.
+4. Creates a signer with a freshly generated, ephemeral P-256 key that signs using ECDSA with SHA-256. The intermediate and leaf signers are created the same way.
+
 The root certificate is self-issued: issuer and subject are the same name, and the root signs its own `TbsCertificate`.
 `BasicConstraints` marks it as a CA that may sign at most one more level of CAs, and `KeyUsage` restricts what its key may be used for.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/CertificateChainExample.kt:pkix-chain-root"
 ```
+
+1. A distinguished name consisting of an organization and a common name. It serves as both issuer and subject of the root.
+2. The key identifier is the SHA-256 hash of the encoded public key. Identifiers need not be SHA-1 hashes; any unique value is valid.
+3. The root signs its own `TbsCertificate`, which yields a `Certificate`.
+4. Issuer and subject are identical, which makes the certificate self-issued.
+5. This certificate is a CA. At most one further CA level may follow below it.
+6. The key may only be used to sign certificates and revocation lists.
+7. Identifies this certificate's key, so that issued certificates can refer to it.
 
 The intermediate CA is signed by the root. Its `AuthorityKeyIdentifier` points at the root's `SubjectKeyIdentifier`,
 and its path length constraint of zero means that it may only issue end-entity certificates:
@@ -37,11 +50,27 @@ and its path length constraint of zero means that it may only issue end-entity c
 --8<-- "at/asitplus/signum/examples/pkix/CertificateChainExample.kt:pkix-chain-intermediate"
 ```
 
+1. The intermediate CA's own distinguished name.
+2. The root's signer signs this certificate, so the root is the issuer.
+3. The issuer name is the root's subject name, which links the two certificates.
+4. The certificate carries the intermediate's public key, not the signer's, so the intermediate can later sign certificates itself.
+5. A path length constraint of zero: this CA may only issue end-entity certificates.
+6. Refers to the root's key identifier, so that the issuer's certificate can be found.
+
 The leaf is signed by the intermediate CA. It is not a CA itself, may be used for `serverAuth`, and lists its host names as `SubjectAlternativeName`:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/CertificateChainExample.kt:pkix-chain-leaf"
 ```
+
+1. The key identifier is again the SHA-256 hash of the encoded public key.
+2. The intermediate's signer signs the leaf.
+3. The issuer is the intermediate CA.
+4. An end-entity certificate: it must not be used to issue certificates.
+5. The key may only be used to create digital signatures, as required for a TLS server.
+6. The certificate may be used to authenticate a TLS server.
+7. The host names this certificate is valid for.
+8. Refers to the intermediate's key identifier.
 
 Finally, we export the chain as PEM:
 
@@ -49,9 +78,8 @@ Finally, we export the chain as PEM:
 --8<-- "at/asitplus/signum/examples/pkix/CertificateChainExample.kt:pkix-chain-pem"
 ```
 
-**What was asserted:** the root is self-issued and carries the expected `BasicConstraints`. The signature of each certificate verifies under its issuer's key.
-The intermediate's issuer is the root's subject, the leaf carries `serverAuth` and both names, and its `AuthorityKeyIdentifier` equals the intermediate's `SubjectKeyIdentifier`.
-The PEM contains three certificates, and parsing them back yields byte-identical DER.
+1. A `CertificateChain` is a list of certificates with the leaf first and the root last. The properties `leaf` and `root` select them.
+2. Encodes every certificate as a PEM block and joins them into a single string.
 
 See [_Indispensable PKIX_](indispensable-pkix.md#typed-extensions) for all typed extensions and [_Supreme_](supreme.md#signature-creation) for signers.
 
@@ -69,6 +97,12 @@ The client creates an ephemeral signer and signs a `TbsCertificationRequest`. Th
 --8<-- "at/asitplus/signum/examples/pkix/CsrIssuanceExample.kt:pkix-csr-create"
 ```
 
+1. The client's ephemeral P-256 signer. Its key pair is the one the certificate will be issued for.
+2. Signs the request with the client's private key. The signature proves possession of that key.
+3. The public key that the certificate is requested for.
+4. The extension request: extensions the client asks the CA to include in the certificate.
+5. Encodes the signed request as PEM, ready to be sent to the back-end.
+
 The back-end parses the PEM and verifies the CSR's signature, which proves that the requester holds the private key.
 It then copies the requested name into the certificate that it signs with its own key:
 
@@ -76,12 +110,17 @@ It then copies the requested name into the certificate that it signs with its ow
 --8<-- "at/asitplus/signum/examples/pkix/CsrIssuanceExample.kt:pkix-csr-issue"
 ```
 
+1. Parses the PEM into a `CertificationRequest`.
+2. Verifies the signature against the public key contained in the request. Throws if it does not match.
+3. Picks the requested `SubjectAlternativeName` from the extension request.
+4. The back-end's signer. A real CA would load its key instead of generating one.
+5. Signs the new certificate with the CA's key.
+6. The subject is taken over from the request.
+7. The certificate is issued for the public key from the request.
+8. Copies the requested names into the certificate.
+
 !!! warning
     Copying a requested name is a policy decision. A real back-end checks that the requester is entitled to every name it asks for!
-
-**What was asserted:** the CSR PEM has the `CERTIFICATE REQUEST` label, and the parsed request carries the client's public key, subject and SAN.
-The issued certificate has the same subject, public key and SAN, and verifies under the CA key.
-A CSR whose signature was made by a different key is rejected.
 
 ## Working with Someone Else's PKI
 
@@ -89,7 +128,6 @@ A CSR whose signature was made by a different key is rejected.
     This example requires _Indispensable PKIX_. It uses the PKIX types without a crypto provider.
 
 Not every certificate comes from your own code. This example reads a chain that a third party issued.
-It is a test-fixture chain from the library's own test resources, held in a string `foreignChainPem` that is declared outside the snippets.
 
 Parsing is a single call. Remember to install the PKIX types first, so that extensions and names are decoded into their typed classes:
 
@@ -97,17 +135,33 @@ Parsing is a single call. Remember to install the PKIX types first, so that exte
 --8<-- "at/asitplus/signum/examples/pkix/ForeignPkiExample.kt:pkix-foreign-parse"
 ```
 
-Extensions and names are read by type. `findExtension` returns the typed extension, or `null`:
+1. Registers the PKIX decoders, so that extensions and names are decoded into their typed classes.
+2. `foreignChainPem` holds a PEM-encoded certificate chain issued by a third party. `Certificate.fromAsn1.list` parses every certificate in it.
+3. `CertificateChain.leaf` is the first certificate of the chain: the end-entity certificate.
+4. `CertificateChain.root` is the last certificate of the chain. In this chain, it is self-issued and hence the trust anchor.
+
+Extensions and names are read by type. `findExtension` returns the typed extension, or `null`.
+The common names of a `Name` are available through the `commonNames` property, which lists every `CommonName` attribute, including those in multi-valued RDNs:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/ForeignPkiExample.kt:pkix-foreign-typed"
 ```
 
-The leaf also carries a critical extension that _Signum_ does not know. It does not get lost; it is kept as a `CertificateExtension.Unknown` (which needs the `SignumInternals` opt-in, as the snippet shows), including its OID and criticality:
+1. Returns the typed `KeyUsage` extension of the leaf, or `null` if the leaf has none. The next line does the same for the authority key identifier.
+2. The same lookup works on any certificate, here on the root. The next line reads the root's subject key identifier.
+3. `commonNames` lists all `CommonName` attributes of the subject. `single()` asserts that there is exactly one.
+4. Renders the issuer name as an RFC 2253 string, with the most specific RDN first.
+
+A certificate may carry extensions that _Signum_ does not know. Critical extensions deserve attention, because a relying party must reject a certificate whose critical extension it does not understand.
+We therefore first filter the leaf's extensions by criticality. Then, for demonstration purposes, we use the `SignumInternals` opt-in to show that an unknown extension does not get lost; it is retained as a `CertificateExtension.Unknown`, including its OID and criticality:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/ForeignPkiExample.kt:pkix-foreign-unknown"
 ```
+
+1. Every extension has a `critical` flag. This selects the critical ones and collects their OIDs.
+2. `CertificateExtension.Unknown` is an internal representation, hence the opt-in. Production code should not depend on it; this is only shown to demonstrate that nothing is dropped.
+3. The retained extension exposes its OID and criticality, which are all that is known about it.
 
 Parsed values retain their encoding. Re-encoding a parsed chain therefore yields exactly the bytes that came in:
 
@@ -115,14 +169,21 @@ Parsed values retain their encoding. Re-encoding a parsed chain therefore yields
 --8<-- "at/asitplus/signum/examples/pkix/ForeignPkiExample.kt:pkix-foreign-reencode"
 ```
 
+1. Extracts the original DER bytes from the PEM blocks by hand, independently of _Signum_'s parser.
+2. Parses the chain with _Signum_.
+3. Encodes every parsed certificate back to DER.
+4. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
+
 The same holds for extensions whose body is malformed. They fall back to an unknown extension, and re-encoding is byte-exact:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/ForeignPkiExample.kt:pkix-foreign-malformed"
 ```
 
-**What was asserted:** the chain has two certificates, and the leaf's issuer is the second certificate's subject. `KeyUsage`, `AuthorityKeyIdentifier`, `BasicConstraints` (including path length), `SubjectKeyIdentifier`, the common name and the RFC 2253 issuer string have the expected values.
-There is exactly one unknown critical extension with the expected OID. The re-encoded DER equals the decoded PEM bytes, and the malformed `certificatePolicies` extension is an unknown, critical extension that re-encodes exactly.
+1. The DER encoding of a `certificatePolicies` extension (OID 2.5.29.32), marked critical, whose body is not a valid `CertificatePolicies` value.
+2. Decoding does not fail. The malformed extension is retained as an unknown extension.
+3. Encodes the extension again.
+4. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
 
 This is the semantic class versus representation split in action; see [_Indispensable_](indispensable.md#semantic-data-classes-vs-representations),
 [Unknown vs. Malformed Values](indispensable-pkix.md#unknown-vs-malformed-values) and [Representations and Encoding](extensibility.md#representations-and-encoding).

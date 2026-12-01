@@ -6,8 +6,11 @@ import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.pki.Certificate
+import at.asitplus.signum.indispensable.pki.CertificateChain
+import at.asitplus.signum.indispensable.pki.leaf
+import at.asitplus.signum.indispensable.pki.root
+import at.asitplus.signum.indispensable.pki.attributes.commonNames
 import at.asitplus.signum.indispensable.pki.CertificateExtension
-import at.asitplus.signum.indispensable.pki.attributes.CommonName
 import at.asitplus.signum.indispensable.pki.extn.AuthorityKeyIdentifier
 import at.asitplus.signum.indispensable.pki.extn.BasicConstraints
 import at.asitplus.signum.indispensable.pki.extn.KeyUsage
@@ -27,81 +30,82 @@ import kotlin.io.encoding.Base64
 val ForeignPkiExample by testSuite {
     test("A foreign chain is read through typed extensions and names") {
         // --8<-- [start:pkix-foreign-parse]
-        Signum.installPkix()
+        /* (1)! */ Signum.installPkix()
 
-        val chain = Certificate.fromAsn1.list(foreignChainPem).toList()
-        val leaf = chain.first()
-        val issuer = chain.last()
+        /* (2)! */ val chain: CertificateChain = Certificate.fromAsn1.list(foreignChainPem).toList()
+        /* (3)! */ val leaf = chain.leaf
+        /* (4)! */ val root = chain.root
         // --8<-- [end:pkix-foreign-parse]
         chain shouldHaveSize 2
-        leaf.tbsCertificate.issuerName shouldBe issuer.tbsCertificate.subjectName
+        leaf.tbsCertificate.issuerName shouldBe root.tbsCertificate.subjectName
 
         // --8<-- [start:pkix-foreign-typed]
-        val keyUsage = leaf.findExtension<KeyUsage>()
+        /* (1)! */ val keyUsage = leaf.findExtension<KeyUsage>()
         val authorityKey = leaf.findExtension<AuthorityKeyIdentifier>()
-        val issuerIsCa = issuer.findExtension<BasicConstraints>()
-        val issuerKeyId = issuer.findExtension<SubjectKeyIdentifier>()
+        /* (2)! */ val rootIsCa = root.findExtension<BasicConstraints>()
+        val rootKeyId = root.findExtension<SubjectKeyIdentifier>()
 
-        val subjectCommonName = leaf.tbsCertificate.subjectName.relativeDistinguishedNames
-            .flatMap { it.attrsAndValues }
-            .filterIsInstance<CommonName>()
-            .single()
-            .text
-        val issuerName = leaf.tbsCertificate.issuerName.toRfc2253String()
+        /* (3)! */ val subjectCommonName = leaf.tbsCertificate.subjectName.commonNames.single().text
+        /* (4)! */ val issuerName = leaf.tbsCertificate.issuerName.toRfc2253String()
         // --8<-- [end:pkix-foreign-typed]
         keyUsage?.keyUsage shouldBe setOf(UsageBit.DIGITAL_SIGNATURE, UsageBit.DECIPHER_ONLY)
         keyUsage?.critical shouldBe true
         authorityKey?.keyIdentifier?.toList() shouldBe listOf<Byte>(1, 2, 3, 4)
-        issuerIsCa?.ca shouldBe true
-        issuerIsCa?.pathLenConstraint shouldBe 10u
-        issuerKeyId?.keyIdentifier?.toList() shouldBe authorityKey?.keyIdentifier?.toList()
+        rootIsCa?.ca shouldBe true
+        rootIsCa?.pathLenConstraint shouldBe 10u
+        rootKeyId?.keyIdentifier?.toList() shouldBe authorityKey?.keyIdentifier?.toList()
         subjectCommonName shouldBe "*.google.com"
         issuerName shouldBe "CN=FakeCertificateAuthority,OU=Eng,O=Google,L=London,ST=London,C=GB"
     }
 
     test("An extension nobody knows stays readable and is not lost") {
         val chain = Certificate.fromAsn1.list(foreignChainPem).toList()
-        val leaf = chain.first()
+        val leaf = chain.leaf
 
         // --8<-- [start:pkix-foreign-unknown]
-        @OptIn(SignumInternals::class)
-        val unknown = leaf.tbsCertificate.extensions.filter { it is CertificateExtension.Unknown }
+        /* (1)! */ val criticalExtensions = leaf.tbsCertificate.extensions.filter { it.critical }
+        val criticalOids = criticalExtensions.map { it.oid }
 
-        val unknownOids = unknown.map { it.oid }
-        val unknownIsCritical = unknown.single().critical
+        /* (2)! */ @OptIn(SignumInternals::class)
+        val unknown = leaf.tbsCertificate.extensions
+            .filterIsInstance<CertificateExtension.Unknown>()
+            .map { it.oid to it.critical }
+        /* (3)! */ val (unknownOid, unknownIsCritical) = unknown.single()
         // --8<-- [end:pkix-foreign-unknown]
-        unknownOids shouldBe listOf(ObjectIdentifier("2.5.29.15.9.9.9.9"))
+        criticalOids shouldContain ObjectIdentifier("2.5.29.15.9.9.9.9")
+        criticalOids shouldHaveSize 2
+        unknownOid shouldBe ObjectIdentifier("2.5.29.15.9.9.9.9")
         unknownIsCritical shouldBe true
         leaf.criticalExtensionOids shouldContain ObjectIdentifier("2.5.29.15.9.9.9.9")
         leaf.tbsCertificate.extensions shouldHaveSize 3
     }
 
     test("Re-encoding a parsed chain yields the original bytes") {
-        val originals = Regex("-----BEGIN CERTIFICATE-----([^-]+)-----END CERTIFICATE-----")
+        // --8<-- [start:pkix-foreign-reencode]
+        /* (1)! */ val originals = Regex("-----BEGIN CERTIFICATE-----([^-]+)-----END CERTIFICATE-----")
             .findAll(foreignChainPem)
             .map { Base64.Mime.decode(it.groupValues[1]) }
             .toList()
 
-        // --8<-- [start:pkix-foreign-reencode]
-        val chain = Certificate.fromAsn1.list(foreignChainPem).toList()
-        val reencoded = chain.map { it.asn1.toDer() }
+        /* (2)! */ val chain = Certificate.fromAsn1.list(foreignChainPem).toList()
+        /* (3)! */ val reencoded = chain.map { it.asn1.toDer() }
+
+        /* (4)! */ reencoded.map { it.toList() } shouldBe originals.map { it.toList() }
         // --8<-- [end:pkix-foreign-reencode]
         originals shouldHaveSize 2
-        reencoded.map { it.toList() } shouldBe originals.map { it.toList() }
     }
 
     test("A malformed extension body is kept as an unknown extension and re-encodes exactly") {
         // --8<-- [start:pkix-foreign-malformed]
-        // certificatePolicies (2.5.29.32), marked critical, whose body is not a valid CertificatePolicies value
-        val der = "300c0603551d200101ff04023001".hexToByteArray()
+        /* (1)! */ val der = "300c0603551d200101ff04023001".hexToByteArray()
 
-        val extension = CertificateExtension.fromAsn1(der)
-        val reencoded = extension.asn1.toDer()
+        /* (2)! */ val extension = CertificateExtension.fromAsn1(der)
+        /* (3)! */ val reencoded = extension.asn1.toDer()
+        /* (4)! */ reencoded.toList() shouldBe der.toList()
         // --8<-- [end:pkix-foreign-malformed]
         @OptIn(SignumInternals::class)
         extension.shouldBeInstanceOf<CertificateExtension.Unknown>()
         extension.oid shouldBe ObjectIdentifier("2.5.29.32")
         extension.critical shouldBe true
-        reencoded.toList() shouldBe der.toList()
     }
 }
