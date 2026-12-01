@@ -8,24 +8,36 @@ import at.asitplus.signum.dsl.DSL
 import at.asitplus.signum.dsl.DSLConfigureFn
 
 
+/** Decrypts data using an asymmetric private key. Obtain an instance using [decryptorFor]. */
 sealed interface Decryptor {
+    /** The asymmetric encryption algorithm this decryptor implements. */
     val algorithm: AsymmetricEncryptionAlgorithm
+    /** The private key used for decryption. */
     val privateKey: PrivateKey
 
-
+    /**
+     * Decrypts [data].
+     *
+     * @throws IllegalArgumentException if [data] is longer than the key's modulus
+     */
     @Throws(Throwable::class)
     suspend fun decrypt(data: ByteArray): ByteArray
 
 
+    /** A [Decryptor] for RSA. */
     sealed class RSA(
         final override val algorithm: AsymmetricEncryptionAlgorithm.RSA,
         final override val privateKey: at.asitplus.signum.indispensable.sign.RsaPrivateKey
     ) : Decryptor
 }
 
+/** Platform-specific configuration of a [Decryptor]. */
 expect class PlatformDecryptorConfiguration internal constructor() : DSL.Data
+/** DSL configuration function for [PlatformDecryptorConfiguration]. */
 typealias ConfigurePlatformDecryptor = DSLConfigureFn<PlatformDecryptorConfiguration>
+/** Platform-specific configuration of an [Encryptor]. */
 expect class PlatformEncryptorConfiguration internal constructor() : DSL.Data
+/** DSL configuration function for [PlatformEncryptorConfiguration]. */
 typealias ConfigurePlatformEncryptor = DSLConfigureFn<PlatformEncryptorConfiguration>
 
 
@@ -37,6 +49,7 @@ internal expect suspend fun decryptRSAImpl(
     config: PlatformDecryptorConfiguration
 ): ByteArray
 
+/** RSA [Decryptor] backed by the platform's cryptographic library. Obtain an instance using [decryptorFor]. */
 class PlatformRSADecryptor
 internal constructor(
     algorithm: AsymmetricEncryptionAlgorithm.RSA, privateKey: RsaPrivateKey,
@@ -53,8 +66,10 @@ internal constructor(
 }
 
 /**
- * Obtains a Decryptor.
+ * Obtains a [Decryptor] for this algorithm using [privateKey].
  *
+ * @throws IllegalArgumentException if [privateKey] does not match this algorithm
+ * @throws at.asitplus.signum.UnsupportedCryptoException if this algorithm is not supported
  * @see PlatformDecryptorConfiguration
  */
 fun AsymmetricEncryptionAlgorithm.decryptorFor(
@@ -74,7 +89,7 @@ private fun AsymmetricEncryptionAlgorithm.decryptorForImpl(
         else -> throw UnsupportedCryptoException("Unsupported asymmetric encryption algorithm: $this")
     }
 /**
- * Obtains a Decryptor.
+ * Obtains an RSA [Decryptor] for this algorithm using [privateKey].
  *
  * @see PlatformDecryptorConfiguration
  */

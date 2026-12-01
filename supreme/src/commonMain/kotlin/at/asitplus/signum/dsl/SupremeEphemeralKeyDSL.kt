@@ -5,18 +5,21 @@ import at.asitplus.signum.indispensable.digest.WellKnownDigest
 import at.asitplus.signum.indispensable.nativeDigest
 import at.asitplus.signum.indispensable.sign.RsaAlgorithm
 
+/** Configuration of an ephemeral ECDSA signer. Select it using [EphemeralSignerConfiguration.ec]. */
 class EphemeralEcdsaConfiguration : EphemeralSignerConfiguration.AlgorithmSpecific() {
     /** The curve to operate on. Defaults to [secp256r1][ECCurve.SECP_256_R_1]. */
     var curve: ECCurve = ECCurve.SECP_256_R_1
     /** The digest to sign over. Explicit `null` to sign over raw input. Omit to derive from curve. */
     internal var _digestSpecified = false
+    /** The digest to sign over. Explicit `null` to sign over raw input. Omit to derive from curve. */
     var digest: WellKnownDigest? = null
         get() = if (_digestSpecified) field else curve.nativeDigest
         set(value) { field = value; _digestSpecified = true }
 }
 
+/** Configuration of an ephemeral RSA signer. Select it using [EphemeralSignerConfiguration.rsa]. */
 class EphemeralRsaConfiguration : EphemeralSignerConfiguration.AlgorithmSpecific() {
-    /** The digest to sign over. Defaults to [SHA384][WellKnownDigest.SHA384]. */
+    /** The digest to sign over. Defaults to [SHA512][WellKnownDigest.SHA512]. */
     var digest : WellKnownDigest = WellKnownDigest.SHA512
     /** The padding algorithm to use. Defaults to [PSS][RsaAlgorithm.Padding.PSS]. */
     var padding : RsaAlgorithm.Padding = RsaAlgorithm.Padding.PSS
@@ -24,8 +27,10 @@ class EphemeralRsaConfiguration : EphemeralSignerConfiguration.AlgorithmSpecific
     var bits: Int = 3072
 }
 
+/** Generates an ephemeral elliptic-curve (ECDSA) key. */
 val EphemeralSignerConfiguration.ec get() =
     _algSpecific.option("SIGNUM_ECDSA", ::EphemeralEcdsaConfiguration)
 
+/** Generates an ephemeral RSA key. */
 val EphemeralSignerConfiguration.rsa get() =
     _algSpecific.option("SIGNUM_RSA", ::EphemeralRsaConfiguration)

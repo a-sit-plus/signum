@@ -36,6 +36,7 @@ import java.security.spec.ECGenParameterSpec
 import java.security.spec.RSAKeyGenParameterSpec
 import javax.crypto.KeyAgreement
 
+/** [Signer.WithExportableKey] holding a JCA private key. Base of ephemeral signers and of [at.asitplus.signum.supreme.os.JKSSigner]s. Signatures are produced using the JCA. */
 abstract class SupremeEphemeralJvmSigner (internal val privateKey: JCAPrivateKey, protected val provider: JCAProviderRef) : Signer.WithExportableKey {
     override val mayRequireUserUnlock = false
     override suspend fun sign(data: SignatureInput) = SignatureResult.make {
@@ -55,6 +56,7 @@ abstract class SupremeEphemeralJvmSigner (internal val privateKey: JCAPrivateKey
         }
     }
 
+    /** Parses the signature bytes returned by the JCA into the algorithm's [Signature] type. */
     protected abstract fun parseFromJca(bytes: ByteArray): Signature
 
     open class EC internal constructor (privateKey: JCAPrivateKey, provider: JCAProviderRef,
@@ -106,6 +108,7 @@ internal fun getKPGInstance(alg: String, provider: JCAProviderRef) =
         else -> throw ImplementationError("invalid JCAProvider ref")
     }
 
+/** Built-in [InMemoryKeysProvider] for JVM and Android: generates and wraps in-memory keys using the JCA. Handles EC keys on built-in curves and RSA keys. */
 object SupremeJVMInMemoryKeysProvider : InMemoryKeysProvider {
     override suspend fun makeEphemeralSigner(config: EphemeralSignerConfiguration) : SupremeEphemeralJvmSigner? =
         when (val alg = DSL.options(config.ec, config.rsa)) {

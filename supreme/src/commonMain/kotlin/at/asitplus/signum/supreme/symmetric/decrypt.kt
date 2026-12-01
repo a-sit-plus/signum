@@ -13,7 +13,7 @@ private fun SealedBox<*>.requireSupportedAlgorithms(key: SymmetricKey<*>) {
 /**
  * Attempts to decrypt this ciphertext (which may also hold an IV/nonce, and in case of an authenticated ciphertext, authenticated data and auth tag) using the provided [key].
  * This is the generic, untyped decryption function for convenience.
- * **Compared to its narrower-typed cousins is possible to mismatch the characteristics of
+ * **Compared to its narrower-typed cousins, it is possible to mismatch the characteristics of
  * [key] and [SealedBox].**
  */
 @JvmName("decryptGeneric")
@@ -37,7 +37,7 @@ suspend fun <E: SymmetricEncryptionAlgorithm<*, *>> SealedBox<E>.decrypt(key: Sy
 /**
  * Attempts to decrypt this ciphertext (which may also hold an IV/nonce, and in case of an authenticated ciphertext, authenticated data and auth tag) using the provided [key].
  * This is the generic, untyped decryption function for convenience.
- * **Compared to its narrower-typed cousins is possible to mismatch the characteristics of
+ * **Compared to its narrower-typed cousins, it is possible to mismatch the characteristics of
  * [key] and [SealedBox].**
  */
 @JvmName("decryptGeneric")
@@ -48,10 +48,8 @@ suspend fun SealedBox<*>.decrypt(key: SpecializedSymmetricKey): ByteArray = decr
 //required because we don't store MAC info all the way
 /**
  * Attempts to decrypt this ciphertext (which may also hold an IV/nonce) using the provided [key].
- * Do provide [authenticatedData] if required, or else decryption will fail!
- * This is the generic, untyped decryption function for convenience.
- * **Compared to its narrower-typed cousins is possible to mismatch the characteristics of
- * [key] and [SealedBox].**
+ * This is the overload for encrypt-then-MAC algorithms; the [key] needs to carry a dedicated MAC key.
+ * Do provide [authenticatedData] if it was used for encryption, or else decryption will fail!
  */
 @JvmName("decryptAuthenticatedIntegrated")
 @Throws(Throwable::class)
@@ -118,11 +116,8 @@ suspend fun <E: SymmetricEncryptionAlgorithm.Unauthenticated<*>> SealedBox<E>.de
 
 
 /**
- * Attempts to decrypt this ciphertext (which may also hold an IV/nonce, and in case of an authenticated ciphertext, authenticated data and auth tag) using the provided [key].
- * This constrains the [key]'s characteristics to the characteristics of the [SealedBox] to decrypt.
- * It does not, however, prevent mixing up different encryption algorithms with the same characteristics. I.e., it is possible to feed a [SymmetricEncryptionAlgorithm.ChaCha20Poly1305] key into
- * a [AES.GCM] [SealedBox].
- * In such cases, this function throws [IllegalArgumentException].
+ * Decrypts this integrated AEAD sealed box using the raw [secretKey] and [authenticatedData].
+ * The [secretKey] must be exactly as long as the algorithm's key size.
  */
 @JvmName("decryptRawAuthenticated")
 private suspend fun SealedBox<SymmetricEncryptionAlgorithm.Integrated<*>>.decryptInternal(
