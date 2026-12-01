@@ -29,12 +29,12 @@ val SymmetricExamples by testSuite {
 
     test("supreme-sym-gcm") {
         // --8<-- [start:supreme-sym-gcm]
-        val key = SymmetricEncryptionAlgorithm.AES_256.GCM.randomKey()
-        val sealedBox = key.encrypt(secret, authenticatedData = context)
+        /* (1)! */ val key = SymmetricEncryptionAlgorithm.AES_256.GCM.randomKey()
+        /* (2)! */ val sealedBox = key.encrypt(secret, authenticatedData = context)
 
-        val decrypted = sealedBox.decrypt(key, authenticatedData = context)
+        /* (3)! */ val decrypted = sealedBox.decrypt(key, authenticatedData = context)
+        /* (4)! */ decrypted shouldBe secret
         // --8<-- [end:supreme-sym-gcm]
-        decrypted shouldBe secret
         shouldThrowAny { sealedBox.decrypt(key, authenticatedData = "Other context".encodeToByteArray()) }
         shouldThrowAny { sealedBox.decrypt(SymmetricEncryptionAlgorithm.AES_256.GCM.randomKey(), context) }
     }

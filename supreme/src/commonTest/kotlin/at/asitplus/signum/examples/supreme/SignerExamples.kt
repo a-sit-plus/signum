@@ -33,18 +33,18 @@ zxh/z83LcdvgjntLPbRlpulusOaoUHsCataF16M48ef34ufnWLjZsJ0Z
 val SignerExamples by testSuite {
     test("supreme-ephemeral") {
         // --8<-- [start:supreme-ephemeral]
-        val ecSigner = Signer.Ephemeral {
-            ec {
-                curve = ECCurve.SECP_384_R_1
-                digest = Digest.SHA384
+        /* (1)! */ val ecSigner = Signer.Ephemeral {
+            /* (2)! */ ec {
+                /* (3)! */ curve = ECCurve.SECP_384_R_1
+                /* (4)! */ digest = Digest.SHA384
             }
         }
 
-        val rsaSigner = Signer.Ephemeral {
-            rsa {
-                bits = 2048
+        /* (5)! */ val rsaSigner = Signer.Ephemeral {
+            /* (6)! */ rsa {
+                /* (7)! */ bits = 2048
                 digest = Digest.SHA256
-                padding = RsaAlgorithm.Padding.PSS
+                /* (8)! */ padding = RsaAlgorithm.Padding.PSS
             }
         }
         // --8<-- [end:supreme-ephemeral]
@@ -89,14 +89,14 @@ val SignerExamples by testSuite {
         // --8<-- [end:supreme-sign]
 
         // --8<-- [start:supreme-verify]
-        val verifier = signer.signatureAlgorithm.verifierFor(signer.publicKey)
+        /* (1)! */ val verifier = signer.signatureAlgorithm.verifierFor(signer.publicKey)
 
-        val success = verifier.verify(message, signature)
+        /* (2)! */ val success = verifier.verify(message, signature)
 
-        val tamperedMessageRejected = try {
-            verifier.verify("Sign me?".encodeToByteArray(), signature)
-            false
-        } catch (_: InvalidSignature) {
+        /* (3)! */ val tamperedMessageRejected = try {
+            /* (4)! */ verifier.verify("Sign me?".encodeToByteArray(), signature)
+            /* (5)! */ false
+        } /* (6)! */ catch (_: InvalidSignature) {
             true
         }
         // --8<-- [end:supreme-verify]
