@@ -28,10 +28,6 @@ kotlin {
             }
         }
 
-        commonTest.dependencies {
-            implementation(kmmresult())
-        }
-
         jvmTest {
             dependencies {
                 implementation(project(":supreme"))
@@ -46,6 +42,7 @@ exportXCFramework(
     transitiveExports = false,
     static = false,
     serialization("json"),
+    kmmresult(),
     project(":indispensable"),
     libs.awesn1.crypto,
     libs.awesn1.oids,
