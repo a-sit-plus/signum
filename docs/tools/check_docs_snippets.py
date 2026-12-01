@@ -188,7 +188,9 @@ def check_pages(root: Path, regions: dict[str, Region], report: Report) -> set[s
 
 
 def readme_fence(region: Region) -> str:
-    return f"{README_START}\n```kotlin\n{region.text()}\n```\n{README_END}"
+    # Material annotation markers mean nothing on GitHub, so the README gets the code without them.
+    code = re.sub(r"/\*\s*\(\d+\)!\s*\*/ ?", "", region.text())
+    return f"{README_START}\n```kotlin\n{code}\n```\n{README_END}"
 
 
 def check_readme(root: Path, regions: dict[str, Region], report: Report, sync: bool) -> bool:
