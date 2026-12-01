@@ -121,6 +121,23 @@ Verification does the reverse. The signature input is rebuilt from the **receive
 &rarr; For a complete walkthrough with CWT claims and a certificate in the protected header, see
 [COSE_Sign1 as a CWT](examples.md#cose_sign1-as-a-cwt).
 
+### Payloads of Unknown Structure
+
+The payload type is usually known in advance. When it is not, decode the payload as `CborRaw`: a read-only view of a single CBOR data item that keeps
+its exact bytes and all of its tags. Typed payloads are decoded deterministically: a byte string tagged with 24 (embedded CBOR, which is how
+`create` writes typed payloads) is unwrapped, anything else is decoded as it is. `CborRaw` makes that tag visible instead of guessing:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-payload-cborraw"
+```
+
+1. `CborRaw.ByteStringSerializer` reads the payload bytes as one CBOR data item, without assuming any structure.
+2. `payload` is `null` only for `nil`, i.e., a detached payload. An empty byte string is not the same and does not decode to `null`.
+3. `tags` lists the tags of the data item, outermost first. `unwrapEmbedded()` parses the content of a tag-24 byte string.
+4. Navigating the data item is plain Kotlin: `get` looks up map entries, `entries()` lists all of them in order (duplicates included), and `items()` lists array elements.
+
+Serializing a `CoseSigned<CborRaw>` writes the payload bytes back unchanged, so forwarding the structure keeps the signature valid.
+
 ## Headers
 
 `CoseHeader` models protected and unprotected headers, including the standard labels. A few of them deserve a closer look.
