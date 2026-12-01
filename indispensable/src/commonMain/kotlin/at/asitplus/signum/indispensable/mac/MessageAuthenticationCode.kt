@@ -11,6 +11,7 @@ import at.asitplus.signum.indispensable.installIndispensable
 import at.asitplus.signum.indispensable.misc.BitLength
 import at.asitplus.signum.indispensable.misc.bit
 
+/** A message authentication code algorithm. */
 interface MessageAuthenticationCode : WithSourceRepresentation {
     /** output size of MAC */
     val outputLength: BitLength
@@ -48,20 +49,28 @@ interface MessageAuthenticationCode : WithSourceRepresentation {
     }
 }
 
+/** Computes this MAC over the concatenation of [msg] using [key], as determined by the loaded [MessageAuthenticationCodeOperationProvider]s. */
 suspend fun MessageAuthenticationCode.mac(key: ByteArray, msg: Sequence<ByteArray>): ByteArray =
     ServiceLoader.load<MessageAuthenticationCodeOperationProvider>()
         .get(this@mac) { doMAC(it, key, msg) }
+/** Computes this MAC over [msg] using [key]. */
 suspend fun MessageAuthenticationCode.mac(key: ByteArray, msg: ByteArray) = mac(key, sequenceOf(msg))
+/** Computes this MAC over the concatenation of [msg] using [key]. */
 suspend fun MessageAuthenticationCode.mac(key: ByteArray, msg: Iterable<ByteArray>) = mac(key, msg.asSequence())
+/** Computes the MAC of [algorithm] over the concatenation of [msg] using [key]. */
 suspend fun SpecializedMessageAuthenticationCode.mac(key: ByteArray, msg: Sequence<ByteArray>) = algorithm.mac(key, msg)
+/** Computes the MAC of [algorithm] over [msg] using [key]. */
 suspend fun SpecializedMessageAuthenticationCode.mac(key: ByteArray, msg: ByteArray) = algorithm.mac(key, sequenceOf(msg))
+/** Computes the MAC of [algorithm] over the concatenation of [msg] using [key]. */
 suspend fun SpecializedMessageAuthenticationCode.mac(key: ByteArray, msg: Iterable<ByteArray>) = algorithm.mac(key, msg.asSequence())
 
+/** Implemented by types that wrap a [MessageAuthenticationCode] in [algorithm]. */
 interface SpecializedMessageAuthenticationCode {
     val algorithm: MessageAuthenticationCode
 }
 
 // @Service
+/** Provider contract for converting [MessageAuthenticationCode]s to and from their `AlgorithmIdentifier` form. */
 interface Asn1MACAlgorithmProvider {
     /** Return the ASN.1 representation, or null if this provider does not support the value. */
     fun encodeToAsn1(value: MessageAuthenticationCode): X509AlgorithmIdentifier? = null
@@ -71,6 +80,7 @@ interface Asn1MACAlgorithmProvider {
 }
 
 // @Service
+/** Provider contract for computing message authentication codes. */
 interface MessageAuthenticationCodeOperationProvider {
     /** If the [mac] is recognized, perform the MAC operation with the given [key] and [message] */
     suspend fun doMAC(mac: MessageAuthenticationCode, key: ByteArray, message: Sequence<ByteArray>): ByteArray?

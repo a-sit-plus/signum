@@ -9,6 +9,7 @@ import at.asitplus.signum.indispensable.WithSourceRepresentation
 import at.asitplus.signum.indispensable.installIndispensable
 import at.asitplus.signum.indispensable.misc.BitLength
 
+/** A digest (hash function) algorithm. */
 interface Digest : WithSourceRepresentation {
     val name: String
     /** The hash function operates by repeatedly ingesting blocks of this length. Used by RFC 9380 et al. */
@@ -36,6 +37,7 @@ interface Digest : WithSourceRepresentation {
 }
 
 // @Service
+/** Provider contract for converting [Digest]s to and from their `AlgorithmIdentifier` form. */
 interface Asn1DigestAlgorithmProvider {
     /** Return the ASN.1 representation, or null if this provider does not support the value. */
     fun encodeToAsn1(value: Digest): X509AlgorithmIdentifier? = null
@@ -44,11 +46,14 @@ interface Asn1DigestAlgorithmProvider {
     fun decodeFromAsn1(algorithmIdentifier: X509AlgorithmIdentifier): Digest?
 }
 // @Service
+/** Provider contract for computing digests. */
 interface DigestOperationProvider {
     /** If the Digest in question is supported by this provider, return the digest value; otherwise, return null or throw */
     suspend fun doDigest(digest: Digest, data: Sequence<ByteArray>): ByteArray?
 }
 
+/** Computes this digest over the concatenation of [data], as determined by the loaded [DigestOperationProvider]s. */
 suspend fun Digest.digest(data: Sequence<ByteArray>): ByteArray =
     ServiceLoader.load<DigestOperationProvider>().get(this) { doDigest(it, data) }
+/** Computes this digest over [data]. */
 suspend fun Digest.digest(data: ByteArray) = digest(sequenceOf(data))

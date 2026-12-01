@@ -41,6 +41,7 @@ interface AttributeTypeAndValueProvider {
 /** Resolve an uppercase X.500 attribute alias from the core alias table. */
 fun AttributeTypeAndValueProvider.wellKnownAttributeOidForAlias(alias: String): ObjectIdentifier? = AtvWellKnownAliasesProvider.oidForAlias(alias)
 
+/** Fallback [AttributeTypeAndValueProvider] for binary values. */
 @OptIn(SignumInternals::class)
 object AtvAsn1FallbackProvider : AttributeTypeAndValueProvider {
     override fun decodeATV(
@@ -61,6 +62,7 @@ object AtvAsn1FallbackProvider : AttributeTypeAndValueProvider {
     }
 }
 
+/** Fallback [AttributeTypeAndValueProvider] that creates a [TextAttributeTypeAndValue] for any OID key and string value. */
 object AtvOidFallbackProvider: AttributeTypeAndValueProvider {
     override fun decodeATV(
         key: AttributeTypeAndValueProvider.Key,

@@ -13,6 +13,7 @@ import at.asitplus.signum.indispensable.sign.SpecializedSignatureAlgorithm
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Security.*
 
+/** The [SecKeyAlgorithm] corresponding to this encryption algorithm. */
 val AsymmetricEncryptionAlgorithm.secKeyAlgorithm: SecKeyAlgorithm get() = when (this) {
     is AsymmetricEncryptionAlgorithm.RSA -> when(padding){
         at.asitplus.signum.indispensable.asymmetric.RSAPadding.OAEP.SHA1 -> kSecKeyAlgorithmRSAEncryptionOAEPSHA1
@@ -62,6 +63,7 @@ val SignatureAlgorithm.secKeyAlgorithm: SecKeyAlgorithm get() =
     ServiceLoader.load<IosMappingProvider>()
         .get(this, IosMappingProvider::signatureAlgorithmToSecKeyAlgorithm)
 
+/** The [SecKeyAlgorithm] corresponding to [algorithm]. */
 val SpecializedSignatureAlgorithm.secKeyAlgorithm get() = this.algorithm.secKeyAlgorithm
 
 /**
@@ -76,6 +78,7 @@ val SignatureAlgorithm.secKeyAlgorithmPreHashed: SecKeyAlgorithm get() =
     ServiceLoader.load<IosMappingProvider>()
         .get(this, IosMappingProvider::signatureAlgorithmToSecKeyAlgorithmPreHashed)
 
+/** The [SecKeyAlgorithm] corresponding to [algorithm] for pre-hashed data. */
 val SpecializedSignatureAlgorithm.secKeyAlgorithmPreHashed get() = this.algorithm.secKeyAlgorithmPreHashed
 
 /** On iOS, pre-hashing is recommended when possible, because the digest methods take a sequence well, while the
@@ -107,10 +110,12 @@ fun SignatureAlgorithm.parseSecKeySignature(sigBytes: ByteArray) =
 fun SpecializedSignatureAlgorithm.parseSecKeySignature(sigBytes: ByteArray) =
     this.algorithm.parseSecKeySignature(sigBytes)
 
+/** Converts this key to a [SecKeyRef], as determined by the loaded [IosMappingProvider]s. */
 fun PublicKey.toSecKey() =
     ServiceLoader.load<IosMappingProvider>()
         .get(this, IosMappingProvider::publicKeyToSecKey)
 
+/** Converts this [SecKeyRef] to a [PublicKey], as determined by the loaded [IosMappingProvider]s. */
 fun SecKeyRef?.toPublicKey() =
     ServiceLoader.load<IosMappingProvider>()
         .get(this!!) { secKeyToPublicKey(it) }
@@ -120,6 +125,7 @@ fun PrivateKey.WithPublicKey.toSecKey() =
     ServiceLoader.load<IosMappingProvider>()
         .get(this) { privateKeyToSecKey(it) }
 
+/** Converts this [SecKeyRef] to a [PrivateKey.WithPublicKey], as determined by the loaded [IosMappingProvider]s. */
 fun SecKeyRef?.toPrivateKey() =
     ServiceLoader.load<IosMappingProvider>()
         .get(this!!) { secKeyToPrivateKey(it) }

@@ -96,8 +96,10 @@ interface Signer {
     }
 }
 
+/** Signs [data]. */
 suspend inline fun Signer.sign(data: ByteArray) =
     sign(SignatureInput(data))
+/** Signs the concatenation of [data]. */
 suspend inline fun Signer.sign(data: Sequence<ByteArray>) =
     sign(SignatureInput(data))
 

@@ -31,26 +31,33 @@ interface SignatureVerifier {
     @IgnorableReturnValue
     suspend fun verify(data: SignatureInput, sig: Signature): Success
 }
+/** Verifies [sig] over [data]. Throws [InvalidSignature] if it does not verify. */
 @IgnorableReturnValue
 suspend fun SignatureVerifier.verify(data: ByteArray, sig: Signature) =
     verify(SignatureInput(data), sig)
+/** Verifies [sig] over the concatenation of [data]. Throws [InvalidSignature] if it does not verify. */
 @IgnorableReturnValue
 suspend fun SignatureVerifier.verify(data: Sequence<ByteArray>, sig: Signature) =
     verify(SignatureInput(data), sig)
+/** Verifies [sig], which is completed with this verifier's signature algorithm. Throws [InvalidSignature] if it does not verify. */
 @IgnorableReturnValue
 suspend fun SignatureVerifier.verify(data: SignatureInput, sig: AbstractSignature) =
     verify(data, sig.withSignatureAlgorithm(signatureAlgorithm))
+/** Verifies [sig] over [data], completing it with this verifier's signature algorithm. Throws [InvalidSignature] if it does not verify. */
 @IgnorableReturnValue
 suspend fun SignatureVerifier.verify(data: ByteArray, sig: AbstractSignature) =
     verify(SignatureInput(data), sig)
+/** Verifies [sig] over the concatenation of [data], completing it with this verifier's signature algorithm. Throws [InvalidSignature] if it does not verify. */
 @IgnorableReturnValue
 suspend fun SignatureVerifier.verify(data: Sequence<ByteArray>, sig: AbstractSignature) =
     verify(SignatureInput(data), sig)
 
+/** Verifies [signature] over the DER encoding of [input]. Throws [InvalidSignature] if it does not verify. */
 @IgnorableReturnValue
 suspend fun SignatureVerifier.verify(input: TbsCertificate, signature: Signature) =
     verify(input.asn1.toDer(), signature)
 
+/** Verifies the signature of [input] over its TBS certificate. Throws [IllegalArgumentException] if this verifier's signature algorithm does not match the certificate's, and [InvalidSignature] if the signature does not verify. */
 @IgnorableReturnValue
 suspend fun SignatureVerifier.verify(input: Certificate): SignatureVerifier.Success {
     require(this.signatureAlgorithm.equalsCryptographically(input.signatureAlgorithm)) {
@@ -59,9 +66,11 @@ suspend fun SignatureVerifier.verify(input: Certificate): SignatureVerifier.Succ
     return verify(input.tbsCertificate.asn1.toDer(), input.signature)
 }
 
+/** Creates a verifier for this request, using the request's own public key. */
 fun CertificationRequest.verifier() =
     this.signatureAlgorithm.verifierFor(this.tbsCsr.publicKey)
 
+/** Verifies the proof of possession of this request, using its own public key. Throws [InvalidSignature] if it does not verify. */
 suspend fun CertificationRequest.verify() =
     this.verifier().verify(this)
 
@@ -77,6 +86,7 @@ suspend fun SignatureVerifier.verify(input: CertificationRequest): SignatureVeri
 }
 
 // @Service
+/** Provider contract for creating [SignatureVerifier]s. */
 interface SignatureVerifierProvider {
     /**
      * If this [algorithm] is supported by this provider, return a verifier for the given [key].
@@ -86,15 +96,19 @@ interface SignatureVerifierProvider {
     fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration): SignatureVerifier?
 }
 
+/** Creates a [SignatureVerifier] for [key] from the loaded [SignatureVerifierProvider]s. [configure] adjusts the [VerifierConfiguration]. */
 fun SignatureAlgorithm.verifierFor(key: PublicKey, configure: DSLConfigureFn<VerifierConfiguration> = null): SignatureVerifier {
     val config = DSL.resolve(::VerifierConfiguration, configure)
     return ServiceLoader.load<SignatureVerifierProvider>().get(this) { verifierFor(it, key, config) }
 }
 
+/** Creates a [SignatureVerifier] for [key] using [algorithm]. */
 fun SpecializedSignatureAlgorithm.verifierFor(key: PublicKey) = this.algorithm.verifierFor(key)
 
+/** Creates a verifier for the signature algorithm and public key of this TBS certificate, i.e. for self-signed certificates. [configure] adjusts the [VerifierConfiguration]. */
 fun TbsCertificate.verifier(configure: DSLConfigureFn<VerifierConfiguration> = null) =
     this.signatureAlgorithm.verifierFor(this.publicKey, configure)
 
+/** Creates a verifier for the signature algorithm and public key of this certificate, i.e. for self-signed certificates. [configure] adjusts the [VerifierConfiguration]. */
 fun Certificate.verifier(configure: DSLConfigureFn<VerifierConfiguration> = null) =
     tbsCertificate.verifier(configure)

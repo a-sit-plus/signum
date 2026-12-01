@@ -29,6 +29,7 @@ sealed interface SealedBox<out E: SymmetricEncryptionAlgorithm<*, *>> {
     }
 }
 
+/** The nonce of this sealed box. */
 val SealedBox.WithNonce<*>.nonce: ByteArray get() = when (this) {
     is SealedBoxFromCiphertext -> when (this) {
         is SealedBoxFromCiphertextWithNonce -> nonce
@@ -36,6 +37,7 @@ val SealedBox.WithNonce<*>.nonce: ByteArray get() = when (this) {
     }
 }
 
+/** The authentication tag of this sealed box. */
 val SealedBox.Authenticated<*>.authTag: ByteArray get() = when (this) {
     is SealedBoxFromCiphertext -> when (ciphertext) {
         is CipherTextAuthenticated<*> -> ciphertext.authTag

@@ -7,6 +7,7 @@ import at.asitplus.signum.Enumeration
 import at.asitplus.signum.HazardousMaterials
 import at.asitplus.signum.indispensable.digest.Digest
 
+/** Padding schemes for RSA encryption. */
 sealed interface RSAPadding {
     @HazardousMaterials("This padding scheme is vulnerable to Bleichenbacher's attack. Use only with legacy application where you absolutely must")
     object PKCS1 : RSAPadding {
@@ -41,6 +42,7 @@ sealed interface RSAPadding {
 
 }
 
+/** An asymmetric encryption algorithm, identified by its OID. */
 interface AsymmetricEncryptionAlgorithm : Identifiable {
     data class RSA(
         /** The padding to apply to the data. */
