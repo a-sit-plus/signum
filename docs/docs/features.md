@@ -87,7 +87,10 @@ The Supreme crypto provider will return a failure, if key agreement is not suppo
 ## Extensibility
 
 Which areas can a custom provider extend in this release? The table below mirrors [What Can Be Extended](extensibility.md#what-can-be-extended), which has the hooks and the details.
-Full providerization of the "no" rows is planned, but not part of this release.
+
+!!! info "Not everything is a provider yet"
+    The areas marked **no** are not open to custom providers in this release. Future releases will open them up, too.
+    Until then, [Current Limitations](extensibility.md#current-limitations) shows exactly where the boundaries are.
 
 | Area                                          | Extensible by a custom provider? |
 |:----------------------------------------------|:--------------------------------:|
@@ -179,12 +182,12 @@ The cryptography-kotlin column reflects its [official documentation](https://git
 | MAC                         | ✔ (HMAC)                                       | ✔ (HMAC, AES-CMAC)                                    |
 | Key Agreement               | ✔ (ECDH)                                       | ✔ (ECDH, XDH, DH)                                     |
 | KDF/PRF/KSF                 | ✔ (PBKDF2, HKDF, scrypt)                       | ✔ (PBKDF2, HKDF, scrypt)                              |
-| HPKE                        | ✔ (P-256, P-384, P-521 KEMs)                   | not listed in its documentation                       |
-| Hardware-Backed Crypto      | ✔                                              | not listed in its documentation                       |
-| Attestation                 | ✔                                              | not listed in its documentation                       |
+| HPKE                        | ✔ (P-256, P-384, P-521 KEMs)                   | ✗                                                     |
+| Hardware-Backed Crypto      | ✔                                              | ✗                                                     |
+| Attestation                 | ✔                                              | ✗                                                     |
 | X.509, CSR, PKIX types      | ✔                                              | basic ASN.1 and PEM serialization modules             |
-| COSE                        | ✔                                              | not listed in its documentation                       |
-| JOSE                        | ✔                                              | not listed in its documentation                       |
+| COSE                        | ✔                                              | ✗                                                     |
+| JOSE                        | ✔                                              | ✗                                                     |
 | Provider Targets            | JVM, Android, iOS (and any custom provider)    | wraps JDK, Apple, WebCrypto and OpenSSL3 providers    |
 
-"Not listed" means that the documentation page does not mention the feature; it does not claim that it cannot be done.
+✗ in the cryptography-kotlin column means that its official documentation does not list the feature; it does not claim that it cannot be done.
