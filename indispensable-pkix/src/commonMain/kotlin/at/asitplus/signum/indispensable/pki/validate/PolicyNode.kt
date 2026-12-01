@@ -73,6 +73,8 @@ class PolicyNode(
 
     fun copyTree(): PolicyNode = copyTreeInternal(null)
 
+    // The constructor attaches the copy to its parent, so recursive calls may ignore the returned node.
+    @IgnorableReturnValue
     private fun copyTreeInternal(parent: PolicyNode?): PolicyNode =
         PolicyNode(parent, this).also { newNode ->
             children.forEach { it.copyTreeInternal(newNode) }
