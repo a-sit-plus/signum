@@ -8,6 +8,7 @@ at the cost of introducing breaking changes**
 See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for how to upgrade from Signum 3.x / Supreme 0.x.
 
 * awesn1 instead of indispensable-asn1
+* Remove `kmmresult` from Indispensable's API dependencies and XCFramework exports (**breaking**)
 * Move `InvalidSignature` from Supreme (`at.asitplus.signum.supreme.sign`) to Indispensable (`at.asitplus.signum.indispensable.sign`), so that all signature verifiers, including third-party providers, share one failure type; a deprecated typealias remains in Supreme
 * publish javadoc redirect to save space
 * make all provider functions suspend

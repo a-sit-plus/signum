@@ -20,6 +20,7 @@ kotlin {
         commonMain {
             dependencies {
                 api(project(":indispensable"))
+                api(kmmresult())
                 implementation(project(":internals"))
                 api(serialization("cbor"))
                 implementation(libs.multibase)
