@@ -94,9 +94,10 @@ class LegacyCoreExamples {
     fun ephemeralKey() = runTest {
         // --8<-- [start:legacy-ephemeralkey]
         /* (1)! */ val key = EphemeralKey { ec { } }.getOrThrow()
-        /* (2)! */ val signer = key.signer { ec { digest = Digest.SHA256 } }.getOrThrow()
+        /* (2)! */ val sha256Signer = key.signer { ec { digest = Digest.SHA256 } }.getOrThrow()
+        /* (3)! */ val sha384Signer = key.signer { ec { digest = Digest.SHA384 } }.getOrThrow()
         // --8<-- [end:legacy-ephemeralkey]
-        signer.publicKey
+        sha256Signer.publicKey shouldBe sha384Signer.publicKey
     }
 
     @Test

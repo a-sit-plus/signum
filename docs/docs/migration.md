@@ -398,7 +398,12 @@ The providers keep their names and use the same key creation calls, which now re
 
 ### EphemeralKey
 
-`EphemeralKey` was removed. Create a separate `Signer.Ephemeral` for each algorithm, or export the private key from one exportable ephemeral signer and call `signerFor` for each additional algorithm. Exporting has the [security implications described above](#exporting-private-keys).
+`EphemeralKey` was removed. In Supreme 0.x, one ephemeral key could hand out several signers with different digests (and, for RSA, different paddings), and it restricted them through a key-level policy of allowed algorithms.
+
+In Signum 4, `Signer.Ephemeral` creates the key and its signer together, and the signer's algorithm is fixed. This is deliberate: using one key with several algorithms is key reuse that protocols usually avoid. For RSA in particular, using the same key with both PKCS#1 v1.5 and PSS padding is advised against.
+
+Create one ephemeral signer per algorithm instead.
+Exporting the private key and creating further signers from it with `signerFor` is technically possible, but it exposes the key material to your code; see [Exporting Private Keys](#exporting-private-keys).
 
 === "Signum 3.x / Supreme 0.x"
 
@@ -406,8 +411,9 @@ The providers keep their names and use the same key creation calls, which now re
     --8<-- "at/asitplus/signum/legacy/core/LegacyCoreExamples.kt:legacy-ephemeralkey"
     ```
 
-    1. An `EphemeralKey` held key material for reuse.
-    2. It created a signer for the requested algorithm. The current flow uses `exportPrivateKey()` and `signerFor`.
+    1. An `EphemeralKey` created a key pair and kept the private key to itself. By default, its policy allowed every digest.
+    2. `signer` created a signer for this key with SHA-256.
+    3. A second call created another signer for the **same** key, this time with SHA-384. In Signum 4, this is two separate ephemeral signers.
 
 === "Signum 4 / Supreme 1"
 
@@ -415,9 +421,8 @@ The providers keep their names and use the same key creation calls, which now re
     --8<-- "at/asitplus/signum/examples/migration/MigrationExamples.kt:migration-ephemeralkey"
     ```
 
-    1. Create one ephemeral signer.
-    2. Export its private key with the required opt-in.
-    3. Create another signer from that key for the second algorithm.
+    1. An ephemeral signer is created together with its key, and its algorithm (here ECDSA with SHA-256) is fixed.
+    2. A second algorithm gets its own ephemeral signer, and thereby its own key.
 
 ### Verifier Configuration
 
