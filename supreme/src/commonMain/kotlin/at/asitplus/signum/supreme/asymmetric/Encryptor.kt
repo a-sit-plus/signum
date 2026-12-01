@@ -7,14 +7,23 @@ import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.DSL
 
 
+/** Encrypts data using an asymmetric public key. Obtain an instance using [encryptorFor]. */
 sealed interface Encryptor {
+    /** The asymmetric encryption algorithm this encryptor implements. */
     val algorithm: AsymmetricEncryptionAlgorithm
+    /** The public key used for encryption. */
     val publicKey: PublicKey
 
+    /**
+     * Encrypts [data].
+     *
+     * @throws IllegalArgumentException if [data] is longer than the key's modulus
+     */
     @Throws(Throwable::class)
     fun encrypt(data: ByteArray): ByteArray
 
 
+    /** An [Encryptor] for RSA. */
     sealed class RSA(
         final override val algorithm: AsymmetricEncryptionAlgorithm.RSA,
         final override val publicKey: RsaPublicKey
@@ -30,6 +39,7 @@ internal expect fun encryptRSAImpl(
     config: PlatformEncryptorConfiguration
 ): ByteArray
 
+/** RSA [Encryptor] backed by the platform's cryptographic library. Obtain an instance using [encryptorFor]. */
 class PlatformRSAEncryptor
 internal constructor(
     algorithm: AsymmetricEncryptionAlgorithm.RSA, publicKey: RsaPublicKey,
@@ -45,7 +55,11 @@ internal constructor(
 }
 
 /**
- * Obtains an Encryptor.
+ * Obtains an [Encryptor] for this algorithm using [publicKey].
+ *
+ * @throws IllegalArgumentException if [publicKey] does not match this algorithm
+ * @throws at.asitplus.signum.UnsupportedCryptoException if this algorithm is not supported
+ * @see PlatformEncryptorConfiguration
  */
 fun AsymmetricEncryptionAlgorithm.encryptorFor(
     publicKey: PublicKey,
@@ -66,7 +80,9 @@ private fun AsymmetricEncryptionAlgorithm.encryptorForImpl(
     }
 
 /**
- * Obtains an Encryptor.
+ * Obtains an RSA [Encryptor] for this algorithm using [publicKey].
+ *
+ * @see PlatformEncryptorConfiguration
  */
 fun AsymmetricEncryptionAlgorithm.RSA.encryptorFor(
     publicKey: RsaPublicKey,

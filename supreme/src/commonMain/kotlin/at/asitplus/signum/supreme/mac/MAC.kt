@@ -22,6 +22,7 @@ private fun ByteArray.truncateTo(size: BitLength): ByteArray {
     return a
 }
 
+/** Built-in [MessageAuthenticationCodeOperationProvider]: computes HMACs (also truncated ones) using Signum's digest providers. */
 object SupremeHMACOperationsProvider : MessageAuthenticationCodeOperationProvider {
     override suspend fun doMAC(mac: MessageAuthenticationCode, key: ByteArray, message: Sequence<ByteArray>) =
         when (mac) {

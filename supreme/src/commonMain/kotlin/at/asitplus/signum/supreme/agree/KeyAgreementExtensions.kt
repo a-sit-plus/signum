@@ -13,7 +13,7 @@ import at.asitplus.signum.indispensable.sign.InMemoryKeysProvider
  * Generates an ephemeral ECDH private value on the provided [curve].
  *
  * Only providers whose ephemeral key can actually perform key agreement ([UsableECDHPrivateValue]) are selected;
- * a provider returning a signing-only key is skipped in favor of later providers.
+ * a provider returning a signing-only key is skipped in favour of later providers.
  */
 suspend fun KeyAgreementPrivateValue.ECDH.Companion.Ephemeral(curve: ECCurve = ECCurve.SECP_256_R_1)
         : KeyAgreementPrivateValue.ECDH =

@@ -64,8 +64,8 @@ suspend fun <E: SymmetricEncryptionAlgorithm.RequiringNonce<*>> KeyWithNonce<E>.
 
 /**
  * This function can be used to feed a pre-set nonce into encryption functions.
- * This is usually not required, since all algorithms requiting a nonce/IV generate them by default
- * @see at.asitplus.signum.supreme.symmetric.randomNonce
+ * This is usually not required, since all algorithms requiring a nonce/IV generate them by default
+ * @see at.asitplus.signum.indispensable.symmetric.randomNonce
  */
 @HazardousMaterials("Nonce/IV re-use can have catastrophic consequences!")
 @Throws(Throwable::class)
@@ -77,8 +77,8 @@ fun <E: SymmetricEncryptionAlgorithm.RequiringNonce<*>> SymmetricKey<E>.andPrede
 
 /**
  * This function can be used to feed a pre-set nonce into encryption functions.
- * This is usually not required, since all algorithms requiting a nonce/IV generate them by default
- * @see at.asitplus.signum.supreme.symmetric.randomNonce
+ * This is usually not required, since all algorithms requiring a nonce/IV generate them by default
+ * @see at.asitplus.signum.indispensable.symmetric.randomNonce
  */
 @HazardousMaterials("Nonce/IV re-use can have catastrophic consequences!")
 @JvmName("authedKeyWithNonce")
@@ -96,5 +96,7 @@ private typealias KeyWithNonce<E> = Pair<SymmetricKey<E>, ByteArray>
 private typealias KeyWithNonceAuthenticating<E> = Pair<ByteArray, SymmetricKey<E>>
 
 
+/** The nonce/IV of this key-with-nonce pair. */
 val KeyWithNonceAuthenticating<*>.nonce: ByteArray @JvmName("nonceAuthenticating") get() = first
+/** The nonce/IV of this key-with-nonce pair. */
 val KeyWithNonce<*>.nonce: ByteArray get() = second
