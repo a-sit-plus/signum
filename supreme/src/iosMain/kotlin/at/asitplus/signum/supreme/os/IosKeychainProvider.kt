@@ -34,6 +34,9 @@ import platform.Foundation.NSBundle
 import platform.Foundation.NSData
 import platform.LocalAuthentication.*
 import platform.Security.*
+import kotlin.concurrent.Volatile
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 import kotlin.math.min
 import kotlin.time.Duration
 import kotlin.time.TimeSource
@@ -93,6 +96,20 @@ private object LAContextStorage {
 }
 
 /**
+ * Per-operation slot for the freshly created [LAContext] that may be showing an unlock prompt, so that cancelling the
+ * calling coroutine can dismiss the prompt. Installed by [IosSigner.dismissingPromptOnCancellation].
+ */
+private class PendingUnlock : AbstractCoroutineContextElement(PendingUnlock) {
+    companion object Key : CoroutineContext.Key<PendingUnlock>
+    @Volatile var context: LAContext? = null
+}
+
+/** Registers [ctx] as the context that may prompt in the current operation, if it is a fresh one. */
+private suspend fun trackPrompt(ctx: LAContext?, fresh: Boolean) {
+    if (fresh && ctx != null) currentCoroutineContext()[PendingUnlock]?.context = ctx
+}
+
+/**
  * A signer backed by an iOS Keychain key.
  *
  * Signing yields a [SignatureResult.Failure] if the user cancels or fails the authentication
@@ -131,6 +148,37 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
      */
     val authenticationTimeout: Duration? get() = metadata.rawUnlockTimeout
     override val attestation get() = metadata.attestation
+
+    /**
+     * Runs [block] so that cancelling the calling coroutine dismisses an unlock prompt that [block] shows.
+     *
+     * A watcher child coroutine is cancelled as soon as the caller is, which happens while [block] is still blocked
+     * in the native call. It invalidates the fresh [LAContext] registered through [trackPrompt], which makes the native
+     * call fail, and evicts that context from the reuse cache so that no later operation picks up an invalidated one.
+     */
+    internal suspend fun <T> dismissingPromptOnCancellation(block: suspend () -> T): T {
+        if (!needsAuthentication) return block()
+        val pending = PendingUnlock()
+        return coroutineScope {
+            val watcher = launch(start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    awaitCancellation()
+                } finally {
+                    pending.context?.let { ctx ->
+                        if (LAContextStorage.successfulAuthentication?.authnContext === ctx)
+                            LAContextStorage.successfulAuthentication = null
+                        ctx.invalidate()
+                    }
+                }
+            }
+            try {
+                withContext(pending) { block() }
+            } finally {
+                pending.context = null
+                watcher.cancel()
+            }
+        }
+    }
 
     /**
      * Selects the [LAContext] for an operation: `null` if the key needs no unlock, a still-valid previously
@@ -174,6 +222,7 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
         block: suspend (LAContext?) -> T
     ): T = withContext(dispatcher) {
         val (ctx, recordable) = selectUnlockContext(signingConfig)
+        trackPrompt(ctx, recordable)
         block(ctx).also { if (recordable && ctx != null) recordSuccessfulAuthentication(ctx) }
     }
 
@@ -200,6 +249,7 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
 
             /* the LAContext (potentially old if the timeout permits) to use, and whether it is new and will prompt */
             val (ctx, recordable) = selectUnlockContext(signingConfig)
+            trackPrompt(ctx, recordable)
             if (ctx != null && !recordable) {
                 // if we are allowed to reuse the key, and we have the key, then reuse the key
                 storedKey?.let {
@@ -268,13 +318,13 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
      * under Supreme's unlock policy; signers of opaque keys may override either function.
      */
     override suspend fun trySetupUninterruptedSigning(configure: DSLConfigureFn<IosSignerSigningConfiguration>) {
-        if (needsAuthentication && !needsAuthenticationForEveryUse) {
+        if (needsAuthentication && !needsAuthenticationForEveryUse) dismissingPromptOnCancellation {
             val config = DSL.resolve(::IosSignerSigningConfiguration, configure)
             if (secKeyType == null) {
                 withUnlockContext(config) { ctx -> if (ctx != null) preAuthenticateOpaque(ctx) }
-                return
+            } else {
+                val _ = privateKeyManager.get(null, null, config)
             }
-            val _ = privateKeyManager.get(null, null, config)
         }
     }
 
@@ -288,6 +338,7 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
     @SignumInternals
     protected open suspend fun preAuthenticateOpaque(context: LAContext) {
         val failure = suspendCancellableCoroutine { cont ->
+            cont.invokeOnCancellation { context.invalidate() }
             val reason = context.localizedReason.takeUnless { it.isNullOrEmpty() } ?: UnlockPromptConfiguration.defaultMessage
             context.evaluatePolicy(LAPolicyDeviceOwnerAuthentication, reason) { success, error ->
                 cont.resumeWith(Result.success(if (success) null else error))
@@ -315,7 +366,7 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
     }
 
     override suspend fun sign(data: SignatureInput, configure: DSLConfigureFn<IosSignerSigningConfiguration>): SignatureResult<*> =
-    SignatureResult.make {
+    dismissingPromptOnCancellation { SignatureResult.make {
         require(data.format == null) { "Pre-hashed data is unsupported on iOS" }
         require(metadata.allowSigning) { "Signing key purpose not set! Signing disallowed!" }
         val signingConfig = DSL.resolve(::IosSignerSigningConfiguration, configure)
@@ -333,7 +384,7 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
             }
         }
         return@make bytesToSignature(signatureBytes)
-    }
+    } }
 
     class ECDSA internal constructor
         (alias: String, override val publicKey: EcdsaPublicKey, metadata: IosKeyMetadata, config: IosSignerConfiguration)
@@ -363,6 +414,10 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
             require(peer.curve === publicKey.curve) { "ECDH peer curve ${peer.curve.name} does not match local curve ${publicKey.curve.name}" }
             require(metadata.allowKeyAgreement) { "Key agreement purpose not set! Key agreement disallowed!" }
             val config = DSL.resolve(::IosSignerSigningConfiguration, configure)
+            return dismissingPromptOnCancellation { keyAgreementNative(peer, config) }
+        }
+
+        private suspend fun keyAgreementNative(peer: EcdsaPublicKey, config: IosSignerSigningConfiguration): ByteArray {
             val key = privateKeyManager.get(kSecKeyOperationTypeKeyExchange, kSecKeyAlgorithmECDHKeyExchangeStandard, config).value
             return corecall {
                 SecKeyCopyKeyExchangeResult(

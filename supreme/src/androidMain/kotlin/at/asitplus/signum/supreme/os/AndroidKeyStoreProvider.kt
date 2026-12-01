@@ -29,7 +29,8 @@ import at.asitplus.signum.supreme.AppLifecycleMonitor
 import com.ionspin.kotlin.bignum.integer.base63.toJavaBigInteger
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.*
-import kotlinx.coroutines.channels.Channel
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import java.security.*
 import java.security.PrivateKey
 import java.security.cert.CertificateFactory
@@ -397,13 +398,13 @@ abstract class AndroidKeystoreSigner protected constructor(
 
     final override val mayRequireUserUnlock: Boolean get() = this.needsAuthentication
 
-    private sealed interface AuthResult {
-        @JvmInline value class Success(val result: AuthenticationResult): AuthResult
-        data class Error(val code: Int, val message: String): AuthResult
-    }
-
+    /**
+     * Shows the biometric prompt and suspends until the user authenticates.
+     * Cancelling the calling coroutine dismisses the prompt.
+     *
+     * @throws UnlockFailed if authentication fails or is dismissed by the user
+     */
     protected suspend fun attemptBiometry(config: DSL.ConfigStack<AndroidUnlockPromptConfiguration>, forSpecificKey: CryptoObject?) {
-        val channel = Channel<AuthResult>(capacity = Channel.RENDEZVOUS)
         val effectiveContext = config.getProperty(
             AndroidUnlockPromptConfiguration::explicitContext,
             checker = AndroidUnlockPromptConfiguration::hasExplicitContext, default = {
@@ -415,45 +416,48 @@ abstract class AndroidKeystoreSigner protected constructor(
             is FragmentContext.OfActivity -> ContextCompat.getMainExecutor(effectiveContext.activity)
             is FragmentContext.OfFragment -> ContextCompat.getMainExecutor(effectiveContext.fragment.context)
         }
-        executor.asCoroutineDispatcher().let(::CoroutineScope).launch {
-            val promptInfo = BiometricPrompt.PromptInfo.Builder().apply {
-                setTitle(config.getProperty(
-                    AndroidUnlockPromptConfiguration::_message,
-                    default = UnlockPromptConfiguration.defaultMessage))
-                setNegativeButtonText(config.getProperty(
-                    AndroidUnlockPromptConfiguration::_cancelText,
-                    default = UnlockPromptConfiguration.defaultCancelText))
-                config.getProperty(AndroidUnlockPromptConfiguration::_subtitle,null)?.let(this::setSubtitle)
-                config.getProperty(AndroidUnlockPromptConfiguration::_description,null)?.let(this::setDescription)
-                config.getProperty(AndroidUnlockPromptConfiguration::_allowedAuthenticators,null)?.let(this::setAllowedAuthenticators)
-                config.getProperty(AndroidUnlockPromptConfiguration::_confirmationRequired,null)?.let(this::setConfirmationRequired)
-            }.build()
-            val siphon = object: BiometricPrompt.AuthenticationCallback() {
-                private fun send(v: AuthResult) {
-                    executor.asCoroutineDispatcher().let(::CoroutineScope).launch { channel.send(v) }
-                }
-                override fun onAuthenticationSucceeded(result: AuthenticationResult) {
-                    send(AuthResult.Success(result))
-                }
-                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                    send(AuthResult.Error(errorCode, errString.toString()))
-                }
-                override fun onAuthenticationFailed() {
-                    config.forEach { it.invalidBiometryCallback?.invoke() }
+        suspendCancellableCoroutine { cont ->
+            executor.asCoroutineDispatcher().let(::CoroutineScope).launch {
+                try {
+                    val promptInfo = BiometricPrompt.PromptInfo.Builder().apply {
+                        setTitle(config.getProperty(
+                            AndroidUnlockPromptConfiguration::_message,
+                            default = UnlockPromptConfiguration.defaultMessage))
+                        setNegativeButtonText(config.getProperty(
+                            AndroidUnlockPromptConfiguration::_cancelText,
+                            default = UnlockPromptConfiguration.defaultCancelText))
+                        config.getProperty(AndroidUnlockPromptConfiguration::_subtitle,null)?.let(this::setSubtitle)
+                        config.getProperty(AndroidUnlockPromptConfiguration::_description,null)?.let(this::setDescription)
+                        config.getProperty(AndroidUnlockPromptConfiguration::_allowedAuthenticators,null)?.let(this::setAllowedAuthenticators)
+                        config.getProperty(AndroidUnlockPromptConfiguration::_confirmationRequired,null)?.let(this::setConfirmationRequired)
+                    }.build()
+                    val siphon = object: BiometricPrompt.AuthenticationCallback() {
+                        override fun onAuthenticationSucceeded(result: AuthenticationResult) {
+                            if (cont.isActive) cont.resume(Unit)
+                        }
+                        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                            if (cont.isActive) cont.resumeWithException(UnlockFailed("$errString (code $errorCode)"))
+                        }
+                        override fun onAuthenticationFailed() {
+                            config.forEach { it.invalidBiometryCallback?.invoke() }
+                        }
+                    }
+                    val prompt = when (effectiveContext) {
+                        is FragmentContext.OfActivity -> BiometricPrompt(effectiveContext.activity, executor, siphon)
+                        is FragmentContext.OfFragment -> BiometricPrompt(effectiveContext.fragment, executor, siphon)
+                    }
+                    cont.invokeOnCancellation {
+                        executor.execute { prompt.cancelAuthentication() }
+                    }
+                    if (!cont.isActive) return@launch
+                    when (forSpecificKey) {
+                        null -> prompt.authenticate(promptInfo)
+                        else -> prompt.authenticate(promptInfo, forSpecificKey)
+                    }
+                } catch (e: Throwable) {
+                    if (cont.isActive) cont.resumeWithException(e)
                 }
             }
-            val prompt = when (effectiveContext) {
-                is FragmentContext.OfActivity -> BiometricPrompt(effectiveContext.activity, executor, siphon)
-                is FragmentContext.OfFragment -> BiometricPrompt(effectiveContext.fragment, executor, siphon)
-            }
-            when (forSpecificKey) {
-                null -> prompt.authenticate(promptInfo)
-                else -> prompt.authenticate(promptInfo, forSpecificKey)
-            }
-        }
-        when (val result = channel.receive()) {
-            is AuthResult.Success -> return
-            is AuthResult.Error -> throw UnlockFailed("${result.message} (code ${result.code})")
         }
     }
 

@@ -16,6 +16,11 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * `SignatureAlgorithm.signerFor`, `EcdsaAlgorithm.signerFor` and `RsaAlgorithm.signerFor` are `suspend`
     * `SignatureAlgorithm.verifierFor`, `SpecializedSignatureAlgorithm.verifierFor`, `Signer.makeVerifier`, `Certificate.verifier`, `TbsCertificate.verifier`, `CertificationRequest.verifier` and the deprecated `platformVerifierFor` are `suspend`
     * Supreme: `Encryptor.encrypt` (asymmetric) is `suspend`, like `Decryptor.decrypt`
+* Support coroutine cancellation when signing (from [#474](https://github.com/a-sit-plus/signum/pull/474) by AlonsoFloo):
+    * `SignatureResult.make` is `suspend` and propagates cancellation instead of wrapping it: it throws `CancellationException` if the calling coroutine is cancelled before or while signing, even if the signing operation reported `UnlockFailed` (**breaking** for callers outside a coroutine)
+    * Indispensable exposes `kotlinx-coroutines-core` as an API dependency on all targets
+    * Android Keystore: cancelling `sign`, `keyAgreement` or `trySetupUninterruptedSigning` dismisses an open biometric prompt
+    * iOS Keychain: cancelling `sign`, `keyAgreement` or `trySetupUninterruptedSigning` dismisses an open unlock prompt; the cancelled authentication context is not reused
 * iOS Keychain:
     * Continue looking up, detecting duplicates of, and deleting legacy bundle-id-tagged keys created before Supreme 0.14.0. New keys use bundle-id-free tags for sharing across app extensions.
     * External providers can supply keys the Keychain cannot hold as a `SecKey` (e.g. CryptoKit Secure Enclave ML-DSA) through `IosKeychainOperationsProvider.generateOpaqueKey`, reusing Supreme's alias lifecycle, access control, unlock prompts and reuse, and App Attest binding
