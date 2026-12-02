@@ -90,8 +90,8 @@ val LenientPkixProviderTest by matrixSuite {
 internal object LenientPkixScenarios {
     @JvmStatic
     fun extensions() {
-        ServiceLoader.register<CertificateExtensionProvider>(LenientPkixProvider)
         Signum.installPkix()
+        ServiceLoader.register<CertificateExtensionProvider>(LenientPkixProvider)
         val source = X509CertificateExtension(BasicConstraints.oid, true, "300302012a".hexToByteArray())
         shouldThrow<MalformedEncodingException> { PkixAsn1Provider.decodeFromAsn1(source) }
         val recovered = CertificateExtension.fromAsn1(source).shouldBeInstanceOf<BasicConstraints>()
@@ -103,8 +103,8 @@ internal object LenientPkixScenarios {
 
     @JvmStatic
     fun names() {
-        ServiceLoader.register<GeneralNameFormatProvider>(LenientPkixProvider)
         Signum.installPkix()
+        ServiceLoader.register<GeneralNameFormatProvider>(LenientPkixProvider)
         val source = X509GeneralName.Dns(" lenient.example ")
         shouldThrow<MalformedEncodingException> { PkixAsn1Provider.decodeFromAsn1(source) }
         val recovered = GeneralName.fromAsn1(source).shouldBeInstanceOf<DNSName>()
@@ -114,8 +114,8 @@ internal object LenientPkixScenarios {
 
     @JvmStatic
     fun otherNames() {
-        ServiceLoader.register<OtherNameAsn1Provider>(LenientPkixProvider)
         Signum.installPkix()
+        ServiceLoader.register<OtherNameAsn1Provider>(LenientPkixProvider)
         val source = X509GeneralName.Other(X509GeneralName.Other.SemanticValue.Generic(
             MacAddressName.OID, Asn1OctetString(ByteArray(7) { 42 }),
         ))
@@ -149,8 +149,8 @@ internal object LenientPkixScenarios {
             override fun encodeToAsn1(value: OtherName): X509GeneralName.Other? = null
         }
 
+        Signum.installPkix() // modules first: providers registered afterwards rank ahead of their built-ins
         ServiceLoader.register<GeneralNameFormatProvider>(general("low"))
-        Signum.installPkix()
         ServiceLoader.register<OtherNameAsn1Provider>(specialized("last"))
         ServiceLoader.register<OtherNameAsn1Provider>(specialized("specialized"))
         ServiceLoader.register<GeneralNameFormatProvider>(general("high"))
