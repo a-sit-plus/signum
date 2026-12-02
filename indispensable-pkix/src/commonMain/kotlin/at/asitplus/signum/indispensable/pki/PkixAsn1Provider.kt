@@ -10,7 +10,7 @@ import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.decodeFrom
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.asn1
-import at.asitplus.signum.indispensable.parsingPublicEncoding
+import at.asitplus.signum.indispensable.declineOnMalformedPublicEncoding
 import at.asitplus.signum.indispensable.pki.extn.*
 import at.asitplus.signum.indispensable.pki.x500.*
 import kotlinx.serialization.decodeFromByteArray
@@ -29,7 +29,7 @@ import kotlin.jvm.JvmSynthetic
 object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvider {
     override fun decodeFromAsn1(asn1: X509CertificateExtension): CertificateExtension? {
         if (asn1.oid !in knownExtensionOids) return null
-        return parsingPublicEncoding("extension ${asn1.oid}") { decodeKnownExtension(asn1) }
+        return declineOnMalformedPublicEncoding("extension ${asn1.oid}") { decodeKnownExtension(asn1) }
     }
 
     private val knownExtensionOids = setOf(
@@ -101,7 +101,7 @@ object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvide
 
     override fun decodeFromAsn1(generalName: X509GeneralName): GeneralName? =
         if (generalName is X509GeneralName.Other) decodeOtherNameOrUnknown(generalName)
-        else parsingPublicEncoding("GeneralName") { decodeStructuredName(generalName) }
+        else declineOnMalformedPublicEncoding("GeneralName") { decodeStructuredName(generalName) }
 
     /** A missing OtherName codec is optional: the name stays an opaque [OtherName.Unknown] with its original encoding. */
     // takes the boxed source, so that the retained representation stays the caller's instance

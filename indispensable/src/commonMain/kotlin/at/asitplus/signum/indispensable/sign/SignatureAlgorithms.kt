@@ -250,13 +250,13 @@ object IndispensableAsn1SignatureAlgorithmProvider : Asn1SignatureAlgorithmProvi
         KnownOIDs.ecdsaWithSHA1,
         KnownOIDs.ecdsaWithSHA256,
         KnownOIDs.ecdsaWithSHA384,
-        KnownOIDs.ecdsaWithSHA512 -> parsingPublicEncoding("ECDSA algorithm identifier") { EcdsaAlgorithm.fromAsn1(algorithmIdentifier) }
+        KnownOIDs.ecdsaWithSHA512 -> declineOnMalformedPublicEncoding("ECDSA algorithm identifier") { EcdsaAlgorithm.fromAsn1(algorithmIdentifier) }
 
         KnownOIDs.sha1WithRSAEncryption,
         KnownOIDs.sha256WithRSAEncryption,
         KnownOIDs.sha384WithRSAEncryption,
         KnownOIDs.sha512WithRSAEncryption,
-        KnownOIDs.rsaPSS -> parsingPublicEncoding("RSA algorithm identifier") { RsaAlgorithm.fromAsn1(algorithmIdentifier) }
+        KnownOIDs.rsaPSS -> declineOnMalformedPublicEncoding("RSA algorithm identifier") { RsaAlgorithm.fromAsn1(algorithmIdentifier) }
 
         else -> null
     }

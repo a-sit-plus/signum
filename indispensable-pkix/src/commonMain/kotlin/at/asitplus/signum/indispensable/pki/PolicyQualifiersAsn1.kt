@@ -3,7 +3,7 @@ package at.asitplus.signum.indispensable.pki
 import at.asitplus.awesn1.*
 import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
-import at.asitplus.signum.indispensable.parsingPublicEncoding
+import at.asitplus.signum.indispensable.declineOnMalformedPublicEncoding
 import at.asitplus.signum.indispensable.Asn1EncodingHelpers.runRethrowingExceptTerminal
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.decodeWith
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.encodeWith
@@ -50,12 +50,12 @@ internal fun encodeCertificatePolicies(policies: List<PolicyInformation>): ByteA
 internal object BuiltinPolicyQualifiers : PolicyQualifierAsn1Provider {
     override fun decodeFromAsn1(value: Asn1PolicyQualifier): PolicyQualifierInfo? =
         when (value.oid) {
-            KnownOIDs.cps -> parsingPublicEncoding("CPS qualifier") {
+            KnownOIDs.cps -> declineOnMalformedPublicEncoding("CPS qualifier") {
                 CpsUri(Signum.Der.decodeFromTlv(
                     Asn1String.IA5.serializer(), value.qualifier.assertTag(Asn1Element.Tag.STRING_IA5),
                 ).value)
             }
-            KnownOIDs.unotice -> parsingPublicEncoding("user notice qualifier") {
+            KnownOIDs.unotice -> declineOnMalformedPublicEncoding("user notice qualifier") {
                 Signum.Der.decodeFromTlv(UserNotice.Asn1Representation.serializer(), value.qualifier).let { notice ->
                     UserNotice(notice.noticeRef?.let { NoticeReference(it.organization.value, it.numbers.map { n -> n.toBigInteger() }) }, notice.explicitText?.value)
                 }

@@ -220,28 +220,28 @@ object IndispensableAsn1PublicKeyFormatsProvider : Asn1PublicKeyFormatProvider, 
         EcdsaPublicKey.oid -> {
             // recognise the named curve before parsing: explicit (structured) or unknown curves belong to other providers
             val curveOid = when (val parameters = publicKeyInfo.algorithmParameters) {
-                is Asn1Primitive -> parsingPublicEncoding("EC SubjectPublicKeyInfo curve") { ObjectIdentifier.decodeFromTlv(parameters) }
+                is Asn1Primitive -> declineOnMalformedPublicEncoding("EC SubjectPublicKeyInfo curve") { ObjectIdentifier.decodeFromTlv(parameters) }
                 null -> throw MalformedEncodingException("EC SubjectPublicKeyInfo lacks curve parameters")
                 else -> null
             }
             if (curveOid == null || BuiltInECCurve.entries.none { it.oid == curveOid }) null
-            else parsingPublicEncoding("EC SubjectPublicKeyInfo") {
+            else declineOnMalformedPublicEncoding("EC SubjectPublicKeyInfo") {
                 EcdsaPublicKey.fromAsn1.SEC1(Sec1EcPublicKeyInfo.of(publicKeyInfo, Signum.Der))
             }
         }
-        RsaPublicKey.oid -> parsingPublicEncoding("RSA SubjectPublicKeyInfo") { RsaPublicKey.fromAsn1(publicKeyInfo) }
+        RsaPublicKey.oid -> declineOnMalformedPublicEncoding("RSA SubjectPublicKeyInfo") { RsaPublicKey.fromAsn1(publicKeyInfo) }
         else -> null
     }
 
     override fun decodeFromDidKey(codec: UVarInt, keyBytes: ByteArray): PublicKey? = when(codec) {
         RsaPublicKey.DID_KEY_CODEC ->
-            parsingPublicEncoding("RSA did:key") { RsaPublicKey.fromAsn1.PKCS1(keyBytes) }
+            declineOnMalformedPublicEncoding("RSA did:key") { RsaPublicKey.fromAsn1.PKCS1(keyBytes) }
         EcdsaPublicKey.DID_KEY_CODEC_P256, UVarInt(0x1290u) ->
-            parsingPublicEncoding("P-256 did:key") { EcdsaPublicKey.fromAnsiX963Bytes(ECCurve.SECP_256_R_1, keyBytes) }
+            declineOnMalformedPublicEncoding("P-256 did:key") { EcdsaPublicKey.fromAnsiX963Bytes(ECCurve.SECP_256_R_1, keyBytes) }
         EcdsaPublicKey.DID_KEY_CODEC_P384, UVarInt(0x1291u), UVarInt(8u) ->
-            parsingPublicEncoding("P-384 did:key") { EcdsaPublicKey.fromAnsiX963Bytes(ECCurve.SECP_384_R_1, keyBytes) }
+            declineOnMalformedPublicEncoding("P-384 did:key") { EcdsaPublicKey.fromAnsiX963Bytes(ECCurve.SECP_384_R_1, keyBytes) }
         EcdsaPublicKey.DID_KEY_CODEC_P521, UVarInt(0x1292u) ->
-            parsingPublicEncoding("P-521 did:key") { EcdsaPublicKey.fromAnsiX963Bytes(ECCurve.SECP_521_R_1, keyBytes) }
+            declineOnMalformedPublicEncoding("P-521 did:key") { EcdsaPublicKey.fromAnsiX963Bytes(ECCurve.SECP_521_R_1, keyBytes) }
         else -> null
     }
 }

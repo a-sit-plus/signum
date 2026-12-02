@@ -4,7 +4,7 @@ import at.asitplus.awesn1.Identifiable
 import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
 import at.asitplus.signum.SignumInternals
-import at.asitplus.signum.indispensable.parsingPublicEncoding
+import at.asitplus.signum.indispensable.declineOnMalformedPublicEncoding
 import at.asitplus.signum.indispensable.pki.AttributeAsn1Provider
 import at.asitplus.signum.indispensable.pki.AttributeTypeAndValue
 import at.asitplus.signum.indispensable.pki.AttributeTypeAndValueAsn1Provider
@@ -161,13 +161,13 @@ internal object PkixAttributeTypeAndValueProvider :
             is StringAlias -> wellKnownAttributeOidForAlias(key.str) ?: return null
         }
         val construct = constructorFor(oid) ?: return null
-        return parsingPublicEncoding("attribute $oid") { construct(value.str) }
+        return declineOnMalformedPublicEncoding("attribute $oid") { construct(value.str) }
     }
 
     override fun decodeFromAsn1(value: X500AttributeTypeAndValue): AttributeTypeAndValue? {
         val construct = constructorFor(value.oid) ?: return null
         val attribute = AttributeAsn1Provider.decodeFromAsn1(value) as? TextAttributeTypeAndValue ?: return null
-        return parsingPublicEncoding("attribute ${value.oid}") { construct(attribute.text) }
+        return declineOnMalformedPublicEncoding("attribute ${value.oid}") { construct(attribute.text) }
     }
 
     // Both encoders fall through to the core's standard text and ASN.1 providers.

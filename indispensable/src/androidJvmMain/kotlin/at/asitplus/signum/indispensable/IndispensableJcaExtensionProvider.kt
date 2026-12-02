@@ -38,13 +38,13 @@ object FallbackToDERFormat : JcaMappingProvider {
     override fun jcaPublicKeyToPublicKey(publicKey: JCAPublicKey): PublicKey? {
         if (publicKey.format?.equals("X.509", ignoreCase = true) != true) return null
         val encoded = publicKey.encoded ?: return null
-        return parsingPublicEncoding("X.509 public key") { PublicKey.fromAsn1(encoded) }
+        return declineOnMalformedPublicEncoding("X.509 public key") { PublicKey.fromAsn1(encoded) }
     }
 
     override fun jcaPrivateKeyToPrivateKey(privateKey: JCAPrivateKey): PrivateKey.WithPublicKey? {
         if (privateKey.format?.equals("PKCS#8", ignoreCase = true) != true) return null
         val encoded = privateKey.encoded ?: return null
-        return parsingPrivateEncoding("PKCS#8 private key") { PrivateKey.fromAsn1(encoded) } as? PrivateKey.WithPublicKey
+        return declineOnMalformedPrivateEncoding("PKCS#8 private key") { PrivateKey.fromAsn1(encoded) } as? PrivateKey.WithPublicKey
     }
 }
 
@@ -151,7 +151,7 @@ object IndispensableJcaExtensionProvider : JcaMappingProvider {
         // the built-in conversions read the PKCS#8 encoding; keys without one belong to other providers
         if (privateKey.format?.equals("PKCS#8", ignoreCase = true) != true || privateKey.encoded == null) return null
         return when (privateKey) {
-            is java.security.interfaces.RSAPrivateKey -> parsingPrivateEncoding("RSA private key") { privateKey.toPrivateKey() }
+            is java.security.interfaces.RSAPrivateKey -> declineOnMalformedPrivateEncoding("RSA private key") { privateKey.toPrivateKey() }
             is ECPrivateKey -> privateKey.toBuiltInPrivateKey()
             else -> null
         }
@@ -179,11 +179,11 @@ object IndispensableJcaExtensionProvider : JcaMappingProvider {
 
     /** Declines (`null`) keys on explicit or non-built-in curves, and keys whose encoding cannot be decoded. */
     private fun ECPrivateKey.toBuiltInPrivateKey(): EcdsaPrivateKey.WithPublicKey? {
-        val pkcs8 = parsingPrivateEncoding("EC private key") { Signum.Der.decodeFromByteArray(Pkcs8PrivateKeyInfo.serializer(), encoded) }
+        val pkcs8 = declineOnMalformedPrivateEncoding("EC private key") { Signum.Der.decodeFromByteArray(Pkcs8PrivateKeyInfo.serializer(), encoded) }
         val curveOid = (pkcs8.algorithmParameters as? Asn1Primitive)?.let {
-            parsingPrivateEncoding("EC private key curve") { ObjectIdentifier.decodeFromTlv(it) }
+            declineOnMalformedPrivateEncoding("EC private key curve") { ObjectIdentifier.decodeFromTlv(it) }
         }
         if (curveOid != null && BuiltInECCurve.entries.none { it.oid == curveOid }) return null
-        return parsingPrivateEncoding("EC private key") { EcdsaPrivateKey.fromAsn1(pkcs8) } as? EcdsaPrivateKey.WithPublicKey
+        return declineOnMalformedPrivateEncoding("EC private key") { EcdsaPrivateKey.fromAsn1(pkcs8) } as? EcdsaPrivateKey.WithPublicKey
     }
 }

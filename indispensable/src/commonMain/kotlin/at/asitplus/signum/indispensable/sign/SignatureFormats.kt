@@ -7,7 +7,7 @@ import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.Signature
-import at.asitplus.signum.indispensable.parsingPublicEncoding
+import at.asitplus.signum.indispensable.declineOnMalformedPublicEncoding
 import at.asitplus.signum.indispensable.BuiltInECCurve
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.SignatureFormatProvider
@@ -183,14 +183,14 @@ object IndispensableSignatureFormats : SignatureFormatProvider {
     }
 
     override fun parseSignature(signatureAlgorithm: SignatureAlgorithm, signature: X509SignatureValue): Signature? = when (signatureAlgorithm) {
-        is EcdsaAlgorithm -> parsingPublicEncoding("ECDSA signature") {
+        is EcdsaAlgorithm -> declineOnMalformedPublicEncoding("ECDSA signature") {
             val parsedSig = EcdsaSignature.fromAsn1(signature)
             when (val crv = signatureAlgorithm.requiredCurve) {
                 null -> parsedSig
                 else -> parsedSig.withCurve(crv)
             }
         }
-        is RsaAlgorithm -> parsingPublicEncoding("RSA signature") { RsaSignature.fromAsn1(signature) }
+        is RsaAlgorithm -> declineOnMalformedPublicEncoding("RSA signature") { RsaSignature.fromAsn1(signature) }
         else -> null
     }
 
@@ -199,10 +199,10 @@ object IndispensableSignatureFormats : SignatureFormatProvider {
 
             KnownOIDs.sha1WithRSAEncryption, KnownOIDs.sha256WithRSAEncryption, KnownOIDs.sha384WithRSAEncryption,
             KnownOIDs.sha512WithRSAEncryption, KnownOIDs.rsaPSS
-                -> parsingPublicEncoding("RSA signature") { RsaSignature.fromAsn1(signature) }
+                -> declineOnMalformedPublicEncoding("RSA signature") { RsaSignature.fromAsn1(signature) }
 
             KnownOIDs.ecdsaWithSHA1, KnownOIDs.ecdsaWithSHA256, KnownOIDs.ecdsaWithSHA384, KnownOIDs.ecdsaWithSHA512
-                -> parsingPublicEncoding("ECDSA signature") { EcdsaSignature.fromAsn1(signature) }
+                -> declineOnMalformedPublicEncoding("ECDSA signature") { EcdsaSignature.fromAsn1(signature) }
 
             else -> null
         }

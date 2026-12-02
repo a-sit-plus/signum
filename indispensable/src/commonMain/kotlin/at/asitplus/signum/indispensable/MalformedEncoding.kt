@@ -1,54 +1,84 @@
 package at.asitplus.signum.indispensable
 
 import at.asitplus.awesn1.Asn1Exception
+import at.asitplus.nonFatalOrThrow
 import at.asitplus.signum.MalformedEncodingException
 import at.asitplus.signum.ProviderOperationFailed
-import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
 import kotlinx.serialization.SerializationException
+import kotlin.reflect.KClass
 
 /**
- * Runs [parse] for a **public** value whose type a codec provider has already recognised (for example by its OID), and
- * turns a parse failure into a [MalformedEncodingException], which declines the value while keeping the parser's
- * message for debugging. Only [Asn1Exception], [SerializationException] and [IllegalArgumentException] (such as a
- * constructor invariant) count as parse failures; anything else propagates unchanged.
+ * Exception types recognised by the default malformed-encoding helpers.
+ * [SerializationException] is listed separately so a caller can remove [IllegalArgumentException] and still match it.
+ */
+val DEFAULT_MALFORMED_ENCODING_EXCEPTION_TYPES: List<KClass<out Throwable>> = buildList {
+    add(Asn1Exception::class)
+    add(SerializationException::class)
+    add(IllegalArgumentException::class)
+}
+
+/** Declines malformed public input using [DEFAULT_MALFORMED_ENCODING_EXCEPTION_TYPES]. */
+inline fun <T> declineOnMalformedPublicEncoding(what: String, decode: () -> T): T =
+    declineOnMalformedPublicEncoding(what, DEFAULT_MALFORMED_ENCODING_EXCEPTION_TYPES, decode)
+
+/**
+ * Runs [decode] for a public value whose format the codec has recognised. A matching failure declines with
+ * [MalformedEncodingException], retaining the parser's message and cause for debugging.
  *
- * A [ProviderOperationFailed] or [UnsupportedCryptoException] from a nested lookup that a decoder wrapped into one of
- * these types is rethrown unwrapped, so that a terminal failure stays terminal and a nested decline stays a decline.
+ * Cancellation, fatal errors, JVM interruption and explicit SPI exceptions propagate unchanged. If a matching
+ * failure wraps a [ProviderOperationFailed] or [UnsupportedCryptoException], the nested lookup outcome propagates.
  *
- * Never use this for private or confidential input: decline those with a plain [UnsupportedCryptoException] instead
- * (see [parsingPrivateEncoding]).
+ * For confidential input, use [declineOnMalformedPrivateEncoding].
  *
  * @param what a short, safe description of the recognised value, such as `"BasicConstraints extension"`
+ * @param malformedExceptionTypes the complete list of exception types to match, including their subclasses.
+ * Unmatched failures propagate unchanged.
  */
-@SignumInternals
-inline fun <T> parsingPublicEncoding(what: String, parse: () -> T): T =
+inline fun <T> declineOnMalformedPublicEncoding(
+    what: String,
+    malformedExceptionTypes: List<KClass<out Throwable>>,
+    decode: () -> T,
+): T =
     try {
-        parse()
-    } catch (e: Asn1Exception) {
-        throw malformedPublicEncoding(what, e)
-    } catch (e: SerializationException) {
-        throw malformedPublicEncoding(what, e)
-    } catch (e: IllegalArgumentException) {
+        decode()
+    } catch (e: Throwable) {
+        if (!e.matchesMalformedEncoding(malformedExceptionTypes)) throw e
         throw malformedPublicEncoding(what, e)
     }
 
+/** Declines malformed confidential input using [DEFAULT_MALFORMED_ENCODING_EXCEPTION_TYPES]. */
+inline fun <T> declineOnMalformedPrivateEncoding(what: String, decode: () -> T): T =
+    declineOnMalformedPrivateEncoding(what, DEFAULT_MALFORMED_ENCODING_EXCEPTION_TYPES, decode)
+
 /**
- * Like [parsingPublicEncoding], for private or confidential input (private keys and the like): a parse failure
- * declines with a plain [UnsupportedCryptoException] that only names [what]. It carries neither the parser's message
- * nor a cause, because both may contain the private input.
+ * Runs [decode] for a confidential value whose format the codec has recognised. A matching failure declines with
+ * a plain [UnsupportedCryptoException] containing only [what]. The decline omits the parser's message and cause.
+ * The control-flow rules of [declineOnMalformedPublicEncoding] apply. Wrapped terminal SPI failures propagate
+ * unchanged, and wrapped SPI declines are redacted.
+ *
+ * @param what a short, safe description of the recognised format, such as `"PKCS#8 private key"`
+ * @param malformedExceptionTypes the complete list of exception types to match, including their subclasses.
+ * Unmatched failures propagate unchanged.
  */
-@SignumInternals
-inline fun <T> parsingPrivateEncoding(what: String, parse: () -> T): T =
+inline fun <T> declineOnMalformedPrivateEncoding(
+    what: String,
+    malformedExceptionTypes: List<KClass<out Throwable>>,
+    decode: () -> T,
+): T =
     try {
-        parse()
-    } catch (e: Asn1Exception) {
-        throw malformedPrivateEncoding(what, e)
-    } catch (e: SerializationException) {
-        throw malformedPrivateEncoding(what, e)
-    } catch (e: IllegalArgumentException) {
+        decode()
+    } catch (e: Throwable) {
+        if (!e.matchesMalformedEncoding(malformedExceptionTypes)) throw e
         throw malformedPrivateEncoding(what, e)
     }
+
+@PublishedApi
+internal fun Throwable.matchesMalformedEncoding(exceptionTypes: List<KClass<out Throwable>>): Boolean {
+    val failure = nonFatalOrThrow()
+    return failure !is ProviderOperationFailed && failure !is UnsupportedCryptoException &&
+        exceptionTypes.any { it.isInstance(failure) }
+}
 
 /** The first [ProviderOperationFailed] or [UnsupportedCryptoException] in the cause chain of [failure], if any. */
 private fun nestedLookupOutcome(failure: Throwable): Throwable? {

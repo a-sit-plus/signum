@@ -95,6 +95,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * Add the `@SignumInternals` opt-in for declarations that are only public for technical reasons
 * Remove `JsonWebKey.fromIosEncoded`, `CoseKey.fromIosEncoded` and the deprecated `at.asitplus.signum.indispensable.josef.io.InstantLongSerializer`
 * Provider selection and algorithm extensibility:
+    * Expose `declineOnMalformedPublicEncoding` and `declineOnMalformedPrivateEncoding` as codec helpers with default and configurable exception class lists.
     * Route typed SPKI conversion for non-built-in EC curves through registered public-key codecs
     * Select ECDH-capable provider results for ephemeral ECDH and private-key agreement. Fall back to the built-in NIST JCA mapping when registered providers decline.
     * Let each `AESDefinition` enumerate its own instances and aggregate presets at the root. Skip providers that fail non-fatally while contributing `entries`.

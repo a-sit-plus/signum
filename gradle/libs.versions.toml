@@ -35,8 +35,5 @@ urikmp = {module = "com.eygraber:uri-kmp", version.ref = "urikmp"}
 #for build logic conventions plugin, as it needs the artefact, not the plugin ID
 agp = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 
-ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
-ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
-
 [plugins]
 asp = { id = "at.asitplus.gradle.conventions", version.ref = "asp" }

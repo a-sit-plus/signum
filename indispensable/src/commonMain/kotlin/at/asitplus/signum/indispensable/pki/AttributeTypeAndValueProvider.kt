@@ -5,7 +5,7 @@ import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
 import at.asitplus.awesn1.encoding.parse
 import at.asitplus.signum.SignumInternals
-import at.asitplus.signum.indispensable.parsingPublicEncoding
+import at.asitplus.signum.indispensable.declineOnMalformedPublicEncoding
 import at.asitplus.signum.indispensable.realSourceRepresentation
 import kotlin.jvm.JvmInline
 
@@ -57,7 +57,7 @@ object AtvAsn1FallbackProvider : AttributeTypeAndValueProvider {
             is AttributeTypeAndValueProvider.OID -> key.oid
             is AttributeTypeAndValueProvider.StringAlias -> wellKnownAttributeOidForAlias(key.str) ?: return null
         }
-        val element = parsingPublicEncoding("hex-encoded value of attribute $oid") { Asn1Element.parse(value.bytes) }
+        val element = declineOnMalformedPublicEncoding("hex-encoded value of attribute $oid") { Asn1Element.parse(value.bytes) }
         return decodeAsn1Attribute(X500AttributeTypeAndValue(oid, element))
     }
 

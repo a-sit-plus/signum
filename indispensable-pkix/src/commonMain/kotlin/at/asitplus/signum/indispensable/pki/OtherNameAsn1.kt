@@ -5,7 +5,7 @@ import at.asitplus.awesn1.crypto.pki.X509GeneralName
 import at.asitplus.signum.Signum
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.SignumInternals
-import at.asitplus.signum.indispensable.parsingPublicEncoding
+import at.asitplus.signum.indispensable.declineOnMalformedPublicEncoding
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.encodeWith
 import at.asitplus.signum.indispensable.pki.x500.*
 
@@ -30,15 +30,15 @@ internal object BuiltinOtherNames : OtherNameAsn1Provider {
     override fun decodeFromAsn1(value: X509GeneralName.Other): OtherName? {
         val raw = value.value as? X509GeneralName.Other.SemanticValue.Generic ?: return null
         return when (raw.oid) {
-            HardwareModuleName.OID -> parsingPublicEncoding("HardwareModuleName") {
+            HardwareModuleName.OID -> declineOnMalformedPublicEncoding("HardwareModuleName") {
                 Signum.Der.decodeFromTlv(HardwareModuleName.Asn1Representation.serializer(), raw.value).let {
                     HardwareModuleName(it.hardwareType, it.serial)
                 }
             }
-            SmtpUtf8Mailbox.OID -> parsingPublicEncoding("SmtpUtf8Mailbox") {
+            SmtpUtf8Mailbox.OID -> declineOnMalformedPublicEncoding("SmtpUtf8Mailbox") {
                 SmtpUtf8Mailbox(Signum.Der.decodeFromTlv(Asn1String.UTF8.serializer(), raw.value).value)
             }
-            MacAddressName.OID -> parsingPublicEncoding("MacAddressName") {
+            MacAddressName.OID -> declineOnMalformedPublicEncoding("MacAddressName") {
                 MacAddressName(Signum.Der.decodeFromTlv(kotlinx.serialization.builtins.ByteArraySerializer(), raw.value))
             }
             else -> null

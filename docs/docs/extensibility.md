@@ -143,6 +143,18 @@ qualifiers, algorithm identifiers) keep it as an unknown value with its original
 the cause of the exception you get when you use it. Never use `MalformedEncodingException` for private keys or other
 confidential input; decline with a plain `UnsupportedCryptoException` without details instead.
 
+After recognising the format, you can use `declineOnMalformedPublicEncoding` or `declineOnMalformedPrivateEncoding`
+to apply the corresponding decline rule. Pass a short, safe description of the format as `what`. The short overloads
+match `Asn1Exception`, `SerializationException` and `IllegalArgumentException`.
+
+Pass a replacement list to choose which exception classes and subclasses count as malformed. To extend the defaults,
+append your parser's exception class to `DEFAULT_MALFORMED_ENCODING_EXCEPTION_TYPES`. To let an exception escape,
+omit it and any superclass that would match it.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/ProviderContractExamples.kt:ext-contract-malformed-encoding"
+```
+
 **Provider configuration DSLs.** Each provider interprets its own configuration. The platform key stores document in
 their KDoc which settings may fall back and which may not. For example, when hardware backing is `PREFERRED`, a
 provider may decline a key it cannot back by hardware, so that another provider gets its turn. When hardware backing

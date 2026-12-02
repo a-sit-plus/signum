@@ -246,16 +246,16 @@ object IndispensableAsn1PrivateKeyFormatsProvider : Asn1PrivateKeyFormatProvider
 
     override fun decodeFromAsn1(privateKeyInfo: Pkcs8PrivateKeyInfo) : PrivateKey? {
         val decoded = when (privateKeyInfo.algorithmOid) {
-            RsaPrivateKey.oid -> parsingPrivateEncoding("RSA private key") { RsaPrivateKey.fromAsn1(privateKeyInfo) }
+            RsaPrivateKey.oid -> declineOnMalformedPrivateEncoding("RSA private key") { RsaPrivateKey.fromAsn1(privateKeyInfo) }
             EcdsaPrivateKey.oid -> {
                 // recognise the named curve before parsing: explicit (structured) or unknown curves belong to other providers
                 val curveOid = when (val parameters = privateKeyInfo.algorithmParameters) {
                     null -> null // SEC1 may name the curve inside the key body
-                    is Asn1Primitive -> parsingPrivateEncoding("EC private key curve") { ObjectIdentifier.decodeFromTlv(parameters) }
+                    is Asn1Primitive -> declineOnMalformedPrivateEncoding("EC private key curve") { ObjectIdentifier.decodeFromTlv(parameters) }
                     else -> return null
                 }
                 if (curveOid != null && BuiltInECCurve.entries.none { it.oid == curveOid }) return null
-                parsingPrivateEncoding("EC private key") { EcdsaPrivateKey.fromAsn1(privateKeyInfo) }
+                declineOnMalformedPrivateEncoding("EC private key") { EcdsaPrivateKey.fromAsn1(privateKeyInfo) }
             }
             else -> return null
         }

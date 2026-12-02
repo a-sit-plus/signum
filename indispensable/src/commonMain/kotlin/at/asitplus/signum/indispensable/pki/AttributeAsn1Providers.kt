@@ -10,7 +10,7 @@ import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.decodeWith
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.fromAsn1
-import at.asitplus.signum.indispensable.parsingPublicEncoding
+import at.asitplus.signum.indispensable.declineOnMalformedPublicEncoding
 
 /** Provider contract for converting [AttributeTypeAndValue]s to and from their ASN.1 form. Functions return `null` if the provider does not support the value. */
 interface AttributeTypeAndValueAsn1Provider {
@@ -42,7 +42,7 @@ object AttributeAsn1Provider : AttributeTypeAndValueAsn1Provider {
 
     fun decodeFromAsn1(oid: ObjectIdentifier, value: Asn1Element): AttributeTypeAndValue? {
         if (encoderFor(oid) == null) return null
-        return parsingPublicEncoding("text attribute $oid") {
+        return declineOnMalformedPublicEncoding("text attribute $oid") {
             TextAttributeTypeAndValue(oid, Asn1String.decodeFromTlv(value.asPrimitive()).value)
         }
     }
@@ -87,7 +87,7 @@ object AttributeAsn1Provider : AttributeTypeAndValueAsn1Provider {
 @OptIn(SignumInternals::class)
 object ExtensionRequestCsrProvider : CsrAttributeAsn1Provider {
     override fun decodeFromAsn1(value: Pkcs10CsrAttribute): CsrAttribute? =
-        if (value.oid == CsrAttribute.EXTENSION_REQUEST_OID) parsingPublicEncoding("extensionRequest CSR attribute") {
+        if (value.oid == CsrAttribute.EXTENSION_REQUEST_OID) declineOnMalformedPublicEncoding("extensionRequest CSR attribute") {
             ExtensionRequest(value.value.single().asSequence().map { CertificateExtension.fromAsn1(it) })
         } else null
 
