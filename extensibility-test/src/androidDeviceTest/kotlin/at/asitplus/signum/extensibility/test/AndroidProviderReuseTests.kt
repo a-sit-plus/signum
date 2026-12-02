@@ -5,7 +5,6 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
 import androidx.test.platform.app.InstrumentationRegistry
-import at.asitplus.signum.ProviderOperationFailed
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.UnsupportedCryptoException
@@ -125,8 +124,7 @@ val AndroidProviderReuseTests by matrixSuite {
             if (!created.isInsideSecureHardware) {
                 val requiredAlias = "external-tee-required-backing-" + UUID.randomUUID()
                 try {
-                    // REQUIRED that the provider cannot meet is terminal
-                    shouldThrow<ProviderOperationFailed> {
+                    shouldThrow<UnsupportedCryptoException> {
                         provider.createSigningKey(requiredAlias) {
                             externalTee {}
                             hardware {
@@ -151,13 +149,13 @@ val AndroidProviderReuseTests by matrixSuite {
     "generation failures preserve the Android cause, stop lookup, and leave no alias" {
         val alias = "external-tee-generation-failure-" + UUID.randomUUID()
         try {
-            val error = shouldThrow<AndroidKeyGenerationFailed> {
+            val error = shouldThrow<NoSuchAlgorithmException> {
                 provider.createSigningKey(alias) {
                     externalTee {}
                     hardware { strongBox = PREFERRED }
                 }
             }
-            error.cause.shouldBeInstanceOf<NoSuchAlgorithmException>()
+            error.message.orEmpty().contains(UNSUPPORTED_TEST_ALGORITHM) shouldBe true
             (alias in FallbackProbeProvider.reached) shouldBe false
             shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
         } finally {
@@ -176,12 +174,11 @@ val AndroidProviderReuseTests by matrixSuite {
         }
     }
 
-    "initKeyGenSpec failing otherwise is terminal: ProviderOperationFailed, no later provider, no alias" {
+    "a failure in initKeyGenSpec propagates and leaves the alias absent" {
         val alias = SPEC_FAILURE + UUID.randomUUID()
         try {
-            val error = shouldThrow<ProviderOperationFailed> { provider.createSigningKey(alias) }
-            error.cause shouldBe null
-            error.message.orEmpty().contains("external spec construction failed") shouldBe false
+            val error = shouldThrow<IllegalStateException> { provider.createSigningKey(alias) }
+            error.message shouldBe "external spec construction failed"
             (alias in FallbackProbeProvider.reached) shouldBe false
             shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
         } finally {
@@ -192,7 +189,7 @@ val AndroidProviderReuseTests by matrixSuite {
     "TEE-only keys reject REQUIRED StrongBox before generation" {
         val alias = "external-tee-strongbox-" + UUID.randomUUID()
         try {
-            shouldThrow<ProviderOperationFailed> {
+            shouldThrow<UnsupportedCryptoException> {
                 provider.createSigningKey(alias) {
                     externalTee {}
                     hardware { strongBox = REQUIRED }
@@ -207,7 +204,7 @@ val AndroidProviderReuseTests by matrixSuite {
     "signer construction failure is terminal and rolls back the new alias" {
         val alias = "external-tee-signer-failure-" + UUID.randomUUID()
         try {
-            shouldThrow<ProviderOperationFailed> {
+            shouldThrow<UnsupportedCryptoException> {
                 provider.createSigningKey(alias) {
                     externalTee {}
                     signer { ec { digest = Digest.SHA512 } }

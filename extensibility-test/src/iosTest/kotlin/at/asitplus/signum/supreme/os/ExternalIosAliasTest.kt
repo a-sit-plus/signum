@@ -5,7 +5,7 @@ package at.asitplus.signum.supreme.os
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
-import at.asitplus.signum.ProviderOperationFailed
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.*
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.sign.*
@@ -308,7 +308,7 @@ val ExternalIosAliasTest by matrixSuite {
         val provider = PlatformSigningProvider
         val alias = "external-ios-failure-${Uuid.random()}"
         try {
-            shouldThrow<ProviderOperationFailed> {
+            shouldThrow<UnsupportedCryptoException> {
                 provider.createSigningKey(alias) {
                     sha224 {}
                     signer { failExternalSigner {} }
@@ -364,14 +364,14 @@ val ExternalIosAliasTest by matrixSuite {
         val provider = PlatformSigningProvider
         val alias = "external-ios-opaque-failure-${Uuid.random()}"
         try {
-            shouldThrow<ProviderOperationFailed> {
+            shouldThrow<UnsupportedCryptoException> {
                 provider.createSigningKey(alias) {
                     opaqueP256 {}
                     signer { failExternalSigner {} }
                 }
             }
             shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
-            shouldThrow<ProviderOperationFailed> {
+            shouldThrow<UnsupportedCryptoException> {
                 provider.createSigningKey(alias) {
                     opaqueP256 {}
                     hardware { backing = REQUIRED }
@@ -384,11 +384,11 @@ val ExternalIosAliasTest by matrixSuite {
         }
     }
 
-    "opaque generation failing after it claimed the request is terminal: ProviderOperationFailed, no SecKey fallback, no alias" {
+    "opaque generation failing after it claimed the request propagates and leaves no alias" {
         val provider = PlatformSigningProvider
         val alias = OPAQUE_GENERATION_FAILURE + Uuid.random()
         try {
-            shouldThrow<ProviderOperationFailed> { provider.createSigningKey(alias) { opaqueP256 {} } }
+            shouldThrow<IllegalStateException> { provider.createSigningKey(alias) { opaqueP256 {} } }
             shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
         } finally {
             provider.deleteSigningKey(alias)

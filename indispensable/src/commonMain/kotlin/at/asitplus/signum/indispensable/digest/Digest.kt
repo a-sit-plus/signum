@@ -54,9 +54,8 @@ interface DigestOperationProvider {
      * If the [digest] in question is supported by this provider, return the digest value of the concatenation of
      * [data]; otherwise, return `null` or throw [at.asitplus.signum.UnsupportedCryptoException].
      *
-     * [data] may be one-shot or stream-backed, so it is offered to one provider only: a provider must decline
-     * **before** obtaining its iterator. A decline after that fails the whole call with
-     * [at.asitplus.signum.ProviderOperationFailed]; the input is never passed on to another provider.
+     * [data] may be one-shot or stream-backed, so a provider must decline before obtaining its iterator. A decline after
+     * that fails the call with [IllegalStateException].
      */
     suspend fun doDigest(digest: Digest, data: Sequence<ByteArray>): ByteArray?
 }
@@ -64,15 +63,14 @@ interface DigestOperationProvider {
 /**
  * Computes this digest over the concatenation of [data], as determined by the loaded [DigestOperationProvider]s.
  *
- * [data] is iterated at most once. If the provider that started reading it fails or declines,
- * [at.asitplus.signum.ProviderOperationFailed] is thrown and no other provider is consulted.
+ * A provider may decline only before obtaining the iterator for [data].
  * @throws at.asitplus.signum.UnsupportedCryptoException if no provider supports this digest
- * @throws at.asitplus.signum.ProviderOperationFailed if the selected provider fails
+ * @throws IllegalStateException if a provider declines after obtaining the iterator
  */
 suspend fun Digest.digest(data: Sequence<ByteArray>): ByteArray {
     val guarded = ConsumptionGuardedSequence(data)
-    return ServiceLoader.load<DigestOperationProvider>().getSuspending(this) { digest ->
-        guarded.attempt("Digest computation", this) { doDigest(digest, guarded) }
+    return ServiceLoader.load<DigestOperationProvider>().get(this) { digest ->
+        guarded.attempt("Digest computation") { doDigest(digest, guarded) }
     }
 }
 /** Computes this digest over [data]. */

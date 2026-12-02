@@ -1,6 +1,5 @@
 package at.asitplus.signum.remote
 
-import at.asitplus.signum.ProviderOperationFailed
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.indispensable.SelfAttestation
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
@@ -18,6 +17,7 @@ import at.asitplus.signum.supreme.os.JavaKeyStoreOperationsProvider
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import io.ktor.client.plugins.ServerResponseException
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asContextElement
@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 import java.security.KeyFactory
 import java.security.KeyPair
 import java.security.KeyStore
@@ -135,27 +136,27 @@ val JksRemoteKeyGenContractTest by matrixSuite {
                 gate.gate.complete(Unit)
                 create.join()
                 stopped shouldBe true
-                hsm.log.first().outcome shouldBe RemoteHsm.Outcome.ABANDONED
+                hsm.log.first().awaitOutcome(RemoteHsm.Outcome.ABANDONED) shouldBe RemoteHsm.Outcome.ABANDONED
                 jks.has("kr2") shouldBe false
             }
         }
     }
 
-    "KR3 an HTTP failure during remote generation surfaces ProviderOperationFailed; no other backend creates the key" {
+    "KR3 an HTTP failure during remote generation surfaces ServerResponseException; no other backend creates the key" {
         RemoteHsm().use { hsm ->
             val jks = ObservedStore()
             hsm.inject("generate", RemoteHsm.Fault.Http(HttpStatusCode.ServiceUnavailable))
-            hsm.armedForJks { shouldThrow<ProviderOperationFailed> { jks.provider.createSigningKey("kr3") } }
+            shouldThrow<ServerResponseException> { hsm.armedForJks { jks.provider.createSigningKey("kr3") } }
             hsm.ops() shouldBe listOf("generate")
             jks.has("kr3") shouldBe false
         }
     }
 
-    "KR4 a failure after the remote key was generated surfaces ProviderOperationFailed; no other backend creates the key" {
+    "KR4 a failure after the remote key was generated surfaces IOException; no other backend creates the key" {
         RemoteHsm().use { hsm ->
             val jks = ObservedStore()
             hsm.inject("export", RemoteHsm.Fault.ConnectionRefused)
-            hsm.armedForJks { shouldThrow<ProviderOperationFailed> { jks.provider.createSigningKey("kr4") } }
+            shouldThrow<IOException> { hsm.armedForJks { jks.provider.createSigningKey("kr4") } }
             hsm.ops() shouldBe listOf("generate", "export")
             jks.has("kr4") shouldBe false
         }

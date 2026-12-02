@@ -58,17 +58,17 @@ Functions that register additional things, rather than installing a whole extens
 Register core and platform providers through `ServiceLoader.register`.
 If a provider needs additional wire serializers on `Signum.Der`, it can also contribute them during registration through `Signum.registerAsn1Serializers`.
 
-Providers registered later are tried first. Registering a provider first installs _Indispensable_'s built-ins, so
-these never take precedence over yours. Call `Signum.installSupreme()` (and any other `installXxx()`) before
-registering overrides: a module installed after your registration puts its providers ahead of yours.
+Providers registered later are tried first. **Call `Signum.installIndispensable()` before registering overrides
+for its providers.** If lazy installation happens after registration, the built-ins take precedence.
+Install Supreme before registering overrides for its operation providers.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/ext/OperationProviderExamples.kt:ext-register-order"
 ```
 
-1. Install the built-ins first, so that registration is complete before the first lookup.
+1. Install the built-ins first. Otherwise lazy installation could happen after your registration, and the built-ins would win.
 2. Registered last, so tried first.
-3. A provider that does not handle a value returns `null`, and the next provider gets its turn.
+3. Throwing `UnsupportedCryptoException` declines the request and lets the earlier provider handle it.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/ext/OperationProviderExamples.kt:ext-register-order-use"
@@ -79,96 +79,13 @@ registering overrides: a module installed after your registration puts its provi
 
 Provider callbacks follow the same rules everywhere:
 
-- **Everything is `suspend`.** Factories (`verifierFor`, `createSignerForKey`, `makeEphemeralSigner`) and operations (`sign`, `verify`, `exportPrivateKey`) all suspend, so a provider can do asynchronous work, such as a key import or a call to a remote key service, wherever it needs to.
-- **Return `null` to decline.** Return `null` for anything your provider does not handle, so that other providers can take over.
-- **Fail with `ProviderOperationFailed`.** Once your provider has accepted a request, any failure ends the lookup. See [Provider Contract](#provider-contract).
+- **The first non-null result wins.** Return `null` or throw `UnsupportedCryptoException` to decline. If all providers decline, lookup throws `UnsupportedCryptoException` with a diagnostic built from type information. APIs with opaque values can keep the original encoding for later use.
+- **Other exceptions propagate unchanged.** This includes backend failures, coroutine cancellation and JVM interruption. A provider can handle its own timeout locally.
+- **Decline only when another provider can safely handle the request.** Your adapter owns key import, generation and any cleanup those operations need. An `UnsupportedCryptoException` escaping a nested lookup also declines the outer request.
+- **Signing and verification factories are `suspend`.** `verifierFor`, `createSignerForKey` and `makeEphemeralSigner` can await asynchronous work, including a key import or a call to a remote key service.
 - **Verification failure is an `InvalidSignature`.** Report it with `at.asitplus.signum.indispensable.sign.InvalidSignature`, which lives in _Indispensable_, so that providers without _Supreme_ can use it.
 
 Core provider installation is lazy and idempotent; it is also available explicitly as `Signum.installIndispensable()`.
-
-### Provider Contract
-
-Every lookup asks the registered providers in order and returns the first result. Each provider callback ends in one
-of three ways:
-
-| Outcome | How the provider signals it | What the lookup does |
-|---|---|---|
-| **Decline** | Return `null`, or throw `UnsupportedCryptoException` | Ask the next provider |
-| **Terminal failure** | Throw `ProviderOperationFailed`, or let any other non-fatal exception escape | Stop and throw `ProviderOperationFailed` |
-| **Abort** | Cancellation, fatal errors and JVM interruption | Propagate unchanged |
-
-**Decline before you act.** A provider may only decline before it consumes input (for example by obtaining the
-iterator of a `Sequence`), transfers key material or makes durable changes such as generating or storing a key. After
-that point, every failure must be terminal, so that no second provider sees a half-consumed input or a key that has
-already left your custody. For digests and MACs, Signum enforces this: if your provider declines after it has obtained
-the iterator of the input sequence, the call fails with `ProviderOperationFailed` instead of handing the rest of the
-stream to the next provider. If every provider declines, the lookup throws `UnsupportedCryptoException`.
-
-**Failures are terminal.** A provider can throw `ProviderOperationFailed` itself, and that instance escapes the lookup
-unchanged, like a `CancellationException`. A provider can also let ordinary backend errors escape: an `IOException`,
-an HTTP error, a key mismatch. Signum converts these into a `ProviderOperationFailed` and stops the lookup. Signum
-validates the arguments it can check itself at the public entry point, before any provider is asked. For example,
-`signerFor` and `verifierFor` throw `IllegalArgumentException` for a key that does not fit the algorithm.
-
-**Nested lookups.** An `UnsupportedCryptoException` that escapes your callback declines the request, wherever it comes
-from. This includes a nested lookup your provider performs, such as computing a digest or converting a key. If that
-dependency is mandatory for a request you have accepted, catch the exception right around the call and throw
-`ProviderOperationFailed` instead. If the dependency is optional and you can still fulfil the request without it,
-handle its absence and return a valid result.
-
-```kotlin
---8<-- "at/asitplus/signum/examples/ext/ProviderContractExamples.kt:ext-contract-mandatory-dependency"
-```
-
-1. A decline here is still fine: nothing has happened yet.
-2. The nested digest is mandatory for this MAC. Without the narrow catch, its `UnsupportedCryptoException` would decline the MAC request, and another provider would be asked.
-3. Translate the missing dependency into a terminal failure. Its message must not contain input data.
-
-!!! warning "Late declines are your responsibility"
-    Signum enforces "decline before you act" only for the streamed input of digests and MACs. For key import, key
-    generation and every other side effect, the registry cannot tell whether your provider has already acted when it
-    declines. This includes an `UnsupportedCryptoException` escaping a nested lookup after your provider has sent key
-    material to its backend. Make sure every failure after that point is a `ProviderOperationFailed`.
-
-```kotlin
---8<-- "at/asitplus/signum/examples/ext/ProviderContractExamples.kt:ext-contract-mandatory-dependency-use"
-```
-
-**Malformed data in codecs.** A codec provider recognises its value (usually by OID) before it looks at the contents,
-and returns `null` for anything that is not its own. If it recognises the value but the public encoding is malformed,
-it throws `MalformedEncodingException` with the parser's message. That is a decline: another provider can still
-decode the value, and if none does, decoders that keep unrecognised values (extensions, names, attributes, policy
-qualifiers, algorithm identifiers) keep it as an unknown value with its original encoding, and the parse error becomes
-the cause of the exception you get when you use it. Never use `MalformedEncodingException` for private keys or other
-confidential input; decline with a plain `UnsupportedCryptoException` without details instead.
-
-After recognising the format, you can use `declineOnMalformedPublicEncoding` or `declineOnMalformedPrivateEncoding`
-to apply the corresponding decline rule. Pass a short, safe description of the format as `what`. The short overloads
-match `Asn1Exception`, `SerializationException` and `IllegalArgumentException`.
-
-Pass a replacement list to choose which exception classes and subclasses count as malformed. To extend the defaults,
-append your parser's exception class to `DEFAULT_MALFORMED_ENCODING_EXCEPTION_TYPES`. To let an exception escape,
-omit it and any superclass that would match it.
-
-```kotlin
---8<-- "at/asitplus/signum/examples/ext/ProviderContractExamples.kt:ext-contract-malformed-encoding"
-```
-
-**Provider configuration DSLs.** Each provider interprets its own configuration. The platform key stores document in
-their KDoc which settings may fall back and which may not. For example, when hardware backing is `PREFERRED`, a
-provider may decline a key it cannot back by hardware, so that another provider gets its turn. When hardware backing
-is `REQUIRED` and generation fails, the provider throws `ProviderOperationFailed`, and no other provider is asked.
-
-**Timeouts, cancellation and diagnostics.** Caller cancellation, fatal errors and JVM interruption always propagate.
-A timeout your provider creates itself (for example with `withTimeout`) is a failure of your provider: translate it into
-`ProviderOperationFailed` where you created it, unless the caller's own coroutine was cancelled. As a safety net, the
-operations that run in a coroutine (digests, MACs, KDFs, verifier and signer selection, ephemeral keys and ECDH)
-treat a `CancellationException` that escapes a provider while the caller is still active as a failure of that provider.
-Two cases cannot be told apart: in a coroutine context without a `Job`, every cancellation counts as the provider's,
-and a timeout inside `runBlocking` in a non-suspending callback is invisible to Signum. When Signum wraps an ordinary
-provider error, the resulting `ProviderOperationFailed` contains only the operation, provider name and exception type.
-An explicitly thrown `ProviderOperationFailed` keeps the diagnostics its provider supplied. Values that no provider
-can decode keep their original encoding for round trips and print only safe metadata.
 
 ### Known Values (`entries`)
 
@@ -176,7 +93,7 @@ Companion objects implementing `Enumeration<T>` expose `entries: Set<T>`. These 
 *currently known*: Signum's built-ins plus whatever registered providers contribute. The set is a snapshot,
 not exhaustive, and may grow as providers are registered. Duplicates are removed by equality.
 Provider-backed entries are computed on each access, so providers registered later are included.
-Enumeration is best effort: a provider that fails non-fatally while contributing entries is skipped, and the other providers' entries remain available. Cancellation, fatal errors and an explicit `ProviderOperationFailed` propagate.
+A provider that fails non-fatally while contributing entries is skipped; the other providers' entries remain available.
 
 * `SignatureAlgorithm.entries` collects `Asn1SignatureAlgorithmProvider.knownAlgorithms` from all registered
   providers. `knownAlgorithms` defaults to an empty list; override it to make your algorithms known.
@@ -188,11 +105,10 @@ Enumeration is best effort: a provider that fails non-fatally while contributing
 
 ### Threads and Late Registration
 
-Perform startup configuration on one thread, and finish registration before the first lookup starts.
+Perform startup configuration on one thread.
 `ServiceLoader` registration is not synchronized: register all providers before other threads use Signum,
-and never register from inside a provider callback. Registering during a provider lookup or while enumerating
-`entries` is unsupported. This includes a suspended lookup on the same thread, and it may fail with a
-`ConcurrentModificationException` on the JVM.
+and never register from inside a provider callback. Registering while another thread looks up providers
+or enumerates `entries` is unsupported and may fail (e.g., with a `ConcurrentModificationException` on the JVM).
 Provider-only registration remains mutable,
 including attribute names, aliases, and text construction. Later providers take precedence; previous
 lookups do not freeze registration.
@@ -352,11 +268,16 @@ Your MAC identifier should implement `MessageAuthenticationCode`.
 --8<-- "at/asitplus/signum/examples/ext/OperationProviderExamples.kt:ext-mac-provider"
 ```
 
-1. A provider may call other providers: this MAC is built on the digest above.
+1. Calling `digest` runs the registered digest providers using the combined key and message sequence.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/ext/OperationProviderExamples.kt:ext-mac-use"
 ```
+
+_Supreme_'s built-in HMAC uses the same nested lookup. If the digest lookup exhausts before the message iterator is
+obtained, a later MAC provider can still compute the tag over the full message. After the iterator is obtained, a
+decline fails with `IllegalStateException` and the sequence stays with the current attempt. This guard applies to both
+digest and MAC providers, including one-shot and stream-backed inputs.
 
 Digest and MAC identifiers convert through their ASN.1 providers. Use `.asn1.toDer()` and
 `fromAsn1(...)`; no contextual serializer registration is needed for the semantic classes.
@@ -375,8 +296,8 @@ Your KDF identifier should implement `KDF`.
 --8<-- "at/asitplus/signum/examples/ext/OperationProviderExamples.kt:ext-kdf-use"
 ```
 
-As for every provider, a KDF provider that throws while deriving ends the lookup with `ProviderOperationFailed`.
-If every provider declines, the call throws `UnsupportedCryptoException`, which names the declining providers only.
+A KDF can use another operation, such as the MAC used by HKDF. Its adapter decides whether any decline from that lookup
+can safely reach the caller.
 
 ## Signatures
 
@@ -454,7 +375,7 @@ The operations are a signer and a verifier. Both are small, because the factorie
 
 1. The entire "hash function": the top bit of the first byte of the data (a negative `Byte` has its top bit set). Its digest is one bit wide, so about half of all messages collide with each other. The remaining bits of the message are, cryptographically speaking, decoration.
 2. A signer that can export its key. The signer's key is also its public key, so exporting is not much of a leak.
-3. `sign` is a `suspend` function, so asynchronous work can go here. `SignatureResult.make` turns an exception into a failure result, instead of throwing it.
+3. Both `sign` and `SignatureResult.make` suspend. `SignatureResult.make` checks caller cancellation and maps ordinary user dismissal to `SignatureResult.Failure`.
 4. This scheme refuses pre-hashed input: it needs the data's first bit, and a one-bit digest would have been of little help anyway.
 5. **The entire signing algorithm**: XOR the message bit with the key bit. Anyone who sees one message and its signature learns the key: one bit in, one bit out, zero bits of secrecy left.
 6. Exporting key material requires the `SecretExposure` opt-in, which makes such call sites easy to find. It is rather a formality here, since the secret is a single bit.
@@ -636,33 +557,21 @@ HPKE has fixed suites, and the X25519 and X448 KEMs throw `UnsupportedCryptoExce
 
 ### ECDH Through a Provider
 
-ECDH is the exception. An `InMemoryKeysProvider` whose signer implements `UsableECDHPrivateValue` is selected in two places:
-
-- for **ephemeral** ECDH (`KeyAgreementPrivateValue.ECDH.Ephemeral`), configured through the provider's own `ec { }` option (see [DSL Extensibility](#dsl-extensibility)), and
-- for **agreement with an `EcdsaPrivateKey`**: Signum asks the registered `InMemoryKeysProvider`s through `createSignerForKey`.
-
-In both cases the configuration has `keyAgreement = true`. A provider that cannot return a `UsableECDHPrivateValue` must
-decline before it generates or imports anything. Returning a signer without key agreement for such a request is a
-terminal failure (`ProviderOperationFailed`), because the key may already have been created or imported.
+Signum sets `InMemorySignerConfiguration.keyAgreement` when generating an ephemeral ECDH key or creating a signer for
+agreement with an `EcdsaPrivateKey`. Return a signer implementing `UsableECDHPrivateValue` or decline before generating
+or importing the key. If the selected signer lacks that capability, the ECDH call throws `IllegalStateException`.
 
 That is how a cryptography-kotlin-backed provider can run Signum's ECDH entry points on a different crypto library.
 
 ## Key Stores
 
-Platform key stores are extended through three operation providers, one per platform.
-Each provider can decline (return `null` or throw `UnsupportedCryptoException`) before it generates anything, so that
-Supreme's built-in handlers stay available. Key generation tries the most recently registered provider first. Once a
-provider has started generating a key, every failure is terminal (`ProviderOperationFailed`) and the alias is left
-absent. A configuration that `REQUIRED`s a property the key store cannot deliver fails with `ProviderOperationFailed`
-as well, without asking another provider.
+Calling a concrete store selects that store, including through the common `SigningProvider` interface. Each store
+owns its aliases and enforces the meaning of its DSL. A store can consult its own operation providers using the same
+selection rules. This also applies to an application-owned remote HSM store.
 
 === "JVM and Android JKS"
 
-    Implement the suspending hooks `JavaKeyStoreOperationsProvider.createKeyPair` and `getJKSSigner`. Return `null` for configurations or stored key types your adapter does not support so Supreme's built-in ECDSA and RSA handlers remain available. Map the JCA public key, signature algorithm, and signature bytes through `JcaMappingProvider`; JKS obtains its public key from the stored certificate, so the certificate's signature algorithm needs a JCA mapping.
-
-    `JKSProvider.createSigningKey` reserves the alias, then generates the key pair, signs the certificate and resolves the signer without holding a lock, and only then publishes the entry. A failed or cancelled creation leaves the alias absent, and a concurrent creation for the same alias fails at once without generating a key.
-
-    A JKS stores a local `KeyPair`, so `createKeyPair` must hand over the private key. Keys that must stay in a remote service or in hardware belong in your own `SigningProviderI` instead.
+    Implement the suspending `JavaKeyStoreOperationsProvider.createKeyPair` and `getJKSSigner`. Return `null` for configurations or stored key types your adapter does not support. JKS obtains the public key from the stored certificate and publishes an alias after both key creation and signer resolution succeed.
 
     The example decorates Supreme's own provider, which is the simplest way to extend: it only observes what the keystore does.
 
@@ -708,15 +617,12 @@ as well, without asking another provider.
     1. The option selects the provider's key generation.
     2. The signer found by alias comes from `getAndroidKeystoreSigner`.
 
-    After `Signum.installSupreme()`, register your provider with `ServiceLoader.register<AndroidKeyStoreOperationsProvider>(...)`. With the default `generateKeyPair`, an `initKeyGenSpec` that throws
-    `UnsupportedCryptoException` declines, so it must not have side effects. Any other exception, in `initKeyGenSpec` or
-    during generation, is terminal: the caller gets a `ProviderOperationFailed`, and Supreme removes whatever entry the
-    failed attempt created for the alias. The default generator reports Android KeyStore errors as
-    `AndroidKeyGenerationFailed`, which preserves the platform message and cause.
+    After `Signum.installSupreme()`, register your provider with `ServiceLoader.register<AndroidKeyStoreOperationsProvider>(...)`. With the default `generateKeyPair`, `initKeyGenSpec` can decline by returning `null` or throwing `UnsupportedCryptoException`.
+    Other generation exceptions propagate, and Supreme removes any entry created for the alias by the failed attempt.
 
     `AndroidKeystoreSigner` supplies the authenticated signing flow. Pass the JCA signature name accepted by Android Keystore and map native signature bytes with `parseJCASignature`.
 
-    Override `supportsStrongBox(algorithm)` (it requires `@OptIn(SignumInternals::class)`) to return `false` for a TEE-only algorithm. With `strongBox = PREFERRED`, Supreme skips StrongBox for that algorithm. `REQUIRED` fails with `ProviderOperationFailed` before generation. Set `hardware { backing = REQUIRED }` to require hardware backing.
+    Override `supportsStrongBox(algorithm)` (it requires `@OptIn(SignumInternals::class)`) to return `false` for a TEE-only algorithm. With `strongBox = PREFERRED`, Supreme skips StrongBox for that algorithm. `REQUIRED` fails before generation. Set `hardware { backing = REQUIRED }` to require hardware backing.
 
 === "iOS Keychain"
 
@@ -725,10 +631,7 @@ as well, without asking another provider.
     the keys, and performs the configured App Attest binding. Return `null` for unsupported configurations.
 
     Implement `makeIosSigner` to recognize the stored algorithm metadata and construct an `IosSigner`
-    subclass. Give your metadata its own identifier so providers can distinguish it, even when they use the same
-    public key type. The built-in provider recognises objects with just `supportedDigests` for ECDSA and with
-    just `supportedDigests` and `supportedPaddings` for RSA.
-    The protected constructor and `secKeyType` hook require `@OptIn(SignumInternals::class)`, which is why the example decorates Supreme's own provider instead of bringing a signer class.
+    subclass. Its protected constructor and `secKeyType` hook require `@OptIn(SignumInternals::class)`, which is why the example decorates Supreme's own provider instead of bringing a signer class.
     A provider that does bring its own signer supplies the signature algorithm and implements
     `bytesToSignature` using the existing `IosMappingProvider` signature parser. The superclass handles private-key retrieval, authentication prompts and reuse, signing permission,
     native signing, and unlock errors.
@@ -913,7 +816,7 @@ and `AttributeTypeAndValueAsn1Provider` for the ASN.1 form:
 
 `AttributeTypeAndValue.oidForName` normalizes input names to uppercase; `nameForOid` resolves a canonical
 name for RFC 2253 output. `decoderFor` returns a constructor for a supported OID, or `null`. The constructor
-is invoked inside provider dispatch, so failures allow lower-priority providers to try the same input.
+runs inside provider dispatch, so a deliberate decline lets lower-priority providers try the same input.
 The ASN.1 text adapter uses this same service; each provider can decline an OID before its payload is read.
 
 The core provider supplies standard names, aliases, and generic text attributes without a descriptor
@@ -921,12 +824,9 @@ registry or initializing `Signum.Der` for text construction. Provider-only regis
 Unknown dotted OIDs with supplied text become generic `TextAttributeTypeAndValue` values, with empty
 source storage. RFC 4514 `#` hex values remain explicitly encoded ASN.1 and go through ASN.1 decoding.
 
-Providers return `null` for unsupported inputs and throw when decoding fails. Either outcome lets the
-loader try the next provider; the first successful result completes selection. Only after all providers
-fail does decoding produce an unknown value extending `ServiceLoader.UnknownShim`, retaining the source
-representation and aggregated provider failures. This applies to malformed recognized payloads as well
-as unsupported discriminators. A custom provider can therefore decode inputs rejected by the built-in
-parser, using the same dispatch mechanism.
+The built-in PKIX adapters can decline malformed wire values so another codec can interpret them. Where a codec
+supports unknown values, exhaustion produces a `ServiceLoader.UnknownShim` that retains the source representation
+and a safe lookup diagnostic. Opaque PKCS#8 private keys also retain their encoding and render only type metadata.
 
 To retry a previously unknown value after adding a provider, decode its retained source representation.
 

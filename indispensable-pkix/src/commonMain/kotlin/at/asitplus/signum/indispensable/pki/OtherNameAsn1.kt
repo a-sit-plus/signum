@@ -5,14 +5,12 @@ import at.asitplus.awesn1.crypto.pki.X509GeneralName
 import at.asitplus.signum.Signum
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.SignumInternals
-import at.asitplus.signum.indispensable.declineOnMalformedPublicEncoding
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.encodeWith
 import at.asitplus.signum.indispensable.pki.x500.*
 
 /**
- * ASN.1 adapters for the open OtherName family, selected by its inner OID. Return `null` for an unrecognised OID; throw
- * [at.asitplus.signum.MalformedEncodingException] for a recognised OID with a malformed payload. If every adapter
- * declines, the name decodes to [OtherName.Unknown] with its original encoding.
+ * ASN.1 adapters selected by OID. Return null or throw [at.asitplus.signum.UnsupportedCryptoException] to decline.
+ * Exhaustion preserves the original encoding as [OtherName.Unknown].
  */
 interface OtherNameAsn1Provider {
     fun decodeFromAsn1(value: X509GeneralName.Other): OtherName?
@@ -30,15 +28,15 @@ internal object BuiltinOtherNames : OtherNameAsn1Provider {
     override fun decodeFromAsn1(value: X509GeneralName.Other): OtherName? {
         val raw = value.value as? X509GeneralName.Other.SemanticValue.Generic ?: return null
         return when (raw.oid) {
-            HardwareModuleName.OID -> declineOnMalformedPublicEncoding("HardwareModuleName") {
+            HardwareModuleName.OID -> decodePkixOrDecline {
                 Signum.Der.decodeFromTlv(HardwareModuleName.Asn1Representation.serializer(), raw.value).let {
                     HardwareModuleName(it.hardwareType, it.serial)
                 }
             }
-            SmtpUtf8Mailbox.OID -> declineOnMalformedPublicEncoding("SmtpUtf8Mailbox") {
+            SmtpUtf8Mailbox.OID -> decodePkixOrDecline {
                 SmtpUtf8Mailbox(Signum.Der.decodeFromTlv(Asn1String.UTF8.serializer(), raw.value).value)
             }
-            MacAddressName.OID -> declineOnMalformedPublicEncoding("MacAddressName") {
+            MacAddressName.OID -> decodePkixOrDecline {
                 MacAddressName(Signum.Der.decodeFromTlv(kotlinx.serialization.builtins.ByteArraySerializer(), raw.value))
             }
             else -> null

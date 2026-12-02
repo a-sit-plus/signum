@@ -227,11 +227,6 @@ class RsaAlgorithm(
 }
 
 /** Built-in [Asn1SignatureAlgorithmProvider] for ECDSA and RSA with SHA-2 digests. */
-/**
- * Built-in [Asn1SignatureAlgorithmProvider] for ECDSA and RSA (PKCS #1 v1.5 and PSS). Declines unknown OIDs; a known OID
- * with malformed parameters throws [at.asitplus.signum.MalformedEncodingException].
- */
-@OptIn(SignumInternals::class)
 object IndispensableAsn1SignatureAlgorithmProvider : Asn1SignatureAlgorithmProvider {
     override val knownAlgorithms: Iterable<SignatureAlgorithm>
         get() = listOf(
@@ -246,18 +241,22 @@ object IndispensableAsn1SignatureAlgorithmProvider : Asn1SignatureAlgorithmProvi
         else -> null
     }
 
-    override fun decodeFromAsn1(algorithmIdentifier: X509AlgorithmIdentifier): SignatureAlgorithm? = when (algorithmIdentifier.oid) {
-        KnownOIDs.ecdsaWithSHA1,
-        KnownOIDs.ecdsaWithSHA256,
-        KnownOIDs.ecdsaWithSHA384,
-        KnownOIDs.ecdsaWithSHA512 -> declineOnMalformedPublicEncoding("ECDSA algorithm identifier") { EcdsaAlgorithm.fromAsn1(algorithmIdentifier) }
+    override fun decodeFromAsn1(algorithmIdentifier: X509AlgorithmIdentifier): SignatureAlgorithm? = try {
+        when (algorithmIdentifier.oid) {
+            KnownOIDs.ecdsaWithSHA1,
+            KnownOIDs.ecdsaWithSHA256,
+            KnownOIDs.ecdsaWithSHA384,
+            KnownOIDs.ecdsaWithSHA512 -> EcdsaAlgorithm.fromAsn1(algorithmIdentifier)
 
-        KnownOIDs.sha1WithRSAEncryption,
-        KnownOIDs.sha256WithRSAEncryption,
-        KnownOIDs.sha384WithRSAEncryption,
-        KnownOIDs.sha512WithRSAEncryption,
-        KnownOIDs.rsaPSS -> declineOnMalformedPublicEncoding("RSA algorithm identifier") { RsaAlgorithm.fromAsn1(algorithmIdentifier) }
+            KnownOIDs.sha1WithRSAEncryption,
+            KnownOIDs.sha256WithRSAEncryption,
+            KnownOIDs.sha384WithRSAEncryption,
+            KnownOIDs.sha512WithRSAEncryption,
+            KnownOIDs.rsaPSS -> RsaAlgorithm.fromAsn1(algorithmIdentifier)
 
-        else -> null
+            else -> null
+        }
+    } catch (_: Asn1Exception) {
+        null
     }
 }

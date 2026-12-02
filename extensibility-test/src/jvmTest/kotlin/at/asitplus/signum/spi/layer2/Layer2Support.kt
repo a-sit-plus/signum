@@ -1,9 +1,6 @@
 package at.asitplus.signum.spi.layer2
 
-import at.asitplus.awesn1.crypto.X509AlgorithmIdentifier
 import at.asitplus.signum.ServiceLoader
-import at.asitplus.signum.indispensable.ECCurve
-import at.asitplus.signum.indispensable.ECCurveProvider
 import at.asitplus.signum.indispensable.SourceRepresentationStorage
 import at.asitplus.signum.indispensable.PrivateKey
 import at.asitplus.signum.indispensable.PublicKey
@@ -15,11 +12,7 @@ import at.asitplus.signum.indispensable.mac.MessageAuthenticationCode
 import at.asitplus.signum.indispensable.mac.MessageAuthenticationCodeOperationProvider
 import at.asitplus.signum.indispensable.misc.bit
 import at.asitplus.signum.indispensable.misc.BitLength
-import at.asitplus.signum.indispensable.sign.Asn1SignatureAlgorithmProvider
 import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
-import at.asitplus.signum.indispensable.sign.SignatureVerifier
-import at.asitplus.signum.indispensable.sign.SignatureVerifierProvider
-import at.asitplus.signum.dsl.VerifierConfiguration
 import at.asitplus.signum.dsl.EphemeralSignerConfiguration
 import at.asitplus.signum.dsl.InMemorySignerConfiguration
 import at.asitplus.signum.indispensable.sign.InMemoryKeysProvider
@@ -27,7 +20,6 @@ import at.asitplus.signum.indispensable.sign.Signer
 import at.asitplus.signum.remote.RemoteProviders
 import at.asitplus.signum.supreme.sign.SupremeJVMInMemoryKeysProvider
 import com.ionspin.kotlin.bignum.integer.BigInteger
-import kotlinx.coroutines.asContextElement
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
@@ -37,21 +29,12 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.io.encoding.Base64
 
 // ---------------------------------------------------------------------------------------------------------------
-// Arming. Suites run concurrently in one JVM and registrations cannot be undone, so every global provider in this
-// package is inert (declines) unless the current test armed it:
-//  * suspend SPIs: through a coroutine-context element (ScenarioArm)
-//  * non-suspend SPIs: through a ThreadLocal, propagated into coroutines by kotlinx' asContextElement
-// ---------------------------------------------------------------------------------------------------------------
+// These providers decline unless armed in the current test's coroutine context.
 
-/** One test's behaviour for the gated providers. */
-class Scenario(val id: String) {
-    /** For suspend SPIs: runs when a gated provider is invoked for this scenario; may throw or suspend. */
-    @Volatile var onCall: (suspend () -> Unit)? = null
-    /** For non-suspend SPIs: the failure a gated provider throws for this scenario. */
-    @Volatile var failure: (() -> Throwable)? = null
+class Scenario {
+    var onCall: (suspend () -> Unit)? = null
+    var digestResult: ((Sequence<ByteArray>) -> ByteArray?)? = null
     var offerSigningOnlyKey = false
-    /** The last [at.asitplus.signum.dsl.VerifierConfiguration] seen by [GatedVerifierProvider] (its constructor is internal). */
-    @Volatile var capturedVerifierConfig: VerifierConfiguration? = null
     /** How often a gated provider was invoked for this scenario. */
     val calls = AtomicInteger()
 }
@@ -60,17 +43,8 @@ class ScenarioArm(val scenario: Scenario) : AbstractCoroutineContextElement(Key)
     companion object Key : CoroutineContext.Key<ScenarioArm>
 }
 
-internal val scenarioThreadLocal = ThreadLocal<Scenario?>()
-
-/** Arms the gated providers of this scenario (suspend and non-suspend SPIs) for [block]. */
-suspend fun <T> Scenario.armed(block: suspend () -> T): T =
-    withContext(ScenarioArm(this) + scenarioThreadLocal.asContextElement(this)) { block() }
-
-/** Arms the non-suspend gated providers for a non-suspending [block] (must not suspend). */
-fun <T> Scenario.armedSync(block: () -> T): T {
-    scenarioThreadLocal.set(this)
-    try { return block() } finally { scenarioThreadLocal.remove() }
-}
+/** Arms the gated providers for [block]. */
+suspend fun <T> Scenario.armed(block: suspend () -> T): T = withContext(ScenarioArm(this)) { block() }
 
 internal suspend fun armedScenario(): Scenario? = currentCoroutineContext()[ScenarioArm]?.scenario
 
@@ -83,7 +57,7 @@ object GatedDigestProvider : DigestOperationProvider {
         val s = armedScenario() ?: return null
         s.calls.incrementAndGet()
         s.onCall?.invoke()
-        return null
+        return s.digestResult?.invoke(data)
     }
 }
 
@@ -116,37 +90,6 @@ private object SigningOnlyProvider : InMemoryKeysProvider {
     }
 }
 
-/** Captures the verifier configuration of the armed scenario, then declines. */
-object GatedVerifierProvider : SignatureVerifierProvider {
-    override suspend fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration): SignatureVerifier? {
-        val s = armedScenario() ?: return null
-        s.calls.incrementAndGet()
-        s.capturedVerifierConfig = config
-        return null
-    }
-}
-
-object GatedCurveProvider : ECCurveProvider {
-    override val curves: Iterable<ECCurve>
-        get() {
-            val s = scenarioThreadLocal.get() ?: return emptyList()
-            s.calls.incrementAndGet()
-            s.failure?.let { throw it() }
-            return emptyList()
-        }
-}
-
-object GatedAlgorithmProvider : Asn1SignatureAlgorithmProvider {
-    override fun decodeFromAsn1(algorithmIdentifier: X509AlgorithmIdentifier): SignatureAlgorithm? = null
-    override val knownAlgorithms: Iterable<SignatureAlgorithm>
-        get() {
-            val s = scenarioThreadLocal.get() ?: return emptyList()
-            s.calls.incrementAndGet()
-            s.failure?.let { throw it() }
-            return emptyList()
-        }
-}
-
 object Layer2Providers {
     private val installed by lazy {
         RemoteProviders.install() // also installs Supreme; the remote providers sit below ours
@@ -154,9 +97,6 @@ object Layer2Providers {
         ServiceLoader.register<MessageAuthenticationCodeOperationProvider>(GatedMacProvider)
         ServiceLoader.register<KDFOperationProvider>(GatedKdfProvider)
         ServiceLoader.register<InMemoryKeysProvider>(SigningOnlyProvider)
-        ServiceLoader.register<SignatureVerifierProvider>(GatedVerifierProvider)
-        ServiceLoader.register<ECCurveProvider>(GatedCurveProvider)
-        ServiceLoader.register<Asn1SignatureAlgorithmProvider>(GatedAlgorithmProvider)
     }
     fun install() = installed
 }

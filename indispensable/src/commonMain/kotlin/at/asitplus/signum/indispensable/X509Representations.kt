@@ -8,7 +8,6 @@ import at.asitplus.awesn1.crypto.pki.*
 import at.asitplus.awesn1.io.decodeFromSource
 import at.asitplus.awesn1.io.encodeToSink
 import at.asitplus.awesn1.serialization.*
-import at.asitplus.signum.ProviderOperationFailed
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
@@ -35,6 +34,7 @@ import com.ionspin.kotlin.bignum.integer.BigInteger
 import kotlinx.io.Sink
 import kotlinx.io.Source
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromHexString
 import kotlinx.serialization.serializer
 import kotlin.experimental.ExperimentalTypeInference
@@ -88,7 +88,7 @@ open class Asn1EncodersImpl<Asn1Type: Any> @SignumInternals constructor (
     private val convertingBuilder: ()->Asn1Type,
     protected val serializer: KSerializer<Asn1Type>,
 ) : Asn1Encoders<Asn1Type> {
-    override fun toRepresentation(): Asn1Type = runRethrowingExceptTerminal { convertingBuilder() }
+    override fun toRepresentation(): Asn1Type = runRethrowing { convertingBuilder() }
     override fun toTlv(): Asn1Element = Signum.Der.encodeToTlv(serializer, toRepresentation())
     override fun toDer(): ByteArray = Signum.Der.encodeToByteArray(serializer, toRepresentation())
     override fun toDer(sink: Sink) = Signum.Der.encodeToSink(serializer, toRepresentation(), sink)
@@ -189,28 +189,13 @@ interface Asn1Decoders<in Asn1Type: Any, out AbstractType: WithSourceRepresentat
     }
 }
 
-/**
- * Like awesn1's `runRethrowing`, which reports conversion failures as [Asn1Exception], but lets a
- * [ProviderOperationFailed] from a provider lookup escape unchanged, so that a terminal provider failure stays
- * recognisable at the public entry point.
- */
-@SignumInternals
-inline fun <R> runRethrowingExceptTerminal(block: () -> R): R =
-    try {
-        block()
-    } catch (terminal: ProviderOperationFailed) {
-        throw terminal
-    } catch (other: Throwable) {
-        runRethrowing { throw other }
-    }
-
 open class Asn1DecodersImpl<Asn1Type : Any, AbstractType : WithSourceRepresentation> @SignumInternals constructor (
     private val convertingBuilder: (Asn1Type)->AbstractType,
     protected val serializer: KSerializer<Asn1Type>
 ) : Asn1Decoders<Asn1Type, AbstractType> {
 
     override operator fun invoke(asn1Representation: Asn1Type): AbstractType =
-        runRethrowingExceptTerminal { convertingBuilder(asn1Representation) }
+        runRethrowing { convertingBuilder(asn1Representation) }
 
     override operator fun invoke(asn1Element: Asn1Element): AbstractType =
         invoke(Signum.Der.decodeFromTlv(serializer, asn1Element))
@@ -403,10 +388,60 @@ val KeyAgreementPublicValue.Companion.fromAsn1 get() =
 val PrivateKey.asn1 get() =
     asn1EncodersWith(Asn1PrivateKeyFormatProvider::encodeToAsn1)
 
-val PrivateKey.Companion.fromAsn1 get() =
-    asn1DecodersWith(Pkcs8PrivateKeyInfo.Companion, Asn1PrivateKeyFormatProvider::decodeFromAsn1, PrivateKey::Unknown)
-        .withAlternativePemDecoder(RsaPrivateKey.fromAsn1.PKCS1)
-        .withAlternativePemDecoder(EcdsaPrivateKey.fromAsn1.SEC1)
+/** Decodes PKCS#8 or a legacy RSA or EC PEM. Unsupported PKCS#8 keys retain their original encoding. */
+val PrivateKey.Companion.fromAsn1: Asn1EncodingHelpers.Asn1Decoders.WithPEM<Pkcs8PrivateKeyInfo, PrivateKey>
+    get() = PrivateKeyAsn1Decoder
+
+private object PrivateKeyAsn1Decoder : Asn1EncodingHelpers.Asn1Decoders.WithPEM<Pkcs8PrivateKeyInfo, PrivateKey> {
+    private val serializer = Pkcs8PrivateKeyInfo.serializer()
+    private val fromModel = decodeWith(Asn1PrivateKeyFormatProvider::decodeFromAsn1, PrivateKey::Unknown)
+
+    override fun invoke(asn1Representation: Pkcs8PrivateKeyInfo): PrivateKey =
+        fromModel(asn1Representation)
+
+    override fun invoke(asn1Element: Asn1Element): PrivateKey =
+        invoke(parsePkcs8 { Signum.Der.decodeFromTlv(serializer, asn1Element) })
+
+    override fun invoke(derBytes: ByteArray): PrivateKey =
+        invoke(parsePkcs8 { Signum.Der.decodeFromByteArray(serializer, derBytes) })
+
+    override fun invoke(derSource: Source, limit: Long): PrivateKey =
+        invoke(parsePkcs8 { Signum.Der.decodeFromSource(serializer, derSource, limit) })
+
+    override fun fromHexString(derHexBytes: String): PrivateKey =
+        invoke(parsePkcs8 { Signum.Der.decodeFromHexString(serializer, derHexBytes) })
+
+    override fun invoke(pemEncoded: String): PrivateKey {
+        val blocks = parsePkcs8 { PemBlock.decodeAllFromPem(pemEncoded) }
+        require(blocks.size == 1) { "Multiple PEM blocks found in string" }
+        return decodePem(blocks.single())
+    }
+
+    override fun list(pemEncoded: String): Iterable<PrivateKey> =
+        parsePkcs8 { PemBlock.decodeAllFromPem(pemEncoded) }.map(::decodePem)
+
+    private fun decodePem(block: PemBlock): PrivateKey {
+        if (block.headers.any()) throw Asn1Exception("Expected empty PEM headers")
+        return when (block.pemLabel) {
+            Pkcs8PrivateKeyInfo.PEM_LABEL_PRIVATE_KEY -> invoke(block.payload)
+            Pkcs8PrivateKeyInfo.PEM_LABEL_RSA_PRIVATE_KEY ->
+                parsePkcs8 { RsaPrivateKey.fromAsn1.PKCS1(block.payload) }
+            Pkcs8PrivateKeyInfo.PEM_LABEL_EC_PRIVATE_KEY ->
+                parsePkcs8 { EcdsaPrivateKey.fromAsn1.SEC1(block.payload) }
+            else -> throw IllegalArgumentException("Unexpected PEM label for a private key")
+        }
+    }
+
+    private inline fun <T> parsePkcs8(parse: () -> T): T = try {
+        parse()
+    } catch (_: SerializationException) {
+        throw SerializationException("Malformed private key encoding")
+    } catch (_: Asn1Exception) {
+        throw Asn1Exception("Malformed private key encoding")
+    } catch (_: IllegalArgumentException) {
+        throw IllegalArgumentException("Malformed private key encoding")
+    }
+}
 
 private class X509UnparsedSignature : AbstractSignature {
     override val sourceRepresentation = SourceRepresentationStorage()

@@ -1181,7 +1181,8 @@ See [Protected-Header Retention](indispensable-cosef.md#protected-header-retenti
 
 ## Platform Notes
 
-* On Android, an `initKeyGenSpec` that throws `UnsupportedCryptoException` is treated as a provider decline. Any other failure is terminal (`ProviderOperationFailed`), and failed key generation rolls back the entries it created.
+* Provider lookups advance on `null` or `UnsupportedCryptoException`. Other failures propagate unchanged. Implementations of `JavaKeyStoreOperationsProvider` must add `suspend` to `createKeyPair` and `getJKSSigner`.
+* On Android, `initKeyGenSpec` follows the same decline rule. Failed key generation rolls back the entries it created.
 * The iOS Keychain continues to find and delete legacy bundle-id-tagged keys created before Supreme 0.14.0. Apps and extensions sharing an access group must coordinate concurrent creation of the same alias. Failed key creation is rolled back.
 * `@SignumInternals` marks declarations that are public only for technical reasons and requires an explicit opt-in. PKIX validators use `@ExperimentalPkiApi`.
 * `@Throws(Throwable::class)` is added to codec and conversion functions, so that Swift and Objective-C callers can observe thrown failures.

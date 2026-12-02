@@ -1,6 +1,5 @@
 package at.asitplus.signum.remote
 
-import at.asitplus.signum.ProviderOperationFailed
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.dsl.VerifierConfiguration
 import at.asitplus.signum.dsl.ec
@@ -183,7 +182,7 @@ val SuspendChallengeTest by matrixSuite {
                     gate1.reached.await()
                     job.cancelAndJoin()
                 }
-                hsm.log.last().outcome shouldBe RemoteHsm.Outcome.ABANDONED
+                hsm.log.last().awaitOutcome(RemoteHsm.Outcome.ABANDONED) shouldBe RemoteHsm.Outcome.ABANDONED
 
                 val gate2 = RemoteHsm.Fault.Gate().also { hsm.inject("supports", it) }
                 coroutineScope {
@@ -271,7 +270,7 @@ val SuspendChallengeTest by matrixSuite {
                     gate1.reached.await()
                     job.cancelAndJoin()
                 }
-                hsm.log.last().outcome shouldBe RemoteHsm.Outcome.ABANDONED
+                hsm.log.last().awaitOutcome(RemoteHsm.Outcome.ABANDONED) shouldBe RemoteHsm.Outcome.ABANDONED
                 hsm.keysImported.get() shouldBe 0
 
                 val gate2 = RemoteHsm.Fault.Gate().also { hsm.inject("import", it) }
@@ -291,12 +290,12 @@ val SuspendChallengeTest by matrixSuite {
             }
         }
 
-        "fail-fast: S1 fails the import at signerFor with ProviderOperationFailed; S3 defers it to the first sign" {
+        "fail-fast: S1 fails the import at signerFor with ClientRequestException; S3 defers it to the first sign" {
             val priv = localKey()
             val alg = EcdsaAlgorithm.withSHA256
             RemoteHsm(supportedCurves = setOf("secp384r1")).use { hsm ->
                 // S1 through the real lookup: the rejected import is terminal, no other provider receives the key
-                shouldThrow<ProviderOperationFailed> { hsm.armed { alg.signerFor(priv) } }
+                shouldThrow<ClientRequestException> { hsm.armed { alg.signerFor(priv) } }
                 hsm.ops() shouldBe listOf("import")
 
                 val s3 = s3Signer(hsm).createSignerForKey(alg, priv)!!

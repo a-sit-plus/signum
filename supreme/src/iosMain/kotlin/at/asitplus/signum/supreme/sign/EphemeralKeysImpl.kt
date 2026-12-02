@@ -5,7 +5,6 @@ package at.asitplus.signum.supreme.sign
 import at.asitplus.awesn1.crypto.X509SignatureValue
 import at.asitplus.signum.dsl.*
 import at.asitplus.signum.UnsupportedCryptoException
-import at.asitplus.signum.supreme.CFCryptoOperationFailed
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.agree.KeyAgreementPublicValue
 import at.asitplus.signum.indispensable.sign.*
@@ -94,11 +93,9 @@ object SupremeIosInMemoryKeysProvider : InMemoryKeysProvider {
                 kSecPrivateKeyAttrs mapsTo cfDictionaryOf(kSecAttrIsPermanent to false)
                 kSecPublicKeyAttrs mapsTo cfDictionaryOf(kSecAttrIsPermanent to false)
             }
-            val privateKey = try {
-                corecall { SecKeyCreateRandomKey(attr, error) }.adopt()
-            } catch (x: CoreFoundationException) { // keep the Security framework's status and message
-                throw CFCryptoOperationFailed("generate ephemeral key", x.nsError.code.toInt())
-            }
+            val privateKey = corecall {
+                SecKeyCreateRandomKey(attr, error)
+            }.adopt()
             val pubkeyBytes = SecKeyCopyPublicKey(privateKey.value).also { defer { CFRelease(it) } }
                 .let {
                     corecall {
@@ -133,14 +130,14 @@ object SupremeIosInMemoryKeysProvider : InMemoryKeysProvider {
     ): Signer.WithExportableKey? =
         when (algorithm) {
             is EcdsaAlgorithm -> {
-                // a key type of another provider: not ours (signerFor has checked that the key fits the algorithm)
+                require(privateKey.publicKey is EcdsaPublicKey) { "Trying to use a non-ECDSA private key (${privateKey::class.simpleName}) with $algorithm" }
                 if (privateKey !is EcdsaPrivateKey.WithPublicKey) return null
                 if (!privateKey.curve.isBuiltIn) return null
                 require(algorithm.matchesRequiredCurve(privateKey.curve)) { "ECDSA requires ${algorithm.requiredCurve}, key uses ${privateKey.curve}" }
                 SupremeIosEphemeralSigner.EC(privateKey.toSecKey(), privateKey.publicKey, algorithm)
             }
             is RsaAlgorithm -> {
-                // a key type of another provider, or key agreement requested: not ours
+                require(privateKey.publicKey is RsaPublicKey) { "Trying to use a non-RSA private key (${privateKey::class.simpleName}) with $algorithm" }
                 if (privateKey !is RsaPrivateKey || config.keyAgreement) return null
                 SupremeIosEphemeralSigner.RSA(privateKey.toSecKey(), privateKey.publicKey, algorithm)
             }

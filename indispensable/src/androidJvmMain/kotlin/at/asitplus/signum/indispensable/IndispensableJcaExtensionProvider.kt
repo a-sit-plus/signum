@@ -1,10 +1,8 @@
 package at.asitplus.signum.indispensable
 
 import at.asitplus.awesn1.ObjectIdentifier
-import at.asitplus.awesn1.Asn1Primitive
 import at.asitplus.awesn1.crypto.Pkcs8PrivateKeyInfo
 import at.asitplus.signum.Signum
-import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.JCAProviderRef
 import at.asitplus.signum.dsl.JCAProviderRefO
@@ -27,24 +25,20 @@ import java.security.PrivateKey as JCAPrivateKey
 import java.security.PublicKey as JCAPublicKey
 import java.security.Signature as JCASignature
 
-/**
- * This is not semantics-aware, but allows fallback for public key/private key parsing based on DER formats.
- *
- * It declines keys without an X.509 (public) or PKCS#8 (private) encoding. A private key whose encoding cannot be
- * decoded is declined without diagnostics that could reveal it.
- */
-@OptIn(SignumInternals::class)
+/** This is not semantics-aware, but allows fallback for public key/private key parsing based on DER formats */
 object FallbackToDERFormat : JcaMappingProvider {
-    override fun jcaPublicKeyToPublicKey(publicKey: JCAPublicKey): PublicKey? {
-        if (publicKey.format?.equals("X.509", ignoreCase = true) != true) return null
-        val encoded = publicKey.encoded ?: return null
-        return declineOnMalformedPublicEncoding("X.509 public key") { PublicKey.fromAsn1(encoded) }
-    }
+    override fun jcaPublicKeyToPublicKey(publicKey: JCAPublicKey): PublicKey? =
+        if (publicKey.format?.equals("X.509", ignoreCase = true) == true)
+            PublicKey.fromAsn1(publicKey.encoded)
+        else null
 
     override fun jcaPrivateKeyToPrivateKey(privateKey: JCAPrivateKey): PrivateKey.WithPublicKey? {
         if (privateKey.format?.equals("PKCS#8", ignoreCase = true) != true) return null
         val encoded = privateKey.encoded ?: return null
-        return declineOnMalformedPrivateEncoding("PKCS#8 private key") { PrivateKey.fromAsn1(encoded) } as? PrivateKey.WithPublicKey
+        val source = parsePrivateKeyOrDecline {
+            Signum.Der.decodeFromByteArray(Pkcs8PrivateKeyInfo.serializer(), encoded)
+        } ?: return null
+        return PrivateKey.fromAsn1(source) as? PrivateKey.WithPublicKey
     }
 }
 
@@ -56,11 +50,7 @@ private fun sigGetInstance(alg: String, provider: JCAProviderRef): JCASignature 
         else -> throw ImplementationError("invalid JCAProvider ref")
     }
 
-/**
- * This provides semantics-aware operations for types supported by Indispensable. It declines (returns `null` for) keys
- * on curves other than the built-in named curves, so that other registered mappings or [FallbackToDERFormat] handle them.
- */
-@OptIn(SignumInternals::class)
+/** This provides semantics-aware operations for types supported by Indispensable */
 object IndispensableJcaExtensionProvider : JcaMappingProvider {
     override fun curveForJcaName(name: String): ShortWeierstrassCurve? =
         BuiltInECCurve.entries.find { jcaNameForCurve(it) == name }
@@ -147,15 +137,12 @@ object IndispensableJcaExtensionProvider : JcaMappingProvider {
             else -> null
         }
 
-    override fun jcaPrivateKeyToPrivateKey(privateKey: JCAPrivateKey): PrivateKey.WithPublicKey? {
-        // the built-in conversions read the PKCS#8 encoding; keys without one belong to other providers
-        if (privateKey.format?.equals("PKCS#8", ignoreCase = true) != true || privateKey.encoded == null) return null
-        return when (privateKey) {
-            is java.security.interfaces.RSAPrivateKey -> declineOnMalformedPrivateEncoding("RSA private key") { privateKey.toPrivateKey() }
+    override fun jcaPrivateKeyToPrivateKey(privateKey: JCAPrivateKey) =
+        when (privateKey) {
+            is java.security.interfaces.RSAPrivateKey -> privateKey.toPrivateKey()
             is ECPrivateKey -> privateKey.toBuiltInPrivateKey()
             else -> null
         }
-    }
 
     private fun EcdsaPublicKey.toBuiltInJcaPublicKey(): ECPublicKey {
         val parameterSpec = ECNamedCurveTable.getParameterSpec(
@@ -164,26 +151,25 @@ object IndispensableJcaExtensionProvider : JcaMappingProvider {
         return JCEECPublicKey("EC", ECPublicKeySpec(point, parameterSpec))
     }
 
-    /** Declines (`null`) keys on explicit or non-built-in curves, so that other mappings (or [FallbackToDERFormat]) run. */
-    private fun ECPublicKey.toBuiltInPublicKey(): EcdsaPublicKey? {
-        val encoded = encoded ?: return null
-        val spki = SubjectPublicKeyInfo.getInstance(ASN1Sequence.getInstance(encoded))
-        val curveOid = spki.algorithm.parameters as? ASN1ObjectIdentifier ?: return null
+    private fun ECPublicKey.toBuiltInPublicKey(): EcdsaPublicKey {
+        val bytes = encoded ?: throw UnsupportedCryptoException("JCA EC key has no encoding")
+        val spki = SubjectPublicKeyInfo.getInstance(ASN1Sequence.getInstance(bytes))
+        val curveOid = spki.algorithm.parameters as? ASN1ObjectIdentifier
+            ?: throw UnsupportedCryptoException("Expected a named JCA EC curve")
         val oid = ObjectIdentifier(curveOid.id)
-        val curve = BuiltInECCurve.entries.find { it.oid == oid } ?: return null
+        val curve = BuiltInECCurve.entries.find { it.oid == oid }
+            ?: throw UnsupportedCryptoException("Unsupported JCA EC curve $curveOid")
         return EcdsaPublicKey.fromUncompressed(curve, w.affineX.toByteArray(), w.affineY.toByteArray())
     }
 
     private fun EcdsaPrivateKey.toBuiltInJcaPrivateKey(): ECPrivateKey =
         KeyFactory.getInstance("EC").generatePrivate(PKCS8EncodedKeySpec(asn1.toDer())) as ECPrivateKey
 
-    /** Declines (`null`) keys on explicit or non-built-in curves, and keys whose encoding cannot be decoded. */
     private fun ECPrivateKey.toBuiltInPrivateKey(): EcdsaPrivateKey.WithPublicKey? {
-        val pkcs8 = declineOnMalformedPrivateEncoding("EC private key") { Signum.Der.decodeFromByteArray(Pkcs8PrivateKeyInfo.serializer(), encoded) }
-        val curveOid = (pkcs8.algorithmParameters as? Asn1Primitive)?.let {
-            declineOnMalformedPrivateEncoding("EC private key curve") { ObjectIdentifier.decodeFromTlv(it) }
-        }
-        if (curveOid != null && BuiltInECCurve.entries.none { it.oid == curveOid }) return null
-        return declineOnMalformedPrivateEncoding("EC private key") { EcdsaPrivateKey.fromAsn1(pkcs8) } as? EcdsaPrivateKey.WithPublicKey
+        val bytes = encoded ?: return null
+        val source = parsePrivateKeyOrDecline {
+            Signum.Der.decodeFromByteArray(Pkcs8PrivateKeyInfo.serializer(), bytes)
+        } ?: return null
+        return IndispensableAsn1PrivateKeyFormatsProvider.decodeFromAsn1(source) as? EcdsaPrivateKey.WithPublicKey
     }
 }

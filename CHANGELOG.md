@@ -25,7 +25,6 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Continue looking up, detecting duplicates of, and deleting legacy bundle-id-tagged keys created before Supreme 0.14.0. New keys use bundle-id-free tags for sharing across app extensions.
     * External providers can supply keys the Keychain cannot hold as a `SecKey` (e.g. CryptoKit Secure Enclave ML-DSA) through `IosKeychainOperationsProvider.generateOpaqueKey`, reusing Supreme's alias lifecycle, access control, unlock prompts and reuse, and App Attest binding
     * Opaque signers bypass the `SecKey` path and can use `preAuthenticateOpaque` for fallback authentication
-    * Decline third-party signer metadata in the built-in provider so external signers can be selected in provider order
     * Roll back persisted Keychain items when key creation fails. Apps and extensions sharing a Keychain access group must coordinate concurrent creation of the same alias.
 * Rework `indispensable-josef` (**breaking**):
     * Remove monolithic `JwsHeader` implementation; replaced by `JwsHeader` interface
@@ -60,7 +59,6 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * The deprecated `at.asitplus.signum.indispensable.cosef.InstantLongSerializer` now delegates to `at.asitplus.signum.indispensable.io.InstantLongSerializer`
 * `EphemeralKey` has been retired. Use `Signer.Ephemeral` instead.
 * Remove `KmmResult` wrappers from key and algorithm conversions, JOSE and COSE codecs, and encryption and decryption. These APIs return values directly and throw on failure. Remove the corresponding `getOrThrow()` calls.
-* Show direct signature verification in the Signum 4 migration example.
 * Compile with Kotlin's return value checker (`-Xreturn-value-checker=full`) instead of relying on `KmmResult`: Signum's API is marked must-use, and functions whose result may be ignored, such as `SignatureVerifier.verify`, carry `@IgnorableReturnValue`. Enable `-Xreturn-value-checker=check` in your build to get warnings for ignored results
 * Change `Base64Strict` and `Base64UrlStrict` to no longer be lenient during de-/encoding.
 * Extend provider contracts for custom curves, ECDH and signature verification. Allow external symmetric and asymmetric encryption algorithm types with their own operations.
@@ -96,16 +94,15 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * Add the `@SignumInternals` opt-in for declarations that are only public for technical reasons
 * Remove `JsonWebKey.fromIosEncoded`, `CoseKey.fromIosEncoded` and the deprecated `at.asitplus.signum.indispensable.josef.io.InstantLongSerializer`
 * Provider selection and algorithm extensibility:
-    * Expose `declineOnMalformedPublicEncoding` and `declineOnMalformedPrivateEncoding` as codec helpers with default and configurable exception class lists.
     * Route typed SPKI conversion for non-built-in EC curves through registered public-key codecs
-    * Select ECDH-capable provider results for ephemeral ECDH and private-key agreement. Fall back to the built-in NIST JCA mapping when registered providers decline.
+    * Pass the ECDH capability requirement to in-memory providers before key generation or import. Fall back to the built-in NIST JCA mapping when registered providers decline.
     * Let each `AESDefinition` enumerate its own instances and aggregate presets at the root. Skip providers that fail non-fatally while contributing `entries`.
     * Compare ECDSA required curves by identity in equality, matching curve selection
     * Add `SignatureAlgorithm.equalsCryptographically` and `cryptographicHashCode`, which ignore format-specific metadata such as an ECDSA required curve. Certificates and CSRs compare and hash their signature algorithms this way, so values signed with a curve-bound signer equal their decoded X.509 form, and decoded `TbsCertificate`s can be signed and verified with curve-bound signers and verifiers
-    * On Android, keep generation errors terminal and roll back entries left by failed generation
-    * Android Keystore: report key generation failures and unmet `REQUIRED` hardware preferences as `AndroidKeyGenerationFailed` (a `ProviderOperationFailed`), which keeps the Key Store's message and cause (e.g. "Secure lock screen must be enabled")
-    * iOS: report failed in-memory key generation as `CFCryptoOperationFailed` with its `osStatus`
-    * `ServiceLoader.register` installs _Indispensable_'s built-ins first. Install other modules (`Signum.installSupreme()`, …) before registering your own providers, since providers registered later are tried first
+    * Advance provider lookup only on `null` or `UnsupportedCryptoException`, including nested lookups. Propagate other failures unchanged and use type metadata for exhaustion diagnostics. Android's `initKeyGenSpec` follows the same rule, and failed key generation rolls back the alias.
+    * Reject digest or MAC declines after the input iterator has been obtained.
+    * Preserve unsupported PKCS#8 as byte-exact `PrivateKey.Unknown` values and keep private input out of built-in parsing and lookup diagnostics.
+    * Make `JavaKeyStoreOperationsProvider.createKeyPair` and `getJKSSigner` suspending (**breaking**). Add `suspend` to overrides. JKS publishes an alias after key creation and signer resolution succeed, and concurrent creates for the alias preserve the first successful entry.
     * Provider registration must not race with provider lookups
 * Provider-backed `entries` (**breaking**):
     * Remove the `Enumerable` marker interface. `Enumeration<out T>` now means "currently known values" (built-ins plus registered providers' contributions, not exhaustive), returns `Set<T>`, and may be provider-backed
@@ -136,6 +133,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Ktor 3.5.1
     * TestBalloon 1.0.1-K2.4.0
     * TestBalloon Addons 0.16.0
+    * KmmResult 2.0.0
 
 ## 3.25.0 (Supreme unaffected)
  * Add `challenge` to `JsonWebToken`, used in [OAuth 2.0 Attestation-Based Client Authentication](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-attestation-based-client-auth-10)

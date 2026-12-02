@@ -5,8 +5,6 @@ package at.asitplus.signum.indispensable.pki
 import at.asitplus.awesn1.*
 import at.asitplus.awesn1.crypto.pki.X509CertificateExtension
 import at.asitplus.awesn1.crypto.pki.X509GeneralName
-import at.asitplus.signum.MalformedEncodingException
-import at.asitplus.signum.ProviderOperationFailed
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.UnsupportedCryptoException
@@ -93,7 +91,7 @@ internal object LenientPkixScenarios {
         Signum.installPkix()
         ServiceLoader.register<CertificateExtensionProvider>(LenientPkixProvider)
         val source = X509CertificateExtension(BasicConstraints.oid, true, "300302012a".hexToByteArray())
-        shouldThrow<MalformedEncodingException> { PkixAsn1Provider.decodeFromAsn1(source) }
+        PkixAsn1Provider.decodeFromAsn1(source) shouldBe null
         val recovered = CertificateExtension.fromAsn1(source).shouldBeInstanceOf<BasicConstraints>()
         recovered.ca shouldBe false
         recovered.pathLenConstraint shouldBe null
@@ -106,7 +104,7 @@ internal object LenientPkixScenarios {
         Signum.installPkix()
         ServiceLoader.register<GeneralNameFormatProvider>(LenientPkixProvider)
         val source = X509GeneralName.Dns(" lenient.example ")
-        shouldThrow<MalformedEncodingException> { PkixAsn1Provider.decodeFromAsn1(source) }
+        PkixAsn1Provider.decodeFromAsn1(source) shouldBe null
         val recovered = GeneralName.fromAsn1(source).shouldBeInstanceOf<DNSName>()
         recovered.value shouldBe "lenient.example"
         (recovered.asn1.toRepresentation() as X509GeneralName.Dns).rawValue shouldBeSameInstanceAs source.rawValue
@@ -119,7 +117,7 @@ internal object LenientPkixScenarios {
         val source = X509GeneralName.Other(X509GeneralName.Other.SemanticValue.Generic(
             MacAddressName.OID, Asn1OctetString(ByteArray(7) { 42 }),
         ))
-        shouldThrow<MalformedEncodingException> { BuiltinOtherNames.decodeFromAsn1(source) }
+        BuiltinOtherNames.decodeFromAsn1(source) shouldBe null
         val recovered = OtherName(source).shouldBeInstanceOf<MacAddressName>()
         recovered.address shouldBe ByteArray(6) { 42 }
         (recovered.asn1.toRepresentation() as X509GeneralName.Other).value shouldBeSameInstanceAs source.value
@@ -216,7 +214,7 @@ internal object LenientPkixScenarios {
         ServiceLoader.register<PolicyQualifierAsn1Provider>(LenientPkixProvider)
         Signum.installPkix()
         val qualifier = Asn1String.UTF8("https://lenient.example/policy").encodeToTlv()
-        shouldThrow<MalformedEncodingException> { BuiltinPolicyQualifiers.decodeFromAsn1(Asn1PolicyQualifier(KnownOIDs.cps, qualifier)) }
+        BuiltinPolicyQualifiers.decodeFromAsn1(Asn1PolicyQualifier(KnownOIDs.cps, qualifier)) shouldBe null
         val body = Signum.Der.encodeToByteArray(ListSerializer(FallbackPolicyWire.serializer()), listOf(
             FallbackPolicyWire(ObjectIdentifier("1.2.3.4"), listOf(FallbackQualifierWire(KnownOIDs.cps, qualifier))),
         ))
@@ -232,10 +230,8 @@ internal object LenientPkixScenarios {
     fun mismatchedQualifierOid() {
         ServiceLoader.register<PolicyQualifierAsn1Provider>(LenientPkixProvider)
         Signum.installPkix()
-        // an inconsistent provider result is a terminal failure of that provider
-        val failure = shouldThrow<ProviderOperationFailed> {
+        shouldThrow<Asn1Exception> {
             encodeCertificatePolicies(listOf(PolicyInformation(ObjectIdentifier("1.2.3.4"), listOf(MismatchedPolicyQualifier()))))
-        }
-        failure.failureType shouldBe "IllegalStateException"
+        }.cause.shouldBeInstanceOf<IllegalStateException>()
     }
 }

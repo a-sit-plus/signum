@@ -3,7 +3,6 @@ package at.asitplus.signum.indispensable.pki
 import at.asitplus.awesn1.*
 import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
 import at.asitplus.catchingUnwrappedAs
-import at.asitplus.signum.ProviderOperationFailed
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
@@ -158,70 +157,33 @@ interface AttributeTypeAndValue : Identifiable, WithSourceRepresentation {
             return this.split(regex, limit = 2)
         }
 
-        /**
-         * Constructs an ATV from type-value string form (e.g., `CN=Alice`).
-         * @throws UnsupportedCryptoException if the string is invalid or no provider supports the attribute
-         * @throws ProviderOperationFailed if a provider fails terminally
-         */
-        fun fromString(str: String) = parsingAtvText {
-            val parts = str.splitFirstUnescaped( '=')
-            if (parts.size != 2) throw Asn1Exception("Invalid ATV string: $str")
-            fromString(parts[0], parts[1])
+        /** Constructs an attribute from a string like `CN=Alice`. */
+        fun fromString(str: String): AttributeTypeAndValue {
+            val parts = str.splitFirstUnescaped('=')
+            if (parts.size != 2) throw UnsupportedCryptoException("Invalid ATV string: $str")
+            return fromString(parts[0], parts[1])
         }
 
-        /**
-         * Constructs an ATV from a type-value pair.
-         * @throws UnsupportedCryptoException if the pair is invalid or no provider supports the attribute
-         * @throws ProviderOperationFailed if a provider fails terminally
-         */
-        fun fromString(type: String, value: String): AttributeTypeAndValue = parsingAtvText {
-            // covered options:
-            // oid=kotlinstring
-            // oid=#hexstring
-            // alias=kotlinstring
-            // alias=#hexstring
-            val key = type.trim()
-            val oid =
-                if (key.firstOrNull()?.isDigit() == true) {
-                    // digit: dot-notation OID
-                    AttributeTypeAndValueProvider.Key(ObjectIdentifier(key))
-                } else {
-                    // not digit: string alias
-                    AttributeTypeAndValueProvider.Key(key.trim().uppercase())
-                }
+        /** Constructs an attribute from a type-value pair. */
+        fun fromString(type: String, value: String): AttributeTypeAndValue {
+            val (key, resolvedValue) = catchingUnwrappedAs(a = ::UnsupportedCryptoException) {
+                val trimmed = type.trim()
+                val key = if (trimmed.firstOrNull()?.isDigit() == true)
+                    AttributeTypeAndValueProvider.Key(ObjectIdentifier(trimmed))
+                else AttributeTypeAndValueProvider.Key(trimmed.uppercase())
 
-            val v = value.trim()
-            // RFC 4514 §2.4 uses hex-encoded BER. The built-in fallback accepts DER.
-            val resolvedValue =
-                if (v.firstOrNull() == '#') {
-                    require(v.length > 1)
-                    require(v.length % 2 == 1)
+                val v = value.trim()
+                // RFC 4514 §2.4 uses hex-encoded BER. The built-in fallback accepts DER.
+                val parsed = if (v.firstOrNull() == '#') {
+                    require(v.length > 1 && v.length % 2 == 1)
                     AttributeTypeAndValueProvider.Value(v.hexToByteArray(startIndex = 1))
-                } else {
-                    AttributeTypeAndValueProvider.Value(unescapeRfc2253(v))
-                }
-
-            ServiceLoader.load<AttributeTypeAndValueProvider>().get(type) {
-                decodeATV(oid, resolvedValue)
-            }
+                } else AttributeTypeAndValueProvider.Value(unescapeRfc2253(v))
+                key to parsed
+            }.getOrThrow()
+            return ServiceLoader.load<AttributeTypeAndValueProvider>().get(type) { decodeATV(key, resolvedValue) }
         }
     }
 }
-
-/**
- * Runs ATV text parsing: invalid text surfaces as [UnsupportedCryptoException] (as before), while a lookup's own
- * [UnsupportedCryptoException] and a terminal [ProviderOperationFailed] propagate unchanged.
- */
-private inline fun <T> parsingAtvText(block: () -> T): T =
-    try {
-        block()
-    } catch (terminal: ProviderOperationFailed) {
-        throw terminal
-    } catch (unsupported: UnsupportedCryptoException) {
-        throw unsupported
-    } catch (other: Throwable) {
-        catchingUnwrappedAs(a = ::UnsupportedCryptoException) { throw other }.getOrThrow()
-    }
 
 /** Text is semantic; its original ASN.1 string tag belongs to the retained representation. */
 open class TextAttributeTypeAndValue(

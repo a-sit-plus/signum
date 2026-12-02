@@ -1,7 +1,5 @@
 package at.asitplus.signum.indispensable.misc
 
-import at.asitplus.signum.ProviderOperationFailed
-import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.UnsupportedCryptoException
 
 /**
@@ -21,18 +19,18 @@ internal class ConsumptionGuardedSequence<T>(private val inner: Sequence<T>) : S
 /**
  * Runs one provider's attempt on guarded streaming [input]. A decline (`null` or [UnsupportedCryptoException]) before
  * the provider obtained the iterator passes on to the next provider; a decline after that fails the call with a
- * [ProviderOperationFailed], because the input cannot be offered again.
+ * [IllegalStateException], because the input cannot be offered again.
  */
-internal inline fun <R : Any> ConsumptionGuardedSequence<*>.attempt(operation: String, provider: Any, block: () -> R?): R? {
+internal inline fun <R : Any> ConsumptionGuardedSequence<*>.attempt(operation: String, block: () -> R?): R? {
     val result = try {
         block()
     } catch (decline: UnsupportedCryptoException) {
-        if (consumed) throw lateDecline(operation, provider)
+        if (consumed) throw lateDecline(operation)
         throw decline
     }
-    if (result == null && consumed) throw lateDecline(operation, provider)
+    if (result == null && consumed) throw lateDecline(operation)
     return result
 }
 
-private fun lateDecline(operation: String, provider: Any) =
-    ProviderOperationFailed(operation, ServiceLoader.providerLabel(provider), "declined after consuming the input")
+private fun lateDecline(operation: String) =
+    IllegalStateException("$operation provider declined after obtaining the input iterator")

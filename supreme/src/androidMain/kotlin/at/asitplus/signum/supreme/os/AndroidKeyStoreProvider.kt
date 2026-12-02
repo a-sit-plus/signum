@@ -12,7 +12,6 @@ import androidx.fragment.app.FragmentActivity
 import at.asitplus.awesn1.Asn1StructuralException
 import at.asitplus.catchingUnwrapped
 import at.asitplus.nonFatalOrThrow
-import at.asitplus.signum.ProviderOperationFailed
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
@@ -77,47 +76,11 @@ private inline fun <reified E> resolveOption(what: String, valid: Array<String>,
         }
     }
 
-/**
- * The Android Key Store could not generate a key, for example because a secure lock screen is required but not set
- * up, or because a `REQUIRED` hardware preference cannot be met.
- *
- * Unlike a generic [ProviderOperationFailed], it keeps the platform's message and [cause] (such as an
- * `InvalidAlgorithmParameterException` or a `KeyStoreException` with its error code). These describe the device state
- * and the key parameters; the key material never leaves the Key Store.
- */
-class AndroidKeyGenerationFailed internal constructor(message: String, cause: Throwable? = null) :
-    ProviderOperationFailed(
-        operation = "Android Keystore key generation",
-        provider = "AndroidKeyStoreProvider",
-        failureType = cause?.let { it::class.simpleName },
-        message = message,
-    ) {
-    init {
-        if (cause != null) initCause(cause)
-    }
-}
-
-private fun keyGenerationFailed(message: String, cause: Throwable? = null) = AndroidKeyGenerationFailed(message, cause)
-
 // @Service
 /**
  * Extension point of the [AndroidKeyStoreProvider]: decides how key pairs are generated in the Android Key Store and
- * which [AndroidKeystoreSigner] wraps a stored key. Implementations are discovered through the [ServiceLoader] and
- * tried in order (the most recently registered first).
- *
- * Selection follows the Signum provider contract: returning `null` or throwing [UnsupportedCryptoException] declines
- * a request, so that the next provider is tried. Decline before any side effect (in particular, before a key is
- * generated). Throwing [ProviderOperationFailed], or any other exception, fails terminally: no further provider is
- * consulted, and Signum removes whatever entry was created for the alias. Signum converts other exceptions into a
- * safe [ProviderOperationFailed]; a late decline after a side effect cannot be detected and must not happen.
- *
- * Hardware rules of the default [generateKeyPair] (configured through `hardware { }`):
- * * `strongBox = REQUIRED`: if [supportsStrongBox] is `false` for the algorithm, or StrongBox is unavailable,
- *   creation fails with [AndroidKeyGenerationFailed]; `PREFERRED` falls back to a non-StrongBox key; `DISCOURAGED` never
- *   uses StrongBox.
- * * `backing = REQUIRED` (or `strongBox = REQUIRED`): if the generated key is not inside secure hardware (or not in
- *   StrongBox), [AndroidKeyStoreProvider] removes it and fails with [AndroidKeyGenerationFailed]. `PREFERRED` accepts
- *   whatever the Key Store produced.
+ * which [AndroidKeystoreSigner] wraps a stored key. Implementations are discovered through the [ServiceLoader].
+ * Return null or throw [UnsupportedCryptoException] to decline before generating a key. Other exceptions propagate.
  */
 interface AndroidKeyStoreOperationsProvider {
     /** Whether the JCA [algorithm] returned by [initKeyGenSpec] supports StrongBox. */
@@ -131,19 +94,16 @@ interface AndroidKeyStoreOperationsProvider {
      *
      * If you override this function, [initKeyGenSpec] becomes unused and can be dummied out
      *
-     * Return `null` or throw [UnsupportedCryptoException] (without side effects) to decline [config], so that the next
-     * provider is tried. Any other exception aborts key creation; Signum then removes whatever entry was created for
-     * [alias]. (The default implementation propagates [initKeyGenSpec]'s outcome, see there, and reports Key Store
-     * errors as [AndroidKeyGenerationFailed].)
+     * Return null or throw [UnsupportedCryptoException] to decline without side effects. Other exceptions abort
+     * creation, and the store removes any entry created for [alias].
      */
     @OptIn(SignumInternals::class)
     fun generateKeyPair(alias: String, config: AndroidSigningKeyConfiguration): KeyPair? {
-        // discovery: initKeyGenSpec is side-effect-free; null or UnsupportedCryptoException declines the request
         val (algorithm, builder) = initKeyGenSpec(alias, config) ?: return null
         val strongBoxSupported = supportsStrongBox(algorithm)
         val strongBoxPreference = config.hardware.v?.strongBox
         if (!strongBoxSupported && strongBoxPreference == REQUIRED)
-            throw keyGenerationFailed("StrongBox is required, but the selected algorithm does not support it")
+            throw UnsupportedCryptoException("The selected algorithm does not support StrongBox")
         builder.apply {
             setCertificateNotBefore(Date.from(Instant.now()))
             setCertificateSubject(X500Principal("CN=$alias")) // TODO
@@ -178,32 +138,22 @@ interface AndroidKeyStoreOperationsProvider {
             KeyPairGenerator.getInstance(algorithm, "AndroidKeyStore")
                 .apply { initialize(builder.apply { setIsStrongBoxBacked(useStrongBox) }.build()) }
                 .generateKeyPair()
-        try {
-            if (!strongBoxSupported) return generate(false)
-            return when (strongBoxPreference) {
-                REQUIRED ->
-                    try { generate(true) }
-                    catch (x: StrongBoxUnavailableException) {
-                        throw keyGenerationFailed("StrongBox is required, but unavailable", x)
-                    }
-                PREFERRED ->
-                    try { generate(true) }
-                    catch (_: StrongBoxUnavailableException) { generate(false) }
-                DISCOURAGED, null ->
-                    generate(false)
-            }
-        } catch (x: GeneralSecurityException) { // e.g. "Secure lock screen must be enabled …"
-            throw keyGenerationFailed("Android Keystore key generation failed: ${x.message}", x)
-        } catch (x: ProviderException) { // a KeyStoreException from the Key Store service, wrapped by the JCA
-            throw keyGenerationFailed("Android Keystore key generation failed: ${x.message}", x)
+        if (!strongBoxSupported) return generate(false)
+        return when (strongBoxPreference) {
+            REQUIRED ->
+                generate(true)
+            PREFERRED ->
+                try { generate(true) }
+                catch (_: StrongBoxUnavailableException) { generate(false) }
+            DISCOURAGED, null ->
+                generate(false)
         }
     }
 
     /**
      * Set up a [KeyGenParameterSpec.Builder] for the configured algorithm-specific key configuration, if supported.
      * Returns the `algorithm` string for [KeyPairGenerator.getInstance] and the partially-built `Builder`.
-     * If unsupported, return `null` or throw [UnsupportedCryptoException]; either way, the next provider is tried.
-     * This function must therefore not have side effects. Any other exception fails key creation terminally.
+     * If unsupported, return null or throw [UnsupportedCryptoException]. This function must have no side effects.
      *
      * Implementations should only handle algorithm-specific setup, i.e., [java.security.spec.AlgorithmParameterSpec],
      * digests, paddings, etc., as appropriate for the implemented algorithm. Certificate/attestation setup is handled
@@ -325,10 +275,7 @@ object SupremeAndroidKeyStoreOperationsProvider : AndroidKeyStoreOperationsProvi
  *
  * Key creation fails with [NoSuchElementException] if the alias is already taken. If key generation fails after
  * the key store entry was created, the entry is removed again.
- * Hardware backing and StrongBox are configured through [AndroidSigningKeyConfiguration.hardware]; see
- * [AndroidKeyStoreOperationsProvider] for the `PREFERRED` / `REQUIRED` rules. An unmet `REQUIRED` preference fails
- * with [AndroidKeyGenerationFailed] and leaves no entry behind. Key Store errors during generation (for example a
- * missing secure lock screen) also surface as [AndroidKeyGenerationFailed], with the platform's message and cause.
+ * Hardware backing and StrongBox are configured through [AndroidSigningKeyConfiguration.hardware].
  */
 object AndroidKeyStoreProvider:
     PlatformSigningProviderI<AndroidKeystoreSigner, AndroidSignerConfiguration, AndroidSigningKeyConfiguration>
@@ -347,23 +294,16 @@ object AndroidKeyStoreProvider:
         val config = DSL.resolve(::AndroidSigningKeyConfiguration, configure)
         // The alias did not exist above, so any entry present after a failure below was created by this call.
         try {
-            // Provider contract: null / UnsupportedCryptoException declines; anything else is terminal.
             val _ = ServiceLoader.load<AndroidKeyStoreOperationsProvider>()
-                .getSuspending(config) { generateKeyPair(alias, it) }
+                .get(config) { generateKeyPair(alias, it) }
 
-            // the key exists now: no signer for it is a terminal failure, not a decline
-            val signer = try {
-                getSignerForKey(alias, config.signer.v)
-            } catch (x: UnsupportedCryptoException) {
-                throw ProviderOperationFailed(operation = "Android Keystore signer construction",
-                    provider = "AndroidKeyStoreProvider", failureType = x::class.simpleName)
-            }
+            val signer = getSignerForKey(alias, config.signer.v)
             config.hardware.v?.let { hw ->
                 if (hw.strongBox == REQUIRED && signer.isStrongBoxBacked == false) {
-                    throw keyGenerationFailed("StrongBox is required, but the generated key is not backed by StrongBox")
+                    throw UnsupportedCryptoException("Generated key is not backed by StrongBox")
                 }
                 if ((hw.backing == REQUIRED || hw.strongBox == REQUIRED) && !signer.isInsideSecureHardware) {
-                    throw keyGenerationFailed("Secure hardware is required, but the generated key is not inside it")
+                    throw UnsupportedCryptoException("Generated key is not backed by secure hardware")
                 }
             }
             return@withContext signer
@@ -407,7 +347,7 @@ object AndroidKeyStoreProvider:
         val keyInfo = KeyFactory.getInstance(jcaPrivateKey.algorithm)
             .getKeySpec(jcaPrivateKey, KeyInfo::class.java)
 
-        return@withContext ServiceLoader.load<AndroidKeyStoreOperationsProvider>().getSuspending(publicKey) {
+        return@withContext ServiceLoader.load<AndroidKeyStoreOperationsProvider>().get(publicKey) {
             getAndroidKeystoreSigner(jcaPrivateKey, alias, keyInfo, config, it, attestation)
         }
     }

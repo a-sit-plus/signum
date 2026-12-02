@@ -7,7 +7,6 @@ import at.asitplus.signum.indispensable.mac.MessageAuthenticationCodeOperationPr
 import at.asitplus.signum.indispensable.mac.mac
 import at.asitplus.signum.indispensable.misc.BitLength
 import at.asitplus.signum.internals.xor
-import at.asitplus.signum.supreme.mandatoryDependency
 import kotlin.experimental.and
 import kotlin.experimental.inv
 
@@ -25,16 +24,13 @@ private fun ByteArray.truncateTo(size: BitLength): ByteArray {
 
 /**
  * Built-in [MessageAuthenticationCodeOperationProvider]: computes HMACs (also truncated ones) using Signum's digest
- * providers. The digest (or the inner MAC of a truncated MAC) is a mandatory dependency: if no provider supports it,
- * the call fails with [at.asitplus.signum.ProviderOperationFailed].
+ * providers. If the digest lookup exhausts before the message is touched, a later MAC provider can handle it.
  */
 object SupremeHMACOperationsProvider : MessageAuthenticationCodeOperationProvider {
     override suspend fun doMAC(mac: MessageAuthenticationCode, key: ByteArray, message: Sequence<ByteArray>) =
         when (mac) {
-            is HMAC -> mandatoryDependency("HMAC", "SupremeHMACOperationsProvider") { mac.hmac(key, message) }
-            is MessageAuthenticationCode.Truncated -> mandatoryDependency("truncated MAC", "SupremeHMACOperationsProvider") {
-                mac.inner.mac(key, message)
-            }.truncateTo(mac.outputLength)
+            is HMAC -> mac.hmac(key, message)
+            is MessageAuthenticationCode.Truncated -> mac.inner.mac(key, message).truncateTo(mac.outputLength)
             else -> null
         }
 }

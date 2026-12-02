@@ -4,6 +4,7 @@ import at.asitplus.awesn1.*
 import at.asitplus.awesn1.crypto.Pkcs8PrivateKeyInfo
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.SignumInternals
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.ecmath.times
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.agree.KeyAgreementPrivateValue
@@ -228,14 +229,9 @@ internal fun positive(value: BigInteger): Asn1Integer.Positive =
     value.toAsn1Integer() as Asn1Integer.Positive
 
 /**
- * Built-in [Asn1PrivateKeyFormatProvider] for RSA and ECDSA keys. ECDSA keys that carry their public key are handled for
- * built-in curves only.
- *
- * Decoding declines unknown algorithms, EC keys with explicit or unknown curve parameters and malformed key bodies.
- * Because the input is private, a malformed body is declined with a plain [at.asitplus.signum.UnsupportedCryptoException]
- * that names only the key type, never with the parser's message.
+ * Built-in PKCS#8 provider for RSA and ECDSA on built-in curves.
+ * Unsupported or malformed keys are declined without exposing private input or parser diagnostics.
  */
-@OptIn(SignumInternals::class)
 object IndispensableAsn1PrivateKeyFormatsProvider : Asn1PrivateKeyFormatProvider {
     override fun encodeToAsn1(value: PrivateKey): Pkcs8PrivateKeyInfo? = when (value) {
         is RsaPrivateKey -> value.asn1.toRepresentation()
@@ -245,21 +241,32 @@ object IndispensableAsn1PrivateKeyFormatsProvider : Asn1PrivateKeyFormatProvider
     }
 
     override fun decodeFromAsn1(privateKeyInfo: Pkcs8PrivateKeyInfo) : PrivateKey? {
-        val decoded = when (privateKeyInfo.algorithmOid) {
-            RsaPrivateKey.oid -> declineOnMalformedPrivateEncoding("RSA private key") { RsaPrivateKey.fromAsn1(privateKeyInfo) }
+        if (privateKeyInfo.version != Pkcs8PrivateKeyInfo.Version.V1) return null
+        return when (privateKeyInfo.algorithmOid) {
+            RsaPrivateKey.oid -> parsePrivateKeyOrDecline { RsaPrivateKey.fromAsn1(privateKeyInfo) }
             EcdsaPrivateKey.oid -> {
-                // recognise the named curve before parsing: explicit (structured) or unknown curves belong to other providers
-                val curveOid = when (val parameters = privateKeyInfo.algorithmParameters) {
-                    null -> null // SEC1 may name the curve inside the key body
-                    is Asn1Primitive -> declineOnMalformedPrivateEncoding("EC private key curve") { ObjectIdentifier.decodeFromTlv(parameters) }
+                when (val parameters = privateKeyInfo.algorithmParameters) {
+                    null -> Unit // SEC1 may name the curve inside the key body.
+                    is Asn1Primitive -> {
+                        val oid = parsePrivateKeyOrDecline { ObjectIdentifier.decodeFromTlv(parameters) } ?: return null
+                        if (BuiltInECCurve.entries.none { it.oid == oid }) return null
+                    }
                     else -> return null
                 }
-                if (curveOid != null && BuiltInECCurve.entries.none { it.oid == curveOid }) return null
-                declineOnMalformedPrivateEncoding("EC private key") { EcdsaPrivateKey.fromAsn1(privateKeyInfo) }
+                parsePrivateKeyOrDecline { EcdsaPrivateKey.fromAsn1(privateKeyInfo) }
             }
-            else -> return null
+            else -> null
         }
-        require(privateKeyInfo.version == Pkcs8PrivateKeyInfo.Version.V1) { "PKCS#8 Private Key VERSION must be 1" }
-        return decoded
     }
+}
+
+/** Keeps private parser diagnostics local to built-in key adapters. */
+internal inline fun <T> parsePrivateKeyOrDecline(parse: () -> T): T? = try {
+    parse()
+} catch (_: Asn1Exception) {
+    null
+} catch (_: IllegalArgumentException) {
+    null
+} catch (_: UnsupportedCryptoException) {
+    null
 }

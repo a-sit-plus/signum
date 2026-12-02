@@ -1,6 +1,5 @@
 package at.asitplus.signum.spi.layer2
 
-import at.asitplus.signum.ProviderOperationFailed
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.DISCOURAGED
@@ -188,23 +187,16 @@ val KeystoreContractTest by matrixSuite {
     KeystoreProviders.install()
 
     "key generation (JavaKeyStoreOperationsProvider.createKeyPair)" - {
-        "E5 a provider failing in createKeyPair surfaces ProviderOperationFailed; later backends are untouched and the alias stays absent" {
+        "E5 a provider failing in createKeyPair reaches the caller unchanged; later backends are untouched and the alias stays absent" {
             val jks = ObservedJks()
-            val s = KsScenario().apply { frontFailure = { IOException("remote key store unreachable") }; backGenerates = true }
-            s.armed { shouldThrow<ProviderOperationFailed> { jks.provider.createSigningKey("e5") { ec { } } } }
+            val failure = IOException("remote key store unreachable")
+            val s = KsScenario().apply { frontFailure = { failure }; backGenerates = true }
+            s.armed { shouldThrow<IOException> { jks.provider.createSigningKey("e5") { ec { } } } }
+                .shouldBeSameInstanceAs(failure)
             s.frontCreateCalls.get() shouldBe 1
             s.backCreateCalls.get() shouldBe 0
             jks.has("e5") shouldBe false
             jks.provider.createSigningKey("e5").alias shouldBe "e5" // the reservation was released
-        }
-
-        "E5 an explicit ProviderOperationFailed from createKeyPair escapes unchanged; later backends are untouched" {
-            val jks = ObservedJks()
-            val failure = ProviderOperationFailed("createKeyPair", "FrontJksOps")
-            val s = KsScenario().apply { frontFailure = { failure }; backGenerates = true }
-            s.armed { shouldThrow<ProviderOperationFailed> { jks.provider.createSigningKey("e5-pof") } } shouldBeSameInstanceAs failure
-            s.backCreateCalls.get() shouldBe 0
-            jks.has("e5-pof") shouldBe false
         }
 
         "E5 an early null decline lets the next provider generate the key" {
@@ -240,10 +232,10 @@ val KeystoreContractTest by matrixSuite {
             jks.provider.createSigningKey("ks1").alias shouldBe "ks1" // the reservation was released
         }
 
-        "KS2 a certificate that cannot be signed after key generation fails with ProviderOperationFailed and leaves the alias absent" {
+        "KS2 a certificate that cannot be signed after key generation leaves the alias absent" {
             val jks = ObservedJks()
             val s = KsScenario().apply { frontGenerates = true; frontCertAlgorithm = UnsignableCertAlgorithm; backGenerates = true }
-            s.armed { shouldThrow<ProviderOperationFailed> { jks.provider.createSigningKey("ks2") } }
+            shouldThrow<UnsupportedCryptoException> { s.armed { jks.provider.createSigningKey("ks2") } }
             s.backCreateCalls.get() shouldBe 0
             jks.has("ks2") shouldBe false
         }
@@ -252,18 +244,11 @@ val KeystoreContractTest by matrixSuite {
     "signer resolution (JavaKeyStoreOperationsProvider.getJKSSigner)" - {
         "X4 a terminal signer failure after key generation escapes unchanged and leaves the alias absent" {
             val jks = ObservedJks()
-            val failure = ProviderOperationFailed("getJKSSigner", "FrontJksOps")
+            val failure = IllegalStateException("signer backend unavailable")
             val s = KsScenario().apply { frontGenerates = true; frontSignerFailure = { failure } }
-            s.armed { shouldThrow<ProviderOperationFailed> { jks.provider.createSigningKey("x4") } } shouldBeSameInstanceAs failure
+            s.armed { shouldThrow<IllegalStateException> { jks.provider.createSigningKey("x4") } } shouldBeSameInstanceAs failure
             jks.has("x4") shouldBe false
-        }
-
-        "X4 an ordinary signer failure after key generation surfaces ProviderOperationFailed and leaves the alias absent" {
-            val jks = ObservedJks()
-            val s = KsScenario().apply { frontGenerates = true; frontSignerFailure = { IllegalStateException("signer backend down") } }
-            s.armed { shouldThrow<ProviderOperationFailed> { jks.provider.createSigningKey("x4-ise") } }
-            jks.has("x4-ise") shouldBe false
-            jks.provider.createSigningKey("x4-ise").alias shouldBe "x4-ise" // the reservation was released
+            jks.provider.createSigningKey("x4").alias shouldBe "x4"
         }
 
         "X4 caller cancellation while the signer is resolved leaves the alias absent (no partial commit)" {
@@ -293,9 +278,9 @@ val KeystoreContractTest by matrixSuite {
         "KS3 getSignerForKey: a terminal signer failure escapes unchanged; the built-in does not construct a signer" {
             val jks = ObservedJks()
             val _ = jks.provider.createSigningKey("ks3")
-            val failure = ProviderOperationFailed("getJKSSigner", "FrontJksOps")
+            val failure = IllegalStateException("signer backend unavailable")
             val s = KsScenario().apply { frontSignerFailure = { failure } }
-            s.armed { shouldThrow<ProviderOperationFailed> { jks.provider.getSignerForKey("ks3") } } shouldBeSameInstanceAs failure
+            s.armed { shouldThrow<IllegalStateException> { jks.provider.getSignerForKey("ks3") } } shouldBeSameInstanceAs failure
             jks.has("ks3") shouldBe true
         }
     }
@@ -360,11 +345,11 @@ val KeystoreContractTest by matrixSuite {
     }
 
     "hardware backing DSL (JKS stores software keys)" - {
-        "KS8 REQUIRED hardware backing fails with ProviderOperationFailed before any operations provider is consulted" {
+        "KS8 REQUIRED hardware backing fails before any operations provider is consulted" {
             val jks = ObservedJks()
             val s = KsScenario().apply { frontGenerates = true; backGenerates = true }
-            s.armed {
-                shouldThrow<ProviderOperationFailed> { jks.provider.createSigningKey("ks8") { hardware { backing = REQUIRED } } }
+            shouldThrow<UnsupportedCryptoException> {
+                s.armed { jks.provider.createSigningKey("ks8") { hardware { backing = REQUIRED } } }
             }
             s.frontCreateCalls.get() shouldBe 0
             s.backCreateCalls.get() shouldBe 0

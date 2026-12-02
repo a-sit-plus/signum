@@ -2,11 +2,7 @@
 
 package at.asitplus.signum.supreme.os
 
-import at.asitplus.catching
-import at.asitplus.signum.ProviderOperationFailed
 import at.asitplus.signum.dsl.IosSignerConfiguration
-import at.asitplus.signum.dsl.REQUIRED
-import at.asitplus.signum.dsl.hardware
 import at.asitplus.signum.dsl.signer
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.digest.Digest
@@ -15,7 +11,6 @@ import at.asitplus.signum.supreme.azString
 import at.asitplus.testballoon.matrix.*
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlin.random.Random
@@ -98,19 +93,6 @@ val IosKeychainProviderTest by matrixSuite {
             } finally {
                 IosKeychainProvider.deleteSigningKey(alias)
             }
-        }
-    }
-
-    "REQUIRED Secure Enclave backing yields an enclave key or fails with ProviderOperationFailed and leaves no alias" {
-        val alias = Random.azString(32)
-        try {
-            val outcome = catching { IosKeychainProvider.createSigningKey(alias) { hardware { backing = REQUIRED } } }
-            outcome.exceptionOrNull()?.let { failure ->
-                failure.shouldBeInstanceOf<ProviderOperationFailed>()
-                shouldThrow<NoSuchElementException> { IosKeychainProvider.getSignerForKey(alias) }
-            }
-        } finally {
-            IosKeychainProvider.deleteSigningKey(alias)
         }
     }
 }

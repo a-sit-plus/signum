@@ -1,6 +1,6 @@
 package at.asitplus.signum.remote
 
-import at.asitplus.signum.ProviderOperationFailed
+import java.io.IOException
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.indispensable.ECCurve
@@ -109,10 +109,10 @@ val RemoteHarnessTest by matrixSuite {
         }
     }
 
-    "the remote providers translate their own timeout into ProviderOperationFailed at their boundary" {
+    "the remote providers translate their own timeout into IOException at their boundary" {
         RemoteHsm(providerTimeout = 50.milliseconds).use { hsm ->
             hsm.inject("digest", RemoteHsm.Fault.Delay(5.seconds))
-            shouldThrow<ProviderOperationFailed> {
+            shouldThrow<IOException> {
                 hsm.armed { RemoteDigestProvider.doDigest(Digest.SHA256, sequenceOf(byteArrayOf(1))) }
             }
         }

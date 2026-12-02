@@ -7,7 +7,6 @@ import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.Signature
-import at.asitplus.signum.indispensable.declineOnMalformedPublicEncoding
 import at.asitplus.signum.indispensable.BuiltInECCurve
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.SignatureFormatProvider
@@ -170,11 +169,7 @@ class RsaSignature(
     }
 }
 
-/**
- * Built-in [SignatureFormatProvider] for ECDSA and RSA signatures. Declines other algorithms; a malformed signature
- * value for a recognised algorithm throws [at.asitplus.signum.MalformedEncodingException].
- */
-@OptIn(SignumInternals::class)
+/** Built-in [SignatureFormatProvider] for ECDSA and RSA signatures. */
 object IndispensableSignatureFormats : SignatureFormatProvider {
     override fun encodeToAsn1(value: Signature): X509SignatureValue? = when (value) {
         is EcdsaSignature -> at.asitplus.awesn1.crypto.EcdsaSigValue(value.r.toAsn1Integer(), value.s.toAsn1Integer()).toX509SignatureValue(Signum.Der)
@@ -182,15 +177,9 @@ object IndispensableSignatureFormats : SignatureFormatProvider {
         else -> null
     }
 
-    override fun parseSignature(signatureAlgorithm: SignatureAlgorithm, signature: X509SignatureValue): Signature? = when (signatureAlgorithm) {
-        is EcdsaAlgorithm -> declineOnMalformedPublicEncoding("ECDSA signature") {
-            val parsedSig = EcdsaSignature.fromAsn1(signature)
-            when (val crv = signatureAlgorithm.requiredCurve) {
-                null -> parsedSig
-                else -> parsedSig.withCurve(crv)
-            }
-        }
-        is RsaAlgorithm -> declineOnMalformedPublicEncoding("RSA signature") { RsaSignature.fromAsn1(signature) }
+    override fun parseSignature(signatureAlgorithm: SignatureAlgorithm, signature: X509SignatureValue) = when (signatureAlgorithm) {
+        is EcdsaAlgorithm -> parseEcdsaSignature(signature, signatureAlgorithm.requiredCurve)
+        is RsaAlgorithm -> RsaSignature.fromAsn1(signature)
         else -> null
     }
 
@@ -199,11 +188,20 @@ object IndispensableSignatureFormats : SignatureFormatProvider {
 
             KnownOIDs.sha1WithRSAEncryption, KnownOIDs.sha256WithRSAEncryption, KnownOIDs.sha384WithRSAEncryption,
             KnownOIDs.sha512WithRSAEncryption, KnownOIDs.rsaPSS
-                -> declineOnMalformedPublicEncoding("RSA signature") { RsaSignature.fromAsn1(signature) }
+                -> RsaSignature.fromAsn1(signature)
 
             KnownOIDs.ecdsaWithSHA1, KnownOIDs.ecdsaWithSHA256, KnownOIDs.ecdsaWithSHA384, KnownOIDs.ecdsaWithSHA512
-                -> declineOnMalformedPublicEncoding("ECDSA signature") { EcdsaSignature.fromAsn1(signature) }
+                -> parseEcdsaSignature(signature)
 
             else -> null
         }
+
+    private fun parseEcdsaSignature(signature: X509SignatureValue, curve: ECCurve? = null): EcdsaSignature? = try {
+        val parsed = EcdsaSignature.fromAsn1(signature)
+        if (curve == null) parsed else parsed.withCurve(curve)
+    } catch (_: Asn1Exception) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
 }

@@ -2,7 +2,7 @@
 
 package at.asitplus.signum.supreme
 
-import at.asitplus.signum.ProviderOperationFailed
+import at.asitplus.signum.CryptoOperationFailed
 import at.asitplus.signum.internals.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -15,17 +15,7 @@ import platform.darwin.OSStatus
 import kotlin.experimental.ExperimentalNativeApi
 import kotlin.native.ref.createCleaner
 
-/**
- * A failed call into Apple's Security framework, carrying its [osStatus] (for example `errSecUserCanceled`).
- *
- * It is a [ProviderOperationFailed], so it passes provider selection unchanged and stops it: callers can still tell
- * the cause from [osStatus]. Its message names only the attempted operation and the system's description of the
- * status code, never key material or input data.
- *
- * @param thing the attempted operation, phrased to follow "Failed to" (such as `"generate key"`)
- */
-class CFCryptoOperationFailed(thing: String, val osStatus: OSStatus) : ProviderOperationFailed(
-    operation = thing, failureType = "OSStatus $osStatus", message = buildMessage(thing, osStatus)) {
+class CFCryptoOperationFailed(thing: String, val osStatus: OSStatus) : CryptoOperationFailed(buildMessage(thing, osStatus)) {
     companion object {
         private fun buildMessage(thing: String, osStatus: OSStatus): String {
             val errorMessage = SecCopyErrorMessageString(osStatus, null).takeFromCF<String?>()

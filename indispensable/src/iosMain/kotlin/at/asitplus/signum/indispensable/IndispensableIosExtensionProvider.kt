@@ -13,40 +13,41 @@ import platform.CoreFoundation.CFRelease
 import platform.Foundation.NSData
 import platform.Security.*
 
-/** Whether iOS supports these PSS parameters: MGF1 with the signature digest, a salt of digest length, trailer field 1. */
-private fun RsaAlgorithm.Parameters.PssPadded.isSupportedOnIos(): Boolean {
+private fun RsaAlgorithm.Parameters.PssPadded.requireSupportedIosPssParameters() {
     val mgf = mgfAlgorithm
-    return mgf is RsaAlgorithm.Parameters.PssPadded.MaskGenerationFunction.Pkcs1Mgf1 &&
+    if (!(
+        mgf is RsaAlgorithm.Parameters.PssPadded.MaskGenerationFunction.Pkcs1Mgf1 &&
         mgf.digest == this.digest &&
         saltLength.toInt() == digest.outputLength.bytes.toInt() &&
         trailerField == 1
+    )) {
+        throw UnsupportedCryptoException("iOS supports RSA-PSS only with MGF1 using the signature digest, a salt matching the digest length, and trailer field 1")
+    }
 }
 
-/**
- * Built-in [IosMappingProvider] for ECDSA on the built-in curves and RSA (PKCS #1 v1.5, and PSS with the parameters iOS
- * supports). It declines (returns `null` for) every algorithm, digest or key it cannot map, so that other providers are
- * asked and an unsupported request ends in an [UnsupportedCryptoException] naming only the lookup.
- */
 object IndispensableIosExtensionProvider : IosMappingProvider {
-    override fun signatureAlgorithmToSecKeyAlgorithm(algorithm: SignatureAlgorithm): SecKeyAlgorithm? = when (algorithm) {
+    override fun signatureAlgorithmToSecKeyAlgorithm(algorithm: SignatureAlgorithm) = when (algorithm) {
         is EcdsaAlgorithm -> if (algorithm.requiredCurve?.isBuiltIn == false) null else {
             when (algorithm.digest) {
                 Digest.SHA1 -> kSecKeyAlgorithmECDSASignatureMessageX962SHA1
                 Digest.SHA256 -> kSecKeyAlgorithmECDSASignatureMessageX962SHA256
                 Digest.SHA384 -> kSecKeyAlgorithmECDSASignatureMessageX962SHA384
                 Digest.SHA512 -> kSecKeyAlgorithmECDSASignatureMessageX962SHA512
-                else -> null // raw (null) or unknown digests
+                null -> throw UnsupportedCryptoException("Raw signing is not supported on iOS")
+                else -> throw UnsupportedCryptoException("Unknown digest ${algorithm.digest} is unsupported on iOS")
             }
         }
 
         is RsaAlgorithm -> {
             when (val params = algorithm.parameters) {
-                is RsaAlgorithm.Parameters.PssPadded -> if (!params.isSupportedOnIos()) null else when (val digest = params.digest) {
+                is RsaAlgorithm.Parameters.PssPadded -> when (val digest = params.also {
+                    it.requireSupportedIosPssParameters()
+                }.digest) {
                     Digest.SHA1 -> kSecKeyAlgorithmRSASignatureMessagePSSSHA1
                     Digest.SHA256 -> kSecKeyAlgorithmRSASignatureMessagePSSSHA256
                     Digest.SHA384 -> kSecKeyAlgorithmRSASignatureMessagePSSSHA384
                     Digest.SHA512 -> kSecKeyAlgorithmRSASignatureMessagePSSSHA512
-                    else -> null
+                    else -> throw UnsupportedCryptoException("Digest $digest is unsupported on iOS")
                 }
 
                 is RsaAlgorithm.Parameters.Pkcs1Padded -> when (val digest = params.digest) {
@@ -54,33 +55,36 @@ object IndispensableIosExtensionProvider : IosMappingProvider {
                     Digest.SHA256 -> kSecKeyAlgorithmRSASignatureMessagePKCS1v15SHA256
                     Digest.SHA384 -> kSecKeyAlgorithmRSASignatureMessagePKCS1v15SHA384
                     Digest.SHA512 -> kSecKeyAlgorithmRSASignatureMessagePKCS1v15SHA512
-                    else -> null
+                    else -> throw UnsupportedCryptoException("Digest $digest is unsupported on iOS")
                 }
             }
         }
 
-        else -> null
+        else -> throw UnsupportedCryptoException("Algorithm $this is unknown")
     }
 
-    override fun signatureAlgorithmToSecKeyAlgorithmPreHashed(algorithm: SignatureAlgorithm): SecKeyAlgorithm? = when (algorithm) {
+    override fun signatureAlgorithmToSecKeyAlgorithmPreHashed(algorithm: SignatureAlgorithm) = when (algorithm) {
         is EcdsaAlgorithm -> if (algorithm.requiredCurve?.isBuiltIn == false) null else {
             when (algorithm.digest) {
                 Digest.SHA1 -> kSecKeyAlgorithmECDSASignatureDigestX962SHA1
                 Digest.SHA256 -> kSecKeyAlgorithmECDSASignatureDigestX962SHA256
                 Digest.SHA384 -> kSecKeyAlgorithmECDSASignatureDigestX962SHA384
                 Digest.SHA512 -> kSecKeyAlgorithmECDSASignatureDigestX962SHA512
-                else -> null // raw (null) or unknown digests
+                null -> throw UnsupportedCryptoException("Raw signing is not supported on iOS")
+                else -> throw UnsupportedCryptoException("Unknown digest ${algorithm.digest} is unsupported on iOS")
             }
         }
 
         is RsaAlgorithm -> {
             when (val params = algorithm.parameters) {
-                is RsaAlgorithm.Parameters.PssPadded -> if (!params.isSupportedOnIos()) null else when (val digest = params.digest) {
+                is RsaAlgorithm.Parameters.PssPadded -> when (val digest = params.also {
+                    it.requireSupportedIosPssParameters()
+                }.digest) {
                     Digest.SHA1 -> kSecKeyAlgorithmRSASignatureDigestPSSSHA1
                     Digest.SHA256 -> kSecKeyAlgorithmRSASignatureDigestPSSSHA256
                     Digest.SHA384 -> kSecKeyAlgorithmRSASignatureDigestPSSSHA384
                     Digest.SHA512 -> kSecKeyAlgorithmRSASignatureDigestPSSSHA512
-                    else -> null
+                    else -> throw UnsupportedCryptoException("Digest $digest is unsupported on iOS")
                 }
 
                 is RsaAlgorithm.Parameters.Pkcs1Padded -> when (val digest = params.digest) {
@@ -88,12 +92,12 @@ object IndispensableIosExtensionProvider : IosMappingProvider {
                     Digest.SHA256 -> kSecKeyAlgorithmRSASignatureDigestPKCS1v15SHA256
                     Digest.SHA384 -> kSecKeyAlgorithmRSASignatureDigestPKCS1v15SHA384
                     Digest.SHA512 -> kSecKeyAlgorithmRSASignatureDigestPKCS1v15SHA512
-                    else -> null
+                    else -> throw UnsupportedCryptoException("Digest $digest is unsupported on iOS")
                 }
             }
         }
 
-        else -> null
+        else -> throw UnsupportedCryptoException("Algorithm $this is unknown")
     }
 
     override fun parseSignatureBytes(algorithm: SignatureAlgorithm, sigBytes: ByteArray) = when (algorithm) {

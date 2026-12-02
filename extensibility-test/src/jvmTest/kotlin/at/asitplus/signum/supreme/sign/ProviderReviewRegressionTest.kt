@@ -6,7 +6,6 @@ import at.asitplus.awesn1.crypto.Sec1EcPublicKeyInfo.Companion.from
 import at.asitplus.awesn1.crypto.SubjectPublicKeyInfo
 import at.asitplus.awesn1.crypto.X509AlgorithmIdentifier
 import at.asitplus.io.UVarInt
-import at.asitplus.signum.ProviderOperationFailed
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.UnsupportedCryptoException
@@ -162,10 +161,10 @@ val ProviderReviewRegressionTest by matrixSuite {
         shouldThrow<Throwable> { EcdsaPublicKey.fromAsn1(rsa.asn1.toDer()) }
     }
 
-    "X5 ephemeral ECDH fails with ProviderOperationFailed when the selected provider returns a key that cannot agree" {
+    "X5 ephemeral ECDH fails with IllegalStateException when the selected provider returns a key that cannot agree" {
         val real = Signer.Ephemeral { ec { } } as Signer.WithExportableKey
         withContext(ReviewArm(ephemeral = SigningOnlyEcdh(real))) {
-            shouldThrow<ProviderOperationFailed> { KeyAgreementPrivateValue.ECDH.Ephemeral() }
+            shouldThrow<IllegalStateException> { KeyAgreementPrivateValue.ECDH.Ephemeral() }
         }
     }
 

@@ -11,17 +11,10 @@ import at.asitplus.signum.indispensable.pki.TbsCertificationRequest
 
 // @Service
 /**
- * Provider contract for in-memory keys: ephemeral key generation and signers for existing private keys.
- *
- * A provider declines (returns `null` or throws [at.asitplus.signum.UnsupportedCryptoException]) **before** it
- * generates a key or transfers key material anywhere. After that, the registry cannot tell a decline from a failure:
- * a provider must not decline late, but fail with [at.asitplus.signum.ProviderOperationFailed] (or let its backend
- * exception escape), so that no other provider generates a second key or receives the same private key. The same holds
- * for an [at.asitplus.signum.UnsupportedCryptoException] escaping a nested lookup after such a side effect: catch it
- * narrowly and throw [at.asitplus.signum.ProviderOperationFailed].
- *
- * If [InMemorySignerConfiguration.keyAgreement] is set, the signer must be an
- * [at.asitplus.signum.indispensable.agree.UsableECDHPrivateValue]; decline up front if you cannot provide one.
+ * Generates in-memory keys and creates signers for existing private keys.
+ * Return null or throw [at.asitplus.signum.UnsupportedCryptoException] to decline while it is safe for another
+ * provider to try, including when a nested lookup declines. The provider owns any side effects and cleanup.
+ * Every other exception propagates unchanged.
  */
 interface InMemoryKeysProvider {
     /** Create a new [Signer.WithExportableKey] given [config].
@@ -102,17 +95,10 @@ interface Signer {
     suspend fun sign(data: SignatureInput): SignatureResult<*>
 
     companion object {
-        /**
-         * Generates an ephemeral key as configured by [configure], using the loaded [InMemoryKeysProvider]s.
-         * @throws at.asitplus.signum.UnsupportedCryptoException if no provider supports the configuration
-         * @throws at.asitplus.signum.ProviderOperationFailed if the selected provider fails, or returns a signer
-         *   without key agreement support although [InMemorySignerConfiguration.keyAgreement] was requested
-         */
-        suspend fun Ephemeral(configure: DSLConfigureFn<EphemeralSignerConfiguration> = null): WithExportableKey {
-            val config = DSL.resolve(::EphemeralSignerConfiguration, configure)
-            return ServiceLoader.load<InMemoryKeysProvider>()
-                .getSuspending(config) { makeEphemeralSigner(it)?.requireCapabilities(it, this) }
-        }
+        suspend fun Ephemeral(configure: DSLConfigureFn<EphemeralSignerConfiguration> = null) =
+            ServiceLoader.load<InMemoryKeysProvider>()
+                .get(DSL.resolve(::EphemeralSignerConfiguration, configure))
+                    { makeEphemeralSigner(it) }
     }
 }
 
@@ -147,43 +133,15 @@ suspend fun Signer.sign(tbsCsr: TbsCertificationRequest): CertificationRequest {
 }
 
 /**
- * Creates a signer for the specified [privateKey] from the loaded [InMemoryKeysProvider]s.
- * @throws IllegalArgumentException if the key does not fit this algorithm (EC/RSA, or the curve an ECDSA algorithm
- *   requires); checked before any provider is asked
- * @throws at.asitplus.signum.UnsupportedCryptoException if no provider supports the key
- * @throws at.asitplus.signum.ProviderOperationFailed if the selected provider fails, or returns a signer without key
- *   agreement support although [InMemorySignerConfiguration.keyAgreement] was requested
+ * Creates a signer for the specified [privateKey]. Fails if the key type does not match the signature algorithm type (EC/RSA)
  */
 suspend fun SignatureAlgorithm.signerFor(
     privateKey: PrivateKey.WithPublicKey,
     configure: DSLConfigureFn<InMemorySignerConfiguration> = null)
 : Signer.WithExportableKey {
-    requireKeyFits(privateKey.publicKey)
     val config = DSL.resolve(::InMemorySignerConfiguration, configure)
-    return ServiceLoader.load<InMemoryKeysProvider>().getSuspending(privateKey)
-        { createSignerForKey(this@signerFor, it, config)?.requireCapabilities(config, this) }
-}
-
-/** A signer returned for a request that asked for key agreement must support it; anything else is terminal. */
-internal fun Signer.WithExportableKey.requireCapabilities(config: InMemorySignerConfiguration, provider: Any) = also {
-    if (config.keyAgreement && it !is at.asitplus.signum.indispensable.agree.UsableECDHPrivateValue)
-        throw at.asitplus.signum.ProviderOperationFailed(
-            "In-memory key creation", ServiceLoader.providerLabel(provider), "signer without key agreement support")
-}
-
-/**
- * Argument validation Signum performs before provider selection: the key must fit the algorithm family (EC/RSA) and,
- * for ECDSA, the curve the algorithm requires. Other algorithms are left to their providers.
- */
-internal fun SignatureAlgorithm.requireKeyFits(key: PublicKey) {
-    when (this) {
-        is EcdsaAlgorithm -> {
-            require(key is EcdsaPublicKey) { "ECDSA requires an EC key, got ${key::class.simpleName}" }
-            require(matchesRequiredCurve(key.curve)) { "$this requires ${requiredCurve?.name}, the key uses ${key.curve.name}" }
-        }
-        is RsaAlgorithm -> require(key is RsaPublicKey) { "RSA requires an RSA key, got ${key::class.simpleName}" }
-        else -> {}
-    }
+    return ServiceLoader.load<InMemoryKeysProvider>().get(privateKey)
+        { createSignerForKey(this@signerFor, it, config) }
 }
 
 /**

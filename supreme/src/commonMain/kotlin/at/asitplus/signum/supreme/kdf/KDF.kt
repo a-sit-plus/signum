@@ -14,27 +14,21 @@ import at.asitplus.signum.internals.subview
 import at.asitplus.signum.internals.toLEByteArray
 import at.asitplus.signum.internals.toUIntArrayLE
 import at.asitplus.signum.internals.xor
-import at.asitplus.signum.supreme.mandatoryDependency
 import kotlin.math.min
 
-/**
- * Built-in [KDFOperationProvider]: implements PBKDF2, scrypt and HKDF using Signum's own HMAC and digest providers.
- * The HMAC is a mandatory dependency: if no provider can compute it, the call fails with
- * [at.asitplus.signum.ProviderOperationFailed].
- */
+/** Built-in [KDFOperationProvider]: implements PBKDF2, scrypt and HKDF using Signum's own HMAC and digest providers. */
 object SupremeKDFProvider : KDFOperationProvider {
     override suspend fun deriveKey(kdf: KDF, salt: ByteArray, ikm: ByteArray, derivedKeyLength: BitLength) : ByteArray? = when (kdf) {
-        is PBKDF2.WithIterations -> mandatoryDependency("PBKDF2", "SupremeKDFProvider") {
+        is PBKDF2.WithIterations ->
             kdf.derive(ikm, salt, derivedKeyLength.bytes.toInt())
-        }
-        is SCrypt -> mandatoryDependency("scrypt", "SupremeKDFProvider") {
+        is SCrypt -> {
             val B = PBKDF2.HMAC_SHA256(1).derive(ikm, salt, kdf.parallelization * 128 * kdf.blockSize)
             with(kdf.Mixer()) {
                 repeat(kdf.parallelization) { i -> scryptROMix(ByteArrayView(B, i * 128 * kdf.blockSize, 128 * kdf.blockSize)) }
             }
             PBKDF2.HMAC_SHA256(1).derive(ikm, B, derivedKeyLength.bytes.toInt())
         }
-        is HKDF.WithInfo -> mandatoryDependency("HKDF", "SupremeKDFProvider") {
+        is HKDF.WithInfo -> {
             kdf.derive(salt, ikm, derivedKeyLength)
         }
         else -> null

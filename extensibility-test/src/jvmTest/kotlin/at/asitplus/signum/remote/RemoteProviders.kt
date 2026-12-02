@@ -1,6 +1,6 @@
 package at.asitplus.signum.remote
 
-import at.asitplus.signum.ProviderOperationFailed
+import java.io.IOException
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.Signum
@@ -93,7 +93,7 @@ internal fun Sequence<ByteArray>.collect(): ByteArray = fold(ByteArray(0)) { acc
 
 /**
  * A provider-side request: applies the provider's own deadline ([RemoteHsm.providerTimeout]) and translates its expiry
- * into [ProviderOperationFailed] at this boundary. Caller cancellation still wins: if the caller was cancelled, its
+ * into [IOException] at this boundary. Caller cancellation still wins: if the caller was cancelled, its
  * [kotlinx.coroutines.CancellationException] propagates instead.
  */
 internal suspend fun RemoteHsm.providerCall(op: String, vararg fields: Pair<String, Any>): JsonObject {
@@ -103,7 +103,7 @@ internal suspend fun RemoteHsm.providerCall(op: String, vararg fields: Pair<Stri
         withTimeout(timeout) { call(op, *fields) }
     } catch (_: TimeoutCancellationException) {
         currentCoroutineContext().ensureActive()
-        throw ProviderOperationFailed("remote $op", "RemoteHsm", "timeout")
+        throw IOException("Remote HSM request timed out")
     }
 }
 

@@ -1,11 +1,11 @@
 package at.asitplus.signum.indispensable.pki
 
 import at.asitplus.awesn1.Asn1Element
+import at.asitplus.awesn1.Asn1Exception
 import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
 import at.asitplus.awesn1.encoding.parse
 import at.asitplus.signum.SignumInternals
-import at.asitplus.signum.indispensable.declineOnMalformedPublicEncoding
 import at.asitplus.signum.indispensable.realSourceRepresentation
 import kotlin.jvm.JvmInline
 
@@ -42,10 +42,7 @@ interface AttributeTypeAndValueProvider {
 /** Resolve an uppercase X.500 attribute alias from the core alias table. */
 fun AttributeTypeAndValueProvider.wellKnownAttributeOidForAlias(alias: String): ObjectIdentifier? = AtvWellKnownAliasesProvider.oidForAlias(alias)
 
-/**
- * Fallback [AttributeTypeAndValueProvider] for binary values. A value whose hex form is not valid DER throws
- * [at.asitplus.signum.MalformedEncodingException].
- */
+/** Fallback [AttributeTypeAndValueProvider] for binary values. */
 @OptIn(SignumInternals::class)
 object AtvAsn1FallbackProvider : AttributeTypeAndValueProvider {
     override fun decodeATV(
@@ -57,7 +54,11 @@ object AtvAsn1FallbackProvider : AttributeTypeAndValueProvider {
             is AttributeTypeAndValueProvider.OID -> key.oid
             is AttributeTypeAndValueProvider.StringAlias -> wellKnownAttributeOidForAlias(key.str) ?: return null
         }
-        val element = declineOnMalformedPublicEncoding("hex-encoded value of attribute $oid") { Asn1Element.parse(value.bytes) }
+        val element = try {
+            Asn1Element.parse(value.bytes)
+        } catch (_: Asn1Exception) {
+            return null
+        }
         return decodeAsn1Attribute(X500AttributeTypeAndValue(oid, element))
     }
 

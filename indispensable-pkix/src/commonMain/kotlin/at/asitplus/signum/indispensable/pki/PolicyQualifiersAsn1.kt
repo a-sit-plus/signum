@@ -3,8 +3,6 @@ package at.asitplus.signum.indispensable.pki
 import at.asitplus.awesn1.*
 import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
-import at.asitplus.signum.indispensable.declineOnMalformedPublicEncoding
-import at.asitplus.signum.indispensable.Asn1EncodingHelpers.runRethrowingExceptTerminal
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.decodeWith
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.encodeWith
 import at.asitplus.signum.indispensable.pki.extn.*
@@ -12,9 +10,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 
 /**
- * ASN.1 adapters for understood qualifier OIDs; unrecognized payloads retain their original source. Return `null` for an
- * unrecognised OID; throw [at.asitplus.signum.MalformedEncodingException] for a recognised OID with a malformed payload,
- * which keeps the qualifier as [PolicyQualifierInfo.Unknown] unless a later adapter recovers it.
+ * ASN.1 adapters selected by OID. Return null or throw [at.asitplus.signum.UnsupportedCryptoException] to decline.
+ * Exhaustion preserves the original encoding as [PolicyQualifierInfo.Unknown].
  */
 interface PolicyQualifierAsn1Provider {
     fun decodeFromAsn1(value: Asn1PolicyQualifier): PolicyQualifierInfo?
@@ -34,7 +31,7 @@ internal fun decodeCertificatePolicies(bytes: ByteArray): List<PolicyInformation
     }
 
 @OptIn(SignumInternals::class)
-internal fun encodeCertificatePolicies(policies: List<PolicyInformation>): ByteArray = runRethrowingExceptTerminal {
+internal fun encodeCertificatePolicies(policies: List<PolicyInformation>): ByteArray = runRethrowing {
     Signum.Der.encodeToByteArray(ListSerializer(PolicyInformation.Asn1Representation.serializer()), policies.map { policy ->
         PolicyInformation.Asn1Representation(policy.oid, policy.policyQualifiers.map { q ->
             q.encodeWith<PolicyQualifierAsn1Provider, Asn1PolicyQualifier, PolicyQualifierInfo> {
@@ -50,12 +47,12 @@ internal fun encodeCertificatePolicies(policies: List<PolicyInformation>): ByteA
 internal object BuiltinPolicyQualifiers : PolicyQualifierAsn1Provider {
     override fun decodeFromAsn1(value: Asn1PolicyQualifier): PolicyQualifierInfo? =
         when (value.oid) {
-            KnownOIDs.cps -> declineOnMalformedPublicEncoding("CPS qualifier") {
+            KnownOIDs.cps -> decodePkixOrDecline {
                 CpsUri(Signum.Der.decodeFromTlv(
                     Asn1String.IA5.serializer(), value.qualifier.assertTag(Asn1Element.Tag.STRING_IA5),
                 ).value)
             }
-            KnownOIDs.unotice -> declineOnMalformedPublicEncoding("user notice qualifier") {
+            KnownOIDs.unotice -> decodePkixOrDecline {
                 Signum.Der.decodeFromTlv(UserNotice.Asn1Representation.serializer(), value.qualifier).let { notice ->
                     UserNotice(notice.noticeRef?.let { NoticeReference(it.organization.value, it.numbers.map { n -> n.toBigInteger() }) }, notice.explicitText?.value)
                 }

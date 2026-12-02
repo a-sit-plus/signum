@@ -9,12 +9,15 @@ import at.asitplus.signum.indispensable.sign.Signer
 /**
  * Generates an ephemeral ECDH private value on the provided [curve].
  *
- * The request carries the ECDH intent ([at.asitplus.signum.dsl.InMemorySignerConfiguration.keyAgreement]), so
- * providers that cannot perform key agreement decline before generating a key. A provider that nevertheless returns a
- * key without key agreement support fails the call with [at.asitplus.signum.ProviderOperationFailed].
- * @throws at.asitplus.signum.UnsupportedCryptoException if no provider supports ECDH on [curve]
- * @throws at.asitplus.signum.ProviderOperationFailed if the selected provider fails
+ * Providers that cannot perform key agreement may decline before generating a key.
+ * @throws IllegalStateException if the selected provider returns a signer without key agreement support
  */
 suspend fun KeyAgreementPrivateValue.ECDH.Companion.Ephemeral(curve: ECCurve = ECCurve.SECP_256_R_1)
-        : KeyAgreementPrivateValue.ECDH =
-    Signer.Ephemeral { keyAgreement = true; ec { this.curve = curve } } as UsableECDHPrivateValue
+        : KeyAgreementPrivateValue.ECDH {
+    val signer = Signer.Ephemeral {
+        keyAgreement = true
+        ec { this.curve = curve }
+    }
+    check(signer is UsableECDHPrivateValue) { "Selected signer does not support ECDH key agreement" }
+    return signer
+}

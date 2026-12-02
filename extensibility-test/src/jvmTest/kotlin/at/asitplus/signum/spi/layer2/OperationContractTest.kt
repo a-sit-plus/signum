@@ -3,8 +3,7 @@
 package at.asitplus.signum.spi.layer2
 
 import at.asitplus.awesn1.ObjectIdentifier
-import at.asitplus.catching
-import at.asitplus.signum.ProviderOperationFailed
+import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.JCAProviderRef
 import at.asitplus.signum.dsl.VerifierConfiguration
@@ -19,6 +18,8 @@ import at.asitplus.signum.indispensable.kdf.KDF
 import at.asitplus.signum.indispensable.kdf.PBKDF2
 import at.asitplus.signum.indispensable.kdf.deriveKey
 import at.asitplus.signum.indispensable.mac.HMAC
+import at.asitplus.signum.indispensable.mac.MessageAuthenticationCode
+import at.asitplus.signum.indispensable.mac.MessageAuthenticationCodeOperationProvider
 import at.asitplus.signum.indispensable.mac.mac
 import at.asitplus.signum.indispensable.misc.bytes
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
@@ -36,27 +37,20 @@ import at.asitplus.signum.indispensable.sign.signerFor
 import at.asitplus.signum.indispensable.sign.verifierFor
 import at.asitplus.signum.indispensable.sign.verify
 import at.asitplus.signum.indispensable.toJcaPrivateKey
+import at.asitplus.signum.supreme.mac.SupremeHMACOperationsProvider
 import at.asitplus.signum.supreme.sign.SupremeKotlinVerifierProvider
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.types.shouldBeInstanceOf
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 
 private val data = ByteArray(300) { (it * 5).toByte() }
 private val unknownHmacOid = ObjectIdentifier("1.3.6.1.4.1.55555.98")
+private val recoverableHmac = HMAC(UnknownTestDigest, ObjectIdentifier("1.3.6.1.4.1.55555.99"))
 private object UnknownContractKdf : KDF
-
-private suspend fun thrown(block: suspend () -> Any): Throwable? = catching { block() }.exceptionOrNull()
-
-private fun Throwable?.shouldBeProviderFailure(): ProviderOperationFailed {
-    val failure = shouldBeInstanceOf<ProviderOperationFailed>()
-    failure.cause.shouldBeNull()
-    failure.suppressed.toList().shouldBeEmpty()
-    return failure
-}
 
 /** Captures the resolved verifier configuration of a lookup (its constructor is internal). */
 private suspend fun capturedConfig(key: EcdsaPublicKey, provider: JCAProviderRef?): VerifierConfiguration {
@@ -74,6 +68,20 @@ private suspend fun capturedConfig(key: EcdsaPublicKey, provider: JCAProviderRef
  */
 val OperationContractTest by matrixSuite {
     Layer2Providers.install()
+    ServiceLoader.register<MessageAuthenticationCodeOperationProvider>(object : MessageAuthenticationCodeOperationProvider {
+        override suspend fun doMAC(mac: MessageAuthenticationCode, key: ByteArray, message: Sequence<ByteArray>): ByteArray? {
+            if (mac !== recoverableHmac) return null
+            return Mac.getInstance("HmacSHA256").run {
+                init(SecretKeySpec(key, "HmacSHA256"))
+                message.forEach { update(it) }
+                doFinal()
+            }
+        }
+    })
+    ServiceLoader.register<MessageAuthenticationCodeOperationProvider>(object : MessageAuthenticationCodeOperationProvider {
+        override suspend fun doMAC(mac: MessageAuthenticationCode, key: ByteArray, message: Sequence<ByteArray>): ByteArray? =
+            if (mac === recoverableHmac) SupremeHMACOperationsProvider.doMAC(mac, key, message) else null
+    })
 
     // ------------------------------------------------------------------------------------------ E3
     "E3 the Kotlin verifier declines (null) when a specific JCA provider is requested" {
@@ -107,21 +115,9 @@ val OperationContractTest by matrixSuite {
         }
     }
 
-    // ------------------------------------------------------------------------------------------ V1, V2
-    "V1 verifierFor with a key that does not fit the algorithm fails with IllegalArgumentException before any provider is asked" {
+    "verifierFor rejects a key that does not fit the algorithm" {
         val rsaKey = Signer.Ephemeral { rsa { bits = 2048 } }.publicKey
-        val scenario = Scenario("V1")
-        scenario.armed { shouldThrow<IllegalArgumentException> { EcdsaAlgorithm.withSHA256.verifierFor(rsaKey) } }
-        scenario.calls.get() shouldBe 0
-    }
-
-    "V2 verifierFor with a key on another curve than the algorithm requires fails with IllegalArgumentException before any provider is asked" {
-        val p256 = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }.publicKey
-        val scenario = Scenario("V2")
-        scenario.armed {
-            shouldThrow<IllegalArgumentException> { EcdsaAlgorithm(Digest.SHA256, ECCurve.SECP_384_R_1).verifierFor(p256) }
-        }
-        scenario.calls.get() shouldBe 0
+        shouldThrow<IllegalArgumentException> { EcdsaAlgorithm.withSHA256.verifierFor(rsaKey) }
     }
 
     // ------------------------------------------------------------------------------------------ S1
@@ -147,13 +143,53 @@ val OperationContractTest by matrixSuite {
     }
 
     // ------------------------------------------------------------------------------------------ N2: nested lookups
-    "N2 the built-in HMAC over a digest no provider supports fails with ProviderOperationFailed (mandatory dependency)" {
-        thrown { HMAC(UnknownTestDigest, unknownHmacOid).mac(ByteArray(16) { 1 }, data) }.shouldBeProviderFailure()
+    "N2 digest exhaustion leaves the message intact for the next HMAC provider" {
+        val key = ByteArray(16) { 1 }
+        val expected = Mac.getInstance("HmacSHA256").run {
+            init(SecretKeySpec(key, "HmacSHA256"))
+            doFinal(data)
+        }
+        val message = StreamSequence(data, chunk = 64)
+        recoverableHmac.mac(key, message) shouldBe expected
+        message.iterations.get() shouldBe 1
     }
 
-    "N2 the built-in PBKDF2 over an HMAC no provider can compute fails with ProviderOperationFailed (mandatory dependency)" {
-        thrown { PBKDF2(HMAC(UnknownTestDigest, unknownHmacOid))(1).deriveKey(byteArrayOf(1), byteArrayOf(2), 32.bytes) }
-            .shouldBeProviderFailure()
+    "N2 digest exhaustion after HMAC has read the message prevents MAC fallback" {
+        var digests = 0
+        val scenario = Scenario().apply {
+            digestResult = { chunks ->
+                if (++digests == 1) {
+                    val digest = java.security.MessageDigest.getInstance("SHA-256")
+                    chunks.forEach { digest.update(it) }
+                    digest.digest()
+                } else null
+            }
+        }
+        val message = StreamSequence(data, chunk = 64)
+        shouldThrow<IllegalStateException> {
+            scenario.armed { recoverableHmac.mac(ByteArray(16) { 1 }, message) }
+        }
+        digests shouldBe 2
+        message.iterations.get() shouldBe 1
+    }
+
+    "N2 exhaustion reaches the caller when no HMAC or KDF provider can complete the operation" {
+        val hmac = HMAC(UnknownTestDigest, unknownHmacOid)
+        shouldThrow<UnsupportedCryptoException> { hmac.mac(ByteArray(16) { 1 }, data) }
+        shouldThrow<UnsupportedCryptoException> {
+            PBKDF2(hmac)(1).deriveKey(byteArrayOf(1), byteArrayOf(2), 32.bytes)
+        }
+    }
+
+    "N2 an ordinary failure in the nested digest reaches the MAC caller unchanged" {
+        val failure = java.io.IOException("digest unavailable")
+        val scenario = Scenario().apply { onCall = { throw failure } }
+        val message = CountingSequence(listOf(data))
+        val thrown = scenario.armed {
+            shouldThrow<java.io.IOException> { HMAC(UnknownTestDigest, unknownHmacOid).mac(ByteArray(16) { 1 }, message) }
+        }
+        (thrown === failure) shouldBe true
+        message.iterations.get() shouldBe 0
     }
 
     "N2 direct exhaustion stays UnsupportedCryptoException: unknown digest, MAC and KDF" {

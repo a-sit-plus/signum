@@ -2,7 +2,6 @@ package at.asitplus.signum.supreme.os
 
 import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
 import at.asitplus.awesn1.nextPositiveBigInteger
-import at.asitplus.signum.ProviderOperationFailed
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.*
@@ -14,10 +13,8 @@ import at.asitplus.signum.internals.ImplementationError
 import at.asitplus.signum.supreme.sign.SupremeEphemeralJvmSigner
 import at.asitplus.signum.supreme.sign.getKPGInstance
 import com.ionspin.kotlin.bignum.integer.base63.toJavaBigInteger
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withContext
 import org.kotlincrypto.random.CryptoRand
 import java.nio.channels.Channels
 import java.nio.channels.FileChannel
@@ -65,30 +62,16 @@ class JKSSignerConfiguration: PlatformSignerConfigurationBase() {
 
 // @Service
 /**
- * Extension point of the [JKSProvider]: decides how key pairs are generated and which [JKSSigner] wraps a stored key.
- * Implementations are discovered through the [ServiceLoader] and tried in order (the most recently registered first).
- *
- * Selection follows the Signum provider contract:
- * * return `null` (or throw [UnsupportedCryptoException]) to decline, so that the next provider is tried. Decline
- *   *before* any side effect, such as generating a key in a remote backend;
- * * throw [ProviderOperationFailed] (or let any other exception escape) to fail terminally: no further provider is
- *   consulted, and the [JKSProvider] publishes nothing. Signum converts other exceptions into a safe
- *   [ProviderOperationFailed]. A late decline after a side effect cannot be detected by Signum, so a provider that
- *   has already generated a key must fail instead of declining (and clean up after itself).
- *
- * Both hooks may suspend; they are never called while the key store is locked.
- *
- * A Java key store holds a local [KeyPair], so [createKeyPair] must return a key whose private part the JCA can
- * store. A non-exportable key (such as one generated in a remote HSM that must keep custody of it) does not fit
- * this hook: expose it as a [Signer] through your own [SigningProviderI] instead.
+ * Extension point for key generation and signer resolution within a [JKSProvider].
+ * Return null or throw [UnsupportedCryptoException] to decline while it is safe for another provider to try.
+ * Every other exception propagates, leaving the alias unpublished during creation.
  */
 interface JavaKeyStoreOperationsProvider {
     /**
      * Generates a key pair for [config], returning it together with the signature algorithm that its self-signed
      * certificate is signed with. Return `null` to decline.
      *
-     * The certificate is signed through the JCA (with [JKSSigningKeyConfiguration.provider]), so the returned
-     * algorithm needs a JCA mapping (see `JcaMappingProvider`).
+     * The certificate is signed with a Signum signer for the key or, if that lookup declines, through the JCA.
      */
     suspend fun createKeyPair(config: JKSSigningKeyConfiguration): Pair<SignatureAlgorithm, KeyPair>?
 
@@ -257,7 +240,7 @@ interface JKSAccessor {
  * If creation fails or is cancelled, nothing is published and the reservation is released.
  *
  * Hardware backing: Java key stores hold software keys. `hardware { backing = PREFERRED }` (and `DISCOURAGED`) yields a
- * software key; `backing = REQUIRED` fails with [ProviderOperationFailed] before any key is generated.
+ * software key. `backing = REQUIRED` fails before any key is generated.
  */
 class JKSProvider internal constructor (private val access: JKSAccessor)
     : SigningProviderI<JKSSigner, JKSSignerConfiguration, JKSSigningKeyConfiguration> {
@@ -266,9 +249,7 @@ class JKSProvider internal constructor (private val access: JKSAccessor)
      * Creates a key under [alias] as described on [JKSProvider].
      *
      * @throws NoSuchElementException if [alias] exists or is being created concurrently
-     * @throws ProviderOperationFailed if hardware backing is `REQUIRED`, or if key generation, certificate signing or
-     * signer construction fails after a provider claimed the request
-     * @throws UnsupportedCryptoException if no [JavaKeyStoreOperationsProvider] supports the configuration
+     * @throws UnsupportedCryptoException if hardware backing is required or no operations provider can serve the request
      */
     override suspend fun createSigningKey(
         alias: String,
@@ -276,8 +257,7 @@ class JKSProvider internal constructor (private val access: JKSAccessor)
     ): JKSSigner {
         val config = DSL.resolve(::JKSSigningKeyConfiguration, configure)
         if (config.hardware.v?.backing == REQUIRED)
-            throw ProviderOperationFailed(operation = "JKS key creation", provider = "JKSProvider",
-                message = "Hardware-backed storage is required, but a Java KeyStore only holds software keys")
+            throw UnsupportedCryptoException("Hardware-backed storage is required, but a Java KeyStore only holds software keys")
 
         // 1. reserve the alias
         val reservation = JksAliasReservations.reserve(access.reservationScope, alias)
@@ -290,65 +270,62 @@ class JKSProvider internal constructor (private val access: JKSAccessor)
 
             // 2. generate, certify and resolve the signer; may suspend, no lock held
             val (certAlg, keyPair) = ServiceLoader.load<JavaKeyStoreOperationsProvider>()
-                .getSuspending(config) { createKeyPair(it) }
+                .get(config) { createKeyPair(it) }
             val cert = selfSignedCertificate(alias, certAlg, keyPair, config)
-            val signer = resolveSigner(alias, DSL.resolve(::JKSSignerConfiguration, config.signer.v), keyPair.private, cert,
-                afterKeyGeneration = true)
+            val signer = resolveSigner(alias, DSL.resolve(::JKSSignerConfiguration, config.signer.v), keyPair.private, cert)
 
             // 3. publish
-            currentCoroutineContext().ensureActive()
+            val entryCertificate = cert.toJcaCertificate()
+            val caller = currentCoroutineContext()
             access.forWriting().use { ctx ->
+                caller.ensureActive()
                 if (ctx.ks.containsAlias(alias))
                     throw NoSuchElementException("Key with alias $alias already exists")
-                ctx.ks.setKeyEntry(alias, keyPair.private, config.privateKeyPassword, arrayOf(cert.toJcaCertificate()))
+                ctx.ks.setKeyEntry(alias, keyPair.private, config.privateKeyPassword, arrayOf(entryCertificate))
                 ctx.markAsDirty()
             }
             return signer
         } finally {
-            withContext(NonCancellable) { reservation.release() }
+            reservation.release()
         }
     }
 
-    /** Signs the key's certificate through the JCA, the one certificate-signing path of the key store. */
-    private fun selfSignedCertificate(alias: String, certAlg: SignatureAlgorithm, keyPair: KeyPair,
-                                      config: JKSSigningKeyConfiguration): Certificate {
+    private suspend fun selfSignedCertificate(
+        alias: String,
+        certAlg: SignatureAlgorithm,
+        keyPair: KeyPair,
+        config: JKSSigningKeyConfiguration,
+    ): Certificate {
         // CN=… subject via the awesn1 builder; no dependency on the typed CommonName in indispensable-pkix.
         val cn = Name(listOf(RelativeDistinguishedName(X500AttributeTypeAndValue.CommonName(alias))))
-        try {
-            val tbsCert = TbsCertificate(
-                serialNumber = CryptoRand.Default.nextPositiveBigInteger(20),
-                signatureAlgorithm = certAlg,
-                issuerName = cn,
-                subjectName = cn,
-                validFrom = Clock.System.now(),
-                validUntil = Clock.System.now() + config.certificateValidityPeriod,
-                publicKey = keyPair.public.toPublicKey()
-            )
-            val signature = certAlg.getJCASignatureInstance(provider = config.provider).run {
-                initSign(keyPair.private)
-                update(tbsCert.asn1.toDer())
-                sign()
-            }
-            return Certificate(tbsCert, certAlg.parseJCASignature(signature))
-        } catch (x: Exception) {
-            if (x is ProviderOperationFailed || x is kotlinx.coroutines.CancellationException) throw x
-            // a mandatory dependency after key generation: never a decline
-            throw ProviderOperationFailed(operation = "JKS certificate signing", provider = "JKSProvider",
-                failureType = x::class.simpleName)
+        val tbsCert = TbsCertificate(
+            serialNumber = CryptoRand.Default.nextPositiveBigInteger(20),
+            signatureAlgorithm = certAlg,
+            issuerName = cn,
+            subjectName = cn,
+            validFrom = Clock.System.now(),
+            validUntil = Clock.System.now() + config.certificateValidityPeriod,
+            publicKey = keyPair.public.toPublicKey()
+        )
+        val signer = try {
+            certAlg.signerFor(keyPair.private.toPrivateKey()) { jvm { provider = config.provider } }
+        } catch (_: UnsupportedCryptoException) {
+            null
         }
+        if (signer != null) return signer.sign(tbsCert)
+
+        val signature = certAlg.getJCASignatureInstance(provider = config.provider).run {
+            initSign(keyPair.private)
+            update(tbsCert.asn1.toDer())
+            sign()
+        }
+        return Certificate(tbsCert, certAlg.parseJCASignature(signature))
     }
 
     private suspend fun resolveSigner(alias: String, config: JKSSignerConfiguration, privateKey: PrivateKey,
-                                      certificate: Certificate, afterKeyGeneration: Boolean): JKSSigner =
-        try {
-            ServiceLoader.load<JavaKeyStoreOperationsProvider>()
-                .getSuspending(alias) { getJKSSigner(privateKey, alias, config, SelfAttestation(certificate)) }
-        } catch (x: UnsupportedCryptoException) {
-            // when creating, the key already exists: no signer for it is a terminal failure, not a decline
-            if (!afterKeyGeneration) throw x
-            throw ProviderOperationFailed(operation = "JKS signer construction", provider = "JKSProvider",
-                failureType = x::class.simpleName)
-        }
+                                      certificate: Certificate): JKSSigner =
+        ServiceLoader.load<JavaKeyStoreOperationsProvider>()
+            .get(alias) { getJKSSigner(privateKey, alias, config, SelfAttestation(certificate)) }
 
     override suspend fun getSignerForKey(
         alias: String,
@@ -361,7 +338,7 @@ class JKSProvider internal constructor (private val access: JKSAccessor)
             val privateKey = ctx.ks.getKey(alias, config.privateKeyPassword) as PrivateKey
             Pair(privateKey, ctx.ks.getCertificateChain(alias).map { it.toKmpCertificate() }.leaf)
         }
-        return resolveSigner(alias, config, privateKey, leaf, afterKeyGeneration = false)
+        return resolveSigner(alias, config, privateKey, leaf)
     }
 
     override suspend fun deleteSigningKey(alias: String) {

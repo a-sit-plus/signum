@@ -104,12 +104,14 @@ a specific `SecurityProvider`.
 In cases where even more flexibility is needed, it is possible to use `withCustomAccessor{}` and pass a custom
 KeyStore-accessor, implementing the `JKSAccessor` interface.
 
+An alias becomes visible after key creation and signer resolution succeed. A failed or cancelled creation before publication leaves the alias available for retry.
+
 In addition, the `JKSProvider` can be initialized without any backing keystore to create only ephemeral keys, if no
 options are passed (`JKSProvider.Ephemeral()`).
 
 !!! note
     The JVM has no platform provider like `PlatformSigningProvider` on mobile targets: keys live in the `KeyStore` you pass to the `JKSProvider`.
-    Hence, the JKS provider supports no hardware-backing, attestation or biometric options. Those exist on Android and iOS only.
+    JKS stores software keys. It accepts `PREFERRED` hardware backing as a software fallback and fails creation for `REQUIRED`. Attestation and biometric options are platform-specific.
 
 ### Android and iOS
 
@@ -172,9 +174,9 @@ The following snippets generate keys on each platform:
        supported by Android hardware and by iOS, so it is a safe default if your key may also live on iOS.
     3. `signing` is `true` by default; `keyAgreement` is `false` by default. Both can be combined in a single key.
     4. The `hardware` block configures secure hardware (the TEE or StrongBox on Android). `backing = PREFERRED` uses it if
-       present and silently falls back to software otherwise; `REQUIRED` throws `AndroidKeyGenerationFailed` if the device cannot provide hardware backing.
+       present and silently falls back to software otherwise; `REQUIRED` fails if the device cannot provide hardware backing.
     5. `strongBox` is `PREFERRED` by default: StrongBox is used if the device has it and supports the requested
-       algorithm, otherwise the key goes into the TEE. `REQUIRED` throws `AndroidKeyGenerationFailed` without StrongBox, `DISCOURAGED` never uses it.
+       algorithm, otherwise the key goes into the TEE. `REQUIRED` fails without StrongBox, `DISCOURAGED` never uses it.
     6. The `protection` block makes the key require user authentication. After a successful authentication, the key stays
        usable for `timeout`. Without a timeout, authentication is required on **every** use. If multiple `factors` are
        enabled, any one of them unlocks the key. Biometry covers fingerprint or face unlock, depending on the device and its configuration.
@@ -194,7 +196,7 @@ The following snippets generate keys on each platform:
        supports P-256 only.
     3. `signing` is `true` by default; `keyAgreement` is `false` by default. Both can be combined in a single key.
     4. The `hardware` block configures the Secure Enclave. `backing = PREFERRED` uses it if present and falls back to a
-       software key in the Keychain otherwise; `REQUIRED` throws `ProviderOperationFailed` if the Secure Enclave cannot be used. Without a `hardware`
+       software key in the Keychain otherwise; `REQUIRED` fails if the Secure Enclave cannot be used. Without a `hardware`
        block, no Secure Enclave is used. `allowBackup` defaults to `false`.
     5. When the key is accessible: `ALWAYS`, `AFTER_FIRST_UNLOCK` or `WHILE_UNLOCKED`. Here, the key can only be used while the
        device is unlocked.
@@ -206,7 +208,7 @@ The following snippets generate keys on each platform:
     **Keys that require user authentication can only be created on a device with a secure lock screen (Android) or a
     passcode (iOS).**
     The Android emulator image used for our own tests has no lock screen, so the Android KeyStore refuses to generate such a key
-    ("Secure lock screen must be enabled", reported as `AndroidKeyGenerationFailed` with the Key Store's message and cause). The iOS simulator cannot create access-control-protected keys at all; the Keychain
+    ("Secure lock screen must be enabled"). The iOS simulator cannot create access-control-protected keys at all; the Keychain
     rejects them. The same goes for biometrics: neither emulator nor simulator can authenticate you.
     The snippets above are the real configuration, and we verify in our tests that this configuration is rejected on the emulator and simulator,
     while the same configuration without `protection { }` works.

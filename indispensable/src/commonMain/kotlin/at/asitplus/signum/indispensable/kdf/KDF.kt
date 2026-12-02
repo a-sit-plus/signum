@@ -16,7 +16,7 @@ interface KDF {
 // @Service
 /** Provider contract for performing key derivation. */
 interface KDFOperationProvider {
-    /** If the [KDF] in question is supported by this provider, perform it; otherwise, return null or throw */
+    /** Derives the key or declines with null or [at.asitplus.signum.UnsupportedCryptoException]. Other exceptions propagate. */
     suspend fun deriveKey(kdf: KDF, salt: ByteArray, ikm: ByteArray, derivedKeyLength: BitLength): ByteArray?
 }
 
@@ -28,6 +28,6 @@ interface KDFOperationProvider {
  * @param derivedKeyLength the length of the derived key
  */
 suspend fun KDF.deriveKey(salt: ByteArray, ikm: ByteArray, derivedKeyLength: BitLength): ByteArray =
-    ServiceLoader.load<KDFOperationProvider>().getSuspending(this) {
+    ServiceLoader.load<KDFOperationProvider>().get(this) {
         deriveKey(it, salt, ikm, derivedKeyLength)
     }

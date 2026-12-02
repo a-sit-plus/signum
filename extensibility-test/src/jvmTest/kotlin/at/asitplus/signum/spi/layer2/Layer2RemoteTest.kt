@@ -3,7 +3,6 @@
 package at.asitplus.signum.spi.layer2
 
 import at.asitplus.catching
-import at.asitplus.signum.ProviderOperationFailed
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.indispensable.ECCurve
@@ -31,22 +30,22 @@ import at.asitplus.signum.remote.RemoteHsm
 import at.asitplus.signum.supreme.agree.Ephemeral
 import at.asitplus.signum.remote.RemoteHsm.Fault
 import at.asitplus.signum.remote.armed
+import at.asitplus.signum.remote.awaitOutcome
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldNotBeInstanceOf
 import io.ktor.http.HttpStatusCode
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.ServerResponseException
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withTimeout
 import java.security.MessageDigest
@@ -65,19 +64,6 @@ private fun hmac256(key: ByteArray, b: ByteArray) = hmac("HmacSHA256", key, b)
 
 private suspend fun thrown(block: suspend () -> Any): Throwable? = catching { block() }.exceptionOrNull()
 private fun Throwable.typeName() = this::class.qualifiedName ?: this::class.java.name
-
-/** The terminal SPI failure with its safe payload only: no cause, nothing suppressed. */
-private fun Throwable?.shouldBeProviderFailure(): ProviderOperationFailed {
-    val failure = shouldBeInstanceOf<ProviderOperationFailed>()
-    failure.cause.shouldBeNull()
-    failure.suppressed.toList().shouldBeEmpty()
-    return failure
-}
-
-private suspend fun RemoteHsm.Record.awaitOutcome(expected: RemoteHsm.Outcome): RemoteHsm.Outcome {
-    repeat(300) { if (outcome == expected) return outcome; delay(10) }
-    return outcome
-}
 
 private val faults: List<Pair<String, Fault>> = listOf(
     "Http503" to Fault.Http(HttpStatusCode.ServiceUnavailable),
@@ -101,7 +87,7 @@ val Layer2RemoteTest by matrixSuite {
 
     // ------------------------------------------------------------------------------------------ E1
     for ((name, fault) in faults) {
-        "E1 a remote digest failing with $name surfaces as ProviderOperationFailed and the built-in digest is not consulted" {
+        "E1 a remote digest failing with $name reaches the caller and the built-in digest is not consulted" {
             RemoteHsm().use { hsm ->
                 hsm.inject("digest", fault, fault)
                 // what the provider itself sees
@@ -109,52 +95,55 @@ val Layer2RemoteTest by matrixSuite {
                 direct.shouldNotBeNull().typeName() shouldBe ktorTypes.getValue(name)
 
                 val seq = CountingSequence(listOf(input))
-                hsm.armed { thrown { Digest.SHA256.digest(seq) } }.shouldBeProviderFailure()
+                hsm.armed { thrown { Digest.SHA256.digest(seq) } }.shouldNotBeNull().typeName() shouldBe ktorTypes.getValue(name)
                 seq.iterations.get() shouldBe 1 // only the remote provider read the input
                 hsm.ops() shouldBe listOf("digest", "digest")
             }
         }
     }
 
-    "E1 a remote HMAC failing with HTTP 503 surfaces as ProviderOperationFailed and the built-in HMAC is not consulted" {
+    "E1 a remote HMAC failing with HTTP 503 throws ServerResponseException and the built-in HMAC is not consulted" {
         RemoteHsm().use { hsm ->
             hsm.inject("hmac", Fault.Http(HttpStatusCode.ServiceUnavailable))
             val seq = CountingSequence(listOf(input))
-            hsm.armed { thrown { HMAC.SHA256.mac(ByteArray(32) { 1 }, seq) } }.shouldBeProviderFailure()
+            shouldThrow<ServerResponseException> { hsm.armed { HMAC.SHA256.mac(ByteArray(32) { 1 }, seq) } }
             seq.iterations.get() shouldBe 1
             hsm.ops() shouldBe listOf("hmac") // the built-in HMAC would have asked the (armed) remote digest
         }
     }
 
-    "E1 a KDF provider failure surfaces as ProviderOperationFailed and the built-in KDF is not consulted" {
-        val scenario = Scenario("E1-kdf").apply { onCall = { throw java.io.IOException("KDF backend down") } }
-        scenario.armed { thrown { HKDF.SHA256(byteArrayOf(1)).deriveKey(byteArrayOf(2), input, 32.bytes) } }
-            .shouldBeProviderFailure()
+    "E1 a KDF provider failure reaches the caller unchanged" {
+        val failure = IOException("KDF backend down")
+        val scenario = Scenario().apply { onCall = { throw failure } }
+        val thrown = scenario.armed {
+            shouldThrow<IOException> { HKDF.SHA256(byteArrayOf(1)).deriveKey(byteArrayOf(2), input, 32.bytes) }
+        }
+        (thrown === failure) shouldBe true
     }
 
-    "E1 a remote digest answering a result of the wrong length surfaces as ProviderOperationFailed" {
+    "E1 a remote digest answering a result of the wrong length throws IllegalStateException" {
         RemoteHsm().use { hsm ->
             hsm.inject("digest", Fault.Mismatch)
             val seq = CountingSequence(listOf(input))
-            hsm.armed { thrown { Digest.SHA256.digest(seq) } }.shouldBeProviderFailure()
+            shouldThrow<IllegalStateException> { hsm.armed { Digest.SHA256.digest(seq) } }
             seq.iterations.get() shouldBe 1
         }
     }
 
     // ------------------------------------------------------------------------------------------ E2
     for ((name, fault) in faults) {
-        "E2 a remote verifier's capability check failing with $name surfaces as ProviderOperationFailed and the built-in verifiers are not consulted" {
+        "E2 a remote verifier's capability check failing with $name reaches the caller and the built-in verifiers are not consulted" {
             RemoteHsm().use { hsm ->
                 hsm.inject("supports", fault)
                 val key = Signer.Ephemeral { ec { } }.publicKey
-                hsm.armed { thrown { EcdsaAlgorithm.withSHA256.verifierFor(key) } }.shouldBeProviderFailure()
+                hsm.armed { thrown { EcdsaAlgorithm.withSHA256.verifierFor(key) } }.shouldNotBeNull().typeName() shouldBe ktorTypes.getValue(name)
                 hsm.ops() shouldBe listOf("supports")
             }
         }
     }
 
     // ------------------------------------------------------------------------------------------ C2
-    "C2 a ktor request timeout surfaces as ProviderOperationFailed and the built-in digest is not consulted" {
+    "C2 a ktor request timeout throws HttpRequestTimeoutException and the built-in digest is not consulted" {
         RemoteHsm(requestTimeout = 100.milliseconds).use { hsm ->
             hsm.inject("digest", Fault.Delay(5.seconds), Fault.Delay(5.seconds))
             val direct = thrown { hsm.call("digest", "alg" to "SHA-256", "data" to input) }
@@ -162,24 +151,24 @@ val Layer2RemoteTest by matrixSuite {
             (direct is CancellationException) shouldBe false
 
             val seq = CountingSequence(listOf(input))
-            hsm.armed { thrown { Digest.SHA256.digest(seq) } }.shouldBeProviderFailure()
+            shouldThrow<HttpRequestTimeoutException> { hsm.armed { Digest.SHA256.digest(seq) } }
             seq.iterations.get() shouldBe 1
             hsm.log.last().awaitOutcome(RemoteHsm.Outcome.ABANDONED) shouldBe RemoteHsm.Outcome.ABANDONED
         }
     }
 
-    "C2 a provider's own timeout, translated at its boundary, surfaces as ProviderOperationFailed and the built-in digest is not consulted" {
+    "C2 a provider's own timeout, translated at its boundary, throws IOException and the built-in digest is not consulted" {
         RemoteHsm(providerTimeout = 100.milliseconds).use { hsm ->
             hsm.inject("digest", Fault.Delay(5.seconds))
             val seq = CountingSequence(listOf(input))
-            hsm.armed { thrown { Digest.SHA256.digest(seq) } }.shouldBeProviderFailure()
+            shouldThrow<IOException> { hsm.armed { Digest.SHA256.digest(seq) } }
             currentCoroutineContext().isActive shouldBe true
             seq.iterations.get() shouldBe 1
             hsm.log.single().awaitOutcome(RemoteHsm.Outcome.ABANDONED) shouldBe RemoteHsm.Outcome.ABANDONED
         }
     }
 
-    "C2 caller cancellation wins over a provider's own timeout: CancellationException, not ProviderOperationFailed" {
+    "C2 caller cancellation wins over a provider's own timeout" {
         RemoteHsm(providerTimeout = 30.seconds).use { hsm ->
             val gate = Fault.Gate()
             hsm.inject("digest", gate)
@@ -196,30 +185,30 @@ val Layer2RemoteTest by matrixSuite {
         }
     }
 
-    "C2 a provider's untranslated withTimeout surfaces as ProviderOperationFailed while the caller is active; no other provider is consulted" {
-        val scenario = Scenario("C2-withTimeout").apply { onCall = { withTimeout(50.milliseconds) { awaitCancellation() } } }
+    "C2 a provider's untranslated withTimeout throws TimeoutCancellationException while the caller is active; no other provider is consulted" {
+        val scenario = Scenario().apply { onCall = { withTimeout(50.milliseconds) { awaitCancellation() } } }
         val seq = CountingSequence(listOf(input))
-        scenario.armed { thrown { Digest.SHA256.digest(seq) } }.shouldBeProviderFailure()
+        shouldThrow<TimeoutCancellationException> { scenario.armed { Digest.SHA256.digest(seq) } }
         currentCoroutineContext().isActive shouldBe true // the caller itself was never cancelled
         scenario.calls.get() shouldBe 1
         seq.iterations.get() shouldBe 0 // neither the remote nor the built-in provider was consulted
     }
 
-    "C2 a remote provider that forgets to translate its own timeout surfaces as ProviderOperationFailed; the built-in is not consulted" {
+    "C2 a remote provider that forgets to translate its own timeout throws TimeoutCancellationException; the built-in is not consulted" {
         RemoteHsm(providerTimeout = 100.milliseconds, translateProviderTimeout = false).use { hsm ->
             hsm.inject("digest", Fault.Delay(5.seconds))
             val seq = CountingSequence(listOf(input))
-            hsm.armed { thrown { Digest.SHA256.digest(seq) } }.shouldBeProviderFailure()
+            shouldThrow<TimeoutCancellationException> { hsm.armed { Digest.SHA256.digest(seq) } }
             currentCoroutineContext().isActive shouldBe true
             seq.iterations.get() shouldBe 1
         }
     }
 
-    "C2 a provider's untranslated timeout inside a nested lookup reaches the caller as ProviderOperationFailed" {
+    "C2 a provider's untranslated timeout inside a nested lookup reaches the caller as TimeoutCancellationException" {
         RemoteHsm(providerTimeout = 100.milliseconds, translateProviderTimeout = false).use { hsm ->
             hsm.offered = setOf("digest") // the built-in HMAC calls the remote digest, which times out
             hsm.inject("digest", Fault.Delay(5.seconds))
-            hsm.armed { thrown { HMAC.SHA256.mac(ByteArray(32) { 1 }, input) } }.shouldBeProviderFailure()
+            shouldThrow<TimeoutCancellationException> { hsm.armed { HMAC.SHA256.mac(ByteArray(32) { 1 }, input) } }
             currentCoroutineContext().isActive shouldBe true
         }
     }
@@ -299,29 +288,29 @@ val Layer2RemoteTest by matrixSuite {
     }
 
     // ------------------------------------------------------------------------------------------ I1, I2
-    "I1 one-shot input consumed by a failing remote digest: ProviderOperationFailed, the built-in never iterates it" {
+    "I1 one-shot input consumed by a failing remote digest: ServerResponseException, the built-in never iterates it" {
         RemoteHsm().use { hsm ->
             hsm.inject("digest", Fault.Http(HttpStatusCode.ServiceUnavailable))
             val seq = sequenceOf(input).constrainOnce()
-            hsm.armed { thrown { Digest.SHA256.digest(seq) } }.shouldBeProviderFailure()
+            shouldThrow<ServerResponseException> { hsm.armed { Digest.SHA256.digest(seq) } }
         }
     }
 
-    "I2 stream-backed input consumed by a failing remote digest: ProviderOperationFailed, never the digest of the remainder" {
+    "I2 stream-backed input consumed by a failing remote digest: ServerResponseException, never the digest of the remainder" {
         RemoteHsm().use { hsm ->
             hsm.inject("digest", Fault.Http(HttpStatusCode.ServiceUnavailable))
             val seq = StreamSequence(input, chunk = 64)
-            hsm.armed { thrown { Digest.SHA256.digest(seq) } }.shouldBeProviderFailure()
+            shouldThrow<ServerResponseException> { hsm.armed { Digest.SHA256.digest(seq) } }
             seq.iterations.get() shouldBe 1
             hsm.ops() shouldBe listOf("digest")
         }
     }
 
-    "I2 stream-backed input consumed by a failing remote HMAC: ProviderOperationFailed, never the MAC of the remainder" {
+    "I2 stream-backed input consumed by a failing remote HMAC: ServerResponseException, never the MAC of the remainder" {
         RemoteHsm().use { hsm ->
             hsm.inject("hmac", Fault.Http(HttpStatusCode.ServiceUnavailable))
             val seq = StreamSequence(input, chunk = 64)
-            hsm.armed { thrown { HMAC.SHA256.mac(ByteArray(32) { 9 }, seq) } }.shouldBeProviderFailure()
+            shouldThrow<ServerResponseException> { hsm.armed { HMAC.SHA256.mac(ByteArray(32) { 9 }, seq) } }
             seq.iterations.get() shouldBe 1
             hsm.ops() shouldBe listOf("hmac")
         }
@@ -335,7 +324,7 @@ val Layer2RemoteTest by matrixSuite {
                 hsm.lateDeclineThrows = throwing
                 hsm.inject("digest", Fault.Unsupported)
                 val seq = StreamSequence(input, chunk = 64)
-                hsm.armed { thrown { Digest.SHA256.digest(seq) } }.shouldBeProviderFailure()
+                shouldThrow<IllegalStateException> { hsm.armed { Digest.SHA256.digest(seq) } }
                 seq.iterations.get() shouldBe 1
             }
         }
@@ -345,11 +334,23 @@ val Layer2RemoteTest by matrixSuite {
                 hsm.lateDeclineThrows = throwing
                 hsm.inject("hmac", Fault.Unsupported)
                 val seq = StreamSequence(input, chunk = 64)
-                hsm.armed { thrown { HMAC.SHA256.mac(ByteArray(32) { 9 }, seq) } }.shouldBeProviderFailure()
+                shouldThrow<IllegalStateException> { hsm.armed { HMAC.SHA256.mac(ByteArray(32) { 9 }, seq) } }
                 seq.iterations.get() shouldBe 1
                 hsm.ops() shouldBe listOf("hmac")
             }
         }
+    }
+
+    "I4 obtaining the iterator alone prevents a digest decline" {
+        val scenario = Scenario().apply {
+            digestResult = { chunks ->
+                val _ = chunks.iterator()
+                null
+            }
+        }
+        val seq = CountingSequence(listOf(input))
+        shouldThrow<IllegalStateException> { scenario.armed { Digest.SHA256.digest(seq) } }
+        seq.iterations.get() shouldBe 1
     }
 
     "I4 the built-in HMAC fails when its digest provider declines after reading the message; no MAC of the remainder" {
@@ -357,7 +358,7 @@ val Layer2RemoteTest by matrixSuite {
             hsm.offered = setOf("digest") // the remote HMAC declines early, the built-in HMAC uses the remote digest
             hsm.inject("digest", Fault.Unsupported)
             val seq = StreamSequence(input, chunk = 64)
-            hsm.armed { thrown { HMAC.SHA256.mac(ByteArray(32) { 9 }, seq) } }.shouldBeProviderFailure()
+            shouldThrow<IllegalStateException> { hsm.armed { HMAC.SHA256.mac(ByteArray(32) { 9 }, seq) } }
             seq.iterations.get() shouldBe 1
             hsm.ops() shouldBe listOf("digest")
         }
@@ -374,10 +375,26 @@ val Layer2RemoteTest by matrixSuite {
     }
 
     "I5 an early UnsupportedCryptoException lets the next digest provider compute the full digest of stream-backed input" {
-        val scenario = Scenario("I5-uce").apply { onCall = { throw UnsupportedCryptoException("not mine") } }
+        val scenario = Scenario().apply { onCall = { throw UnsupportedCryptoException("not mine") } }
         val seq = StreamSequence(input, chunk = 64)
         scenario.armed { Digest.SHA256.digest(seq) } shouldBe sha256(input)
         scenario.calls.get() shouldBe 1
+        seq.iterations.get() shouldBe 1
+    }
+
+    "I5 a thrown MAC decline leaves the full message for the next provider" {
+        var tried = false
+        val scenario = Scenario().apply {
+            onCall = {
+                if (!tried) {
+                    tried = true
+                    throw UnsupportedCryptoException("MAC unsupported")
+                }
+            }
+        }
+        val key = ByteArray(32) { 1 }
+        val seq = StreamSequence(input, chunk = 64)
+        scenario.armed { HMAC.SHA256.mac(key, seq) } shouldBe hmac256(key, input)
         seq.iterations.get() shouldBe 1
     }
 
@@ -404,72 +421,73 @@ val Layer2RemoteTest by matrixSuite {
     }
 
     // ------------------------------------------------------------------------------------------ K1
-    "K1 HKDF whose remote HMAC fails surfaces ProviderOperationFailed; no other HMAC derives the key" {
+    "K1 HKDF whose remote HMAC fails throws ServerResponseException; no other HMAC derives the key" {
         RemoteHsm().use { hsm ->
             hsm.inject("hmac", Fault.Http(HttpStatusCode.ServiceUnavailable))
-            hsm.armed { thrown { HKDF.SHA256(byteArrayOf(1)).deriveKey(byteArrayOf(2), input, 32.bytes) } }
-                .shouldBeProviderFailure()
+            shouldThrow<ServerResponseException> {
+                hsm.armed { HKDF.SHA256(byteArrayOf(1)).deriveKey(byteArrayOf(2), input, 32.bytes) }
+            }
             hsm.ops() shouldBe listOf("hmac")
         }
     }
 
     // ------------------------------------------------------------------------------------------ X1, X3
-    "X1 remote key generation failing after taking effect surfaces as ProviderOperationFailed; no software signer is created" {
+    "X1 remote key generation failing after taking effect throws ServerResponseException; no software signer is created" {
         RemoteHsm().use { hsm ->
             hsm.inject("generate", Fault.FailAfterEffect)
-            hsm.armed { thrown { Signer.Ephemeral { ec { } } } }.shouldBeProviderFailure()
+            shouldThrow<ServerResponseException> { hsm.armed { Signer.Ephemeral { ec { } } } }
             hsm.keysCreated.get() shouldBe 1 // the orphan on the server is the remote provider's business
             hsm.ops() shouldBe listOf("generate")
         }
     }
 
     for ((name, fault) in faults) {
-        "X3 remote key generation failing with $name surfaces as ProviderOperationFailed; no software key is created instead" {
+        "X3 remote key generation failing with $name reaches the caller; no software key is created instead" {
             RemoteHsm().use { hsm ->
                 hsm.inject("generate", fault)
-                hsm.armed { thrown { Signer.Ephemeral { ec { } } } }.shouldBeProviderFailure()
+                hsm.armed { thrown { Signer.Ephemeral { ec { } } } }.shouldNotBeNull().typeName() shouldBe ktorTypes.getValue(name)
                 hsm.keysCreated.get() shouldBe 0
                 hsm.ops() shouldBe listOf("generate")
             }
         }
     }
 
-    "X3 remote key generation answering a key on the wrong curve surfaces as ProviderOperationFailed" {
+    "X3 remote key generation answering a key on the wrong curve throws IllegalStateException" {
         RemoteHsm().use { hsm ->
             hsm.inject("generate", Fault.Mismatch)
-            hsm.armed { thrown { Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } } } }.shouldBeProviderFailure()
+            shouldThrow<IllegalStateException> { hsm.armed { Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } } } }
             hsm.ops() shouldBe listOf("generate")
         }
     }
 
     // ------------------------------------------------------------------------------------------ X2
-    "X2 HSM import failing with HTTP 503 surfaces as ProviderOperationFailed; no software signer receives the key" {
+    "X2 HSM import failing with HTTP 503 throws ServerResponseException; no software signer receives the key" {
         RemoteHsm().use { hsm ->
             hsm.inject("import", Fault.Http(HttpStatusCode.ServiceUnavailable))
             val key = EcdsaPrivateKey.WithPublicKey(Canary.scalar, ECCurve.SECP_256_R_1)
-            val ex = hsm.armed { thrown { EcdsaAlgorithm.withSHA256.signerFor(key) } }.shouldBeProviderFailure()
+            val ex = shouldThrow<ServerResponseException> { hsm.armed { EcdsaAlgorithm.withSHA256.signerFor(key) } }
             Canary.scan(ex, Canary.needles("scalar", Canary.scalar)) shouldBe emptySet()
             hsm.log.single().receivedPrivateKey shouldBe true
             hsm.keysImported.get() shouldBe 0
         }
     }
 
-    "X2 HSM import failing after taking effect surfaces as ProviderOperationFailed; no software signer receives the key" {
+    "X2 HSM import failing after taking effect throws ServerResponseException; no software signer receives the key" {
         RemoteHsm().use { hsm ->
             hsm.inject("import", Fault.FailAfterEffect)
             val key = EcdsaPrivateKey.WithPublicKey(Canary.scalar, ECCurve.SECP_256_R_1)
-            hsm.armed { thrown { EcdsaAlgorithm.withSHA256.signerFor(key) } }.shouldBeProviderFailure()
+            shouldThrow<ServerResponseException> { hsm.armed { EcdsaAlgorithm.withSHA256.signerFor(key) } }
             hsm.log.single().receivedPrivateKey shouldBe true
             hsm.keysImported.get() shouldBe 1
         }
     }
 
     // ------------------------------------------------------------------------------------------ X5
-    "X5 key agreement fails with ProviderOperationFailed when the selected provider returns a signer that cannot agree" {
+    "X5 key agreement fails with IllegalStateException when the selected provider returns a signer that cannot agree" {
         val key: KeyAgreementPrivateValue = EcdsaPrivateKey.WithPublicKey(Canary.scalar, ECCurve.SECP_256_R_1)
         val peer = EcdsaPrivateKey.WithPublicKey(Canary.scalar + 1, ECCurve.SECP_256_R_1)
-        val scenario = Scenario("X5").apply { offerSigningOnlyKey = true }
-        val ex = scenario.armed { thrown { key.keyAgreement(peer.publicKey) } }.shouldBeProviderFailure()
+        val scenario = Scenario().apply { offerSigningOnlyKey = true }
+        val ex = shouldThrow<IllegalStateException> { scenario.armed { key.keyAgreement(peer.publicKey) } }
         Canary.scan(ex, Canary.needles("scalar", Canary.scalar)) shouldBe emptySet()
         scenario.calls.get() shouldBe 1
     }
@@ -511,26 +529,9 @@ val Layer2RemoteTest by matrixSuite {
         }
     }
 
-    // ------------------------------------------------------------------------------------------ S3, S4
-    "S3 a provider failure carries neither the provider's message nor its exception" {
-        val scenario = Scenario("S3").apply { onCall = { throw IllegalStateException("backend auth failed, token=${Canary.token}") } }
-        val ex = scenario.armed { thrown { UnknownTestDigest.digest(sequenceOf(input)) } }.shouldBeProviderFailure()
-        Canary.scan(ex, mapOf("token" to Canary.token)) shouldBe emptySet()
-        scenario.calls.get() shouldBe 1
-    }
-
-    "S3 a ktor failure's URL and status stay out of the ProviderOperationFailed" {
-        RemoteHsm().use { hsm ->
-            hsm.inject("supports", Fault.Http(HttpStatusCode.ServiceUnavailable))
-            val key = Signer.Ephemeral { ec { } }.publicKey
-            val ex = hsm.armed { thrown { EcdsaAlgorithm.withSHA256.verifierFor(key) } }.shouldBeProviderFailure()
-            Canary.scanText(ex.toString(), mapOf("url" to "hsm.test", "status" to "503")) shouldBe emptySet()
-        }
-    }
-
     "S4 digest data never appears in the exception when a digest provider fails" {
         val data = Canary.token.encodeToByteArray()
-        val scenario = Scenario("S4-digest").apply { onCall = { throw IllegalStateException("backend down") } }
+        val scenario = Scenario().apply { onCall = { throw IllegalStateException("backend down") } }
         val ex = scenario.armed { thrown { UnknownTestDigest.digest(sequenceOf(data)) } }.shouldNotBeNull()
         Canary.scan(ex, Canary.needles("data", data) + ("data/text" to Canary.token)) shouldBe emptySet()
     }
@@ -538,7 +539,7 @@ val Layer2RemoteTest by matrixSuite {
     "S4 MAC key and message never appear in the exception when a MAC provider fails" {
         val key = "CANARY-MAC-KEY-5b2d8e".encodeToByteArray()
         val msg = "CANARY-MAC-MSG-91c4a0".encodeToByteArray()
-        val scenario = Scenario("S4-mac").apply { onCall = { throw IllegalStateException("backend down") } }
+        val scenario = Scenario().apply { onCall = { throw IllegalStateException("backend down") } }
         val ex = scenario.armed { thrown { UnknownTestMac.mac(key, msg) } }.shouldNotBeNull()
         val needles = Canary.needles("key", key) + Canary.needles("msg", msg) +
             mapOf("key/text" to "CANARY-MAC-KEY-5b2d8e", "msg/text" to "CANARY-MAC-MSG-91c4a0")
@@ -549,7 +550,7 @@ val Layer2RemoteTest by matrixSuite {
     "S4 KDF input key material and salt never appear in the exception when a KDF provider fails" {
         val ikm = "CANARY-KDF-IKM-51ff09"
         val salt = "CANARY-KDF-SALT-c190ac"
-        val scenario = Scenario("S4-kdf").apply { onCall = { throw IllegalStateException("backend down") } }
+        val scenario = Scenario().apply { onCall = { throw IllegalStateException("backend down") } }
         val ex = scenario.armed {
             thrown { UnknownTestKdf.deriveKey(salt.encodeToByteArray(), ikm.encodeToByteArray(), 32.bytes) }
         }.shouldNotBeNull()

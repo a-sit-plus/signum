@@ -6,7 +6,6 @@ import at.asitplus.nonFatalOrThrow
 import at.asitplus.signum.CryptoOperationFailed
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.SignumInternals
-import at.asitplus.signum.ProviderOperationFailed
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.*
 import at.asitplus.signum.indispensable.*
@@ -490,27 +489,11 @@ data class IosKeyMetadata(
     val unlockTimeout inline get() = rawUnlockTimeout ?: Duration.INFINITE
 }
 
-private fun keychainCreationFailed(message: String) = ProviderOperationFailed(
-    operation = "iOS Keychain key creation", provider = "IosKeychainProvider", message = message)
-
 // @Service
 /**
  * Extension point of the [IosKeychainProvider]: decides how keys are generated in the Keychain and which [IosSigner]
- * wraps a stored key. Implementations are discovered through the [ServiceLoader] and tried in order (the most
- * recently registered first).
- *
- * Selection follows the Signum provider contract: returning `null` or throwing [UnsupportedCryptoException] declines
- * a request, so that the next provider is tried. Decline before any side effect (such as generating a key).
- * Throwing [ProviderOperationFailed] (for example `CFCryptoOperationFailed`, which keeps its `osStatus`), or any other
- * exception, fails terminally: no further provider is consulted, and [IosKeychainProvider] rolls back what it created
- * for the alias. Signum converts other exceptions into a safe [ProviderOperationFailed]; a late decline after a side
- * effect cannot be detected and must not happen.
- *
- * Hardware rules (`hardware { backing = … }`): `REQUIRED` demands a Secure Enclave key; if the Secure Enclave cannot
- * produce one (or an opaque key reports `usedSecureEnclave = false`), creation fails with [ProviderOperationFailed]
- * and leaves no item behind. `PREFERRED` falls back to a software key in the Keychain, and accepts opaque keys
- * outside the Secure Enclave. `DISCOURAGED` always creates a software key. A requested attestation that App Attest
- * cannot provide fails creation under `REQUIRED` and is omitted otherwise.
+ * wraps a stored key. Return null or throw [UnsupportedCryptoException] to decline while another provider can
+ * safely handle the request. Other exceptions propagate.
  */
 interface IosKeychainOperationsProvider {
     /** The algorithm-specific parts of the attribute dictionaries passed to [SecKeyGeneratePair]. */
@@ -560,8 +543,7 @@ interface IosKeychainOperationsProvider {
 
     /**
      * Generates a key that does not live in the Keychain as a SecKey, such as a CryptoKit Secure Enclave key.
-     * Return `null` (or throw [UnsupportedCryptoException]) without side effects if [config] is not yours; any other
-     * exception aborts key creation, and no other provider is consulted.
+     * Return null or throw [UnsupportedCryptoException] to decline without side effects. Other exceptions abort creation.
      *
      * [accessControl] reflects the requested protection and availability. It includes
      * `kSecAccessControlPrivateKeyUsage` unless secure hardware backing is `DISCOURAGED`; reject backings you cannot
@@ -643,17 +625,12 @@ object SupremeIosKeychainOperationsProvider: IosKeychainOperationsProvider {
             else -> null
         }
 
-    private val ecdsaMetadataFields = setOf("supportedDigests")
-    private val rsaMetadataFields = setOf("supportedDigests", "supportedPaddings")
-
     override fun makeIosSigner(alias: String, publicKey: PublicKey, metadata: IosKeyMetadata, config: IosSignerConfiguration): IosSigner? {
-        // The persisted built-in metadata has no type discriminator. Match its fields before decoding it.
-        val fields = (metadata.algSpecific as? JsonObject)?.keys ?: return null
-        return when {
-            publicKey is EcdsaPublicKey && publicKey.curve.isBuiltIn && fields == ecdsaMetadataFields ->
-                IosSigner.ECDSA(alias, publicKey, metadata, config)
-            publicKey is RsaPublicKey && fields == rsaMetadataFields ->
-                IosSigner.RSA(alias, publicKey, metadata, config)
+        // Built-in metadata has a supportedDigests field. Opaque providers own their metadata format.
+        if ((metadata.algSpecific as? JsonObject)?.containsKey("supportedDigests") != true) return null
+        return when (publicKey) {
+            is EcdsaPublicKey -> if (publicKey.curve.isBuiltIn) IosSigner.ECDSA(alias, publicKey, metadata, config) else null
+            is RsaPublicKey -> IosSigner.RSA(alias, publicKey, metadata, config)
             else -> null
         }
     }
@@ -867,7 +844,7 @@ object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfigu
 
     private suspend fun getSignerInternal(alias: String, publicKey: PublicKey, metadata: IosKeyMetadata, config: IosSignerConfiguration): IosSigner =
         ServiceLoader.load<IosKeychainOperationsProvider>()
-            .getSuspending(publicKey) { makeIosSigner(alias, it, metadata, config) }
+            .get(publicKey) { makeIosSigner(alias, it, metadata, config) }
 
     override suspend fun createSigningKey(
         alias: String,
@@ -898,15 +875,15 @@ object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfigu
                 val accessControl = createAccessControl(config, useSecureEnclave = config.hardware.v.backing != DISCOURAGED)
                 try {
                     ServiceLoader.load<IosKeychainOperationsProvider>()
-                        .getSuspending(config) { generateOpaqueKey(alias, it, accessControl) }
+                        .get(config) { generateOpaqueKey(alias, it, accessControl) }
                 } catch (_: UnsupportedCryptoException) {
-                    null // every provider declined: generate a SecKey instead
+                    null
                 }
             }
             if (opaqueKey != null) {
                 usedSecureEnclave = opaqueKey.usedSecureEnclave
                 if (config.hardware.v.backing == REQUIRED && !usedSecureEnclave)
-                    throw keychainCreationFailed("Secure Enclave backing is required, but the generated key is not in the Secure Enclave")
+                    throw UnsupportedCryptoException("Generated key is not backed by the Secure Enclave")
                 publicKey = opaqueKey.publicKey
                 allowSigning = opaqueKey.allowSigning
                 allowDecryption = opaqueKey.allowDecryption
@@ -915,7 +892,7 @@ object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfigu
             } else memScoped {
                 val attr: CFMutableDictionaryRef
                 ServiceLoader.load<IosKeychainOperationsProvider>()
-                    .getSuspending(alias) { makeKeyAttributes(it, config) }
+                    .get(alias) { makeKeyAttributes(it, config) }
                     .let { attr = it.first; algSpecificMetadata = it.second }
 
                 attr.get<CFDictionaryRef>(kSecPrivateKeyAttrs).value.let { privateAttrs ->
@@ -959,11 +936,7 @@ object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfigu
                 }
 
                 val keyPair = when (config.hardware.v.backing) {
-                    is REQUIRED -> try {
-                        generate(true)
-                    } catch (_: UnsupportedCryptoException) {
-                        throw keychainCreationFailed("Secure Enclave backing is required, but the Secure Enclave does not support this configuration")
-                    }
+                    is REQUIRED -> generate(true)
                     is PREFERRED -> try {
                         generate(true)
                     } catch (x: UnsupportedCryptoException) {
@@ -976,8 +949,8 @@ object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfigu
                     SecKeyCopyAttributes(keyPair.private.value).also { defer { CFRelease(it) } }
                 }.getAndTake<String?>(kSecAttrTokenID)
 
-                if (config.hardware.v.backing == REQUIRED && !usedSecureEnclave)
-                    throw keychainCreationFailed("Secure Enclave backing is required, but the generated key is not in the Secure Enclave")
+                if (config.hardware.v.backing == REQUIRED)
+                    require(usedSecureEnclave) { "Requested secure enclave key but received non-secure enclave key?" }
 
                 publicKey = keyPair.public.value.toPublicKey()
             }
@@ -987,7 +960,7 @@ object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfigu
                     val service = DCAppAttestService.sharedService
                     if (!service.isSupported()) {
                         if (config.hardware.v.backing == REQUIRED) {
-                            throw keychainCreationFailed("Attestation is required, but App Attest is unavailable")
+                            throw UnsupportedCryptoException("App Attestation is unavailable")
                         }
                         Napier.v { "attestation is unsupported by the device" }
                         return@let null
@@ -1030,13 +1003,7 @@ object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfigu
             Napier.v { "key $alias metadata stored (has attestation? ${attestation != null})" }
 
             val signerConfiguration = DSL.resolve(::IosSignerConfiguration, config.signer.v)
-            // the key exists now: no signer for it is a terminal failure, not a decline
-            return@withContext try {
-                getSignerInternal(alias, publicKey, metadata, signerConfiguration)
-            } catch (x: UnsupportedCryptoException) {
-                throw ProviderOperationFailed(operation = "iOS Keychain signer construction",
-                    provider = "IosKeychainProvider", failureType = x::class.simpleName)
-            }
+            return@withContext getSignerInternal(alias, publicKey, metadata, signerConfiguration)
         } catch (e: Throwable) {
             rollback(e)
             throw e

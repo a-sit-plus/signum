@@ -10,7 +10,6 @@ import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.decodeFrom
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.asn1
-import at.asitplus.signum.indispensable.declineOnMalformedPublicEncoding
 import at.asitplus.signum.indispensable.pki.extn.*
 import at.asitplus.signum.indispensable.pki.x500.*
 import kotlinx.serialization.decodeFromByteArray
@@ -20,26 +19,12 @@ import kotlin.jvm.JvmSynthetic
 /**
  * ASN.1 is one representation of the PKIX types; dispatch uses the existing provider mechanism.
  *
- * Decoding declines unknown extension OIDs. A known extension or name with a malformed body throws
- * [at.asitplus.signum.MalformedEncodingException], so that a later provider can still recover it and otherwise the
- * enclosing structure keeps it as an unknown value with its original encoding. An `otherName` without a registered
- * [OtherNameAsn1Provider] becomes [OtherName.Unknown].
+ * Malformed wire values may be handled by another provider or retained in their original representation.
  */
 @OptIn(SignumInternals::class)
 object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvider {
-    override fun decodeFromAsn1(asn1: X509CertificateExtension): CertificateExtension? {
-        if (asn1.oid !in knownExtensionOids) return null
-        return declineOnMalformedPublicEncoding("extension ${asn1.oid}") { decodeKnownExtension(asn1) }
-    }
-
-    private val knownExtensionOids = setOf(
-        BasicConstraints.oid, KeyUsage.oid, SubjectKeyIdentifier.oid, AuthorityKeyIdentifier.oid, ExtendedKeyUsage.oid,
-        InhibitAnyPolicy.oid, PolicyConstraints.oid, PolicyMappings.oid, CertificatePolicies.oid,
-        KnownOIDs.subjectAltName_2_5_29_17, KnownOIDs.issuerAltName_2_5_29_18, NameConstraints.oid,
-    )
-
-    private fun decodeKnownExtension(asn1: X509CertificateExtension): CertificateExtension? {
-        return with(asn1) {
+    override fun decodeFromAsn1(asn1: X509CertificateExtension): CertificateExtension? = decodePkixOrDecline {
+        with(asn1) {
             when (oid) {
                 BasicConstraints.oid -> Signum.Der.decodeFromByteArray<BasicConstraints.Asn1Representation>(value).let {
                     val ca = it.cA ?: false
@@ -101,7 +86,7 @@ object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvide
 
     override fun decodeFromAsn1(generalName: X509GeneralName): GeneralName? =
         if (generalName is X509GeneralName.Other) decodeOtherNameOrUnknown(generalName)
-        else declineOnMalformedPublicEncoding("GeneralName") { decodeStructuredName(generalName) }
+        else decodePkixOrDecline { decodeStructuredName(generalName) }
 
     /** A missing OtherName codec is optional: the name stays an opaque [OtherName.Unknown] with its original encoding. */
     // takes the boxed source, so that the retained representation stays the caller's instance
@@ -153,4 +138,14 @@ object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvide
         else -> null
     }
 
+}
+
+
+/** Preserve opaque PKIX values for known formats whose wire data fails decoding or validation. */
+internal inline fun <T> decodePkixOrDecline(decode: () -> T): T? = try {
+    decode()
+} catch (_: Asn1Exception) {
+    null
+} catch (_: IllegalArgumentException) {
+    null
 }
