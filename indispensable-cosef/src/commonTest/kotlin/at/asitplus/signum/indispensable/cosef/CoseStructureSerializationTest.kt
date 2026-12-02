@@ -7,9 +7,12 @@ import at.asitplus.signum.indispensable.cosef.legacy.CoseHeader as FixtureHeader
 import at.asitplus.signum.indispensable.sign.RsaSignature
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrowAny
+import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ByteArraySerializer
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.encodeToByteArray
 
 val CoseStructureSerializationTest by matrixSuite {
@@ -98,6 +101,32 @@ val CoseStructureSerializationTest by matrixSuite {
         val richRaw = CoseSign1.Raw(rich.hexBytes())
         val richDecoded = coseCompliantSerializer.decodeFromByteArray(CoseSign1RawSerializer, coseCompliantSerializer.encodeToByteArray(CoseSign1RawSerializer, richRaw))
         richDecoded shouldBe richRaw
+    }
+
+    "Inline decoding preserves or explicitly rejects an unsigned header value beyond Long.MAX_VALUE" {
+        val serializer = ListSerializer(CoseSign1RawSerializer)
+        // Encode the input directly. 81 wraps one Sign1 in an outer array and 1903E8 is header label 1000.
+        // The Sign1 has an empty protected header, one unprotected parameter, an empty payload and an empty signature.
+        val signedLimit = "818440A11903E81B7FFFFFFFFFFFFFFF4040".hexToByteArray()
+        val control = coseCompliantSerializer.decodeFromByteArray(serializer, signedLimit).single()
+        control.unprotectedHeader[1000L]?.long() shouldBe Long.MAX_VALUE
+
+        // RFC 8949, Section 3.1 defines 1BFFFFFFFFFFFFFFFF as the unsigned integer 2^64 - 1.
+        val unsignedValue = "1BFFFFFFFFFFFFFFFF"
+        val sign1 = "8440A11903E8${unsignedValue}4040".hexToByteArray()
+        CoseSign1.Raw(sign1).unprotectedHeader[1000L]?.encoded?.hex() shouldBe unsignedValue
+
+        val decoded = try {
+            coseCompliantSerializer.decodeFromByteArray(serializer, byteArrayOf(0x81.toByte()) + sign1)
+        } catch (_: SerializationException) {
+            // An explicit decoding error is acceptable when the inline decoder cannot represent the value.
+            null
+        }
+        decoded?.let {
+            withClue("Inline decoding must preserve the unsigned CBOR value of header label 1000") {
+                it.single().unprotectedHeader[1000L]?.encoded?.hex() shouldBe unsignedValue
+            }
+        }
     }
 
     "COSE_Sign has a list of three-element signatures and a distinct signing structure" {
