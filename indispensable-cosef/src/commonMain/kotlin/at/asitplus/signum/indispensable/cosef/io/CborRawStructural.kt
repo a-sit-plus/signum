@@ -7,6 +7,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SealedSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ByteArraySerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.cbor.ByteString
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
@@ -37,9 +38,6 @@ internal object CborWriter {
         }
     }
 
-    fun integer(value: Long): ByteArray =
-        if (value >= 0) head(MAJOR_UNSIGNED, value.toULong()) else head(MAJOR_NEGATIVE, (-(value + 1)).toULong())
-
     fun byteString(value: ByteArray): ByteArray = head(MAJOR_BYTE_STRING, value.size.toULong()) + value
 
     fun textString(value: String): ByteArray = value.encodeToByteArray().let { head(MAJOR_TEXT_STRING, it.size.toULong()) + it }
@@ -66,10 +64,13 @@ internal object CborWriter {
  * Bridges [CborRaw] into kotlinx-serialization for values embedded inline in other serializable classes.
  *
  * kotlinx-serialization-cbor cannot hand out or write the bytes of an inline data item, so this serializer rebuilds the
- * item structurally: it probes for the type of each item (every probe checks the major type before consuming input),
- * and writes items back through the [Encoder]. Tags are lost (the CBOR decoder consumes them before any type check),
- * integers above [Long.MAX_VALUE] are not supported, and the result uses preferred encodings. Simple values other than
- * `false`, `true` and `null` are rejected.
+ * item structurally. It reads text directly and uses the initial byte from the CBOR decoder's text type-mismatch
+ * diagnostic to dispatch other items without consuming them. The diagnostic distinguishes the two integer major
+ * types, whose values otherwise overlap when read as [Long].
+ *
+ * Tags are lost (the CBOR decoder consumes them before the type check), and the result uses preferred encodings.
+ * Unsigned integers support the full CBOR range. Negative integers must fit in a [Long] to be written inline.
+ * Simple values other than `false`, `true` and `null` are rejected.
  *
  * This is the only place where cosef probes types inside a live decoder. Top-level parsing goes through
  * [CborRaw.deserialize] and is byte-exact.
@@ -93,27 +94,41 @@ internal object CborRawStructuralSerializer : KSerializer<CborRaw> {
         override fun deserialize(decoder: Decoder): EncodedItem = EncodedItem(readItem(decoder))
     }
 
-    private inline fun probe(block: () -> ByteArray): ByteArray? = try {
-        block()
-    } catch (_: SerializationException) {
-        null
+    private const val TEXT_TYPE_MISMATCH = "Expected start of string, but found "
+
+    private fun readItem(decoder: Decoder): ByteArray {
+        val text = try {
+            decoder.decodeString()
+        } catch (failure: SerializationException) {
+            // The upstream decoder reports the initial byte before reading the mismatched item.
+            val header = failure.message
+                ?.takeIf { it.startsWith(TEXT_TYPE_MISMATCH) }
+                ?.substringAfter(TEXT_TYPE_MISMATCH)
+                ?.substringBefore(" (")
+                ?.takeIf { it.length == 2 }
+                ?.toIntOrNull(16)
+                ?: throw failure
+            return readNonTextItem(decoder, header)
+        }
+        return CborWriter.textString(text)
     }
 
-    private fun readItem(decoder: Decoder): ByteArray =
-        probe { CborWriter.integer(decoder.decodeLong()) }
-            ?: probe { CborWriter.textString(decoder.decodeString()) }
-            ?: probe { CborWriter.byteString(decoder.decodeSerializableValue(ByteArraySerializer())) }
-            ?: probe { byteArrayOf(if (decoder.decodeBoolean()) 0xF5.toByte() else 0xF4.toByte()) }
-            ?: probe { doubleBytes(decoder.decodeDouble()) }
-            ?: probe { readCollection(decoder, mapDescriptor) { CborWriter.map(it.chunked(2) { (k, v) -> k to v }) } }
-            ?: probe { readCollection(decoder, listDescriptor, CborWriter::array) }
-            ?: probe {
-                // only `null` is left; an empty map (which the decoder also reports as null) was handled above
-                if (decoder.decodeNotNullMark()) throw SerializationException("Unsupported CBOR data item")
+    private fun readNonTextItem(decoder: Decoder, header: Int): ByteArray = when (header ushr 5) {
+        CborWriter.MAJOR_UNSIGNED -> CborWriter.head(CborWriter.MAJOR_UNSIGNED, decoder.decodeLong().toULong())
+        CborWriter.MAJOR_NEGATIVE -> CborWriter.head(CborWriter.MAJOR_NEGATIVE, (-1L - decoder.decodeLong()).toULong())
+        CborWriter.MAJOR_BYTE_STRING -> CborWriter.byteString(decoder.decodeSerializableValue(ByteArraySerializer()))
+        CborWriter.MAJOR_MAP -> readCollection(decoder, mapDescriptor) { CborWriter.map(it.chunked(2) { (k, v) -> k to v }) }
+        CborWriter.MAJOR_ARRAY -> readCollection(decoder, listDescriptor, CborWriter::array)
+        else -> when (header) {
+            0xF4, 0xF5 -> byteArrayOf(if (decoder.decodeBoolean()) 0xF5.toByte() else 0xF4.toByte())
+            0xF6 -> {
                 decoder.decodeNull()
                 byteArrayOf(0xF6.toByte())
             }
-            ?: throw SerializationException("Unsupported CBOR data item")
+            in 0xF9..0xFB -> doubleBytes(decoder.decodeDouble())
+            else -> throw SerializationException("Unsupported CBOR data item")
+        }
+    }
 
     private inline fun readCollection(decoder: Decoder, descriptor: SerialDescriptor, build: (List<ByteArray>) -> ByteArray): ByteArray {
         val composite = decoder.beginStructure(descriptor)
@@ -135,7 +150,8 @@ internal object CborRawStructuralSerializer : KSerializer<CborRaw> {
 
     private fun writeItem(encoder: Encoder, value: CborRaw) {
         when (value.type) {
-            CborRaw.Type.UNSIGNED_INT, CborRaw.Type.NEGATIVE_INT -> encoder.encodeLong(value.long())
+            CborRaw.Type.UNSIGNED_INT -> encoder.encodeSerializableValue(ULong.serializer(), value.unsignedLong())
+            CborRaw.Type.NEGATIVE_INT -> encoder.encodeLong(value.long())
             CborRaw.Type.BYTE_STRING -> encoder.encodeSerializableValue(ByteArraySerializer(), value.bytes())
             CborRaw.Type.TEXT_STRING -> encoder.encodeString(value.text())
             CborRaw.Type.FALSE, CborRaw.Type.TRUE -> encoder.encodeBoolean(value.bool())

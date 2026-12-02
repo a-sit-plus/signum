@@ -10,7 +10,6 @@ import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ByteArraySerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.encodeToByteArray
@@ -103,7 +102,7 @@ val CoseStructureSerializationTest by matrixSuite {
         richDecoded shouldBe richRaw
     }
 
-    "Inline decoding preserves or explicitly rejects an unsigned header value beyond Long.MAX_VALUE" {
+    "Inline decoding and encoding preserve unsigned header values through ULong.MAX_VALUE" {
         val serializer = ListSerializer(CoseSign1RawSerializer)
         // Encode the input directly. 81 wraps one Sign1 in an outer array and 1903E8 is header label 1000.
         // The Sign1 has an empty protected header, one unprotected parameter, an empty payload and an empty signature.
@@ -111,21 +110,16 @@ val CoseStructureSerializationTest by matrixSuite {
         val control = coseCompliantSerializer.decodeFromByteArray(serializer, signedLimit).single()
         control.unprotectedHeader[1000L]?.long() shouldBe Long.MAX_VALUE
 
-        // RFC 8949, Section 3.1 defines 1BFFFFFFFFFFFFFFFF as the unsigned integer 2^64 - 1.
-        val unsignedValue = "1BFFFFFFFFFFFFFFFF"
-        val sign1 = "8440A11903E8${unsignedValue}4040".hexToByteArray()
-        CoseSign1.Raw(sign1).unprotectedHeader[1000L]?.encoded?.hex() shouldBe unsignedValue
-
-        val decoded = try {
-            coseCompliantSerializer.decodeFromByteArray(serializer, byteArrayOf(0x81.toByte()) + sign1)
-        } catch (_: SerializationException) {
-            // An explicit decoding error is acceptable when the inline decoder cannot represent the value.
-            null
-        }
-        decoded?.let {
-            withClue("Inline decoding must preserve the unsigned CBOR value of header label 1000") {
-                it.single().unprotectedHeader[1000L]?.encoded?.hex() shouldBe unsignedValue
+        // The major-type-0 encodings of Long.MAX_VALUE + 1 and ULong.MAX_VALUE (RFC 8949, Section 3.1).
+        for (unsignedValue in listOf("1B8000000000000000", "1BFFFFFFFFFFFFFFFF")) {
+            val sign1 = "8440A11903E8${unsignedValue}4040".hexToByteArray()
+            CoseSign1.Raw(sign1).unprotectedHeader[1000L]?.encoded?.hex() shouldBe unsignedValue
+            val inline = byteArrayOf(0x81.toByte()) + sign1
+            val decoded = coseCompliantSerializer.decodeFromByteArray(serializer, inline)
+            withClue("Inline decoding must preserve $unsignedValue at header label 1000") {
+                decoded.single().unprotectedHeader[1000L]?.encoded?.hex() shouldBe unsignedValue
             }
+            coseCompliantSerializer.encodeToByteArray(serializer, decoded) shouldBe inline
         }
     }
 
