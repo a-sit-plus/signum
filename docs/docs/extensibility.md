@@ -85,6 +85,8 @@ Provider lookups run in registration order, newest first.
 - **Signing and verification factories are `suspend`.** `verifierFor`, `createSignerForKey` and `makeEphemeralSigner` can await asynchronous work such as a key import or a call to a remote key service.
 - **Verification through a selected verifier fails with `InvalidSignature` when the signature does not match.** Use `at.asitplus.signum.indispensable.sign.InvalidSignature` from _Indispensable_ so that providers without _Supreme_ can report it.
 
+Core provider installation is lazy and idempotent; it is also available explicitly as `Signum.installIndispensable()`.
+
 ### Cancellation
 
 Every `CancellationException` stops lookup and propagates unchanged. On the JVM and Android, interruption and fatal JVM errors also propagate. When a provider leaks its own cancellation, the calling coroutine can end silently even though its job was still active.
