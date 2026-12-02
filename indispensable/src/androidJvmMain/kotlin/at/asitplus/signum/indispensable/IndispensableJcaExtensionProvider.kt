@@ -35,9 +35,9 @@ object FallbackToDERFormat : JcaMappingProvider {
     override fun jcaPrivateKeyToPrivateKey(privateKey: JCAPrivateKey): PrivateKey.WithPublicKey? {
         if (privateKey.format?.equals("PKCS#8", ignoreCase = true) != true) return null
         val encoded = privateKey.encoded ?: return null
-        val source = parsePrivateKeyOrDecline {
+        val source = declineMalformedPrivateKey("JCA PKCS#8 private key") {
             Signum.Der.decodeFromByteArray(Pkcs8PrivateKeyInfo.serializer(), encoded)
-        } ?: return null
+        }
         return PrivateKey.fromAsn1(source) as? PrivateKey.WithPublicKey
     }
 }
@@ -167,9 +167,9 @@ object IndispensableJcaExtensionProvider : JcaMappingProvider {
 
     private fun ECPrivateKey.toBuiltInPrivateKey(): EcdsaPrivateKey.WithPublicKey? {
         val bytes = encoded ?: return null
-        val source = parsePrivateKeyOrDecline {
+        val source = declineMalformedPrivateKey("JCA EC private key") {
             Signum.Der.decodeFromByteArray(Pkcs8PrivateKeyInfo.serializer(), bytes)
-        } ?: return null
+        }
         return IndispensableAsn1PrivateKeyFormatsProvider.decodeFromAsn1(source) as? EcdsaPrivateKey.WithPublicKey
     }
 }

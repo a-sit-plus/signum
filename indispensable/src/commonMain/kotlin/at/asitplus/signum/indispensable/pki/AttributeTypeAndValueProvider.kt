@@ -1,7 +1,7 @@
 package at.asitplus.signum.indispensable.pki
 
 import at.asitplus.awesn1.Asn1Element
-import at.asitplus.awesn1.Asn1Exception
+import at.asitplus.signum.indispensable.declineMalformed
 import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
 import at.asitplus.awesn1.encoding.parse
@@ -54,11 +54,7 @@ object AtvAsn1FallbackProvider : AttributeTypeAndValueProvider {
             is AttributeTypeAndValueProvider.OID -> key.oid
             is AttributeTypeAndValueProvider.StringAlias -> wellKnownAttributeOidForAlias(key.str) ?: return null
         }
-        val element = try {
-            Asn1Element.parse(value.bytes)
-        } catch (_: Asn1Exception) {
-            return null
-        }
+        val element = declineMalformed("attribute value") { Asn1Element.parse(value.bytes) }
         return decodeAsn1Attribute(X500AttributeTypeAndValue(oid, element))
     }
 

@@ -204,12 +204,10 @@ val AndroidProviderReuseTests by matrixSuite {
     "signer construction failure is terminal and rolls back the new alias" {
         val alias = "external-tee-signer-failure-" + UUID.randomUUID()
         try {
-            shouldThrow<UnsupportedCryptoException> {
-                provider.createSigningKey(alias) {
-                    externalTee {}
-                    signer { ec { digest = Digest.SHA512 } }
-                }
+            val failure = shouldThrow<IllegalStateException> {
+                provider.createSigningKey(alias) { externalTee {} }
             }
+            failure.message shouldBe "test signer construction failure"
             shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
         } finally {
             provider.deleteSigningKey(alias)

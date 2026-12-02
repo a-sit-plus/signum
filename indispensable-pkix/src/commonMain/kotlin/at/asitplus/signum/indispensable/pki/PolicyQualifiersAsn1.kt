@@ -10,8 +10,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 
 /**
- * ASN.1 adapters selected by OID. Return null or throw [at.asitplus.signum.UnsupportedCryptoException] to decline.
- * Exhaustion preserves the original encoding as [PolicyQualifierInfo.Unknown].
+ * ASN.1 adapters selected by OID. Return `null` only for an OID the adapter does not recognise. A recognised OID with a
+ * malformed payload must throw (preferably [at.asitplus.signum.UnsupportedCryptoException], so that another adapter can
+ * still recover it), never return `null`. If every adapter declines, the value is kept with its original encoding
+ * as [PolicyQualifierInfo.Unknown].
  */
 interface PolicyQualifierAsn1Provider {
     fun decodeFromAsn1(value: Asn1PolicyQualifier): PolicyQualifierInfo?
@@ -47,12 +49,12 @@ internal fun encodeCertificatePolicies(policies: List<PolicyInformation>): ByteA
 internal object BuiltinPolicyQualifiers : PolicyQualifierAsn1Provider {
     override fun decodeFromAsn1(value: Asn1PolicyQualifier): PolicyQualifierInfo? =
         when (value.oid) {
-            KnownOIDs.cps -> decodePkixOrDecline {
+            KnownOIDs.cps -> declineMalformed("CPS qualifier") {
                 CpsUri(Signum.Der.decodeFromTlv(
                     Asn1String.IA5.serializer(), value.qualifier.assertTag(Asn1Element.Tag.STRING_IA5),
                 ).value)
             }
-            KnownOIDs.unotice -> decodePkixOrDecline {
+            KnownOIDs.unotice -> declineMalformed("user notice qualifier") {
                 Signum.Der.decodeFromTlv(UserNotice.Asn1Representation.serializer(), value.qualifier).let { notice ->
                     UserNotice(notice.noticeRef?.let { NoticeReference(it.organization.value, it.numbers.map { n -> n.toBigInteger() }) }, notice.explicitText?.value)
                 }

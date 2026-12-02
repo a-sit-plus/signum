@@ -1,7 +1,7 @@
 package at.asitplus.signum.indispensable.pki
 
 import at.asitplus.awesn1.Asn1Element
-import at.asitplus.awesn1.Asn1Exception
+import at.asitplus.signum.indispensable.declineMalformed
 import at.asitplus.awesn1.Asn1String
 import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.awesn1.crypto.pki.Pkcs10CsrAttribute
@@ -32,7 +32,8 @@ internal fun decodeAsn1Attribute(source: X500AttributeTypeAndValue): AttributeTy
     )(source)
 
 /**
- * [AttributeTypeAndValueAsn1Provider] for text-valued attributes. Declines unknown OIDs and unreadable strings.
+ * [AttributeTypeAndValueAsn1Provider] for text-valued attributes. Returns `null` for OIDs it does not handle; a
+ * handled OID with an unreadable string throws [at.asitplus.signum.UnsupportedCryptoException].
  */
 @OptIn(SignumInternals::class)
 object AttributeAsn1Provider : AttributeTypeAndValueAsn1Provider {
@@ -41,12 +42,8 @@ object AttributeAsn1Provider : AttributeTypeAndValueAsn1Provider {
 
     fun decodeFromAsn1(oid: ObjectIdentifier, value: Asn1Element): AttributeTypeAndValue? {
         if (encoderFor(oid) == null) return null
-        return try {
+        return declineMalformed("attribute $oid") {
             TextAttributeTypeAndValue(oid, Asn1String.decodeFromTlv(value.asPrimitive()).value)
-        } catch (_: Asn1Exception) {
-            null
-        } catch (_: IllegalArgumentException) {
-            null
         }
     }
 
@@ -83,15 +80,16 @@ object AttributeAsn1Provider : AttributeTypeAndValueAsn1Provider {
     }
 }
 
-/** [CsrAttributeAsn1Provider] for well-formed [ExtensionRequest] attributes. */
+/**
+ * [CsrAttributeAsn1Provider] for the [ExtensionRequest] attribute. A malformed attribute throws
+ * [at.asitplus.signum.UnsupportedCryptoException].
+ */
 object ExtensionRequestCsrProvider : CsrAttributeAsn1Provider {
     override fun decodeFromAsn1(value: Pkcs10CsrAttribute): CsrAttribute? {
         if (value.oid != CsrAttribute.EXTENSION_REQUEST_OID) return null
-        val element = value.value.singleOrNull() ?: return null
-        val extensions = try {
-            element.asSequence()
-        } catch (_: Asn1Exception) {
-            return null
+        val extensions = declineMalformed("ExtensionRequest attribute") {
+            require(value.value.size == 1) { "Expected exactly one value, found ${value.value.size}" }
+            value.value.single().asSequence()
         }
         return ExtensionRequest(extensions.map { CertificateExtension.fromAsn1(it) })
     }

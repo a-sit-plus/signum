@@ -328,7 +328,7 @@ fun ECPrivateKey.toPrivateKey(): EcdsaPrivateKey.WithPublicKey =
 
 /** Converts this JCA key to an [RsaPrivateKey]. */
 fun java.security.interfaces.RSAPrivateKey.toPrivateKey(): RsaPrivateKey =
-    encoded?.let { bytes -> parsePrivateKeyOrDecline { RsaPrivateKey.fromAsn1(bytes) } }
+    encoded?.let { bytes -> declineMalformedPrivateKey("JCA RSA private key") { RsaPrivateKey.fromAsn1(bytes) } }
         ?: throw UnsupportedCryptoException("Malformed or unsupported JCA RSA private key")
 
 @Deprecated("Use toPublicKey() instead", ReplaceWith("this.toPublicKey()", "at.asitplus.signum.indispensable.toPublicKey"))

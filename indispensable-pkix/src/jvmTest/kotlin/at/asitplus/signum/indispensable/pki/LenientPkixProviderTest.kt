@@ -91,7 +91,7 @@ internal object LenientPkixScenarios {
         Signum.installPkix()
         ServiceLoader.register<CertificateExtensionProvider>(LenientPkixProvider)
         val source = X509CertificateExtension(BasicConstraints.oid, true, "300302012a".hexToByteArray())
-        PkixAsn1Provider.decodeFromAsn1(source) shouldBe null
+        shouldThrow<UnsupportedCryptoException> { PkixAsn1Provider.decodeFromAsn1(source) }
         val recovered = CertificateExtension.fromAsn1(source).shouldBeInstanceOf<BasicConstraints>()
         recovered.ca shouldBe false
         recovered.pathLenConstraint shouldBe null
@@ -104,7 +104,7 @@ internal object LenientPkixScenarios {
         Signum.installPkix()
         ServiceLoader.register<GeneralNameFormatProvider>(LenientPkixProvider)
         val source = X509GeneralName.Dns(" lenient.example ")
-        PkixAsn1Provider.decodeFromAsn1(source) shouldBe null
+        shouldThrow<UnsupportedCryptoException> { PkixAsn1Provider.decodeFromAsn1(source) }
         val recovered = GeneralName.fromAsn1(source).shouldBeInstanceOf<DNSName>()
         recovered.value shouldBe "lenient.example"
         (recovered.asn1.toRepresentation() as X509GeneralName.Dns).rawValue shouldBeSameInstanceAs source.rawValue
@@ -117,7 +117,7 @@ internal object LenientPkixScenarios {
         val source = X509GeneralName.Other(X509GeneralName.Other.SemanticValue.Generic(
             MacAddressName.OID, Asn1OctetString(ByteArray(7) { 42 }),
         ))
-        BuiltinOtherNames.decodeFromAsn1(source) shouldBe null
+        shouldThrow<UnsupportedCryptoException> { BuiltinOtherNames.decodeFromAsn1(source) }
         val recovered = OtherName(source).shouldBeInstanceOf<MacAddressName>()
         recovered.address shouldBe ByteArray(6) { 42 }
         (recovered.asn1.toRepresentation() as X509GeneralName.Other).value shouldBeSameInstanceAs source.value
@@ -214,7 +214,7 @@ internal object LenientPkixScenarios {
         ServiceLoader.register<PolicyQualifierAsn1Provider>(LenientPkixProvider)
         Signum.installPkix()
         val qualifier = Asn1String.UTF8("https://lenient.example/policy").encodeToTlv()
-        BuiltinPolicyQualifiers.decodeFromAsn1(Asn1PolicyQualifier(KnownOIDs.cps, qualifier)) shouldBe null
+        shouldThrow<UnsupportedCryptoException> { BuiltinPolicyQualifiers.decodeFromAsn1(Asn1PolicyQualifier(KnownOIDs.cps, qualifier)) }
         val body = Signum.Der.encodeToByteArray(ListSerializer(FallbackPolicyWire.serializer()), listOf(
             FallbackPolicyWire(ObjectIdentifier("1.2.3.4"), listOf(FallbackQualifierWire(KnownOIDs.cps, qualifier))),
         ))

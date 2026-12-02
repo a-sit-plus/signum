@@ -230,7 +230,8 @@ internal fun positive(value: BigInteger): Asn1Integer.Positive =
 
 /**
  * Built-in PKCS#8 provider for RSA and ECDSA on built-in curves.
- * Unsupported or malformed keys are declined without exposing private input or parser diagnostics.
+ * Returns `null` for algorithms and curves it does not handle. A handled key that is malformed throws
+ * [UnsupportedCryptoException] without exposing private input or parser diagnostics.
  */
 object IndispensableAsn1PrivateKeyFormatsProvider : Asn1PrivateKeyFormatProvider {
     override fun encodeToAsn1(value: PrivateKey): Pkcs8PrivateKeyInfo? = when (value) {
@@ -241,32 +242,22 @@ object IndispensableAsn1PrivateKeyFormatsProvider : Asn1PrivateKeyFormatProvider
     }
 
     override fun decodeFromAsn1(privateKeyInfo: Pkcs8PrivateKeyInfo) : PrivateKey? {
-        if (privateKeyInfo.version != Pkcs8PrivateKeyInfo.Version.V1) return null
+        if (privateKeyInfo.version != Pkcs8PrivateKeyInfo.Version.V1)
+            throw UnsupportedCryptoException("PKCS#8 private key version must be 1")
         return when (privateKeyInfo.algorithmOid) {
-            RsaPrivateKey.oid -> parsePrivateKeyOrDecline { RsaPrivateKey.fromAsn1(privateKeyInfo) }
+            RsaPrivateKey.oid -> declineMalformedPrivateKey("RSA private key") { RsaPrivateKey.fromAsn1(privateKeyInfo) }
             EcdsaPrivateKey.oid -> {
                 when (val parameters = privateKeyInfo.algorithmParameters) {
                     null -> Unit // SEC1 may name the curve inside the key body.
                     is Asn1Primitive -> {
-                        val oid = parsePrivateKeyOrDecline { ObjectIdentifier.decodeFromTlv(parameters) } ?: return null
+                        val oid = declineMalformedPrivateKey("EC private key curve") { ObjectIdentifier.decodeFromTlv(parameters) }
                         if (BuiltInECCurve.entries.none { it.oid == oid }) return null
                     }
-                    else -> return null
+                    else -> return null // explicit curve parameters belong to other providers
                 }
-                parsePrivateKeyOrDecline { EcdsaPrivateKey.fromAsn1(privateKeyInfo) }
+                declineMalformedPrivateKey("EC private key") { EcdsaPrivateKey.fromAsn1(privateKeyInfo) }
             }
             else -> null
         }
     }
-}
-
-/** Keeps private parser diagnostics local to built-in key adapters. */
-internal inline fun <T> parsePrivateKeyOrDecline(parse: () -> T): T? = try {
-    parse()
-} catch (_: Asn1Exception) {
-    null
-} catch (_: IllegalArgumentException) {
-    null
-} catch (_: UnsupportedCryptoException) {
-    null
 }

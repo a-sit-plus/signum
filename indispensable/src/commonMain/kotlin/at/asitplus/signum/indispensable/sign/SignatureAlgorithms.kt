@@ -241,22 +241,21 @@ object IndispensableAsn1SignatureAlgorithmProvider : Asn1SignatureAlgorithmProvi
         else -> null
     }
 
-    override fun decodeFromAsn1(algorithmIdentifier: X509AlgorithmIdentifier): SignatureAlgorithm? = try {
-        when (algorithmIdentifier.oid) {
-            KnownOIDs.ecdsaWithSHA1,
-            KnownOIDs.ecdsaWithSHA256,
-            KnownOIDs.ecdsaWithSHA384,
-            KnownOIDs.ecdsaWithSHA512 -> EcdsaAlgorithm.fromAsn1(algorithmIdentifier)
+    override fun decodeFromAsn1(algorithmIdentifier: X509AlgorithmIdentifier): SignatureAlgorithm? =
+        declineMalformed("signature algorithm ${algorithmIdentifier.oid}") {
+            when (algorithmIdentifier.oid) {
+                KnownOIDs.ecdsaWithSHA1,
+                KnownOIDs.ecdsaWithSHA256,
+                KnownOIDs.ecdsaWithSHA384,
+                KnownOIDs.ecdsaWithSHA512 -> EcdsaAlgorithm.fromAsn1(algorithmIdentifier)
 
-            KnownOIDs.sha1WithRSAEncryption,
-            KnownOIDs.sha256WithRSAEncryption,
-            KnownOIDs.sha384WithRSAEncryption,
-            KnownOIDs.sha512WithRSAEncryption,
-            KnownOIDs.rsaPSS -> RsaAlgorithm.fromAsn1(algorithmIdentifier)
+                KnownOIDs.sha1WithRSAEncryption,
+                KnownOIDs.sha256WithRSAEncryption,
+                KnownOIDs.sha384WithRSAEncryption,
+                KnownOIDs.sha512WithRSAEncryption,
+                KnownOIDs.rsaPSS -> RsaAlgorithm.fromAsn1(algorithmIdentifier)
 
-            else -> null
+                else -> null
+            }
         }
-    } catch (_: Asn1Exception) {
-        null
-    }
 }

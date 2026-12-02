@@ -80,6 +80,7 @@ Install Supreme before registering overrides for its operation providers.
 Provider callbacks follow the same rules everywhere:
 
 - **The first non-null result wins.** Return `null` or throw `UnsupportedCryptoException` to decline. If all providers decline, lookup throws `UnsupportedCryptoException` with a diagnostic built from type information. APIs with opaque values can keep the original encoding for later use.
+- **For codecs, `null` means "not mine", never "malformed".** A decoder returns `null` only for input it does not recognise: an OID, algorithm or value type it does not handle. Recognised input that fails to decode or validate throws. Returning `null` there would let a decoding error pass for a value that validly decoded to nothing. Throw `UnsupportedCryptoException`, with the parser failure as `cause`, when another provider may still interpret the input: lookup treats it as a decline, and a direct call to your provider still reports why. For private keys, keep the input and parser messages out of the exception.
 - **Other exceptions propagate unchanged.** This includes backend failures, coroutine cancellation and JVM interruption. A provider can handle its own timeout locally.
 - **Decline only when another provider can safely handle the request.** Your adapter owns key import, generation and any cleanup those operations need. An `UnsupportedCryptoException` escaping a nested lookup also declines the outer request.
 - **Signing and verification factories are `suspend`.** `verifierFor`, `createSignerForKey` and `makeEphemeralSigner` can await asynchronous work, including a key import or a call to a remote key service.
@@ -313,7 +314,8 @@ Override `Asn1SignatureAlgorithmProvider.knownAlgorithms` to contribute your alg
 `Asn1PublicKeyFormatProvider` should implement `decodeFromAsn1` and, if desired `decodeFromDidKey`.
 `Asn1PrivateKeyFormatProvider` should implement `decodeFromAsn1`.
 Each of these four format providers also exposes `encodeToAsn1` for the corresponding Signum type.
-Return `null` for values your provider does not support. The encoding methods default to `null`, so providers that only decode remain valid.
+Return `null` for values your provider does not support. A value your provider recognises but cannot parse throws instead,
+as described in [Registration and Ordering](#registration-and-ordering). The encoding methods default to `null`, so providers that only decode remain valid.
 
 The `.asn1.toRepresentation()` extensions reuse a matching retained source, or ask the registered
 providers to construct the wire model. Producing another format leaves the original source unchanged.
@@ -760,6 +762,7 @@ Platform types are converted on demand and keep no source.
 A custom extension implements `CertificateExtension`, including its OID, critical flag, and source storage.
 A `CertificateExtensionProvider` converts between that semantic type and `X509CertificateExtension`.
 Register it with `ServiceLoader.register<CertificateExtensionProvider>(MyExtensionProvider)`; return `null` for unsupported types or OIDs.
+For your own OID with a malformed body, throw `UnsupportedCryptoException` rather than returning `null`.
 No separate extension registry or contextual semantic serializer is required.
 
 ```kotlin
@@ -824,7 +827,8 @@ registry or initializing `Signum.Der` for text construction. Provider-only regis
 Unknown dotted OIDs with supplied text become generic `TextAttributeTypeAndValue` values, with empty
 source storage. RFC 4514 `#` hex values remain explicitly encoded ASN.1 and go through ASN.1 decoding.
 
-The built-in PKIX adapters can decline malformed wire values so another codec can interpret them. Where a codec
+The built-in PKIX adapters return `null` only for OIDs and name choices they do not handle. A known OID or name with
+a malformed body throws `UnsupportedCryptoException`, so that another codec can still interpret it. Where a codec
 supports unknown values, exhaustion produces a `ServiceLoader.UnknownShim` that retains the source representation
 and a safe lookup diagnostic. Opaque PKCS#8 private keys also retain their encoding and render only type metadata.
 

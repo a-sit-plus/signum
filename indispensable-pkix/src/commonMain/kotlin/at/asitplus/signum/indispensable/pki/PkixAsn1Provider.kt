@@ -19,11 +19,13 @@ import kotlin.jvm.JvmSynthetic
 /**
  * ASN.1 is one representation of the PKIX types; dispatch uses the existing provider mechanism.
  *
- * Malformed wire values may be handled by another provider or retained in their original representation.
+ * Decoding returns `null` only for values it does not recognise. A recognised value with a malformed body throws
+ * [UnsupportedCryptoException], so that another provider can still recover it and otherwise the enclosing structure
+ * keeps it as an unknown value with its original encoding.
  */
 @OptIn(SignumInternals::class)
 object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvider {
-    override fun decodeFromAsn1(asn1: X509CertificateExtension): CertificateExtension? = decodePkixOrDecline {
+    override fun decodeFromAsn1(asn1: X509CertificateExtension): CertificateExtension? = declineMalformed("extension ${asn1.oid}") {
         with(asn1) {
             when (oid) {
                 BasicConstraints.oid -> Signum.Der.decodeFromByteArray<BasicConstraints.Asn1Representation>(value).let {
@@ -86,7 +88,7 @@ object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvide
 
     override fun decodeFromAsn1(generalName: X509GeneralName): GeneralName? =
         if (generalName is X509GeneralName.Other) decodeOtherNameOrUnknown(generalName)
-        else decodePkixOrDecline { decodeStructuredName(generalName) }
+        else declineMalformed("GeneralName") { decodeStructuredName(generalName) }
 
     /** A missing OtherName codec is optional: the name stays an opaque [OtherName.Unknown] with its original encoding. */
     // takes the boxed source, so that the retained representation stays the caller's instance
@@ -141,11 +143,16 @@ object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvide
 }
 
 
-/** Preserve opaque PKIX values for known formats whose wire data fails decoding or validation. */
-internal inline fun <T> decodePkixOrDecline(decode: () -> T): T? = try {
+/**
+ * Decodes a value whose format the calling provider has recognised. A malformed payload never yields `null` (which
+ * would read as "not mine"); it throws [UnsupportedCryptoException] with the parser failure as cause. The registry
+ * treats that as a decline, so that another provider can recover the value, and otherwise the enclosing structure
+ * keeps it as an unknown value with its original encoding.
+ */
+internal inline fun <T> declineMalformed(what: String, decode: () -> T): T = try {
     decode()
-} catch (_: Asn1Exception) {
-    null
-} catch (_: IllegalArgumentException) {
-    null
+} catch (e: Asn1Exception) {
+    throw UnsupportedCryptoException("Malformed $what: ${e.message}", e)
+} catch (e: IllegalArgumentException) {
+    throw UnsupportedCryptoException("Malformed $what: ${e.message}", e)
 }

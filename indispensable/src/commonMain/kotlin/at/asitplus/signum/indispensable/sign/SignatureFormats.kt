@@ -6,6 +6,7 @@ import at.asitplus.awesn1.crypto.X509SignatureValue
 import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
+import at.asitplus.signum.indispensable.declineMalformed
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.BuiltInECCurve
 import at.asitplus.signum.indispensable.ECCurve
@@ -196,12 +197,9 @@ object IndispensableSignatureFormats : SignatureFormatProvider {
             else -> null
         }
 
-    private fun parseEcdsaSignature(signature: X509SignatureValue, curve: ECCurve? = null): EcdsaSignature? = try {
-        val parsed = EcdsaSignature.fromAsn1(signature)
-        if (curve == null) parsed else parsed.withCurve(curve)
-    } catch (_: Asn1Exception) {
-        null
-    } catch (_: IllegalArgumentException) {
-        null
-    }
+    private fun parseEcdsaSignature(signature: X509SignatureValue, curve: ECCurve? = null): EcdsaSignature =
+        declineMalformed("ECDSA signature") {
+            val parsed = EcdsaSignature.fromAsn1(signature)
+            if (curve == null) parsed else parsed.withCurve(curve)
+        }
 }
