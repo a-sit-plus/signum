@@ -23,6 +23,7 @@ import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.security.KeyPair
+import java.security.NoSuchAlgorithmException
 import java.security.PrivateKey
 import java.security.spec.ECGenParameterSpec
 import java.util.UUID
@@ -147,18 +148,21 @@ val AndroidProviderReuseTests by matrixSuite {
         shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
     }
 
-    "generation failures are terminal and safe: ProviderOperationFailed, no later provider, no alias" {
+    "generation failures preserve the Android cause, stop lookup, and leave no alias" {
         val alias = "external-tee-generation-failure-" + UUID.randomUUID()
-        val error = shouldThrow<ProviderOperationFailed> {
-            provider.createSigningKey(alias) {
-                externalTee {}
-                hardware { strongBox = PREFERRED }
+        try {
+            val error = shouldThrow<AndroidKeyGenerationFailed> {
+                provider.createSigningKey(alias) {
+                    externalTee {}
+                    hardware { strongBox = PREFERRED }
+                }
             }
+            error.cause.shouldBeInstanceOf<NoSuchAlgorithmException>()
+            (alias in FallbackProbeProvider.reached) shouldBe false
+            shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
+        } finally {
+            provider.deleteSigningKey(alias)
         }
-        error.cause shouldBe null
-        error.message.orEmpty().contains(UNSUPPORTED_TEST_ALGORITHM) shouldBe false
-        (alias in FallbackProbeProvider.reached) shouldBe false
-        shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
     }
 
     "initKeyGenSpec throwing UnsupportedCryptoException declines, so a later provider generates the key" {
@@ -175,7 +179,9 @@ val AndroidProviderReuseTests by matrixSuite {
     "initKeyGenSpec failing otherwise is terminal: ProviderOperationFailed, no later provider, no alias" {
         val alias = SPEC_FAILURE + UUID.randomUUID()
         try {
-            shouldThrow<ProviderOperationFailed> { provider.createSigningKey(alias) }
+            val error = shouldThrow<ProviderOperationFailed> { provider.createSigningKey(alias) }
+            error.cause shouldBe null
+            error.message.orEmpty().contains("external spec construction failed") shouldBe false
             (alias in FallbackProbeProvider.reached) shouldBe false
             shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
         } finally {

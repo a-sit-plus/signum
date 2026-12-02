@@ -25,6 +25,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Continue looking up, detecting duplicates of, and deleting legacy bundle-id-tagged keys created before Supreme 0.14.0. New keys use bundle-id-free tags for sharing across app extensions.
     * External providers can supply keys the Keychain cannot hold as a `SecKey` (e.g. CryptoKit Secure Enclave ML-DSA) through `IosKeychainOperationsProvider.generateOpaqueKey`, reusing Supreme's alias lifecycle, access control, unlock prompts and reuse, and App Attest binding
     * Opaque signers bypass the `SecKey` path and can use `preAuthenticateOpaque` for fallback authentication
+    * Decline third-party signer metadata in the built-in provider so external signers can be selected in provider order
     * Roll back persisted Keychain items when key creation fails. Apps and extensions sharing a Keychain access group must coordinate concurrent creation of the same alias.
 * Rework `indispensable-josef` (**breaking**):
     * Remove monolithic `JwsHeader` implementation; replaced by `JwsHeader` interface

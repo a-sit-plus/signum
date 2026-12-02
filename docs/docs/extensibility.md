@@ -165,10 +165,10 @@ A timeout your provider creates itself (for example with `withTimeout`) is a fai
 operations that run in a coroutine (digests, MACs, KDFs, verifier and signer selection, ephemeral keys and ECDH)
 treat a `CancellationException` that escapes a provider while the caller is still active as a failure of that provider.
 Two cases cannot be told apart: in a coroutine context without a `Job`, every cancellation counts as the provider's,
-and a timeout inside `runBlocking` in a non-suspending callback is invisible to Signum. Exceptions from a lookup
-are safe to log: they name only the operation and the providers involved, and never carry the input, provider
-messages, causes or suppressed exceptions. Values that no provider can decode keep their original encoding for round
-trips and print only safe metadata.
+and a timeout inside `runBlocking` in a non-suspending callback is invisible to Signum. When Signum wraps an ordinary
+provider error, the resulting `ProviderOperationFailed` contains only the operation, provider name and exception type.
+An explicitly thrown `ProviderOperationFailed` keeps the diagnostics its provider supplied. Values that no provider
+can decode keep their original encoding for round trips and print only safe metadata.
 
 ### Known Values (`entries`)
 
@@ -711,7 +711,8 @@ as well, without asking another provider.
     After `Signum.installSupreme()`, register your provider with `ServiceLoader.register<AndroidKeyStoreOperationsProvider>(...)`. With the default `generateKeyPair`, an `initKeyGenSpec` that throws
     `UnsupportedCryptoException` declines, so it must not have side effects. Any other exception, in `initKeyGenSpec` or
     during generation, is terminal: the caller gets a `ProviderOperationFailed`, and Supreme removes whatever entry the
-    failed attempt created for the alias.
+    failed attempt created for the alias. The default generator reports Android KeyStore errors as
+    `AndroidKeyGenerationFailed`, which preserves the platform message and cause.
 
     `AndroidKeystoreSigner` supplies the authenticated signing flow. Pass the JCA signature name accepted by Android Keystore and map native signature bytes with `parseJCASignature`.
 
@@ -724,7 +725,10 @@ as well, without asking another provider.
     the keys, and performs the configured App Attest binding. Return `null` for unsupported configurations.
 
     Implement `makeIosSigner` to recognize the stored algorithm metadata and construct an `IosSigner`
-    subclass. Its protected constructor and `secKeyType` hook require `@OptIn(SignumInternals::class)`, which is why the example decorates Supreme's own provider instead of bringing a signer class.
+    subclass. Give your metadata its own identifier so providers can distinguish it, even when they use the same
+    public key type. The built-in provider recognises objects with just `supportedDigests` for ECDSA and with
+    just `supportedDigests` and `supportedPaddings` for RSA.
+    The protected constructor and `secKeyType` hook require `@OptIn(SignumInternals::class)`, which is why the example decorates Supreme's own provider instead of bringing a signer class.
     A provider that does bring its own signer supplies the signature algorithm and implements
     `bytesToSignature` using the existing `IosMappingProvider` signature parser. The superclass handles private-key retrieval, authentication prompts and reuse, signing permission,
     native signing, and unlock errors.

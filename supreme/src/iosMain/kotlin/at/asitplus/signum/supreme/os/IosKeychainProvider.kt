@@ -27,6 +27,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import platform.CoreFoundation.*
@@ -642,12 +643,20 @@ object SupremeIosKeychainOperationsProvider: IosKeychainOperationsProvider {
             else -> null
         }
 
-    override fun makeIosSigner(alias: String, publicKey: PublicKey, metadata: IosKeyMetadata, config: IosSignerConfiguration): IosSigner? =
-        when (publicKey) {
-            is EcdsaPublicKey -> if (publicKey.curve.isBuiltIn) IosSigner.ECDSA(alias, publicKey, metadata, config) else null
-            is RsaPublicKey -> IosSigner.RSA(alias, publicKey, metadata, config)
+    private val ecdsaMetadataFields = setOf("supportedDigests")
+    private val rsaMetadataFields = setOf("supportedDigests", "supportedPaddings")
+
+    override fun makeIosSigner(alias: String, publicKey: PublicKey, metadata: IosKeyMetadata, config: IosSignerConfiguration): IosSigner? {
+        // The persisted built-in metadata has no type discriminator. Match its fields before decoding it.
+        val fields = (metadata.algSpecific as? JsonObject)?.keys ?: return null
+        return when {
+            publicKey is EcdsaPublicKey && publicKey.curve.isBuiltIn && fields == ecdsaMetadataFields ->
+                IosSigner.ECDSA(alias, publicKey, metadata, config)
+            publicKey is RsaPublicKey && fields == rsaMetadataFields ->
+                IosSigner.RSA(alias, publicKey, metadata, config)
             else -> null
         }
+    }
 }
 
 /**
