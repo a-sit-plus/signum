@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
+import at.asitplus.signum.indispensable.cosef.io.decodeIntExact
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
@@ -25,7 +26,7 @@ object CoseKeyTypeSerializer : KSerializer<CoseKeyType> {
     }
 
     override fun deserialize(decoder: Decoder): CoseKeyType {
-        val decoded = decoder.decodeInt()
+        val decoded = decoder.decodeIntExact()
         return CoseKeyType.entries.firstOrNull { it.value == decoded }
             ?: throw IllegalArgumentException("Not known: $decoded")
     }

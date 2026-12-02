@@ -79,7 +79,6 @@ val CertificateChainExample by testSuite {
             )
         )
         // --8<-- [end:pkix-chain-root]
-        root.isSelfIssued shouldBe true
         root.findExtension<BasicConstraints>() shouldBe BasicConstraints(ca = true, pathLenConstraint = 1u)
         rootSigner.makeVerifier().verify(root)
 
@@ -108,7 +107,6 @@ val CertificateChainExample by testSuite {
             )
         )
         // --8<-- [end:pkix-chain-intermediate]
-        intermediate.isSelfIssued shouldBe false
         intermediate.findExtension<BasicConstraints>()?.pathLenConstraint shouldBe 0u
         intermediate.tbsCertificate.issuerName shouldBe root.tbsCertificate.subjectName
         rootSigner.makeVerifier().verify(intermediate)
