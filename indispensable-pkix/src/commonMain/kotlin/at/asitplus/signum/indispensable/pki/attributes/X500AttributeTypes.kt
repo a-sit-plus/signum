@@ -3,8 +3,6 @@ package at.asitplus.signum.indispensable.pki.attributes
 import at.asitplus.awesn1.Identifiable
 import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
-import at.asitplus.signum.SignumInternals
-import at.asitplus.signum.indispensable.pki.declineMalformed
 import at.asitplus.signum.indispensable.pki.AttributeAsn1Provider
 import at.asitplus.signum.indispensable.pki.AttributeTypeAndValue
 import at.asitplus.signum.indispensable.pki.AttributeTypeAndValueAsn1Provider
@@ -150,7 +148,6 @@ class TelephoneNumber(text: String) : TextAttributeTypeAndValue(Companion.oid, t
     }
 }
 
-@OptIn(SignumInternals::class)
 internal object PkixAttributeTypeAndValueProvider :
     AttributeTypeAndValueProvider, AttributeTypeAndValueAsn1Provider {
 
@@ -160,14 +157,13 @@ internal object PkixAttributeTypeAndValueProvider :
             is OID -> key.oid
             is StringAlias -> wellKnownAttributeOidForAlias(key.str) ?: return null
         }
-        val construct = constructorFor(oid) ?: return null
-        return declineMalformed("attribute $oid") { construct(value.str) }
+        return constructorFor(oid)?.invoke(value.str)
     }
 
     override fun decodeFromAsn1(value: X500AttributeTypeAndValue): AttributeTypeAndValue? {
         val construct = constructorFor(value.oid) ?: return null
         val attribute = AttributeAsn1Provider.decodeFromAsn1(value) as? TextAttributeTypeAndValue ?: return null
-        return declineMalformed("attribute ${value.oid}") { construct(attribute.text) }
+        return construct(attribute.text)
     }
 
     // Both encoders fall through to the core's standard text and ASN.1 providers.

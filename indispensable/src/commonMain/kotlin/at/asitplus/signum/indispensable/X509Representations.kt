@@ -412,13 +412,16 @@ private object PrivateKeyAsn1Decoder : Asn1EncodingHelpers.Asn1Decoders.WithPEM<
         invoke(parsePkcs8 { Signum.Der.decodeFromHexString(serializer, derHexBytes) })
 
     override fun invoke(pemEncoded: String): PrivateKey {
-        val blocks = parsePkcs8 { PemBlock.decodeAllFromPem(pemEncoded) }
+        val blocks = readPem(pemEncoded)
         require(blocks.size == 1) { "Multiple PEM blocks found in string" }
         return decodePem(blocks.single())
     }
 
     override fun list(pemEncoded: String): Iterable<PrivateKey> =
-        parsePkcs8 { PemBlock.decodeAllFromPem(pemEncoded) }.map(::decodePem)
+        readPem(pemEncoded).map(::decodePem)
+
+    private fun readPem(pemEncoded: String): List<PemBlock> =
+        redactProviderFailure("Malformed private key PEM") { PemBlock.decodeAllFromPem(pemEncoded) }
 
     private fun decodePem(block: PemBlock): PrivateKey {
         if (block.headers.any()) throw Asn1Exception("Expected empty PEM headers")
@@ -440,6 +443,8 @@ private object PrivateKeyAsn1Decoder : Asn1EncodingHelpers.Asn1Decoders.WithPEM<
         throw Asn1Exception("Malformed private key encoding")
     } catch (_: IllegalArgumentException) {
         throw IllegalArgumentException("Malformed private key encoding")
+    } catch (failure: Throwable) {
+        redactProviderFailure("Malformed private key encoding") { throw failure }
     }
 }
 

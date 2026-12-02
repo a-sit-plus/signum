@@ -90,7 +90,7 @@ suspend fun SignatureVerifier.verify(input: CertificationRequest): SignatureVeri
 interface SignatureVerifierProvider {
     /**
      * If this [algorithm] is supported by this provider, return a verifier for the given [key].
-     * Return null or throw [at.asitplus.signum.UnsupportedCryptoException] to decline an unsupported request.
+     * A null result or a non-fatal exception lets the next provider try.
      * Other exceptions, including errors for a key that does not match the algorithm, propagate unchanged.
      */
     suspend fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration): SignatureVerifier?

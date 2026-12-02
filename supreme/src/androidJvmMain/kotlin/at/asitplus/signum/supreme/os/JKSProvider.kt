@@ -63,8 +63,8 @@ class JKSSignerConfiguration: PlatformSignerConfigurationBase() {
 // @Service
 /**
  * Extension point for key generation and signer resolution within a [JKSProvider].
- * Return null or throw [UnsupportedCryptoException] to decline while it is safe for another provider to try.
- * Every other exception propagates, leaving the alias unpublished during creation.
+ * A null result or a non-fatal exception lets the next provider try. Clean up any side effects before declining.
+ * JKS publishes the alias only after key generation and signer resolution succeed.
  */
 interface JavaKeyStoreOperationsProvider {
     /**
@@ -80,8 +80,8 @@ interface JavaKeyStoreOperationsProvider {
      * Implementers likely only need to determine the [SignatureAlgorithm] to expose, and have their subclass
      * implement the relevant [Signer] marker interface (if applicable).
      *
-     * When creating a key, this is called before the key is published to the key store; a failure leaves the alias
-     * absent.
+     * When creating a key, JKS calls this before publishing the key to the key store. If no provider resolves
+     * the signer, the alias remains absent.
      *
      * Independently of this provider, they also need to integrate with X.509 classes to ensure certificate/public key
      * parsing for their algorithm works, as the public key is retrieved from the key's key store certificate.

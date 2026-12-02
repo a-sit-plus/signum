@@ -146,16 +146,16 @@ object SupremeJVMInMemoryKeysProvider : InMemoryKeysProvider {
             is RsaAlgorithm -> {
                 require(privateKey.publicKey is RsaPublicKey) { "Trying to use a non-RSA private key (${privateKey::class.simpleName}) with $algorithm" }
                 if (privateKey !is at.asitplus.signum.indispensable.sign.RsaPrivateKey || config.keyAgreement) return null
-                return SupremeEphemeralJvmSigner.RSA(
-                    privateKey.toJcaPrivateKey(), config.jvm.v.provider, privateKey.publicKey, algorithm)
+                val imported = redactProviderFailure("Cannot import RSA private key for signing") { privateKey.toJcaPrivateKey() }
+                return SupremeEphemeralJvmSigner.RSA(imported, config.jvm.v.provider, privateKey.publicKey, algorithm)
             }
             is EcdsaAlgorithm -> {
                 require(privateKey.publicKey is EcdsaPublicKey) { "Trying to use a non-ECDSA private key (${privateKey::class.simpleName}) with $algorithm" }
                 if (privateKey !is EcdsaPrivateKey.WithPublicKey) return null
                 if (!privateKey.curve.isBuiltIn) return null
                 require(algorithm.matchesRequiredCurve(privateKey.curve)) { "ECDSA requires ${algorithm.requiredCurve}, key uses ${privateKey.curve}" }
-                return SupremeEphemeralJvmSigner.EC(
-                    privateKey.toJcaPrivateKey(), config.jvm.v.provider, privateKey.publicKey, algorithm)
+                val imported = redactProviderFailure("Cannot import EC private key for signing") { privateKey.toJcaPrivateKey() }
+                return SupremeEphemeralJvmSigner.EC(imported, config.jvm.v.provider, privateKey.publicKey, algorithm)
             }
             else -> null
         }

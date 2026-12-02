@@ -58,7 +58,7 @@ Functions that register additional things, rather than installing a whole extens
 Register core and platform providers through `ServiceLoader.register`.
 If a provider needs additional wire serializers on `Signum.Der`, it can also contribute them during registration through `Signum.registerAsn1Serializers`.
 
-Providers registered later are tried first. **Call `Signum.installIndispensable()` before registering overrides
+Core provider installation is lazy and idempotent. Providers registered later are tried first. **Call `Signum.installIndispensable()` before registering overrides
 for its providers.** If lazy installation happens after registration, the built-ins take precedence.
 Install Supreme before registering overrides for its operation providers.
 
@@ -77,16 +77,33 @@ Install Supreme before registering overrides for its operation providers.
 1. The latest provider wins.
 2. A value the latest provider declines falls through to the earlier one.
 
-Provider callbacks follow the same rules everywhere:
+Provider lookups run in registration order, newest first.
 
-- **The first non-null result wins.** Return `null` or throw `UnsupportedCryptoException` to decline. If all providers decline, lookup throws `UnsupportedCryptoException` with a diagnostic built from type information. APIs with opaque values can keep the original encoding for later use.
-- **For codecs, `null` means "not mine", never "malformed".** A decoder returns `null` only for input it does not recognise: an OID, algorithm or value type it does not handle. Recognised input that fails to decode or validate throws. Returning `null` there would let a decoding error pass for a value that validly decoded to nothing. Throw `UnsupportedCryptoException`, with the parser failure as `cause`, when another provider may still interpret the input: lookup treats it as a decline, and a direct call to your provider still reports why. For private keys, keep the input and parser messages out of the exception.
-- **Other exceptions propagate unchanged.** This includes backend failures, coroutine cancellation and JVM interruption. A provider can handle its own timeout locally.
-- **Decline only when another provider can safely handle the request.** Your adapter owns key import, generation and any cleanup those operations need. An `UnsupportedCryptoException` escaping a nested lookup also declines the outer request.
-- **Signing and verification factories are `suspend`.** `verifierFor`, `createSignerForKey` and `makeEphemeralSigner` can await asynchronous work, including a key import or a call to a remote key service.
-- **Verification failure is an `InvalidSignature`.** Report it with `at.asitplus.signum.indispensable.sign.InvalidSignature`, which lives in _Indispensable_, so that providers without _Supreme_ can use it.
+- **The first non-null result wins.** A null result or a non-fatal exception lets the next provider try. If all providers decline, lookup throws `UnsupportedCryptoException` with a diagnostic for each provider and the original failures as suppressed exceptions.
+- **Codecs return `null` for input they do not recognise.** Throw if you recognise the OID, algorithm or value type and its payload fails to decode or validate.
+- **Digest and MAC providers can decline until they obtain the iterator.** After that, a failure ends the operation because the input may be one-shot or stream-backed.
+- **Signing and verification factories are `suspend`.** `verifierFor`, `createSignerForKey` and `makeEphemeralSigner` can await asynchronous work such as a key import or a call to a remote key service.
+- **Verification through a selected verifier fails with `InvalidSignature` when the signature does not match.** Use `at.asitplus.signum.indispensable.sign.InvalidSignature` from _Indispensable_ so that providers without _Supreme_ can report it.
 
-Core provider installation is lazy and idempotent; it is also available explicitly as `Signum.installIndispensable()`.
+### Cancellation
+
+Every `CancellationException` stops lookup and propagates unchanged. On the JVM and Android, interruption and fatal JVM errors also propagate. When a provider leaks its own cancellation, the calling coroutine can end silently even though its job was still active.
+
+Use `withTimeoutOrNull` for provider-owned deadlines and turn an elapsed deadline into an ordinary provider failure. If you catch cancellation from a timeout or scope you own, translate that cancellation at the provider boundary and let cancellation of the calling coroutine propagate.
+
+### Redaction
+
+Provider exception messages, causes and suppressed exceptions can reach callers in lookup diagnostics. Keep confidential input and parser output out of those exceptions. Wrap code that handles confidential input in `redactProviderFailure` from `at.asitplus.signum.indispensable`, supplying a public description such as “Cannot decode private key”. For a non-fatal failure the helper throws an `IllegalArgumentException` with that description alone. Cancellation and fatal errors pass through unchanged.
+
+Opaque values retain both their source and the lookup diagnostic. Their `toString()` renders only type information. The registry uses the request type name when building the lookup message.
+
+### Atomicity
+
+Undo any changes your provider made before it declines, including created aliases, generated keys or imports. The registry can immediately pass the same request to another provider and provides no rollback between attempts.
+
+### Outages
+
+An outage can be reported with the exception your provider uses for that failure. It is collected if lookup is exhausted. If callers use your provider directly, document which exceptions they should handle.
 
 ### Known Values (`entries`)
 
@@ -619,8 +636,7 @@ selection rules. This also applies to an application-owned remote HSM store.
     1. The option selects the provider's key generation.
     2. The signer found by alias comes from `getAndroidKeystoreSigner`.
 
-    After `Signum.installSupreme()`, register your provider with `ServiceLoader.register<AndroidKeyStoreOperationsProvider>(...)`. With the default `generateKeyPair`, `initKeyGenSpec` can decline by returning `null` or throwing `UnsupportedCryptoException`.
-    Other generation exceptions propagate, and Supreme removes any entry created for the alias by the failed attempt.
+    After `Signum.installSupreme()`, register your provider with `ServiceLoader.register<AndroidKeyStoreOperationsProvider>(...)`. Null results and non-fatal generation failures let the next operations provider try. When key creation fails, Supreme removes any Android Key Store entry created for the alias by that call.
 
     `AndroidKeystoreSigner` supplies the authenticated signing flow. Pass the JCA signature name accepted by Android Keystore and map native signature bytes with `parseJCASignature`.
 
@@ -762,7 +778,7 @@ Platform types are converted on demand and keep no source.
 A custom extension implements `CertificateExtension`, including its OID, critical flag, and source storage.
 A `CertificateExtensionProvider` converts between that semantic type and `X509CertificateExtension`.
 Register it with `ServiceLoader.register<CertificateExtensionProvider>(MyExtensionProvider)`; return `null` for unsupported types or OIDs.
-For your own OID with a malformed body, throw `UnsupportedCryptoException` rather than returning `null`.
+Throw when the body of a recognised OID is malformed.
 No separate extension registry or contextual semantic serializer is required.
 
 ```kotlin
@@ -827,10 +843,9 @@ registry or initializing `Signum.Der` for text construction. Provider-only regis
 Unknown dotted OIDs with supplied text become generic `TextAttributeTypeAndValue` values, with empty
 source storage. RFC 4514 `#` hex values remain explicitly encoded ASN.1 and go through ASN.1 decoding.
 
-The built-in PKIX adapters return `null` only for OIDs and name choices they do not handle. A known OID or name with
-a malformed body throws `UnsupportedCryptoException`, so that another codec can still interpret it. Where a codec
-supports unknown values, exhaustion produces a `ServiceLoader.UnknownShim` that retains the source representation
-and a safe lookup diagnostic. Opaque PKCS#8 private keys also retain their encoding and render only type metadata.
+The built-in PKIX adapters return `null` for unrecognised OIDs and name choices. A known OID or name with a malformed
+body throws, so that another codec can try it. Where a codec supports unknown values, exhaustion produces a
+`ServiceLoader.UnknownShim` that retains the source representation and the full lookup diagnostic.
 
 To retry a previously unknown value after adding a provider, decode its retained source representation.
 

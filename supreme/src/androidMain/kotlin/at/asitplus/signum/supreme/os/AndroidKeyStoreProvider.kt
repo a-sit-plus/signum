@@ -80,7 +80,7 @@ private inline fun <reified E> resolveOption(what: String, valid: Array<String>,
 /**
  * Extension point of the [AndroidKeyStoreProvider]: decides how key pairs are generated in the Android Key Store and
  * which [AndroidKeystoreSigner] wraps a stored key. Implementations are discovered through the [ServiceLoader].
- * Return null or throw [UnsupportedCryptoException] to decline before generating a key. Other exceptions propagate.
+ * A null result or a non-fatal exception lets the next provider try. Clean up any side effects before declining.
  */
 interface AndroidKeyStoreOperationsProvider {
     /** Whether the JCA [algorithm] returned by [initKeyGenSpec] supports StrongBox. */
@@ -94,8 +94,8 @@ interface AndroidKeyStoreOperationsProvider {
      *
      * If you override this function, [initKeyGenSpec] becomes unused and can be dummied out
      *
-     * Return null or throw [UnsupportedCryptoException] to decline without side effects. Other exceptions abort
-     * creation, and the store removes any entry created for [alias].
+     * A null result or a non-fatal failure lets the next provider try. Overrides must remove any entry they
+     * created for [alias] before declining.
      */
     @OptIn(SignumInternals::class)
     fun generateKeyPair(alias: String, config: AndroidSigningKeyConfiguration): KeyPair? {
@@ -153,7 +153,7 @@ interface AndroidKeyStoreOperationsProvider {
     /**
      * Set up a [KeyGenParameterSpec.Builder] for the configured algorithm-specific key configuration, if supported.
      * Returns the `algorithm` string for [KeyPairGenerator.getInstance] and the partially-built `Builder`.
-     * If unsupported, return null or throw [UnsupportedCryptoException]. This function must have no side effects.
+     * Return null for unsupported configurations. This function must have no side effects.
      *
      * Implementations should only handle algorithm-specific setup, i.e., [java.security.spec.AlgorithmParameterSpec],
      * digests, paddings, etc., as appropriate for the implemented algorithm. Certificate/attestation setup is handled

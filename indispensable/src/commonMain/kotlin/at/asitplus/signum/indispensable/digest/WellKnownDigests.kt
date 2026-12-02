@@ -3,7 +3,6 @@ package at.asitplus.signum.indispensable.digest
 import at.asitplus.awesn1.*
 import at.asitplus.awesn1.crypto.X509AlgorithmIdentifier
 import at.asitplus.signum.Enumeration
-import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.SourceRepresentationStorage
 import at.asitplus.signum.indispensable.io.TransformingSerializerTemplate
 import at.asitplus.signum.indispensable.mac.Asn1MACAlgorithmProvider
@@ -55,7 +54,7 @@ private fun nullOrNull(it: Asn1Element?) = (it == null) || (it == Asn1Null)
 
 /**
  * Built-in [Asn1DigestAlgorithmProvider] for the well-known digests. Returns `null` for unknown OIDs; a known OID with
- * parameters other than absent or NULL throws [UnsupportedCryptoException].
+ * parameters other than absent or NULL throws [IllegalArgumentException].
  */
 object IndispensableDigestsAlgorithmProviderAsn1: Asn1DigestAlgorithmProvider {
     override fun encodeToAsn1(value: Digest): X509AlgorithmIdentifier? =
@@ -65,8 +64,7 @@ object IndispensableDigestsAlgorithmProviderAsn1: Asn1DigestAlgorithmProvider {
         val known = WellKnownDigest.entries.firstOrNull { it.oid == algorithmIdentifier.oid } ?: return null
         // parameters must be either absent (kotlin null) or NULL (ASN.1 null)
         // canonical: absent
-        if (!nullOrNull(algorithmIdentifier.parameters))
-            throw UnsupportedCryptoException("Malformed digest algorithm identifier: unexpected parameters")
+        require(nullOrNull(algorithmIdentifier.parameters)) { "Unexpected digest algorithm parameters" }
         return known.let {
             /** copy with independent source representation */
             when (it) {
@@ -81,7 +79,7 @@ object IndispensableDigestsAlgorithmProviderAsn1: Asn1DigestAlgorithmProvider {
 
 /**
  * Built-in [Asn1MACAlgorithmProvider] for HMAC. Returns `null` for unknown OIDs; a known OID with parameters other than
- * absent or NULL throws [UnsupportedCryptoException].
+ * absent or NULL throws [IllegalArgumentException].
  */
 object IndispensableHMACProvider: Asn1MACAlgorithmProvider {
     override fun encodeToAsn1(value: MessageAuthenticationCode): X509AlgorithmIdentifier? =
@@ -92,8 +90,7 @@ object IndispensableHMACProvider: Asn1MACAlgorithmProvider {
             .firstOrNull { it.oid == algorithmIdentifier.oid } ?: return null
         // permissive: parameters must be either absent (kotlin null) or NULL (ASN.1 null)
         // canonical: ASN.1 null
-        if (!nullOrNull(algorithmIdentifier.parameters))
-            throw UnsupportedCryptoException("Malformed HMAC algorithm identifier: unexpected parameters")
+        require(nullOrNull(algorithmIdentifier.parameters)) { "Unexpected HMAC algorithm parameters" }
         /** copy with independent source representation */
         return HMAC(known.digest, known.oid)
     }

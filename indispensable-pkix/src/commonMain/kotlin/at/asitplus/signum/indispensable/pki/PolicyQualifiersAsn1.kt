@@ -2,7 +2,6 @@ package at.asitplus.signum.indispensable.pki
 
 import at.asitplus.awesn1.*
 import at.asitplus.signum.Signum
-import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.decodeWith
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.encodeWith
 import at.asitplus.signum.indispensable.pki.extn.*
@@ -10,10 +9,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 
 /**
- * ASN.1 adapters selected by OID. Return `null` only for an OID the adapter does not recognise. A recognised OID with a
- * malformed payload must throw (preferably [at.asitplus.signum.UnsupportedCryptoException], so that another adapter can
- * still recover it), never return `null`. If every adapter declines, the value is kept with its original encoding
- * as [PolicyQualifierInfo.Unknown].
+ * ASN.1 adapters for certificate policy qualifiers. Return `null` for unrecognised OIDs and throw for
+ * a malformed payload under a recognised OID. Unsupported values retain their original encoding.
  */
 interface PolicyQualifierAsn1Provider {
     fun decodeFromAsn1(value: Asn1PolicyQualifier): PolicyQualifierInfo?
@@ -32,7 +29,6 @@ internal fun decodeCertificatePolicies(bytes: ByteArray): List<PolicyInformation
         )))
     }
 
-@OptIn(SignumInternals::class)
 internal fun encodeCertificatePolicies(policies: List<PolicyInformation>): ByteArray = runRethrowing {
     Signum.Der.encodeToByteArray(ListSerializer(PolicyInformation.Asn1Representation.serializer()), policies.map { policy ->
         PolicyInformation.Asn1Representation(policy.oid, policy.policyQualifiers.map { q ->
@@ -45,19 +41,14 @@ internal fun encodeCertificatePolicies(policies: List<PolicyInformation>): ByteA
     })
 }
 
-@OptIn(SignumInternals::class)
 internal object BuiltinPolicyQualifiers : PolicyQualifierAsn1Provider {
     override fun decodeFromAsn1(value: Asn1PolicyQualifier): PolicyQualifierInfo? =
         when (value.oid) {
-            KnownOIDs.cps -> declineMalformed("CPS qualifier") {
-                CpsUri(Signum.Der.decodeFromTlv(
-                    Asn1String.IA5.serializer(), value.qualifier.assertTag(Asn1Element.Tag.STRING_IA5),
-                ).value)
-            }
-            KnownOIDs.unotice -> declineMalformed("user notice qualifier") {
-                Signum.Der.decodeFromTlv(UserNotice.Asn1Representation.serializer(), value.qualifier).let { notice ->
-                    UserNotice(notice.noticeRef?.let { NoticeReference(it.organization.value, it.numbers.map { n -> n.toBigInteger() }) }, notice.explicitText?.value)
-                }
+            KnownOIDs.cps -> CpsUri(Signum.Der.decodeFromTlv(
+                Asn1String.IA5.serializer(), value.qualifier.assertTag(Asn1Element.Tag.STRING_IA5),
+            ).value)
+            KnownOIDs.unotice -> Signum.Der.decodeFromTlv(UserNotice.Asn1Representation.serializer(), value.qualifier).let { notice ->
+                UserNotice(notice.noticeRef?.let { NoticeReference(it.organization.value, it.numbers.map { n -> n.toBigInteger() }) }, notice.explicitText?.value)
             }
             else -> null
         }

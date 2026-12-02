@@ -146,17 +146,19 @@ val AndroidProviderReuseTests by matrixSuite {
         shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
     }
 
-    "generation failures preserve the Android cause, stop lookup, and leave no alias" {
+    "an unsupported generation algorithm reaches the next provider and is collected on exhaustion" {
         val alias = "external-tee-generation-failure-" + UUID.randomUUID()
         try {
-            val error = shouldThrow<NoSuchAlgorithmException> {
+            val failure = shouldThrow<UnsupportedCryptoException> {
                 provider.createSigningKey(alias) {
                     externalTee {}
                     hardware { strongBox = PREFERRED }
                 }
             }
-            error.message.orEmpty().contains(UNSUPPORTED_TEST_ALGORITHM) shouldBe true
-            (alias in FallbackProbeProvider.reached) shouldBe false
+            val diagnostic = failure.cause as? UnsupportedCryptoException ?: failure
+            diagnostic.suppressedExceptions.first().shouldBeInstanceOf<NoSuchAlgorithmException>().message.orEmpty()
+                .contains(UNSUPPORTED_TEST_ALGORITHM) shouldBe true
+            (alias in FallbackProbeProvider.reached) shouldBe true
             shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
         } finally {
             provider.deleteSigningKey(alias)
@@ -174,13 +176,12 @@ val AndroidProviderReuseTests by matrixSuite {
         }
     }
 
-    "a failure in initKeyGenSpec propagates and leaves the alias absent" {
+    "a failure in initKeyGenSpec lets another provider create the key" {
         val alias = SPEC_FAILURE + UUID.randomUUID()
         try {
-            val error = shouldThrow<IllegalStateException> { provider.createSigningKey(alias) }
-            error.message shouldBe "external spec construction failed"
-            (alias in FallbackProbeProvider.reached) shouldBe false
-            shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
+            val created = provider.createSigningKey(alias)
+            (alias in FallbackProbeProvider.reached) shouldBe true
+            provider.getSignerForKey(alias).publicKey shouldBe created.publicKey
         } finally {
             provider.deleteSigningKey(alias)
         }
@@ -201,13 +202,17 @@ val AndroidProviderReuseTests by matrixSuite {
         }
     }
 
-    "signer construction failure is terminal and rolls back the new alias" {
+    "signer lookup exhaustion rolls back the new alias" {
         val alias = "external-tee-signer-failure-" + UUID.randomUUID()
         try {
-            val failure = shouldThrow<IllegalStateException> {
-                provider.createSigningKey(alias) { externalTee {} }
+            val failure = shouldThrow<UnsupportedCryptoException> {
+                provider.createSigningKey(alias) {
+                    externalTee {}
+                    signer { ec { digest = Digest.SHA512 } }
+                }
             }
-            failure.message shouldBe "test signer construction failure"
+            val diagnostic = failure.cause as? UnsupportedCryptoException ?: failure
+            diagnostic.suppressedExceptions.first().message shouldBe "test signer construction failure"
             shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
         } finally {
             provider.deleteSigningKey(alias)

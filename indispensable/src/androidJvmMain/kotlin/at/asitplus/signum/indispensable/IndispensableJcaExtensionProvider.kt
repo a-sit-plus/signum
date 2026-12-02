@@ -33,12 +33,11 @@ object FallbackToDERFormat : JcaMappingProvider {
         else null
 
     override fun jcaPrivateKeyToPrivateKey(privateKey: JCAPrivateKey): PrivateKey.WithPublicKey? {
-        if (privateKey.format?.equals("PKCS#8", ignoreCase = true) != true) return null
-        val encoded = privateKey.encoded ?: return null
-        val source = declineMalformedPrivateKey("JCA PKCS#8 private key") {
-            Signum.Der.decodeFromByteArray(Pkcs8PrivateKeyInfo.serializer(), encoded)
+        return redactProviderFailure("Cannot decode JCA PKCS#8 private key") {
+            if (privateKey.format?.equals("PKCS#8", ignoreCase = true) != true) return null
+            val encoded = privateKey.encoded ?: return null
+            PrivateKey.fromAsn1(encoded) as? PrivateKey.WithPublicKey
         }
-        return PrivateKey.fromAsn1(source) as? PrivateKey.WithPublicKey
     }
 }
 
@@ -162,14 +161,17 @@ object IndispensableJcaExtensionProvider : JcaMappingProvider {
         return EcdsaPublicKey.fromUncompressed(curve, w.affineX.toByteArray(), w.affineY.toByteArray())
     }
 
-    private fun EcdsaPrivateKey.toBuiltInJcaPrivateKey(): ECPrivateKey =
-        KeyFactory.getInstance("EC").generatePrivate(PKCS8EncodedKeySpec(asn1.toDer())) as ECPrivateKey
-
-    private fun ECPrivateKey.toBuiltInPrivateKey(): EcdsaPrivateKey.WithPublicKey? {
-        val bytes = encoded ?: return null
-        val source = declineMalformedPrivateKey("JCA EC private key") {
-            Signum.Der.decodeFromByteArray(Pkcs8PrivateKeyInfo.serializer(), bytes)
+    private fun EcdsaPrivateKey.toBuiltInJcaPrivateKey(): ECPrivateKey {
+        val factory = KeyFactory.getInstance("EC")
+        return redactProviderFailure("Cannot import JCA EC private key") {
+            factory.generatePrivate(PKCS8EncodedKeySpec(asn1.toDer())) as ECPrivateKey
         }
-        return IndispensableAsn1PrivateKeyFormatsProvider.decodeFromAsn1(source) as? EcdsaPrivateKey.WithPublicKey
     }
+
+    private fun ECPrivateKey.toBuiltInPrivateKey(): EcdsaPrivateKey.WithPublicKey? =
+        redactProviderFailure("Cannot decode JCA EC private key") {
+            val bytes = encoded ?: return null
+            val source = Signum.Der.decodeFromByteArray(Pkcs8PrivateKeyInfo.serializer(), bytes)
+            IndispensableAsn1PrivateKeyFormatsProvider.decodeFromAsn1(source) as? EcdsaPrivateKey.WithPublicKey
+        }
 }

@@ -11,7 +11,6 @@ import at.asitplus.signum.indispensable.installIndispensable
 import at.asitplus.signum.indispensable.misc.BitLength
 import at.asitplus.signum.indispensable.misc.bit
 import at.asitplus.signum.indispensable.misc.ConsumptionGuardedSequence
-import at.asitplus.signum.indispensable.misc.attempt
 
 /** A message authentication code algorithm. */
 interface MessageAuthenticationCode : WithSourceRepresentation {
@@ -61,8 +60,8 @@ interface MessageAuthenticationCode : WithSourceRepresentation {
  */
 suspend fun MessageAuthenticationCode.mac(key: ByteArray, msg: Sequence<ByteArray>): ByteArray {
     val guarded = ConsumptionGuardedSequence(msg)
-    return ServiceLoader.load<MessageAuthenticationCodeOperationProvider>().get(this@mac) { mac ->
-        guarded.attempt("MAC computation") { doMAC(mac, key, guarded) }
+    return ServiceLoader.load<MessageAuthenticationCodeOperationProvider>().get(this, { guarded.checkCanDecline("MAC computation", it) }) {
+        doMAC(it, key, guarded)
     }
 }
 /** Computes this MAC over [msg] using [key]. */
@@ -95,11 +94,11 @@ interface Asn1MACAlgorithmProvider {
 /** Provider contract for computing message authentication codes. */
 interface MessageAuthenticationCodeOperationProvider {
     /**
-     * If the [mac] is recognized, perform the MAC operation with the given [key] and [message]; otherwise, return
-     * `null` or throw [UnsupportedCryptoException].
+     * If the [mac] is recognised, perform the MAC operation with the given [key] and [message].
+     * Null and non-fatal exceptions decline the request.
      *
-     * [message] may be one-shot or stream-backed, so a provider must decline before obtaining its iterator. A decline after
-     * that fails the call with [IllegalStateException].
+     * [message] may be one-shot or stream-backed. After obtaining its iterator, a provider failure ends the operation.
+     * Returning null or throwing [UnsupportedCryptoException] at that point causes an [IllegalStateException].
      */
     suspend fun doMAC(mac: MessageAuthenticationCode, key: ByteArray, message: Sequence<ByteArray>): ByteArray?
 }

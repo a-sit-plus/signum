@@ -16,7 +16,7 @@ interface KDF {
 // @Service
 /** Provider contract for performing key derivation. */
 interface KDFOperationProvider {
-    /** Derives the key or declines with null or [at.asitplus.signum.UnsupportedCryptoException]. Other exceptions propagate. */
+    /** Derives the key. A null result or a non-fatal exception lets the next provider try. */
     suspend fun deriveKey(kdf: KDF, salt: ByteArray, ikm: ByteArray, derivedKeyLength: BitLength): ByteArray?
 }
 

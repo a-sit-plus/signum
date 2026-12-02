@@ -15,9 +15,7 @@ import at.asitplus.signum.supreme.os.JKSSignerConfiguration
 import at.asitplus.signum.supreme.os.JKSSigningKeyConfiguration
 import at.asitplus.signum.supreme.os.JavaKeyStoreOperationsProvider
 import at.asitplus.testballoon.matrix.matrixSuite
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
-import io.ktor.client.plugins.ServerResponseException
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asContextElement
@@ -26,7 +24,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.IOException
 import java.security.KeyFactory
 import java.security.KeyPair
 import java.security.KeyStore
@@ -41,8 +38,8 @@ import kotlin.time.Duration.Companion.seconds
  *
  * JKS stores a local `KeyPair`, so such a generator must export the private key: it is only suitable when the key
  * may leave the remote service. Custody-preserving remote keys go through `SigningProviderI` instead.
- * The hook must not block the caller's dispatcher, must honour caller cancellation, and its failures must be terminal
- * (no other backend generates the key, no alias is published).
+ * The hook must leave the caller's dispatcher free and honour caller cancellation. Non-fatal failures let
+ * the built-in generator try, and JKS publishes the alias only after creation succeeds.
  */
 
 /** Arms [RemoteKeyGenJksOps] for the current coroutine. */
@@ -142,23 +139,25 @@ val JksRemoteKeyGenContractTest by matrixSuite {
         }
     }
 
-    "KR3 an HTTP failure during remote generation surfaces ServerResponseException; no other backend creates the key" {
+    "KR3 an HTTP failure during remote generation lets the built-in generator create the key" {
         RemoteHsm().use { hsm ->
             val jks = ObservedStore()
             hsm.inject("generate", RemoteHsm.Fault.Http(HttpStatusCode.ServiceUnavailable))
-            shouldThrow<ServerResponseException> { hsm.armedForJks { jks.provider.createSigningKey("kr3") } }
+            val signer = hsm.armedForJks { jks.provider.createSigningKey("kr3") }
+            signer.alias shouldBe "kr3"
             hsm.ops() shouldBe listOf("generate")
-            jks.has("kr3") shouldBe false
+            jks.has("kr3") shouldBe true
         }
     }
 
-    "KR4 a failure after the remote key was generated surfaces IOException; no other backend creates the key" {
+    "KR4 a failure exporting the remote key lets the built-in generator create the key" {
         RemoteHsm().use { hsm ->
             val jks = ObservedStore()
             hsm.inject("export", RemoteHsm.Fault.ConnectionRefused)
-            shouldThrow<IOException> { hsm.armedForJks { jks.provider.createSigningKey("kr4") } }
+            val signer = hsm.armedForJks { jks.provider.createSigningKey("kr4") }
+            signer.alias shouldBe "kr4"
             hsm.ops() shouldBe listOf("generate", "export")
-            jks.has("kr4") shouldBe false
+            jks.has("kr4") shouldBe true
         }
     }
 }

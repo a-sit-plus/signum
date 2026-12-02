@@ -28,6 +28,7 @@ import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import java.security.KeyPairGenerator
 
 private val foreignOid = ObjectIdentifier("1.3.6.1.4.1.55555.99")
@@ -56,7 +57,6 @@ val CodecContractTest by matrixSuite {
             key.copy(privateKeyAlgorithm = X509AlgorithmIdentifier(key.algorithmOid, foreignOid.encodeToTlv())),
             key.copy(privateKeyAlgorithm = X509AlgorithmIdentifier(key.algorithmOid, Asn1Sequence(emptyList()))),
             key.copy(privateKeyAlgorithm = X509AlgorithmIdentifier(foreignOid, null)),
-            key.copy(privateKeyAlgorithm = X509AlgorithmIdentifier(leakingDeclineOid, null), privateKey = garbage),
             key.copy(privateKey = garbage),
             key.copy(privateKeyAlgorithm = X509AlgorithmIdentifier(RsaPrivateKey.oid, Asn1Null), privateKey = garbage),
         )
@@ -66,8 +66,7 @@ val CodecContractTest by matrixSuite {
             decoded.asn1.toDer() shouldBe encoded
             val needles = Canary.needles("scalar", Canary.scalar) + Canary.needles("encoded", encoded) +
                 Canary.needles("secret bytes", secret) + ("plaintext" to Canary.token)
-            val failure = shouldThrow<UnsupportedCryptoException> { decoded.toJcaPrivateKey() }
-            Canary.scan(failure, needles) shouldBe emptySet()
+            Canary.scan(decoded.lookupResult, needles) shouldBe emptySet()
             Canary.scanText(decoded.toString(), needles) shouldBe emptySet()
         }
     }
@@ -80,10 +79,18 @@ val CodecContractTest by matrixSuite {
         Canary.scan(shouldThrow<IllegalArgumentException> { PrivateKey.fromAsn1(pem) }, needles) shouldBe emptySet()
     }
 
-    "an ordinary private-key provider failure reaches the caller unchanged" {
+    "an ordinary private-key provider failure is retained on the unknown value" {
         val source = Pkcs8PrivateKeyInfo(X509AlgorithmIdentifier(failingOid, null), Asn1OctetString(byteArrayOf(1)))
-        val failure = shouldThrow<java.io.IOException> { PrivateKey.fromAsn1(source) }
-        (failure === backendFailure) shouldBe true
+        val opaque = PrivateKey.fromAsn1(source).shouldBeInstanceOf<PrivateKey.Unknown>()
+        opaque.lookupResult.suppressedExceptions.single() shouldBeSameInstanceAs backendFailure
+    }
+
+    "a third-party failure is retained but its diagnostic is absent from the unknown key's rendering" {
+        val source = Pkcs8PrivateKeyInfo(X509AlgorithmIdentifier(leakingDeclineOid, null), Asn1OctetString(byteArrayOf(1)))
+        val opaque = PrivateKey.fromAsn1(source).shouldBeInstanceOf<PrivateKey.Unknown>()
+        val needles = mapOf("third-party diagnostic" to Canary.token)
+        Canary.scan(opaque.lookupResult, needles) shouldBe needles.keys
+        Canary.scanText(opaque.toString(), needles) shouldBe emptySet()
     }
 
     "unrecognised or unreadable JCA private keys decline without exposing their encoding or toString" {
@@ -97,6 +104,7 @@ val CodecContractTest by matrixSuite {
         for (key in listOf(unsupportedKey, malformedKey)) {
             val failure = shouldThrow<UnsupportedCryptoException> { key.toPrivateKey() }
             Canary.scan(failure, Canary.needles("private", key.encoded) + ("plaintext" to Canary.token)) shouldBe emptySet()
+            failure.suppressedExceptions.isNotEmpty() shouldBe (key === malformedKey)
         }
     }
 }

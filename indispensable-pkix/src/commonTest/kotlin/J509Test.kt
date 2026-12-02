@@ -135,7 +135,8 @@ val J509Test by matrixSuite {
         val source = X509GeneralName.Other(X509GeneralName.Other.SemanticValue.Generic(
             MacAddressName.OID, Asn1String.UTF8("wrong payload type").encodeToTlv(),
         ))
-        val name = OtherName(source).shouldBeInstanceOf<OtherName.Unknown>()
+        val name = OtherName(source)
+        name.shouldBeInstanceOf<ServiceLoader.UnknownShim>().lookupResult.suppressedExceptions.isNotEmpty() shouldBe true
         (name.asn1.toRepresentation() as X509GeneralName.Other).value shouldBeSameInstanceAs source.value
     }
 

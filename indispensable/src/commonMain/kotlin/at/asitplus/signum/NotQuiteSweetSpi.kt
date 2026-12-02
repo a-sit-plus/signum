@@ -2,6 +2,7 @@
 
 package at.asitplus.signum
 
+import at.asitplus.nonFatalOrThrow
 import at.asitplus.signum.indispensable.SourceRepresentationStorage
 import at.asitplus.signum.indispensable.WithSourceRepresentation
 import kotlin.reflect.KClass
@@ -9,6 +10,9 @@ import kotlin.reflect.KClass
 /**
  * Registry of service provider instances by service interface. Providers registered later take precedence.
  * Install modules before registering overrides, and finish registration before starting lookups.
+ *
+ * A null result or a non-fatal exception lets the next provider try. Providers are responsible for redacting
+ * confidential diagnostics, undoing side effects before declining, and handling their own internal cancellation.
  */
 object ServiceLoader {
     private val THE_MAP = mutableMapOf<KClass<out Any>, ArrayDeque<*>>()
@@ -37,33 +41,69 @@ object ServiceLoader {
         final override fun equals(other: Any?) = (other is UnknownShim) && (this::class == other::class) && (sourceRepresentation == other.sourceRepresentation)
         final override fun hashCode() = this::class.hashCode() * 31 + sourceRepresentation.hashCode()
         final override fun toString() = "${this::class.simpleName ?: "Unknown"}(unsupported ${sourceRepresentation.x?.let { it::class.simpleName } ?: "value"})"
-        protected val fails : Nothing get() = throw lookupResult
+        protected val fails: Nothing get() = throw UnsupportedCryptoException("Cannot use $this")
     }
 
     /** The providers of one service interface, in lookup order. See [ServiceLoader] for the selection contract. */
     class ServiceProviders<out T: Any>(@PublishedApi internal val className: String, private val inner: Iterable<T>): Iterable<T> by inner {
         /**
-         * Returns the first non-null result. Returning null or throwing [UnsupportedCryptoException] declines
-         * the request, including when a nested lookup declines. Every other exception propagates unchanged.
-         * Providers may decline only while it is safe for another provider to handle the same request.
+         * Returns the first non-null result. Null and non-fatal exceptions decline the request.
+         * Cancellation propagates unchanged, as do interruption and fatal JVM/Android errors.
+         * Providers must handle their own internal cancellations, clean up side effects before declining, and
+         * keep confidential data out of exceptions, including their causes and suppressed exceptions.
          *
-         * @throws UnsupportedCryptoException if every provider declines
+         * @throws UnsupportedCryptoException if every provider declines, with their failures suppressed in lookup order
          */
-        inline fun <reified KeyT, ResultT> get(what: KeyT, loadBlock: T.(KeyT)->(ResultT?)): ResultT {
+        inline fun <reified KeyT, ResultT> get(what: KeyT, loadBlock: T.(KeyT) -> ResultT?): ResultT =
+            get(what, onDecline = {}, loadBlock)
+
+        @PublishedApi
+        internal inline fun <reified KeyT, ResultT> get(
+            what: KeyT,
+            onDecline: (Throwable?) -> Unit,
+            loadBlock: T.(KeyT) -> ResultT?,
+        ): ResultT {
             if (what is UnknownShim) throw what.lookupResult
+            if (none()) throw UnsupportedCryptoException("No $className is loaded. Did you forget init() somewhere?")
+            val failures = mutableListOf<Pair<String, Throwable?>>()
             for (provider in this) {
-                try {
+                val failure = try {
                     provider.loadBlock(what)?.let { return it }
-                } catch (_: UnsupportedCryptoException) {
-                    // Try the next provider.
+                    null
+                } catch (e: Throwable) {
+                    e.nonFatalOrThrow()
+                }
+                onDecline(failure)
+                failures.add((provider::class.simpleName ?: "<anonymous>") to failure)
+            }
+            throw exhausted(KeyT::class.simpleName ?: "value", failures)
+        }
+
+        @PublishedApi
+        internal fun exhausted(requestType: String, failures: List<Pair<String, Throwable?>>): UnsupportedCryptoException {
+            val message = buildString {
+                append("No loaded $className supports the requested $requestType.")
+                for ((provider, failure) in failures) {
+                    append("\n- $provider reports: ")
+                    if (failure == null) append("<no explicit error>")
+                    else {
+                        append(failure::class.simpleName ?: "Throwable")
+                        failure.message?.takeIf { it.isNotEmpty() }?.let {
+                            append(": ").append(it.lineSequence().joinToString(" "))
+                        }
+                    }
                 }
             }
-            throw UnsupportedCryptoException("No loaded $className supports the requested ${KeyT::class.simpleName ?: "value"}.")
+            return UnsupportedCryptoException(message).also { exhausted ->
+                for ((_, failure) in failures) {
+                    failure?.let(exhausted::addSuppressed)
+                }
+            }
         }
 
         /**
          * Like [get], but turns exhaustion into an opaque value built by [unknownCtor] that retains [what].
-         * Terminal failures, cancellation and fatal errors propagate.
+         * The opaque value retains the complete lookup diagnostic. Cancellation and fatal errors propagate.
          */
         @Suppress("BOUNDS_NOT_ALLOWED_IF_BOUNDED_BY_TYPE_PARAMETER")
         inline fun <reified KeyT: Any, ResultT, UnsupportedT> getWithUnknown(

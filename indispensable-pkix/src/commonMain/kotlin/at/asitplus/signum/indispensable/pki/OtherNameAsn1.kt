@@ -4,15 +4,12 @@ import at.asitplus.awesn1.*
 import at.asitplus.awesn1.crypto.pki.X509GeneralName
 import at.asitplus.signum.Signum
 import at.asitplus.signum.ServiceLoader
-import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.encodeWith
 import at.asitplus.signum.indispensable.pki.x500.*
 
 /**
- * ASN.1 adapters selected by OID. Return `null` only for an OID the adapter does not recognise. A recognised OID with a
- * malformed payload must throw (preferably [at.asitplus.signum.UnsupportedCryptoException], so that another adapter can
- * still recover it), never return `null`. If every adapter declines, the value is kept with its original encoding
- * as [OtherName.Unknown].
+ * ASN.1 adapters for [OtherName], selected by its inner OID. Return `null` for unrecognised OIDs
+ * and throw for a malformed payload under a recognised OID.
  */
 interface OtherNameAsn1Provider {
     fun decodeFromAsn1(value: X509GeneralName.Other): OtherName?
@@ -25,22 +22,15 @@ internal fun decodeOtherName(source: X509GeneralName.Other): OtherName =
 internal fun encodeOtherName(source: OtherName): X509GeneralName.Other =
     source.encodeWith(OtherNameAsn1Provider::encodeToAsn1)
 
-@OptIn(SignumInternals::class)
 internal object BuiltinOtherNames : OtherNameAsn1Provider {
     override fun decodeFromAsn1(value: X509GeneralName.Other): OtherName? {
         val raw = value.value as? X509GeneralName.Other.SemanticValue.Generic ?: return null
         return when (raw.oid) {
-            HardwareModuleName.OID -> declineMalformed("HardwareModuleName") {
-                Signum.Der.decodeFromTlv(HardwareModuleName.Asn1Representation.serializer(), raw.value).let {
-                    HardwareModuleName(it.hardwareType, it.serial)
-                }
+            HardwareModuleName.OID -> Signum.Der.decodeFromTlv(HardwareModuleName.Asn1Representation.serializer(), raw.value).let {
+                HardwareModuleName(it.hardwareType, it.serial)
             }
-            SmtpUtf8Mailbox.OID -> declineMalformed("SmtpUtf8Mailbox") {
-                SmtpUtf8Mailbox(Signum.Der.decodeFromTlv(Asn1String.UTF8.serializer(), raw.value).value)
-            }
-            MacAddressName.OID -> declineMalformed("MacAddressName") {
-                MacAddressName(Signum.Der.decodeFromTlv(kotlinx.serialization.builtins.ByteArraySerializer(), raw.value))
-            }
+            SmtpUtf8Mailbox.OID -> SmtpUtf8Mailbox(Signum.Der.decodeFromTlv(Asn1String.UTF8.serializer(), raw.value).value)
+            MacAddressName.OID -> MacAddressName(Signum.Der.decodeFromTlv(kotlinx.serialization.builtins.ByteArraySerializer(), raw.value))
             else -> null
         }
     }

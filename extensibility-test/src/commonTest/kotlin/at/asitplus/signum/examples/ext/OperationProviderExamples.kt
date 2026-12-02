@@ -139,8 +139,10 @@ val OperationProviderExamples by testSuite {
         val key = RepeatingKdf.deriveKey(salt = byteArrayOf(1, 2), ikm = byteArrayOf(3), derivedKeyLength = 5.bytes)
         // --8<-- [end:ext-kdf-use]
         key.toList() shouldBe listOf<Byte>(1, 2, 3, 1, 2)
-        // a failure after the provider accepted the request is terminal
-        shouldThrow<IllegalArgumentException> { RepeatingKdf.deriveKey(byteArrayOf(), byteArrayOf(), 1.bytes) }
+        val failure = shouldThrow<UnsupportedCryptoException> {
+            RepeatingKdf.deriveKey(byteArrayOf(), byteArrayOf(), 1.bytes)
+        }
+        (failure.suppressedExceptions.single() is IllegalArgumentException) shouldBe true
     }
 
     test("ext-register-order: later registrations win, declining providers fall through") {

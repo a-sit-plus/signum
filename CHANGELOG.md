@@ -99,10 +99,11 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Let each `AESDefinition` enumerate its own instances and aggregate presets at the root. Skip providers that fail non-fatally while contributing `entries`.
     * Compare ECDSA required curves by identity in equality, matching curve selection
     * Add `SignatureAlgorithm.equalsCryptographically` and `cryptographicHashCode`, which ignore format-specific metadata such as an ECDSA required curve. Certificates and CSRs compare and hash their signature algorithms this way, so values signed with a curve-bound signer equal their decoded X.509 form, and decoded `TbsCertificate`s can be signed and verified with curve-bound signers and verifiers
-    * Advance provider lookup only on `null` or `UnsupportedCryptoException`, including nested lookups. Propagate other failures unchanged and use type metadata for exhaustion diagnostics. Android's `initKeyGenSpec` follows the same rule, and failed key generation rolls back the alias.
-    * Reject digest or MAC declines after the input iterator has been obtained.
-    * Built-in decoders return `null` only for input they do not recognise. Recognised input with a malformed payload throws `UnsupportedCryptoException` with the parser failure as cause (private keys omit it), so a decoding error is never mistaken for a missing value; lookup still falls through to other providers and to unknown values.
-    * Preserve unsupported PKCS#8 as byte-exact `PrivateKey.Unknown` values and keep private input out of built-in parsing and lookup diagnostics.
+    * Try the next provider after a null result or a non-fatal failure. Collect failures in lookup order on exhaustion, identify requests by type, and render opaque values using type metadata only.
+    * Stop digest and MAC lookup on a failure after the input iterator has been obtained.
+    * Add `redactProviderFailure` for confidential input and use it in built-in private-key parsing and conversion.
+    * Preserve unsupported PKCS#8 as byte-exact `PrivateKey.Unknown` values.
+    * Roll back Android Key Store entries left by failed key creation.
     * Make `JavaKeyStoreOperationsProvider.createKeyPair` and `getJKSSigner` suspending (**breaking**). Add `suspend` to overrides. JKS publishes an alias after key creation and signer resolution succeed, and concurrent creates for the alias preserve the first successful entry.
     * Provider registration must not race with provider lookups
 * Provider-backed `entries` (**breaking**):

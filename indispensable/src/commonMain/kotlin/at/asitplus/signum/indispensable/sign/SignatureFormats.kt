@@ -6,7 +6,6 @@ import at.asitplus.awesn1.crypto.X509SignatureValue
 import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
-import at.asitplus.signum.indispensable.declineMalformed
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.BuiltInECCurve
 import at.asitplus.signum.indispensable.ECCurve
@@ -179,7 +178,13 @@ object IndispensableSignatureFormats : SignatureFormatProvider {
     }
 
     override fun parseSignature(signatureAlgorithm: SignatureAlgorithm, signature: X509SignatureValue) = when (signatureAlgorithm) {
-        is EcdsaAlgorithm -> parseEcdsaSignature(signature, signatureAlgorithm.requiredCurve)
+        is EcdsaAlgorithm -> {
+            val parsedSig = EcdsaSignature.fromAsn1(signature)
+            when (val crv = signatureAlgorithm.requiredCurve) {
+                null -> parsedSig
+                else -> parsedSig.withCurve(crv)
+            }
+        }
         is RsaAlgorithm -> RsaSignature.fromAsn1(signature)
         else -> null
     }
@@ -192,14 +197,8 @@ object IndispensableSignatureFormats : SignatureFormatProvider {
                 -> RsaSignature.fromAsn1(signature)
 
             KnownOIDs.ecdsaWithSHA1, KnownOIDs.ecdsaWithSHA256, KnownOIDs.ecdsaWithSHA384, KnownOIDs.ecdsaWithSHA512
-                -> parseEcdsaSignature(signature)
+                -> EcdsaSignature.fromAsn1(signature)
 
             else -> null
-        }
-
-    private fun parseEcdsaSignature(signature: X509SignatureValue, curve: ECCurve? = null): EcdsaSignature =
-        declineMalformed("ECDSA signature") {
-            val parsed = EcdsaSignature.fromAsn1(signature)
-            if (curve == null) parsed else parsed.withCurve(curve)
         }
 }

@@ -9,7 +9,6 @@ import at.asitplus.signum.indispensable.WithSourceRepresentation
 import at.asitplus.signum.indispensable.installIndispensable
 import at.asitplus.signum.indispensable.misc.BitLength
 import at.asitplus.signum.indispensable.misc.ConsumptionGuardedSequence
-import at.asitplus.signum.indispensable.misc.attempt
 
 /** A digest (hash function) algorithm. */
 interface Digest : WithSourceRepresentation {
@@ -52,10 +51,10 @@ interface Asn1DigestAlgorithmProvider {
 interface DigestOperationProvider {
     /**
      * If the [digest] in question is supported by this provider, return the digest value of the concatenation of
-     * [data]; otherwise, return `null` or throw [at.asitplus.signum.UnsupportedCryptoException].
+     * [data]. Null and non-fatal exceptions decline the request.
      *
-     * [data] may be one-shot or stream-backed, so a provider must decline before obtaining its iterator. A decline after
-     * that fails the call with [IllegalStateException].
+     * [data] may be one-shot or stream-backed. After obtaining its iterator, a provider failure ends the operation.
+     * Returning null or throwing [UnsupportedCryptoException] at that point causes an [IllegalStateException].
      */
     suspend fun doDigest(digest: Digest, data: Sequence<ByteArray>): ByteArray?
 }
@@ -69,8 +68,8 @@ interface DigestOperationProvider {
  */
 suspend fun Digest.digest(data: Sequence<ByteArray>): ByteArray {
     val guarded = ConsumptionGuardedSequence(data)
-    return ServiceLoader.load<DigestOperationProvider>().get(this) { digest ->
-        guarded.attempt("Digest computation") { doDigest(digest, guarded) }
+    return ServiceLoader.load<DigestOperationProvider>().get(this, { guarded.checkCanDecline("Digest computation", it) }) {
+        doDigest(it, guarded)
     }
 }
 /** Computes this digest over [data]. */

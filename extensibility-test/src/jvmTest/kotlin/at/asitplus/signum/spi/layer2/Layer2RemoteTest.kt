@@ -27,6 +27,8 @@ import at.asitplus.signum.indispensable.sign.signerFor
 import at.asitplus.signum.indispensable.sign.verifierFor
 import at.asitplus.signum.indispensable.sign.verify
 import at.asitplus.signum.remote.RemoteHsm
+import at.asitplus.signum.remote.RemoteEcdsaSigner
+import at.asitplus.signum.remote.RemoteEcdsaVerifier
 import at.asitplus.signum.supreme.agree.Ephemeral
 import at.asitplus.signum.remote.RemoteHsm.Fault
 import at.asitplus.signum.remote.armed
@@ -35,6 +37,8 @@ import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.kotest.matchers.types.shouldNotBeInstanceOf
 import io.ktor.http.HttpStatusCode
 import io.ktor.client.plugins.HttpRequestTimeoutException
@@ -112,13 +116,17 @@ val Layer2RemoteTest by matrixSuite {
         }
     }
 
-    "E1 a KDF provider failure reaches the caller unchanged" {
+    "E1 a KDF provider failure allows fallback or is collected if no provider can derive the key" {
         val failure = IOException("KDF backend down")
         val scenario = Scenario().apply { onCall = { throw failure } }
-        val thrown = scenario.armed {
-            shouldThrow<IOException> { HKDF.SHA256(byteArrayOf(1)).deriveKey(byteArrayOf(2), input, 32.bytes) }
+        val hkdf = HKDF.SHA256(byteArrayOf(1))
+        val expected = hkdf.deriveKey(byteArrayOf(2), input, 32.bytes)
+        scenario.armed { hkdf.deriveKey(byteArrayOf(2), input, 32.bytes) } shouldBe expected
+
+        val exhausted = scenario.armed {
+            shouldThrow<UnsupportedCryptoException> { UnknownTestKdf.deriveKey(byteArrayOf(2), input, 32.bytes) }
         }
-        (thrown === failure) shouldBe true
+        exhausted.suppressedExceptions.single() shouldBeSameInstanceAs failure
     }
 
     "E1 a remote digest answering a result of the wrong length throws IllegalStateException" {
@@ -132,11 +140,13 @@ val Layer2RemoteTest by matrixSuite {
 
     // ------------------------------------------------------------------------------------------ E2
     for ((name, fault) in faults) {
-        "E2 a remote verifier's capability check failing with $name reaches the caller and the built-in verifiers are not consulted" {
+        "E2 a remote verifier's capability check failing with $name falls through to a built-in verifier" {
             RemoteHsm().use { hsm ->
                 hsm.inject("supports", fault)
-                val key = Signer.Ephemeral { ec { } }.publicKey
-                hsm.armed { thrown { EcdsaAlgorithm.withSHA256.verifierFor(key) } }.shouldNotBeNull().typeName() shouldBe ktorTypes.getValue(name)
+                val signer = Signer.Ephemeral { ec { } }
+                val verifier = hsm.armed { EcdsaAlgorithm.withSHA256.verifierFor(signer.publicKey) }
+                verifier.shouldNotBeInstanceOf<RemoteEcdsaVerifier>()
+                verifier.verify(input, signer.sign(input).signature) shouldBe SignatureVerifier.Success
                 hsm.ops() shouldBe listOf("supports")
             }
         }
@@ -421,62 +431,67 @@ val Layer2RemoteTest by matrixSuite {
     }
 
     // ------------------------------------------------------------------------------------------ K1
-    "K1 HKDF whose remote HMAC fails throws ServerResponseException; no other HMAC derives the key" {
+    "K1 HKDF exhaustion collects a remote HMAC failure after consumption" {
         RemoteHsm().use { hsm ->
             hsm.inject("hmac", Fault.Http(HttpStatusCode.ServiceUnavailable))
-            shouldThrow<ServerResponseException> {
-                hsm.armed { HKDF.SHA256(byteArrayOf(1)).deriveKey(byteArrayOf(2), input, 32.bytes) }
+            val exhausted = hsm.armed {
+                shouldThrow<UnsupportedCryptoException> { HKDF.SHA256(byteArrayOf(1)).deriveKey(byteArrayOf(2), input, 32.bytes) }
             }
+            exhausted.suppressedExceptions.single().shouldBeInstanceOf<ServerResponseException>()
             hsm.ops() shouldBe listOf("hmac")
         }
     }
 
     // ------------------------------------------------------------------------------------------ X1, X3
-    "X1 remote key generation failing after taking effect throws ServerResponseException; no software signer is created" {
+    "X1 a remote generation failure after taking effect falls through to a software signer" {
         RemoteHsm().use { hsm ->
             hsm.inject("generate", Fault.FailAfterEffect)
-            shouldThrow<ServerResponseException> { hsm.armed { Signer.Ephemeral { ec { } } } }
+            hsm.armed { Signer.Ephemeral { ec { } } }.shouldNotBeInstanceOf<RemoteEcdsaSigner>()
             hsm.keysCreated.get() shouldBe 1 // the orphan on the server is the remote provider's business
             hsm.ops() shouldBe listOf("generate")
         }
     }
 
     for ((name, fault) in faults) {
-        "X3 remote key generation failing with $name reaches the caller; no software key is created instead" {
+        "X3 remote key generation failing with $name falls through to a software signer" {
             RemoteHsm().use { hsm ->
                 hsm.inject("generate", fault)
-                hsm.armed { thrown { Signer.Ephemeral { ec { } } } }.shouldNotBeNull().typeName() shouldBe ktorTypes.getValue(name)
+                hsm.armed { Signer.Ephemeral { ec { } } }.shouldNotBeInstanceOf<RemoteEcdsaSigner>()
                 hsm.keysCreated.get() shouldBe 0
                 hsm.ops() shouldBe listOf("generate")
             }
         }
     }
 
-    "X3 remote key generation answering a key on the wrong curve throws IllegalStateException" {
+    "X3 remote key generation answering a key on the wrong curve falls through to a signer on the requested curve" {
         RemoteHsm().use { hsm ->
             hsm.inject("generate", Fault.Mismatch)
-            shouldThrow<IllegalStateException> { hsm.armed { Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } } } }
+            val signer = hsm.armed { Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } } }
+            signer.shouldNotBeInstanceOf<RemoteEcdsaSigner>()
+            signer.publicKey.shouldBeInstanceOf<at.asitplus.signum.indispensable.sign.EcdsaPublicKey>()
+                .curve shouldBeSameInstanceAs ECCurve.SECP_256_R_1
             hsm.ops() shouldBe listOf("generate")
         }
     }
 
     // ------------------------------------------------------------------------------------------ X2
-    "X2 HSM import failing with HTTP 503 throws ServerResponseException; no software signer receives the key" {
+    "X2 an HSM import failing with HTTP 503 falls through to a software signer" {
         RemoteHsm().use { hsm ->
             hsm.inject("import", Fault.Http(HttpStatusCode.ServiceUnavailable))
             val key = EcdsaPrivateKey.WithPublicKey(Canary.scalar, ECCurve.SECP_256_R_1)
-            val ex = shouldThrow<ServerResponseException> { hsm.armed { EcdsaAlgorithm.withSHA256.signerFor(key) } }
-            Canary.scan(ex, Canary.needles("scalar", Canary.scalar)) shouldBe emptySet()
+            val signer = hsm.armed { EcdsaAlgorithm.withSHA256.signerFor(key) }
+            signer.shouldNotBeInstanceOf<RemoteEcdsaSigner>()
+            signer.publicKey shouldBe key.publicKey
             hsm.log.single().receivedPrivateKey shouldBe true
             hsm.keysImported.get() shouldBe 0
         }
     }
 
-    "X2 HSM import failing after taking effect throws ServerResponseException; no software signer receives the key" {
+    "X2 an HSM import failing after taking effect falls through to a software signer" {
         RemoteHsm().use { hsm ->
             hsm.inject("import", Fault.FailAfterEffect)
             val key = EcdsaPrivateKey.WithPublicKey(Canary.scalar, ECCurve.SECP_256_R_1)
-            shouldThrow<ServerResponseException> { hsm.armed { EcdsaAlgorithm.withSHA256.signerFor(key) } }
+            hsm.armed { EcdsaAlgorithm.withSHA256.signerFor(key) }.shouldNotBeInstanceOf<RemoteEcdsaSigner>()
             hsm.log.single().receivedPrivateKey shouldBe true
             hsm.keysImported.get() shouldBe 1
         }

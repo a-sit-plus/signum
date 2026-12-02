@@ -17,16 +17,13 @@ import kotlinx.serialization.encodeToByteArray
 import kotlin.jvm.JvmSynthetic
 
 /**
- * ASN.1 is one representation of the PKIX types; dispatch uses the existing provider mechanism.
- *
- * Decoding returns `null` only for values it does not recognise. A recognised value with a malformed body throws
- * [UnsupportedCryptoException], so that another provider can still recover it and otherwise the enclosing structure
- * keeps it as an unknown value with its original encoding.
+ * Built-in ASN.1 adapter for PKIX extensions and general names. It returns `null` for unrecognised
+ * values and throws for malformed recognised payloads. Direct decoding of an unsupported OtherName
+ * produces [OtherName.Unknown], which retains the source and the specialized lookup failure.
  */
-@OptIn(SignumInternals::class)
 object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvider {
-    override fun decodeFromAsn1(asn1: X509CertificateExtension): CertificateExtension? = declineMalformed("extension ${asn1.oid}") {
-        with(asn1) {
+    override fun decodeFromAsn1(asn1: X509CertificateExtension): CertificateExtension? {
+        return with(asn1) {
             when (oid) {
                 BasicConstraints.oid -> Signum.Der.decodeFromByteArray<BasicConstraints.Asn1Representation>(value).let {
                     val ca = it.cA ?: false
@@ -87,18 +84,6 @@ object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvide
     }
 
     override fun decodeFromAsn1(generalName: X509GeneralName): GeneralName? =
-        if (generalName is X509GeneralName.Other) decodeOtherNameOrUnknown(generalName)
-        else declineMalformed("GeneralName") { decodeStructuredName(generalName) }
-
-    /** A missing OtherName codec is optional: the name stays an opaque [OtherName.Unknown] with its original encoding. */
-    // takes the boxed source, so that the retained representation stays the caller's instance
-    private fun decodeOtherNameOrUnknown(generalName: X509GeneralName): OtherName = try {
-        decodeFrom<X509GeneralName, OtherName> { decodeOtherName(generalName as X509GeneralName.Other) }(generalName)
-    } catch (failure: UnsupportedCryptoException) {
-        OtherName.Unknown(generalName, failure)
-    }
-
-    private fun decodeStructuredName(generalName: X509GeneralName): GeneralName? =
         when (generalName) {
             is X509GeneralName.Dns -> DNSName.fromAsn1Model(generalName)
             is X509GeneralName.Rfc822 -> RFC822Name.fromAsn1Model(generalName)
@@ -106,6 +91,11 @@ object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvide
             is X509GeneralName.IpAddress -> IPAddressName.fromAsn1Model(generalName)
             is X509GeneralName.Directory -> DirectoryName.fromAsn1Model(generalName)
             is X509GeneralName.RegisteredId -> RegisteredIDName.fromAsn1Model(generalName)
+            is X509GeneralName.Other -> try {
+                decodeFrom<X509GeneralName, OtherName> { decodeOtherName(generalName) }(generalName)
+            } catch (failure: UnsupportedCryptoException) {
+                OtherName.Unknown(generalName, failure)
+            }
             is X509GeneralName.EdiParty -> Signum.Der.decodeFromTlv(EDIPartyName.Asn1Representation.serializer(), Asn1Sequence(generalName.elements)).let {
                 EDIPartyName(it.partyName.value.value, it.nameAssigner?.value?.value)
             }
@@ -140,19 +130,4 @@ object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvide
         else -> null
     }
 
-}
-
-
-/**
- * Decodes a value whose format the calling provider has recognised. A malformed payload never yields `null` (which
- * would read as "not mine"); it throws [UnsupportedCryptoException] with the parser failure as cause. The registry
- * treats that as a decline, so that another provider can recover the value, and otherwise the enclosing structure
- * keeps it as an unknown value with its original encoding.
- */
-internal inline fun <T> declineMalformed(what: String, decode: () -> T): T = try {
-    decode()
-} catch (e: Asn1Exception) {
-    throw UnsupportedCryptoException("Malformed $what: ${e.message}", e)
-} catch (e: IllegalArgumentException) {
-    throw UnsupportedCryptoException("Malformed $what: ${e.message}", e)
 }

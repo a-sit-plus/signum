@@ -384,11 +384,14 @@ val ExternalIosAliasTest by matrixSuite {
         }
     }
 
-    "opaque generation failing after it claimed the request propagates and leaves no alias" {
+    "opaque generation failure is retained on exhaustion and leaves no alias" {
         val provider = PlatformSigningProvider
         val alias = OPAQUE_GENERATION_FAILURE + Uuid.random()
         try {
-            shouldThrow<IllegalStateException> { provider.createSigningKey(alias) { opaqueP256 {} } }
+            val failure = shouldThrow<UnsupportedCryptoException> { provider.createSigningKey(alias) { opaqueP256 {} } }
+            failure.suppressedExceptions.any { attempt ->
+                attempt.suppressedExceptions.any { it is IllegalStateException && it.message == "opaque backend failed" }
+            } shouldBe true
             shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
         } finally {
             provider.deleteSigningKey(alias)

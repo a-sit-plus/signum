@@ -290,12 +290,13 @@ val SuspendChallengeTest by matrixSuite {
             }
         }
 
-        "fail-fast: S1 fails the import at signerFor with ClientRequestException; S3 defers it to the first sign" {
+        "S1 declines at signerFor when its import fails; S3 defers the failure to the first sign" {
             val priv = localKey()
             val alg = EcdsaAlgorithm.withSHA256
             RemoteHsm(supportedCurves = setOf("secp384r1")).use { hsm ->
-                // S1 through the real lookup: the rejected import is terminal, no other provider receives the key
-                shouldThrow<ClientRequestException> { hsm.armed { alg.signerFor(priv) } }
+                val signer = hsm.armed { alg.signerFor(priv) }
+                signer.shouldNotBeInstanceOf<RemoteEcdsaSigner>()
+                signer.publicKey shouldBe priv.publicKey
                 hsm.ops() shouldBe listOf("import")
 
                 val s3 = s3Signer(hsm).createSignerForKey(alg, priv)!!

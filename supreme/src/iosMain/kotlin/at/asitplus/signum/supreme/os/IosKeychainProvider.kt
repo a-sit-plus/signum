@@ -492,8 +492,8 @@ data class IosKeyMetadata(
 // @Service
 /**
  * Extension point of the [IosKeychainProvider]: decides how keys are generated in the Keychain and which [IosSigner]
- * wraps a stored key. Return null or throw [UnsupportedCryptoException] to decline while another provider can
- * safely handle the request. Other exceptions propagate.
+ * wraps a stored key. A null result or a non-fatal exception lets the next provider try. Clean up any side
+ * effects before declining.
  */
 interface IosKeychainOperationsProvider {
     /** The algorithm-specific parts of the attribute dictionaries passed to [SecKeyGeneratePair]. */
@@ -543,7 +543,7 @@ interface IosKeychainOperationsProvider {
 
     /**
      * Generates a key that does not live in the Keychain as a SecKey, such as a CryptoKit Secure Enclave key.
-     * Return null or throw [UnsupportedCryptoException] to decline without side effects. Other exceptions abort creation.
+     * Return null for unsupported configurations. Undo any side effects before returning null or throwing.
      *
      * [accessControl] reflects the requested protection and availability. It includes
      * `kSecAccessControlPrivateKeyUsage` unless secure hardware backing is `DISCOURAGED`; reject backings you cannot
@@ -871,12 +871,14 @@ object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfigu
             val allowDecryption: Boolean
             val allowSigning: Boolean
             val algSpecificMetadata: JsonElement?
+            var opaqueFailure: UnsupportedCryptoException? = null
             val opaqueKey = memScoped {
                 val accessControl = createAccessControl(config, useSecureEnclave = config.hardware.v.backing != DISCOURAGED)
                 try {
                     ServiceLoader.load<IosKeychainOperationsProvider>()
                         .get(config) { generateOpaqueKey(alias, it, accessControl) }
-                } catch (_: UnsupportedCryptoException) {
+                } catch (failure: UnsupportedCryptoException) {
+                    if (failure.suppressedExceptions.isNotEmpty()) opaqueFailure = failure
                     null
                 }
             }
@@ -890,10 +892,14 @@ object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfigu
                 allowKeyAgreement = opaqueKey.allowKeyAgreement
                 algSpecificMetadata = opaqueKey.algSpecific
             } else memScoped {
-                val attr: CFMutableDictionaryRef
-                ServiceLoader.load<IosKeychainOperationsProvider>()
-                    .get(alias) { makeKeyAttributes(it, config) }
-                    .let { attr = it.first; algSpecificMetadata = it.second }
+                val attributes = try {
+                    ServiceLoader.load<IosKeychainOperationsProvider>().get(alias) { makeKeyAttributes(it, config) }
+                } catch (failure: UnsupportedCryptoException) {
+                    opaqueFailure?.let(failure::addSuppressed)
+                    throw failure
+                }
+                val attr = attributes.first
+                algSpecificMetadata = attributes.second
 
                 attr.get<CFDictionaryRef>(kSecPrivateKeyAttrs).value.let { privateAttrs ->
                     allowSigning = privateAttrs.getAndTake<Boolean?>(kSecAttrCanSign) ?: true

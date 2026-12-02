@@ -22,7 +22,6 @@ import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
-import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -187,16 +186,16 @@ val KeystoreContractTest by matrixSuite {
     KeystoreProviders.install()
 
     "key generation (JavaKeyStoreOperationsProvider.createKeyPair)" - {
-        "E5 a provider failing in createKeyPair reaches the caller unchanged; later backends are untouched and the alias stays absent" {
+        "E5 an I/O failure in createKeyPair lets the next provider generate the key" {
             val jks = ObservedJks()
-            val failure = IOException("remote key store unreachable")
-            val s = KsScenario().apply { frontFailure = { failure }; backGenerates = true }
-            s.armed { shouldThrow<IOException> { jks.provider.createSigningKey("e5") { ec { } } } }
-                .shouldBeSameInstanceAs(failure)
+            val s = KsScenario().apply {
+                frontFailure = { IOException("remote key store unreachable") }
+                backGenerates = true
+            }
+            val signer = s.armed { jks.provider.createSigningKey("e5") { ec { } } }
             s.frontCreateCalls.get() shouldBe 1
-            s.backCreateCalls.get() shouldBe 0
-            jks.has("e5") shouldBe false
-            jks.provider.createSigningKey("e5").alias shouldBe "e5" // the reservation was released
+            s.backCreateCalls.get() shouldBe 1
+            jks.publicKeyOf("e5") shouldBe signer.publicKey
         }
 
         "E5 an early null decline lets the next provider generate the key" {
@@ -242,13 +241,15 @@ val KeystoreContractTest by matrixSuite {
     }
 
     "signer resolution (JavaKeyStoreOperationsProvider.getJKSSigner)" - {
-        "X4 a terminal signer failure after key generation escapes unchanged and leaves the alias absent" {
+        "X4 a signer failure during creation lets the built-in resolve the signer before publishing" {
             val jks = ObservedJks()
-            val failure = IllegalStateException("signer backend unavailable")
-            val s = KsScenario().apply { frontGenerates = true; frontSignerFailure = { failure } }
-            s.armed { shouldThrow<IllegalStateException> { jks.provider.createSigningKey("x4") } } shouldBeSameInstanceAs failure
-            jks.has("x4") shouldBe false
-            jks.provider.createSigningKey("x4").alias shouldBe "x4"
+            val s = KsScenario().apply {
+                frontGenerates = true
+                frontSignerFailure = { IllegalStateException("signer backend unavailable") }
+            }
+            val signer = s.armed { jks.provider.createSigningKey("x4") }.shouldBeInstanceOf<JKSSigner.EC>()
+            s.frontSignerCalls.get() shouldBe 1
+            jks.publicKeyOf("x4") shouldBe signer.publicKey
         }
 
         "X4 caller cancellation while the signer is resolved leaves the alias absent (no partial commit)" {
@@ -275,13 +276,13 @@ val KeystoreContractTest by matrixSuite {
             jks.publicKeyOf("x4-null") shouldBe signer.publicKey
         }
 
-        "KS3 getSignerForKey: a terminal signer failure escapes unchanged; the built-in does not construct a signer" {
+        "KS3 getSignerForKey falls through to the built-in after a signer failure" {
             val jks = ObservedJks()
-            val _ = jks.provider.createSigningKey("ks3")
-            val failure = IllegalStateException("signer backend unavailable")
-            val s = KsScenario().apply { frontSignerFailure = { failure } }
-            s.armed { shouldThrow<IllegalStateException> { jks.provider.getSignerForKey("ks3") } } shouldBeSameInstanceAs failure
-            jks.has("ks3") shouldBe true
+            val created = jks.provider.createSigningKey("ks3")
+            val s = KsScenario().apply { frontSignerFailure = { IllegalStateException("signer backend unavailable") } }
+            val loaded = s.armed { jks.provider.getSignerForKey("ks3") }.shouldBeInstanceOf<JKSSigner.EC>()
+            s.frontSignerCalls.get() shouldBe 1
+            loaded.publicKey shouldBe created.publicKey
         }
     }
 

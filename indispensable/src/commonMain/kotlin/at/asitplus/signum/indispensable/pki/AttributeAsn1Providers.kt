@@ -1,7 +1,6 @@
 package at.asitplus.signum.indispensable.pki
 
 import at.asitplus.awesn1.Asn1Element
-import at.asitplus.signum.indispensable.declineMalformed
 import at.asitplus.awesn1.Asn1String
 import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.awesn1.crypto.pki.Pkcs10CsrAttribute
@@ -12,13 +11,19 @@ import at.asitplus.signum.indispensable.SignumEncodingHelpers.decodeWith
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.fromAsn1
 
-/** Provider contract for converting [AttributeTypeAndValue]s to and from their ASN.1 form. Functions return `null` if the provider does not support the value. */
+/**
+ * Converts [AttributeTypeAndValue]s to and from ASN.1. Return `null` for unsupported values and throw when a
+ * recognised payload is malformed.
+ */
 interface AttributeTypeAndValueAsn1Provider {
     fun decodeFromAsn1(value: X500AttributeTypeAndValue): AttributeTypeAndValue?
     fun encodeToAsn1(value: AttributeTypeAndValue): X500AttributeTypeAndValue?
 }
 
-/** Provider contract for converting [CsrAttribute]s to and from their ASN.1 form. Functions return `null` if the provider does not support the value. */
+/**
+ * Converts [CsrAttribute]s to and from ASN.1. Return `null` for unsupported values and throw when a
+ * recognised payload is malformed.
+ */
 interface CsrAttributeAsn1Provider {
     fun decodeFromAsn1(value: Pkcs10CsrAttribute): CsrAttribute?
     fun encodeToAsn1(value: CsrAttribute): Pkcs10CsrAttribute?
@@ -33,7 +38,7 @@ internal fun decodeAsn1Attribute(source: X500AttributeTypeAndValue): AttributeTy
 
 /**
  * [AttributeTypeAndValueAsn1Provider] for text-valued attributes. Returns `null` for OIDs it does not handle; a
- * handled OID with an unreadable string throws [at.asitplus.signum.UnsupportedCryptoException].
+ * handled OID with an unreadable string throws.
  */
 @OptIn(SignumInternals::class)
 object AttributeAsn1Provider : AttributeTypeAndValueAsn1Provider {
@@ -42,9 +47,7 @@ object AttributeAsn1Provider : AttributeTypeAndValueAsn1Provider {
 
     fun decodeFromAsn1(oid: ObjectIdentifier, value: Asn1Element): AttributeTypeAndValue? {
         if (encoderFor(oid) == null) return null
-        return declineMalformed("attribute $oid") {
-            TextAttributeTypeAndValue(oid, Asn1String.decodeFromTlv(value.asPrimitive()).value)
-        }
+        return TextAttributeTypeAndValue(oid, Asn1String.decodeFromTlv(value.asPrimitive()).value)
     }
 
     override fun encodeToAsn1(value: AttributeTypeAndValue): X500AttributeTypeAndValue? {
@@ -80,17 +83,12 @@ object AttributeAsn1Provider : AttributeTypeAndValueAsn1Provider {
     }
 }
 
-/**
- * [CsrAttributeAsn1Provider] for the [ExtensionRequest] attribute. A malformed attribute throws
- * [at.asitplus.signum.UnsupportedCryptoException].
- */
+/** [CsrAttributeAsn1Provider] for the [ExtensionRequest] attribute. A malformed attribute throws. */
 object ExtensionRequestCsrProvider : CsrAttributeAsn1Provider {
     override fun decodeFromAsn1(value: Pkcs10CsrAttribute): CsrAttribute? {
         if (value.oid != CsrAttribute.EXTENSION_REQUEST_OID) return null
-        val extensions = declineMalformed("ExtensionRequest attribute") {
-            require(value.value.size == 1) { "Expected exactly one value, found ${value.value.size}" }
-            value.value.single().asSequence()
-        }
+        require(value.value.size == 1) { "Expected exactly one value, found ${value.value.size}" }
+        val extensions = value.value.single().asSequence()
         return ExtensionRequest(extensions.map { CertificateExtension.fromAsn1(it) })
     }
 

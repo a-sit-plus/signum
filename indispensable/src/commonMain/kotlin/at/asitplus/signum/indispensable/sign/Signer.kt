@@ -12,8 +12,8 @@ import at.asitplus.signum.indispensable.pki.TbsCertificationRequest
 // @Service
 /**
  * Generates in-memory keys and creates signers for existing private keys.
- * Return null or throw [at.asitplus.signum.UnsupportedCryptoException] to decline while it is safe for another
- * provider to try, including when a nested lookup declines. The provider owns any side effects and cleanup.
+ * A null result or a non-fatal failure lets the next provider try. Clean up any side effects before declining
+ * and use [at.asitplus.signum.indispensable.redactProviderFailure] for failures that could expose key material.
  * Every other exception propagates unchanged.
  */
 interface InMemoryKeysProvider {

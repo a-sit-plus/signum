@@ -44,6 +44,8 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
@@ -117,21 +119,24 @@ val OperationContractTest by matrixSuite {
 
     "verifierFor rejects a key that does not fit the algorithm" {
         val rsaKey = Signer.Ephemeral { rsa { bits = 2048 } }.publicKey
-        shouldThrow<IllegalArgumentException> { EcdsaAlgorithm.withSHA256.verifierFor(rsaKey) }
+        val failure = shouldThrow<UnsupportedCryptoException> { EcdsaAlgorithm.withSHA256.verifierFor(rsaKey) }
+        failure.suppressedExceptions.any { it is IllegalArgumentException } shouldBe true
     }
 
     // ------------------------------------------------------------------------------------------ S1
-    "S1 signerFor with an RSA key for ECDSA fails with IllegalArgumentException that carries no key material" {
+    "S1 signerFor with an RSA key for ECDSA collects a key mismatch without exposing key material" {
         val rsa = Signer.Ephemeral { rsa { bits = 2048 } }.exportPrivateKey() as RsaPrivateKey
         val needles = Canary.needles("pkcs1", rsa.asn1.pkcs1.toDer()) +
             Canary.needles("d", rsa.toJcaPrivateKey().privateExponent.toByteArray())
-        val ex = shouldThrow<IllegalArgumentException> { EcdsaAlgorithm.withSHA256.signerFor(rsa) }
+        val ex = shouldThrow<UnsupportedCryptoException> { EcdsaAlgorithm.withSHA256.signerFor(rsa) }
+        ex.suppressedExceptions.single().shouldBeInstanceOf<IllegalArgumentException>()
         Canary.scan(ex, needles) shouldBe emptySet()
     }
 
-    "S1 signerFor with an EC key for RSA fails with IllegalArgumentException that carries no key material" {
+    "S1 signerFor with an EC key for RSA collects a key mismatch without exposing key material" {
         val key = EcdsaPrivateKey.WithPublicKey(Canary.scalar, ECCurve.SECP_256_R_1)
-        val ex = shouldThrow<IllegalArgumentException> { RsaAlgorithm.withSHA256andPKCS1Padding.signerFor(key) }
+        val ex = shouldThrow<UnsupportedCryptoException> { RsaAlgorithm.withSHA256andPKCS1Padding.signerFor(key) }
+        ex.suppressedExceptions.single().shouldBeInstanceOf<IllegalArgumentException>()
         Canary.scan(ex, Canary.needles("scalar", Canary.scalar)) shouldBe emptySet()
     }
 
@@ -181,14 +186,14 @@ val OperationContractTest by matrixSuite {
         }
     }
 
-    "N2 an ordinary failure in the nested digest reaches the MAC caller unchanged" {
+    "N2 a nested digest failure is collected when the MAC lookup is exhausted" {
         val failure = java.io.IOException("digest unavailable")
-        val scenario = Scenario().apply { onCall = { throw failure } }
+        val scenario = Scenario().apply { digestResult = { throw failure } }
         val message = CountingSequence(listOf(data))
-        val thrown = scenario.armed {
-            shouldThrow<java.io.IOException> { HMAC(UnknownTestDigest, unknownHmacOid).mac(ByteArray(16) { 1 }, message) }
+        val exhausted = scenario.armed {
+            shouldThrow<UnsupportedCryptoException> { HMAC(UnknownTestDigest, unknownHmacOid).mac(ByteArray(16) { 1 }, message) }
         }
-        (thrown === failure) shouldBe true
+        exhausted.suppressedExceptions.single().suppressedExceptions.single() shouldBeSameInstanceAs failure
         message.iterations.get() shouldBe 0
     }
 

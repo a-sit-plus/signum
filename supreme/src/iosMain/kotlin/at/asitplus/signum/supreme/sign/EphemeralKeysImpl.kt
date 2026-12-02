@@ -134,12 +134,14 @@ object SupremeIosInMemoryKeysProvider : InMemoryKeysProvider {
                 if (privateKey !is EcdsaPrivateKey.WithPublicKey) return null
                 if (!privateKey.curve.isBuiltIn) return null
                 require(algorithm.matchesRequiredCurve(privateKey.curve)) { "ECDSA requires ${algorithm.requiredCurve}, key uses ${privateKey.curve}" }
-                SupremeIosEphemeralSigner.EC(privateKey.toSecKey(), privateKey.publicKey, algorithm)
+                val imported = redactProviderFailure("Cannot import EC private key for signing") { privateKey.toSecKey() }
+                SupremeIosEphemeralSigner.EC(imported, privateKey.publicKey, algorithm)
             }
             is RsaAlgorithm -> {
                 require(privateKey.publicKey is RsaPublicKey) { "Trying to use a non-RSA private key (${privateKey::class.simpleName}) with $algorithm" }
                 if (privateKey !is RsaPrivateKey || config.keyAgreement) return null
-                SupremeIosEphemeralSigner.RSA(privateKey.toSecKey(), privateKey.publicKey, algorithm)
+                val imported = redactProviderFailure("Cannot import RSA private key for signing") { privateKey.toSecKey() }
+                SupremeIosEphemeralSigner.RSA(imported, privateKey.publicKey, algorithm)
             }
             else -> null
         }
