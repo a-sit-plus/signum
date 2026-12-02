@@ -77,9 +77,27 @@ private inline fun <reified E> resolveOption(what: String, valid: Array<String>,
         }
     }
 
-private fun keyGenerationFailed(message: String, failureType: String? = null) = ProviderOperationFailed(
-    operation = "Android Keystore key generation", provider = "AndroidKeyStoreProvider", failureType = failureType,
-    message = message)
+/**
+ * The Android Key Store could not generate a key, for example because a secure lock screen is required but not set
+ * up, or because a `REQUIRED` hardware preference cannot be met.
+ *
+ * Unlike a generic [ProviderOperationFailed], it keeps the platform's message and [cause] (such as an
+ * `InvalidAlgorithmParameterException` or a `KeyStoreException` with its error code). These describe the device state
+ * and the key parameters; the key material never leaves the Key Store.
+ */
+class AndroidKeyGenerationFailed internal constructor(message: String, cause: Throwable? = null) :
+    ProviderOperationFailed(
+        operation = "Android Keystore key generation",
+        provider = "AndroidKeyStoreProvider",
+        failureType = cause?.let { it::class.simpleName },
+        message = message,
+    ) {
+    init {
+        if (cause != null) initCause(cause)
+    }
+}
+
+private fun keyGenerationFailed(message: String, cause: Throwable? = null) = AndroidKeyGenerationFailed(message, cause)
 
 // @Service
 /**
@@ -95,10 +113,10 @@ private fun keyGenerationFailed(message: String, failureType: String? = null) = 
  *
  * Hardware rules of the default [generateKeyPair] (configured through `hardware { }`):
  * * `strongBox = REQUIRED`: if [supportsStrongBox] is `false` for the algorithm, or StrongBox is unavailable,
- *   creation fails with [ProviderOperationFailed]; `PREFERRED` falls back to a non-StrongBox key; `DISCOURAGED` never
+ *   creation fails with [AndroidKeyGenerationFailed]; `PREFERRED` falls back to a non-StrongBox key; `DISCOURAGED` never
  *   uses StrongBox.
  * * `backing = REQUIRED` (or `strongBox = REQUIRED`): if the generated key is not inside secure hardware (or not in
- *   StrongBox), [AndroidKeyStoreProvider] removes it and fails with [ProviderOperationFailed]. `PREFERRED` accepts
+ *   StrongBox), [AndroidKeyStoreProvider] removes it and fails with [AndroidKeyGenerationFailed]. `PREFERRED` accepts
  *   whatever the Key Store produced.
  */
 interface AndroidKeyStoreOperationsProvider {
@@ -115,7 +133,8 @@ interface AndroidKeyStoreOperationsProvider {
      *
      * Return `null` or throw [UnsupportedCryptoException] (without side effects) to decline [config], so that the next
      * provider is tried. Any other exception aborts key creation; Signum then removes whatever entry was created for
-     * [alias]. (The default implementation propagates [initKeyGenSpec]'s outcome, see there.)
+     * [alias]. (The default implementation propagates [initKeyGenSpec]'s outcome, see there, and reports Key Store
+     * errors as [AndroidKeyGenerationFailed].)
      */
     @OptIn(SignumInternals::class)
     fun generateKeyPair(alias: String, config: AndroidSigningKeyConfiguration): KeyPair? {
@@ -159,18 +178,24 @@ interface AndroidKeyStoreOperationsProvider {
             KeyPairGenerator.getInstance(algorithm, "AndroidKeyStore")
                 .apply { initialize(builder.apply { setIsStrongBoxBacked(useStrongBox) }.build()) }
                 .generateKeyPair()
-        if (!strongBoxSupported) return generate(false)
-        return when (strongBoxPreference) {
-            REQUIRED ->
-                try { generate(true) }
-                catch (_: StrongBoxUnavailableException) {
-                    throw keyGenerationFailed("StrongBox is required, but unavailable", "StrongBoxUnavailableException")
-                }
-            PREFERRED ->
-                try { generate(true) }
-                catch (_: StrongBoxUnavailableException) { generate(false) }
-            DISCOURAGED, null ->
-                generate(false)
+        try {
+            if (!strongBoxSupported) return generate(false)
+            return when (strongBoxPreference) {
+                REQUIRED ->
+                    try { generate(true) }
+                    catch (x: StrongBoxUnavailableException) {
+                        throw keyGenerationFailed("StrongBox is required, but unavailable", x)
+                    }
+                PREFERRED ->
+                    try { generate(true) }
+                    catch (_: StrongBoxUnavailableException) { generate(false) }
+                DISCOURAGED, null ->
+                    generate(false)
+            }
+        } catch (x: GeneralSecurityException) { // e.g. "Secure lock screen must be enabled …"
+            throw keyGenerationFailed("Android Keystore key generation failed: ${x.message}", x)
+        } catch (x: ProviderException) { // a KeyStoreException from the Key Store service, wrapped by the JCA
+            throw keyGenerationFailed("Android Keystore key generation failed: ${x.message}", x)
         }
     }
 
@@ -302,7 +327,8 @@ object SupremeAndroidKeyStoreOperationsProvider : AndroidKeyStoreOperationsProvi
  * the key store entry was created, the entry is removed again.
  * Hardware backing and StrongBox are configured through [AndroidSigningKeyConfiguration.hardware]; see
  * [AndroidKeyStoreOperationsProvider] for the `PREFERRED` / `REQUIRED` rules. An unmet `REQUIRED` preference fails
- * with [at.asitplus.signum.ProviderOperationFailed] and leaves no entry behind.
+ * with [AndroidKeyGenerationFailed] and leaves no entry behind. Key Store errors during generation (for example a
+ * missing secure lock screen) also surface as [AndroidKeyGenerationFailed], with the platform's message and cause.
  */
 object AndroidKeyStoreProvider:
     PlatformSigningProviderI<AndroidKeystoreSigner, AndroidSignerConfiguration, AndroidSigningKeyConfiguration>

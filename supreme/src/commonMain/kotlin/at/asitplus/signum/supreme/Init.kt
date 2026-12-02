@@ -1,5 +1,3 @@
-@file:OptIn(at.asitplus.signum.SignumInternals::class)
-
 package at.asitplus.signum.supreme
 
 import at.asitplus.signum.ServiceLoader
@@ -16,9 +14,9 @@ import at.asitplus.signum.supreme.sign.SupremeKotlinVerifierProvider
 internal expect fun supremePlatformInit()
 private val initialize by lazy {
     Signum.installIndispensable()
-    ServiceLoader.registerBuiltIn<SignatureVerifierProvider>(SupremeKotlinVerifierProvider)
-    ServiceLoader.registerBuiltIn<KDFOperationProvider>(SupremeKDFProvider)
-    ServiceLoader.registerBuiltIn<MessageAuthenticationCodeOperationProvider>(SupremeHMACOperationsProvider)
+    ServiceLoader.register<SignatureVerifierProvider>(SupremeKotlinVerifierProvider)
+    ServiceLoader.register<KDFOperationProvider>(SupremeKDFProvider)
+    ServiceLoader.register<MessageAuthenticationCodeOperationProvider>(SupremeHMACOperationsProvider)
     supremePlatformInit()
 }
 

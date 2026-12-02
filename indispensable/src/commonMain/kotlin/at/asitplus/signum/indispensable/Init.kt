@@ -1,5 +1,3 @@
-@file:OptIn(at.asitplus.signum.SignumInternals::class)
-
 package at.asitplus.signum.indispensable
 
 import at.asitplus.signum.ServiceLoader
@@ -14,18 +12,18 @@ import at.asitplus.signum.indispensable.sign.*
 /** NEVER CALL THIS DIRECTLY -> use [Signum.installIndispensable] */
 internal expect fun indispensablePlatformInit()
 private val initialize by lazy {
-    ServiceLoader.registerBuiltIn<Asn1DigestAlgorithmProvider>(IndispensableDigestsAlgorithmProviderAsn1)
-    ServiceLoader.registerBuiltIn<Asn1MACAlgorithmProvider>(IndispensableHMACProvider)
-    ServiceLoader.registerBuiltIn<Asn1SignatureAlgorithmProvider>(IndispensableAsn1SignatureAlgorithmProvider)
-    ServiceLoader.registerBuiltIn<SignatureFormatProvider>(IndispensableSignatureFormats)
-    ServiceLoader.registerBuiltIn<Asn1PublicKeyFormatProvider>(IndispensableAsn1PublicKeyFormatsProvider)
-    ServiceLoader.registerBuiltIn<ECCurveProvider>(IndispensableAsn1PublicKeyFormatsProvider)
-    ServiceLoader.registerBuiltIn<Asn1PrivateKeyFormatProvider>(IndispensableAsn1PrivateKeyFormatsProvider)
-    ServiceLoader.registerBuiltIn<AttributeTypeAndValueProvider>(AtvAsn1FallbackProvider)
-    ServiceLoader.registerBuiltIn<AttributeTypeAndValueProvider>(AtvOidFallbackProvider)
-    ServiceLoader.registerBuiltIn<AttributeTypeAndValueProvider>(AtvWellKnownAliasesProvider)
-    ServiceLoader.registerBuiltIn<AttributeTypeAndValueAsn1Provider>(AttributeAsn1Provider)
-    ServiceLoader.registerBuiltIn<CsrAttributeAsn1Provider>(ExtensionRequestCsrProvider)
+    ServiceLoader.register(IndispensableDigestsAlgorithmProviderAsn1, Asn1DigestAlgorithmProvider::class)
+    ServiceLoader.register(IndispensableHMACProvider, Asn1MACAlgorithmProvider::class)
+    ServiceLoader.register(IndispensableAsn1SignatureAlgorithmProvider, Asn1SignatureAlgorithmProvider::class)
+    ServiceLoader.register(IndispensableSignatureFormats, SignatureFormatProvider::class)
+    ServiceLoader.register(IndispensableAsn1PublicKeyFormatsProvider, Asn1PublicKeyFormatProvider::class)
+    ServiceLoader.register(IndispensableAsn1PublicKeyFormatsProvider, ECCurveProvider::class)
+    ServiceLoader.register(IndispensableAsn1PrivateKeyFormatsProvider, Asn1PrivateKeyFormatProvider::class)
+    ServiceLoader.register(AtvAsn1FallbackProvider, AttributeTypeAndValueProvider::class)
+    ServiceLoader.register(AtvOidFallbackProvider, AttributeTypeAndValueProvider::class)
+    ServiceLoader.register(AtvWellKnownAliasesProvider, AttributeTypeAndValueProvider::class)
+    ServiceLoader.register(AttributeAsn1Provider, AttributeTypeAndValueAsn1Provider::class)
+    ServiceLoader.register(ExtensionRequestCsrProvider, CsrAttributeAsn1Provider::class)
 
     indispensablePlatformInit()
 }

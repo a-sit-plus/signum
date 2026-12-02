@@ -102,6 +102,9 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Compare ECDSA required curves by identity in equality, matching curve selection
     * Add `SignatureAlgorithm.equalsCryptographically` and `cryptographicHashCode`, which ignore format-specific metadata such as an ECDSA required curve. Certificates and CSRs compare and hash their signature algorithms this way, so values signed with a curve-bound signer equal their decoded X.509 form, and decoded `TbsCertificate`s can be signed and verified with curve-bound signers and verifiers
     * On Android, keep generation errors terminal and roll back entries left by failed generation
+    * Android Keystore: report key generation failures and unmet `REQUIRED` hardware preferences as `AndroidKeyGenerationFailed` (a `ProviderOperationFailed`), which keeps the Key Store's message and cause (e.g. "Secure lock screen must be enabled")
+    * iOS: report failed in-memory key generation as `CFCryptoOperationFailed` with its `osStatus`
+    * `ServiceLoader.register` installs _Indispensable_'s built-ins first. Install other modules (`Signum.installSupreme()`, …) before registering your own providers, since providers registered later are tried first
     * Provider registration must not race with provider lookups
 * Provider-backed `entries` (**breaking**):
     * Remove the `Enumerable` marker interface. `Enumeration<out T>` now means "currently known values" (built-ins plus registered providers' contributions, not exhaustive), returns `Set<T>`, and may be provider-backed

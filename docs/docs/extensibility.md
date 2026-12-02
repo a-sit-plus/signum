@@ -58,10 +58,9 @@ Functions that register additional things, rather than installing a whole extens
 Register core and platform providers through `ServiceLoader.register`.
 If a provider needs additional wire serializers on `Signum.Der`, it can also contribute them during registration through `Signum.registerAsn1Serializers`.
 
-Providers registered later are tried first. Registering a provider first installs _Indispensable_'s built-ins, and
-Signum's own built-ins always rank behind every provider you register, even if a module such as _Supreme_ installs
-them after your registration. We still recommend calling `Signum.installSupreme()` (and any other `installXxx()`)
-before registering overrides, so that registration is complete before the first lookup.
+Providers registered later are tried first. Registering a provider first installs _Indispensable_'s built-ins, so
+these never take precedence over yours. Call `Signum.installSupreme()` (and any other `installXxx()`) before
+registering overrides: a module installed after your registration puts its providers ahead of yours.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/ext/OperationProviderExamples.kt:ext-register-order"
