@@ -13,7 +13,7 @@ import kotlinx.serialization.serializer
  * key's `coseKid` when available. Every header and key pair is checked before signing, and the payload is serialized
  * once. Typed payloads are encoded as a byte string tagged with 24; a `ByteArray` payload is used as is, and a
  * `CborRaw` payload verbatim.
- * Critical parameters require an explicit `processCritical` callback that accepts every one of them.
+ * The `processCritical` callback must accept every label listed in the encoded protected `crit` parameters.
  * Signer exceptions and cancellation propagate without wrapping.
  */
 class CoseSigner(signers: List<Signer>) {
@@ -35,7 +35,7 @@ class CoseSigner(signers: List<Signer>) {
         detached: Boolean = false,
         processCritical: (CoseHeaderLabel) -> Boolean = { false },
     ): CoseSign1<H, P> {
-        processCritical(header.header, processCritical)
+        header.processCritical(processCritical)
         val signer = selectSigner(listOf(header.header))
         val bytes = encodePayload(payload, payloadSerializer)
         val signature = signer.sign(COSE.sign1StructureInput(header.plainProtectedHeader, externalAad, bytes)).signature
@@ -97,10 +97,10 @@ class CoseSigner(signers: List<Signer>) {
     ): CoseSign<H, S, P> {
         val parameters = signatures.toList()
         require(parameters.isNotEmpty()) { "COSE_Sign requires at least one signature" }
-        processCritical(header.header, processCritical)
+        header.processCritical(processCritical)
         val selected = parameters.map {
             requireDisjoint(header, it)
-            processCritical(it.header, processCritical)
+            it.processCritical(processCritical)
             selectSigner(listOf(it.header, header.header))
         }
         val bytes = encodePayload(payload, payloadSerializer)

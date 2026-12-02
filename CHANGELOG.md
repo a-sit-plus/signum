@@ -11,6 +11,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Shared specialized-key conversion contracts and COSEF conversions return values directly and throw on failure; remove conversion-specific `getOrThrow()` calls
     * Select same-algorithm signers by unambiguous key ID, preferring exact matches over unlabeled keys; reject registration ambiguity before signing
     * Validate JOSE critical-header placement/references and serialized authentication parameters; signing requires explicit processing of critical extensions
+    * Use the validated wire `crit` labels for `CoseSigner` and `CoseMacCreator` callbacks, including labels omitted by the custom header model
     * Decode typed COSE signatures eagerly, validate required ESP curve lengths, and add covariance and structural COSE_Sign equality
     * Preserve existing valid wire encodings, authenticated bytes, and the tag-24 payload policy
 

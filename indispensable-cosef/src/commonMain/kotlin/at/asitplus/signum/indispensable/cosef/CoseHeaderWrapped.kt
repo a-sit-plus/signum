@@ -27,9 +27,14 @@ class CoseHeaderWrapped<out H : CoseHeader> private constructor(
     val unprotectedLabels: Set<CoseHeaderLabel>,
     /** Labels of the parameters in the protected bucket, including those [header] does not model. */
     val protectedLabels: Set<CoseHeaderLabel>,
+    private val wireCriticalLabels: List<CoseHeaderLabel>,
     internal val plainProtectedHeader: ByteArray,
     internal val unprotectedHeader: CborRaw,
 ) {
+
+    internal fun processCritical(process: (CoseHeaderLabel) -> Boolean) {
+        wireCriticalLabels.forEach { require(process(it)) { "Unprocessed critical parameter $it" } }
+    }
 
     override fun equals(other: Any?): Boolean =
         other is CoseHeaderWrapped<*> && header == other.header && unprotectedLabels == other.unprotectedLabels &&
@@ -89,7 +94,7 @@ class CoseHeaderWrapped<out H : CoseHeader> private constructor(
             val protected = if (protectedHeader.isEmpty()) emptyList()
             else CborRaw.deserialize(protectedHeader).requireHeaderMap().labelledEntries()
             val unprotected = unprotectedHeader.requireHeaderMap().labelledEntries()
-            validateBuckets(protected, unprotected)
+            val wireCriticalLabels = validateBuckets(protected, unprotected)
             val header = serialFormat.decodeFromByteArray(serializer, (protected + unprotected).toMapBytes())
             val present = (protected + unprotected).mapTo(mutableSetOf()) { it.label }
             require(header.algorithm == null || ALG in present) { "Algorithm must be present on the wire" }
@@ -99,6 +104,7 @@ class CoseHeaderWrapped<out H : CoseHeader> private constructor(
                 header = header,
                 unprotectedLabels = unprotected.mapTo(linkedSetOf()) { it.label },
                 protectedLabels = protected.mapTo(linkedSetOf()) { it.label },
+                wireCriticalLabels = wireCriticalLabels,
                 plainProtectedHeader = protectedHeader.copyOf(),
                 unprotectedHeader = unprotectedHeader,
             )
@@ -145,8 +151,8 @@ internal fun CborRaw.labelledEntries(): List<LabelledEntry> = entries().map { (k
 
 internal fun List<LabelledEntry>.toMapBytes(): ByteArray = CborWriter.map(map { it.key.encoded to it.value.encoded })
 
-/** RFC 9052, Section 3, over all labels of both buckets. */
-internal fun validateBuckets(protected: List<LabelledEntry>, unprotected: List<LabelledEntry>) {
+/** Validates both buckets and returns the protected `crit` list (RFC 9052, Section 3). */
+private fun validateBuckets(protected: List<LabelledEntry>, unprotected: List<LabelledEntry>): List<CoseHeaderLabel> {
     val protectedLabels = protected.map { it.label }
     val unprotectedLabels = unprotected.map { it.label }
     require(protectedLabels.distinct().size == protectedLabels.size) { "Duplicate label in the protected header" }
@@ -155,18 +161,14 @@ internal fun validateBuckets(protected: List<LabelledEntry>, unprotected: List<L
     require(CRIT !in unprotectedLabels) { "crit must be protected" }
     val all = protectedLabels + unprotectedLabels
     require(!(IV in all && PARTIAL_IV in all)) { "IV and Partial IV are mutually exclusive" }
-    protected.firstOrNull { it.label == CRIT }?.let { crit ->
+    return protected.firstOrNull { it.label == CRIT }?.let { crit ->
         val value = crit.value
         if (value.type != CborRaw.Type.ARRAY || value.tags.isNotEmpty()) throw SerializationException("crit must be an array")
         val critical = value.items().map { it.toHeaderLabel() }
         require(critical.isNotEmpty() && critical.distinct().size == critical.size) { "crit must be nonempty and unique" }
         require(CRIT !in critical && protectedLabels.containsAll(critical)) { "crit must refer to present protected parameters" }
-    }
-}
-
-/** Application must explicitly process every critical parameter before accepting or creating a message. */
-internal fun processCritical(header: CoseHeader, process: (CoseHeaderLabel) -> Boolean) {
-    header.criticalHeaders?.forEach { require(process(it)) { "Unprocessed critical parameter $it" } }
+        critical
+    }.orEmpty()
 }
 
 /** Checks that body and signer buckets of a COSE_Sign do not share parameters. */

@@ -9,7 +9,7 @@ import kotlinx.serialization.serializer
  * Creates `COSE_Mac0` messages with the MAC [algorithm] and a copy of [key], mirroring [CoseSigner].
  *
  * The header's algorithm must be [algorithm], and a key ID in the header must match [kid] when it is set.
- * Critical parameters require an explicit `processCritical` callback that accepts every one of them.
+ * The `processCritical` callback must accept every label listed in the encoded protected `crit` parameter.
  */
 class CoseMacCreator(val algorithm: CoseAlgorithm.MAC, key: ByteArray, kid: ByteArray? = null) {
     private val key = key.copyOf()
@@ -41,7 +41,7 @@ class CoseMacCreator(val algorithm: CoseAlgorithm.MAC, key: ByteArray, kid: Byte
         require(header.header.algorithm == algorithm) { "MAC algorithm does not match the headers" }
         val headerKid = header.header.kid
         require(kid == null || headerKid == null || kid.contentEquals(headerKid)) { "MAC key ID does not match the headers" }
-        processCritical(header.header, processCritical)
+        header.processCritical(processCritical)
         val bytes = encodePayload(payload, payloadSerializer)
         val tag = algorithm.mac(key, COSE.mac0StructureInput(header.plainProtectedHeader, externalAad, bytes))
         val raw = CoseMac0.Raw(header.plainProtectedHeader, header.unprotectedHeader, if (detached) null else bytes, tag.copyOf())
