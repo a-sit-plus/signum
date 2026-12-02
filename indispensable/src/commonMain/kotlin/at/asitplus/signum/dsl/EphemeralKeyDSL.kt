@@ -1,9 +1,6 @@
 package at.asitplus.signum.dsl
 
-open class InMemorySignerConfiguration: DSL.Data() {
-    /** Whether the request requires a signer that also supports ECDH key agreement. */
-    var keyAgreement: Boolean = false
-}
+open class InMemorySignerConfiguration: DSL.Data()
 val InMemorySignerConfiguration.jvm get() =
     childOrDefault("JVM", ::JVMEphemeralConfiguration)
 class EphemeralSignerConfiguration: InMemorySignerConfiguration() {

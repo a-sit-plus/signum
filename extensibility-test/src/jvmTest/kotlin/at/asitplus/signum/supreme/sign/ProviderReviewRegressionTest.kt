@@ -161,18 +161,13 @@ val ProviderReviewRegressionTest by matrixSuite {
         shouldThrow<Throwable> { EcdsaPublicKey.fromAsn1(rsa.asn1.toDer()) }
     }
 
-    "X5 ephemeral ECDH fails with IllegalStateException when the selected provider returns a key that cannot agree" {
-        val real = Signer.Ephemeral { ec { } } as Signer.WithExportableKey
+    "ephemeral ECDH skips providers whose keys cannot perform key agreement" {
+        val real = Signer.Ephemeral { ec { } }
+        val peer = (real as ECDSASigner).publicKey
         withContext(ReviewArm(ephemeral = SigningOnlyEcdh(real))) {
-            shouldThrow<IllegalStateException> { KeyAgreementPrivateValue.ECDH.Ephemeral() }
+            val value = KeyAgreementPrivateValue.ECDH.Ephemeral().shouldBeInstanceOf<UsableECDHPrivateValue>()
+            value.keyAgreement(peer).size shouldBe 32
         }
-    }
-
-    "X5 ephemeral ECDH without a third-party key yields a usable value" {
-        val peer = (Signer.Ephemeral { ec { } } as ECDSASigner).publicKey
-        val value = KeyAgreementPrivateValue.ECDH.Ephemeral()
-        value.shouldBeInstanceOf<UsableECDHPrivateValue>()
-        value.keyAgreement(peer).size shouldBe 32
     }
 
     "private-key ECDH accepts any agreement-capable signer from a provider" {

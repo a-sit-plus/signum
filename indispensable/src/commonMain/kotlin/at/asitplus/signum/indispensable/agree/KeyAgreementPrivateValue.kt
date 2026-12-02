@@ -36,12 +36,12 @@ suspend fun KeyAgreementPrivateValue.keyAgreement(publicValue: KeyAgreementPubli
         is UsableECDHPrivateValue -> this.keyAgreement(publicValue.requireECDHPeer())
         is EcdsaPrivateKey.WithPublicKey -> {
             val peer = publicValue.requireECDHPeer()
-            val config = DSL.resolve(::InMemorySignerConfiguration) { keyAgreement = true }
-            val signer = ServiceLoader.load<InMemoryKeysProvider>().get(this) {
-                createSignerForKey(EcdsaAlgorithm.withSHA256, it, config)
-            }
-            check(signer is UsableECDHPrivateValue) { "Selected signer does not support ECDH key agreement" }
-            signer.keyAgreement(peer)
+            // Select on the agreement capability rather than on a concrete signer type, so that a provider returning
+            // any signer that can perform ECDH for this key is usable.
+            val config = DSL.resolve(::InMemorySignerConfiguration, null)
+            ServiceLoader.load<InMemoryKeysProvider>().get(this) {
+                createSignerForKey(EcdsaAlgorithm.withSHA256, it, config) as? UsableECDHPrivateValue
+            }.keyAgreement(peer)
         }
 
         else -> throw UnsupportedCryptoException("Key agreement is not supported for ${this::class.simpleName ?: "<unknown>"}")

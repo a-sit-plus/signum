@@ -100,7 +100,6 @@ class RemoteHsm(
     @Volatile var offered: Set<String> = setOf("digest", "hmac", "supports", "generate", "import")
 
     /** Whether the client-side key provider offers keys for ECDH key agreement; if not, it declines such requests up front. */
-    @Volatile var ecdh: Boolean = true
 
     /** Whether the providers signal a late decline (see [Fault.Unsupported]) by throwing instead of returning `null`. */
     @Volatile var lateDeclineThrows: Boolean = false

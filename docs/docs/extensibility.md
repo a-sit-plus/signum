@@ -578,9 +578,10 @@ HPKE has fixed suites, and the X25519 and X448 KEMs throw `UnsupportedCryptoExce
 
 ### ECDH Through a Provider
 
-Signum sets `InMemorySignerConfiguration.keyAgreement` when generating an ephemeral ECDH key or creating a signer for
-agreement with an `EcdsaPrivateKey`. Return a signer implementing `UsableECDHPrivateValue` or decline before generating
-or importing the key. If the selected signer lacks that capability, the ECDH call throws `IllegalStateException`.
+ECDH is the exception. An `InMemoryKeysProvider` whose signer implements `UsableECDHPrivateValue` is selected in two places:
+
+- for **ephemeral** ECDH (`KeyAgreementPrivateValue.ECDH.Ephemeral`), configured through the provider's own `ec { }` option (see [DSL Extensibility](#dsl-extensibility)), and
+- for **agreement with an `EcdsaPrivateKey`**: Signum asks the registered `InMemoryKeysProvider`s through `createSignerForKey` and uses the first signer that implements `UsableECDHPrivateValue`.
 
 That is how a cryptography-kotlin-backed provider can run Signum's ECDH entry points on a different crypto library.
 

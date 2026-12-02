@@ -178,7 +178,6 @@ object RemoteKeysProvider : InMemoryKeysProvider {
     override suspend fun makeEphemeralSigner(config: EphemeralSignerConfiguration): RemoteEcdsaSigner? {
         val hsm = armedHsm() ?: return null
         if ("generate" !in hsm.offered) return null
-        if (config.keyAgreement && !hsm.ecdh) return null // declines on the ECDH intent before generating
         val ec = config.ec.v ?: return null
         val curve = ec.curve.jcaName ?: return null
         val answer = hsm.providerCall("generate", "curve" to curve)
@@ -193,7 +192,6 @@ object RemoteKeysProvider : InMemoryKeysProvider {
     ): RemoteEcdsaSigner? {
         val hsm = armedHsm() ?: return null
         if ("import" !in hsm.offered) return null
-        if (config.keyAgreement && !hsm.ecdh) return null // declines on the ECDH intent before importing
         if (algorithm !is EcdsaAlgorithm || privateKey !is EcdsaPrivateKey.WithPublicKey) return null
         val publicKey = privateKey.publicKey
         if (publicKey.curve.jcaName == null) return null

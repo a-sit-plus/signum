@@ -75,7 +75,6 @@ sealed class SupremeIosEphemeralSigner(internal val privateKey: OwnedCFValue<Sec
 object SupremeIosInMemoryKeysProvider : InMemoryKeysProvider {
     override suspend fun makeEphemeralSigner(config: EphemeralSignerConfiguration): Signer.WithExportableKey? {
         val alg = DSL.options(config.ec, config.rsa) ?: return null
-        if (alg !is EphemeralEcdsaConfiguration && config.keyAgreement) return null
         if (alg is EphemeralEcdsaConfiguration && !alg.curve.isBuiltIn) return null
         memScoped {
             val attr = createCFDictionary {
@@ -139,7 +138,7 @@ object SupremeIosInMemoryKeysProvider : InMemoryKeysProvider {
             }
             is RsaAlgorithm -> {
                 require(privateKey.publicKey is RsaPublicKey) { "Trying to use a non-RSA private key (${privateKey::class.simpleName}) with $algorithm" }
-                if (privateKey !is RsaPrivateKey || config.keyAgreement) return null
+                if (privateKey !is RsaPrivateKey) return null
                 val imported = redactProviderFailure("Cannot import RSA private key for signing") { privateKey.toSecKey() }
                 SupremeIosEphemeralSigner.RSA(imported, privateKey.publicKey, algorithm)
             }

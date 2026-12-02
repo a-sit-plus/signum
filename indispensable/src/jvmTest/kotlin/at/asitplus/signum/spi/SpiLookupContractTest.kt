@@ -109,7 +109,7 @@ val SpiLookupContractTest by testSuite {
         val opaque = providers.getWithUnknown<Request, Any, Opaque>(source, ::Opaque) { handle() } as Opaque
         opaque.realSourceRepresentation shouldBeSameInstanceAs source
         opaque.lookupResult.suppressedExceptions.single() shouldBeSameInstanceAs diagnostic
-        opaque.toString() shouldBe "Opaque(unsupported Request)"
+        opaque.toString() shouldBe "Failed to parse (Request)"
         opaque.sourceRepresentation.toString() shouldBe "Request"
         shouldThrow<UnsupportedCryptoException> { opaque.use() }.message.orEmpty() shouldNotContain "private diagnostic"
     }

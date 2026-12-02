@@ -29,7 +29,6 @@ import at.asitplus.signum.indispensable.sign.verify
 import at.asitplus.signum.remote.RemoteHsm
 import at.asitplus.signum.remote.RemoteEcdsaSigner
 import at.asitplus.signum.remote.RemoteEcdsaVerifier
-import at.asitplus.signum.supreme.agree.Ephemeral
 import at.asitplus.signum.remote.RemoteHsm.Fault
 import at.asitplus.signum.remote.armed
 import at.asitplus.signum.remote.awaitOutcome
@@ -498,41 +497,16 @@ val Layer2RemoteTest by matrixSuite {
     }
 
     // ------------------------------------------------------------------------------------------ X5
-    "X5 key agreement fails with IllegalStateException when the selected provider returns a signer that cannot agree" {
-        val key: KeyAgreementPrivateValue = EcdsaPrivateKey.WithPublicKey(Canary.scalar, ECCurve.SECP_256_R_1)
+    "X5 key agreement skips a signing-only provider and uses the next provider" {
+        val key = EcdsaPrivateKey.WithPublicKey(Canary.scalar, ECCurve.SECP_256_R_1)
         val peer = EcdsaPrivateKey.WithPublicKey(Canary.scalar + 1, ECCurve.SECP_256_R_1)
+        val expected = (peer as KeyAgreementPrivateValue).keyAgreement(key.publicKey)
         val scenario = Scenario().apply { offerSigningOnlyKey = true }
-        val ex = shouldThrow<IllegalStateException> { scenario.armed { key.keyAgreement(peer.publicKey) } }
-        Canary.scan(ex, Canary.needles("scalar", Canary.scalar)) shouldBe emptySet()
+        scenario.armed { (key as KeyAgreementPrivateValue).keyAgreement(peer.publicKey) } shouldBe expected
         scenario.calls.get() shouldBe 1
     }
 
-    // ------------------------------------------------------------------------------------------ X6: ECDH intent
-    "X6 ephemeral ECDH carries the intent: a provider without key agreement declines before generating a key" {
-        RemoteHsm().use { hsm ->
-            hsm.ecdh = false
-            val peer = Signer.Ephemeral { ec { } }.publicKey as at.asitplus.signum.indispensable.sign.EcdsaPublicKey
-            val value = hsm.armed { KeyAgreementPrivateValue.ECDH.Ephemeral() }
-            value.keyAgreement(peer).size shouldBe 32
-            hsm.log.size shouldBe 0
-            hsm.keysCreated.get() shouldBe 0
-        }
-    }
-
-    "X6 private-key ECDH carries the intent: a provider without key agreement declines before importing the key" {
-        RemoteHsm().use { hsm ->
-            hsm.ecdh = false
-            val ecKey = EcdsaPrivateKey.WithPublicKey(Canary.scalar, ECCurve.SECP_256_R_1)
-            val key: KeyAgreementPrivateValue = ecKey
-            val peer = EcdsaPrivateKey.WithPublicKey(Canary.scalar + 1, ECCurve.SECP_256_R_1)
-            val peerValue: KeyAgreementPrivateValue = peer
-            val expected = peerValue.keyAgreement(ecKey.publicKey)
-            hsm.armed { key.keyAgreement(peer.publicKey) } shouldBe expected
-            hsm.log.size shouldBe 0 // the private key never left
-        }
-    }
-
-    "X6 a provider with key agreement serves the ECDH intent" {
+    "X6 a provider with key agreement serves the request" {
         RemoteHsm().use { hsm ->
             val ecKey = EcdsaPrivateKey.WithPublicKey(Canary.scalar, ECCurve.SECP_256_R_1)
             val key: KeyAgreementPrivateValue = ecKey

@@ -95,7 +95,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * Remove `JsonWebKey.fromIosEncoded`, `CoseKey.fromIosEncoded` and the deprecated `at.asitplus.signum.indispensable.josef.io.InstantLongSerializer`
 * Provider selection and algorithm extensibility:
     * Route typed SPKI conversion for non-built-in EC curves through registered public-key codecs
-    * Pass the ECDH capability requirement to in-memory providers before key generation or import. Fall back to the built-in NIST JCA mapping when registered providers decline.
+    * Select ECDH-capable provider results for ephemeral ECDH and private-key agreement. Fall back to the built-in NIST JCA mapping when registered providers decline.
     * Let each `AESDefinition` enumerate its own instances and aggregate presets at the root. Skip providers that fail non-fatally while contributing `entries`.
     * Compare ECDSA required curves by identity in equality, matching curve selection
     * Add `SignatureAlgorithm.equalsCryptographically` and `cryptographicHashCode`, which ignore format-specific metadata such as an ECDSA required curve. Certificates and CSRs compare and hash their signature algorithms this way, so values signed with a curve-bound signer equal their decoded X.509 form, and decoded `TbsCertificate`s can be signed and verified with curve-bound signers and verifiers

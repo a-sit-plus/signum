@@ -8,7 +8,7 @@ import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.WithSourceRepresentation
 import at.asitplus.signum.indispensable.installIndispensable
 import at.asitplus.signum.indispensable.misc.BitLength
-import at.asitplus.signum.indispensable.misc.ConsumptionGuardedSequence
+import at.asitplus.signum.indispensable.misc.getWithStreamingInput
 
 /** A digest (hash function) algorithm. */
 interface Digest : WithSourceRepresentation {
@@ -66,11 +66,9 @@ interface DigestOperationProvider {
  * @throws at.asitplus.signum.UnsupportedCryptoException if no provider supports this digest
  * @throws IllegalStateException if a provider declines after obtaining the iterator
  */
-suspend fun Digest.digest(data: Sequence<ByteArray>): ByteArray {
-    val guarded = ConsumptionGuardedSequence(data)
-    return ServiceLoader.load<DigestOperationProvider>().get(this, { guarded.checkCanDecline("Digest computation", it) }) {
-        doDigest(it, guarded)
+suspend fun Digest.digest(data: Sequence<ByteArray>): ByteArray =
+    ServiceLoader.load<DigestOperationProvider>().getWithStreamingInput(this, data, "Digest computation") { digest, input ->
+        doDigest(digest, input)
     }
-}
 /** Computes this digest over [data]. */
 suspend fun Digest.digest(data: ByteArray) = digest(sequenceOf(data))

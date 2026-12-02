@@ -124,7 +124,7 @@ object SupremeJVMInMemoryKeysProvider : InMemoryKeysProvider {
                         publicKey = pair.public.toPublicKey() as EcdsaPublicKey,
                         signatureAlgorithm = EcdsaAlgorithm(alg.digest, alg.curve))
                 }
-            is EphemeralRsaConfiguration -> if (config.keyAgreement) null else
+            is EphemeralRsaConfiguration ->
                 getKPGInstance("RSA", config.jvm.v.provider).run {
                     initialize(RSAKeyGenParameterSpec(alg.bits, RSAKeyGenParameterSpec.F4))
                     generateKeyPair()
@@ -145,7 +145,7 @@ object SupremeJVMInMemoryKeysProvider : InMemoryKeysProvider {
         when (algorithm) {
             is RsaAlgorithm -> {
                 require(privateKey.publicKey is RsaPublicKey) { "Trying to use a non-RSA private key (${privateKey::class.simpleName}) with $algorithm" }
-                if (privateKey !is at.asitplus.signum.indispensable.sign.RsaPrivateKey || config.keyAgreement) return null
+                if (privateKey !is at.asitplus.signum.indispensable.sign.RsaPrivateKey) return null
                 val imported = redactProviderFailure("Cannot import RSA private key for signing") { privateKey.toJcaPrivateKey() }
                 return SupremeEphemeralJvmSigner.RSA(imported, config.jvm.v.provider, privateKey.publicKey, algorithm)
             }

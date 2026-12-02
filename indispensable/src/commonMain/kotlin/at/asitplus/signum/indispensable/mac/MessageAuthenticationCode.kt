@@ -10,7 +10,7 @@ import at.asitplus.signum.indispensable.WithSourceRepresentation
 import at.asitplus.signum.indispensable.installIndispensable
 import at.asitplus.signum.indispensable.misc.BitLength
 import at.asitplus.signum.indispensable.misc.bit
-import at.asitplus.signum.indispensable.misc.ConsumptionGuardedSequence
+import at.asitplus.signum.indispensable.misc.getWithStreamingInput
 
 /** A message authentication code algorithm. */
 interface MessageAuthenticationCode : WithSourceRepresentation {
@@ -58,12 +58,11 @@ interface MessageAuthenticationCode : WithSourceRepresentation {
  * @throws UnsupportedCryptoException if no provider supports this MAC
  * @throws IllegalStateException if a provider declines after obtaining the iterator
  */
-suspend fun MessageAuthenticationCode.mac(key: ByteArray, msg: Sequence<ByteArray>): ByteArray {
-    val guarded = ConsumptionGuardedSequence(msg)
-    return ServiceLoader.load<MessageAuthenticationCodeOperationProvider>().get(this, { guarded.checkCanDecline("MAC computation", it) }) {
-        doMAC(it, key, guarded)
-    }
-}
+suspend fun MessageAuthenticationCode.mac(key: ByteArray, msg: Sequence<ByteArray>): ByteArray =
+    ServiceLoader.load<MessageAuthenticationCodeOperationProvider>()
+        .getWithStreamingInput(this, msg, "MAC computation") { mac, input ->
+            doMAC(mac, key, input)
+        }
 /** Computes this MAC over [msg] using [key]. */
 suspend fun MessageAuthenticationCode.mac(key: ByteArray, msg: ByteArray) = mac(key, sequenceOf(msg))
 /** Computes this MAC over the concatenation of [msg] using [key]. */
