@@ -158,30 +158,44 @@ interface AttributeTypeAndValue : Identifiable, WithSourceRepresentation {
         }
 
         /** Constructs an attribute from a string like `CN=Alice`. */
-        fun fromString(str: String): AttributeTypeAndValue {
-            val parts = str.splitFirstUnescaped('=')
-            if (parts.size != 2) throw UnsupportedCryptoException("Invalid ATV string: $str")
-            return fromString(parts[0], parts[1])
-        }
+        fun fromString(str: String) = catchingUnwrappedAs(a = ::UnsupportedCryptoException) {
+            val parts = str.splitFirstUnescaped( '=')
+            if (parts.size != 2) throw Asn1Exception("Invalid ATV string: $str")
+            fromString(parts[0], parts[1])
+        }.getOrThrow()
 
         /** Constructs an attribute from a type-value pair. */
-        fun fromString(type: String, value: String): AttributeTypeAndValue {
-            val (key, resolvedValue) = catchingUnwrappedAs(a = ::UnsupportedCryptoException) {
-                val trimmed = type.trim()
-                val key = if (trimmed.firstOrNull()?.isDigit() == true)
-                    AttributeTypeAndValueProvider.Key(ObjectIdentifier(trimmed))
-                else AttributeTypeAndValueProvider.Key(trimmed.uppercase())
+        fun fromString(type: String, value: String): AttributeTypeAndValue = catchingUnwrappedAs(a = ::UnsupportedCryptoException) {
+            // covered options:
+            // oid=kotlinstring
+            // oid=#hexstring
+            // alias=kotlinstring
+            // alias=#hexstring
+            val key = type.trim()
+            val oid =
+                if (key.firstOrNull()?.isDigit() == true) {
+                    // digit: dot-notation OID
+                    AttributeTypeAndValueProvider.Key(ObjectIdentifier(key))
+                } else {
+                    // not digit: string alias
+                    AttributeTypeAndValueProvider.Key(key.trim().uppercase())
+                }
 
-                val v = value.trim()
-                // RFC 4514 §2.4 uses hex-encoded BER. The built-in fallback accepts DER.
-                val parsed = if (v.firstOrNull() == '#') {
-                    require(v.length > 1 && v.length % 2 == 1)
+            val v = value.trim()
+            // RFC 4514 §2.4 uses hex-encoded BER. The built-in fallback accepts DER.
+            val resolvedValue =
+                if (v.firstOrNull() == '#') {
+                    require(v.length > 1)
+                    require(v.length % 2 == 1)
                     AttributeTypeAndValueProvider.Value(v.hexToByteArray(startIndex = 1))
-                } else AttributeTypeAndValueProvider.Value(unescapeRfc2253(v))
-                key to parsed
-            }.getOrThrow()
-            return ServiceLoader.load<AttributeTypeAndValueProvider>().get(type) { decodeATV(key, resolvedValue) }
-        }
+                } else {
+                    AttributeTypeAndValueProvider.Value(unescapeRfc2253(v))
+                }
+
+            ServiceLoader.load<AttributeTypeAndValueProvider>().get(type) {
+                decodeATV(oid, resolvedValue)
+            }
+        }.getOrThrow()
     }
 }
 

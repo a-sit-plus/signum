@@ -33,7 +33,6 @@ kotlin {
             implementation(project(":indispensable-josef"))
             implementation(project(":internals-test"))
             // remote-provider harness (test-only)
-            implementation(ktor("client-core"))
             implementation(ktor("client-mock"))
         }
     }

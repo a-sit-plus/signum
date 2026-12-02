@@ -120,6 +120,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * kotlinx.serialization 1.13.0
     * kotlinx.io 0.9.3
     * bignum 0.4.0
+    * Ktor 3.6.1 for the remote-provider tests
 
 ## 3.26.0 / 0.16.0
 * Fix StrongBox `PREFERRED` actually preferring strongbox, which is now the default for HW-backed keys on Android

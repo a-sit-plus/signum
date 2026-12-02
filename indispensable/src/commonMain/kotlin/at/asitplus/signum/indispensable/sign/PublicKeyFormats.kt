@@ -211,12 +211,9 @@ object IndispensableAsn1PublicKeyFormatsProvider : Asn1PublicKeyFormatProvider, 
 
     override fun decodeFromAsn1(publicKeyInfo: SubjectPublicKeyInfo) = when(publicKeyInfo.algorithmOid) {
         EcdsaPublicKey.oid -> {
-            if (publicKeyInfo.algorithmParameters is Asn1Structure) null // explicit parameters belong to other providers
-            else {
-                val spki = Sec1EcPublicKeyInfo.of(publicKeyInfo, Signum.Der)
-                if (BuiltInECCurve.entries.none { it.oid == spki.curveOid }) null
-                else EcdsaPublicKey.fromAsn1.SEC1(spki)
-            }
+            val spki = Sec1EcPublicKeyInfo.of(publicKeyInfo, Signum.Der)
+            if (BuiltInECCurve.entries.none { it.oid == spki.curveOid }) null
+            else EcdsaPublicKey.fromAsn1.SEC1(spki)
         }
         RsaPublicKey.oid -> RsaPublicKey.fromAsn1(publicKeyInfo)
         else -> null

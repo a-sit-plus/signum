@@ -85,12 +85,10 @@ object AttributeAsn1Provider : AttributeTypeAndValueAsn1Provider {
 
 /** [CsrAttributeAsn1Provider] for the [ExtensionRequest] attribute. A malformed attribute throws. */
 object ExtensionRequestCsrProvider : CsrAttributeAsn1Provider {
-    override fun decodeFromAsn1(value: Pkcs10CsrAttribute): CsrAttribute? {
-        if (value.oid != CsrAttribute.EXTENSION_REQUEST_OID) return null
-        require(value.value.size == 1) { "Expected exactly one value, found ${value.value.size}" }
-        val extensions = value.value.single().asSequence()
-        return ExtensionRequest(extensions.map { CertificateExtension.fromAsn1(it) })
-    }
+    override fun decodeFromAsn1(value: Pkcs10CsrAttribute): CsrAttribute? =
+        if (value.oid == CsrAttribute.EXTENSION_REQUEST_OID)
+            ExtensionRequest(value.value.single().asSequence().map { CertificateExtension.fromAsn1(it) })
+        else null
 
     override fun encodeToAsn1(value: CsrAttribute): Pkcs10CsrAttribute? = when (value) {
         is ExtensionRequest -> Pkcs10CsrAttribute.ExtensionRequest(value.extensions.map { it.asn1.toRepresentation() }, Signum.Der)
