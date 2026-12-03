@@ -186,6 +186,8 @@ Signatures and MACs cover the protected header **as the sender encoded it**
 a different order, and re-encoding a parsed header does not necessarily reproduce the signed bytes.
 Signum therefore keeps the received bytes of the protected header (`CoseBytes.rawProtectedHeader`) next to the parsed `CoseHeader`.
 They are used to rebuild the signature or MAC input, for serialization, and for equality of `CoseSigned` and `CoseMac`.
+The one exception concerns an empty header sent as an empty map (`h'a0'`): as RFC 9052 requires, it enters the signature
+or MAC input as a zero-length byte string, while serialization still writes the received bytes.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-raw-protected-header"
