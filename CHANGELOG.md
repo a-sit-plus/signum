@@ -99,9 +99,8 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Let each `AESDefinition` enumerate its own instances and aggregate presets at the root. Skip providers that fail non-fatally while contributing `entries`.
     * Compare ECDSA required curves by identity in equality, matching curve selection
     * Add `SignatureAlgorithm.equalsCryptographically` and `cryptographicHashCode`, which ignore format-specific metadata such as an ECDSA required curve. Certificates and CSRs compare and hash their signature algorithms this way, so values signed with a curve-bound signer equal their decoded X.509 form, and decoded `TbsCertificate`s can be signed and verified with curve-bound signers and verifiers
-    * Try the next provider after a null result or a non-fatal failure. Collect failures in lookup order on exhaustion, identify requests by type, and render opaque values using type metadata only.
+    * Try the next provider after a null result or a non-fatal failure. Collect failures in lookup order on exhaustion, identify requests by type, and render opaque values using type metadata only. `UnsupportedCryptoException` opts out of coroutine stack-trace recovery, so the collected failures stay attached when it crosses coroutine boundaries.
     * Stop digest and MAC lookup on a failure after the input iterator has been obtained.
-    * Add `redactProviderFailure` for confidential input and use it in built-in private-key parsing and conversion.
     * Preserve unsupported PKCS#8 as byte-exact `PrivateKey.Unknown` values.
     * Roll back Android Key Store entries left by failed key creation.
     * Make `JavaKeyStoreOperationsProvider.createKeyPair` and `getJKSSigner` suspending (**breaking**). Add `suspend` to overrides. JKS publishes an alias after key creation and signer resolution succeed, and concurrent creates for the alias preserve the first successful entry.

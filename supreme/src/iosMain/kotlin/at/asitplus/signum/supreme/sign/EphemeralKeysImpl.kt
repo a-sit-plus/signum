@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalForeignApi::class)
+@file:OptIn(ExperimentalForeignApi::class, at.asitplus.signum.SignumInternals::class)
 
 package at.asitplus.signum.supreme.sign
 

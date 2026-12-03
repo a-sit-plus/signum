@@ -13,7 +13,7 @@ import at.asitplus.signum.indispensable.pki.TbsCertificationRequest
 /**
  * Generates in-memory keys and creates signers for existing private keys.
  * A null result or a non-fatal failure lets the next provider try. Clean up any side effects before declining
- * and use [at.asitplus.signum.indispensable.redactProviderFailure] for failures that could expose key material.
+ * and keep key material out of exception messages, causes and `toString()`.
  * Every other exception propagates unchanged.
  */
 interface InMemoryKeysProvider {

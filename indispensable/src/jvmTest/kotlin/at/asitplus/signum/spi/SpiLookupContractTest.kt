@@ -6,18 +6,20 @@ import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.realSourceRepresentation
-import at.asitplus.signum.indispensable.redactProviderFailure
 import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeSameInstanceAs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -102,6 +104,15 @@ val SpiLookupContractTest by testSuite {
         }
     }
 
+    test("exhaustion keeps its suppressed failures across coroutine boundaries") {
+        val offline = IOException("offline")
+        val providers = ServiceLoader.ServiceProviders("test", listOf(Provider { throw offline }))
+        val failure = shouldThrow<UnsupportedCryptoException> {
+            withContext(Dispatchers.Default) { async { providers.get(Unit) { handle() } }.await() }
+        }
+        failure.suppressedExceptions.single() shouldBeSameInstanceAs offline
+    }
+
     test("opaque values retain lookup failures without rendering the source or diagnostics") {
         val diagnostic = IOException("private diagnostic")
         val providers = ServiceLoader.ServiceProviders("test", listOf(Provider { throw diagnostic }))
@@ -114,19 +125,4 @@ val SpiLookupContractTest by testSuite {
         shouldThrow<UnsupportedCryptoException> { opaque.use() }.message.orEmpty() shouldNotContain "private diagnostic"
     }
 
-    test("redaction keeps only the supplied description and preserves cancellation") {
-        val secret = IOException("secret message", IllegalArgumentException("secret cause")).apply {
-            addSuppressed(IllegalStateException("secret suppressed failure"))
-        }
-        val safe = shouldThrow<IllegalArgumentException> {
-            redactProviderFailure("Cannot decode key") { throw secret }
-        }
-        safe.message shouldBe "Cannot decode key"
-        safe.cause shouldBe null
-        safe.suppressedExceptions shouldBe emptyList()
-
-        val cancellation = CancellationException("cancelled")
-        shouldThrow<CancellationException> { redactProviderFailure("Cannot decode key") { throw cancellation } }
-            .shouldBeSameInstanceAs(cancellation)
-    }
 }

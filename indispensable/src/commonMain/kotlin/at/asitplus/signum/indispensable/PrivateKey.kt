@@ -46,7 +46,7 @@ interface PrivateKey : WithSourceRepresentation {
 // @Service
 /**
  * Converts [PrivateKey]s to and from PKCS#8. Return `null` for inputs this provider does not handle.
- * Throw for malformed input in a recognised format and use [redactProviderFailure] to protect key material.
+ * Throw for malformed input in a recognised format and keep key material out of exception messages, causes and `toString()`.
  */
 interface Asn1PrivateKeyFormatProvider {
     /** Return the ASN.1 representation, or null if this provider does not support the value. */

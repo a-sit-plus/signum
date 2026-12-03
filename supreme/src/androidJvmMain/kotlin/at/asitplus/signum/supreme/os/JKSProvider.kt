@@ -307,6 +307,8 @@ class JKSProvider internal constructor (private val access: JKSAccessor)
             validUntil = Clock.System.now() + config.certificateValidityPeriod,
             publicKey = keyPair.public.toPublicKey()
         )
+        // The self-signed certificate is signed through the registered InMemoryKeysProviders (falling back to JCA),
+        // so an in-memory provider that exports keys (e.g. imports them into a remote HSM) sees JKS keys too.
         val signer = try {
             certAlg.signerFor(keyPair.private.toPrivateKey()) { jvm { provider = config.provider } }
         } catch (_: UnsupportedCryptoException) {

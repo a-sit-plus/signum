@@ -1,3 +1,5 @@
+@file:OptIn(at.asitplus.signum.SignumInternals::class)
+
 package at.asitplus.signum.indispensable
 
 import at.asitplus.awesn1.toAsn1Integer
@@ -102,10 +104,10 @@ interface JcaMappingProvider {
     /** Maps this JCA PublicKey instance to a PublicKey. */
     fun jcaPublicKeyToPublicKey(publicKey: JCAPublicKey): PublicKey? { return null }
 
-    /** Maps a Signum private key to JCA. Keep confidential data out of failures using [redactProviderFailure]. */
+    /** Maps a Signum private key to JCA. Keep confidential data out of failures. */
     fun privateKeyToJcaPrivateKey(privateKey: PrivateKey): JCAPrivateKey? { return null }
 
-    /** Maps a JCA private key to Signum. Keep confidential data out of failures using [redactProviderFailure]. */
+    /** Maps a JCA private key to Signum. Keep confidential data out of failures. */
     fun jcaPrivateKeyToPrivateKey(privateKey: JCAPrivateKey): PrivateKey.WithPublicKey? { return null }
 
     /** Resolves a JCA curve name, or returns null when the provider does not recognize it. */

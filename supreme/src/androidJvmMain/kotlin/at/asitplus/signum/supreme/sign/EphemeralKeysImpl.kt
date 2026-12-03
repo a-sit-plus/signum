@@ -1,3 +1,5 @@
+@file:OptIn(at.asitplus.signum.SignumInternals::class)
+
 package at.asitplus.signum.supreme.sign
 
 import at.asitplus.signum.dsl.EphemeralEcdsaConfiguration

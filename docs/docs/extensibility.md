@@ -89,13 +89,24 @@ Core provider installation is lazy and idempotent; it is also available explicit
 
 ### Cancellation
 
-Every `CancellationException` stops lookup and propagates unchanged. On the JVM and Android, interruption and fatal JVM errors also propagate. When a provider leaks its own cancellation, the calling coroutine can end silently even though its job was still active.
+Every `CancellationException` stops lookup and propagates unchanged. When a provider leaks its own cancellation, the calling coroutine can end silently even though its job was still active.
+
+Signum tells fatal from non-fatal failures exactly like KmmResult's `nonFatalOrThrow`:
+
+| Platform        | Fatal                                                                                                                                                  |
+|-----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
+| All             | `CancellationException`                                                                                                                                |
+| JVM and Android | additionally `VirtualMachineError` (such as `OutOfMemoryError` and `StackOverflowError`), `ThreadDeath`, `InterruptedException` and `LinkageError` |
+
+A fatal failure stops lookup and propagates unchanged. Everything else is non-fatal, including any other `Error` such as `AssertionError`, and lets the next provider try.
 
 Use `withTimeoutOrNull` for provider-owned deadlines and turn an elapsed deadline into an ordinary provider failure. If you catch cancellation from a timeout or scope you own, translate that cancellation at the provider boundary and let cancellation of the calling coroutine propagate.
 
-### Redaction
+### Confidential Data
 
-Provider exception messages, causes and suppressed exceptions can reach callers in lookup diagnostics. Keep confidential input and parser output out of those exceptions. Wrap code that handles confidential input in `redactProviderFailure` from `at.asitplus.signum.indispensable`, supplying a public description such as “Cannot decode private key”. For a non-fatal failure the helper throws an `IllegalArgumentException` with that description alone. Cancellation and fatal errors pass through unchanged.
+Signum does not redact the failures of your provider. Its exception messages, causes and suppressed exceptions can reach callers in lookup diagnostics, and the values your provider creates can reach logs through `toString()`.
+Keeping secrets out of them is **your responsibility as a provider implementer**: never put key material, confidential input or anything parsed from it into exceptions or `toString()`.
+Where a library you call might do so, catch its failure and throw your own exception with a public description, such as “Cannot decode private key”, instead.
 
 Opaque values retain both their source and the lookup diagnostic. Their `toString()` renders only type information. The registry uses the request type name when building the lookup message.
 
@@ -593,7 +604,7 @@ selection rules. This also applies to an application-owned remote HSM store.
 
 === "JVM and Android JKS"
 
-    Implement the suspending `JavaKeyStoreOperationsProvider.createKeyPair` and `getJKSSigner`. Return `null` for configurations or stored key types your adapter does not support. JKS obtains the public key from the stored certificate and publishes an alias after both key creation and signer resolution succeed.
+    Implement the suspending `JavaKeyStoreOperationsProvider.createKeyPair` and `getJKSSigner`. Return `null` for configurations or stored key types your adapter does not support. Null results and non-fatal failures in either function let the next operations provider try. JKS obtains the public key from the stored certificate and publishes an alias after both key creation and signer resolution succeed.
 
     The example decorates Supreme's own provider, which is the simplest way to extend: it only observes what the keystore does.
 

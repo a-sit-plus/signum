@@ -1,5 +1,8 @@
 package at.asitplus.signum
 
+import kotlinx.coroutines.CopyableThrowable
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+
 /** A cryptographic operation failed. */
 open class CryptoOperationFailed(message: String) : RuntimeException(message)
 
@@ -10,5 +13,12 @@ open class CryptoOperationFailed(message: String) : RuntimeException(message)
  * in lookup order. Providers are responsible for keeping confidential data out of these diagnostics and
  * cleaning up side effects before declining.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 open class UnsupportedCryptoException(message: String? = null, cause: Throwable? = null) :
-    UnsupportedOperationException(message, cause)
+    UnsupportedOperationException(message, cause), CopyableThrowable<UnsupportedCryptoException> {
+    /**
+     * Opts out of coroutine stack-trace recovery: a recovered copy would lose the suppressed provider failures, so
+     * callers always receive the original exception.
+     */
+    override fun createCopy(): UnsupportedCryptoException? = null
+}
