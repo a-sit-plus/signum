@@ -50,10 +50,10 @@ jobs:
           ORG_GRADLE_PROJECT_sonatypeUsername: ${{ secrets.PUBLISH_SONATYPE_USER }}
           ORG_GRADLE_PROJECT_sonatypePassword: ${{ secrets.PUBLISH_SONATYPE_PASSWORD }}
 
-      - name: Verify the PQC publications
+      - name: Verify the ML-DSA publications
         run: |
-          python3 .github/scripts/check-pqc-publications.py repo gradle.properties
-          ./gradlew -p .github/fixtures/pqc-consumer :consumer:compileKotlinJvm :consumer:compileKotlinJs :consumer:linkDebugFrameworkIosArm64 :consumer:linkDebugFrameworkIosSimulatorArm64
+          python3 .github/scripts/check-mldsa-publications.py repo gradle.properties
+          ./gradlew -p .github/fixtures/mldsa-consumer :consumer:compileKotlinJvm :consumer:compileKotlinJs :consumer:linkDebugFrameworkIosArm64 :consumer:linkDebugFrameworkIosSimulatorArm64
 
       - name: List published Maven-local artifacts
         if: success() || failure()        # always run so the table appears even if publish failed

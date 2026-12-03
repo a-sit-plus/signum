@@ -10,7 +10,7 @@ This page contains feature matrices, providing a detailed summary of what is and
 ## Targets
 
 The data modules _Indispensable_, _Indispensable PKIX_, _Indispensable Josef_, _Indispensable Cosef_ and
-_Indispensable PQC_ share one target set. _Supreme_ and _Supreme PQC_ run on the JVM, Android and iOS.
+_Indispensable ML-DSA_ share one target set. _Supreme_ and _Supreme ML-DSA_ run on the JVM, Android and iOS.
 
 | Target                                       | Data modules | _Supreme_ |
 |:---------------------------------------------|:------------:|:---------:|
@@ -134,18 +134,18 @@ Different block cipher modes of operation can be added on request.
 
 ### Post-Quantum Signatures
 
-`at.asitplus.signum:indispensable-pqc` provides ML-DSA-65 and ML-DSA-87 algorithms, keys,
-signatures and ASN.1 formats on all data-module targets. Call `Signum.installIndispensablePqc()`
+`at.asitplus.signum:indispensable-mldsa` provides ML-DSA-65 and ML-DSA-87 algorithms, keys,
+signatures and ASN.1 formats on all data-module targets. Call `Signum.installIndispensableMlDsa()`
 from `at.asitplus.signum.indispensable` to install the formats.
 
-`at.asitplus.signum:supreme-pqc` adds JVM signing and verification through JCA, Android Keystore
+`at.asitplus.signum:supreme-mldsa` adds JVM signing and verification through JCA, Android Keystore
 signing from API 37 with KeyMint 5, and CryptoKit signing on iOS 26 or later.
-Call `Signum.installSupremePqc()` from `at.asitplus.signum.supreme` to install the formats and operations.
+Call `Signum.installSupremeMlDsa()` from `at.asitplus.signum.supreme` to install the formats and operations.
 The `mlDsa` signing-key option is in `at.asitplus.signum.dsl`.
 
-Declare `supreme-pqc` directly or apply the [Modulator](https://github.com/a-sit-plus/modulator)
-plugin to the consuming Kotlin Multiplatform subproject. Modulator 0.1.0 resolves `supreme-pqc`
-when the matching `indispensable-pqc` and `supreme` dependencies are both declared as `api` or both
+Declare `supreme-mldsa` directly or apply the [Modulator](https://github.com/a-sit-plus/modulator)
+plugin to the consuming Kotlin Multiplatform subproject. Modulator 0.1.0 resolves `supreme-mldsa`
+when the matching `indispensable-mldsa` and `supreme` dependencies are both declared as `api` or both
 as `implementation` in the same source set. Use a source set covering only JVM, Android or iOS targets
 for this pair if the project also targets platforms such as JS or Wasm.
 

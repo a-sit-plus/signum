@@ -1,4 +1,4 @@
-name: Publish Supreme and PQC
+name: Publish Supreme and ML-DSA
 on: workflow_dispatch
 permissions:
   contents: read
@@ -20,8 +20,8 @@ jobs:
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: 26.4.1
-      - name: Publish Signum and the matched PQC add-ons to Sonatype
-        # Both carrier publications must identify the same Supreme PQC version.
+      - name: Publish Signum and the matched ML-DSA add-ons to Sonatype
+        # Both carrier publications must identify the same Supreme ML-DSA version.
         run: ./gradlew clean publishToSonatype closeSonatypeStagingRepository
         env:
           ORG_GRADLE_PROJECT_signingKeyId: ${{ secrets.PUBLISH_SIGNING_KEYID }}

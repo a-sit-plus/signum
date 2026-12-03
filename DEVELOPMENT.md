@@ -29,11 +29,11 @@ Each pull request will result in a single squashed feature commit on `developmen
 | `internals` | Shared internals of all modules (not documented in the manual, no API docs) |
 | `indispensable` | Data types, providers and the provider registry (`Signum`) |
 | `indispensable-pkix` | X.509 certificates, CSRs and PKIX types |
-| `indispensable-pqc` | Post-quantum signature algorithms, keys and formats on Indispensable targets |
+| `indispensable-mldsa` | Post-quantum signature algorithms, keys and formats on Indispensable targets |
 | `indispensable-josef` | JOSE types (JWS, JWE, JWK) |
 | `indispensable-cosef` | COSE types |
 | `supreme` | Cryptographic operations on JVM, Android and iOS |
-| `supreme-pqc` | Post-quantum signature operations on Supreme targets |
+| `supreme-mldsa` | Post-quantum signature operations on Supreme targets |
 | `extensibility-test` | Third-party-style extensions, proving that the extension points suffice (also hosts examples) |
 | `examples-cryptography-kotlin` | A cryptography-kotlin based provider for the web (JS-only examples) |
 | `internals-test` | Test helpers |
@@ -270,8 +270,8 @@ Create a release branch and do the usual commits, i.e. setting the version numbe
 
 ## Publishing
 
-Use the full publication workflow for PQC releases. Modulator records the exact versions of
-`indispensable-pqc`, `supreme` and `supreme-pqc` in the two carrier publications. Cut fresh
+Use the full publication workflow for ML-DSA releases. Modulator records the exact versions of
+`indispensable-mldsa`, `supreme` and `supreme-mldsa` in the two carrier publications. Cut fresh
 Indispensable and Supreme versions for a new matched release so both carriers point to the same bridge.
 
 Create a GPG key with `gpg --gen-key`, and export it with `gpg --keyring secring.gpg --export-secret-keys > ~/.gnupg/secring.gpg`. Be sure to publish it with `gpg --keyserver keyserver.ubuntu.com --send-keys <your-key-id>`. See also the information in the [Gradle docs](https://docs.gradle.org/current/userguide/signing_plugin.html).

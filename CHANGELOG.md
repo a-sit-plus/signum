@@ -7,9 +7,9 @@ at the cost of introducing breaking changes**
 
 See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for how to upgrade from Signum 3.x / Supreme 0.x.
 
-* Add ML-DSA-65 and ML-DSA-87 formats on all Indispensable targets via `indispensable-pqc` and
-  signature operations for JVM, Android and iOS via `supreme-pqc`. Modulator resolves the operations
-  add-on when both `indispensable-pqc` and `supreme` are declared in a supported source set.
+* Add ML-DSA-65 and ML-DSA-87 formats on all Indispensable targets via `indispensable-mldsa` and
+  signature operations for JVM, Android and iOS via `supreme-mldsa`. Modulator resolves the operations
+  add-on when both `indispensable-mldsa` and `supreme` are declared in a supported source set.
 
 * Align COSEF/JOSEF authentication APIs (**breaking**):
     * Shared specialized-key conversion contracts and COSEF conversions return values directly and throw on failure; remove conversion-specific `getOrThrow()` calls
