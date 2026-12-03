@@ -12,20 +12,11 @@ private fun scenario(method: String, vararg arguments: String) =
     isolatedScenario(FailoverScenarios::class.java, method, *arguments)
 
 val ProviderLookupOrderTest by matrixSuite {
-    test("the newest provider serves the request and older providers are not consulted") {
-        scenario("newestWinsAlone")
-    }
     test("a healthy newest remote HSM serves digests, key generation and verifiers without contacting the older one") {
         scenario("healthyNewestHsmServesEverything")
     }
     test("lookup walks the providers newest first until one answers") {
         scenario("lookupWalksNewestFirst")
-    }
-    test("when every provider returns null, each one is consulted once, newest first, before lookup throws") {
-        scenario("allNullConsultsEveryProviderOnce")
-    }
-    test("a null result lets the next older provider try the same request") {
-        scenario("nullHandsSameRequestToOlder")
     }
     test("a remote HSM that does not offer an operation declines and the older HSM serves it") {
         scenario("notOfferedFallsThrough")

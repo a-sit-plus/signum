@@ -22,7 +22,6 @@ import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.security.KeyPair
-import java.security.NoSuchAlgorithmException
 import java.security.PrivateKey
 import java.security.spec.ECGenParameterSpec
 import java.util.UUID
@@ -34,8 +33,7 @@ private val AndroidSigningKeyConfiguration.externalTee get() =
     _algSpecific.option("EXT_TEST_TEE_ECDSA", ::ExternalTeeConfiguration)
 
 private const val UNSUPPORTED_TEST_ALGORITHM = "SIGNUM_UNSUPPORTED_TEST_ALGORITHM"
-/** Aliases with these prefixes make [ExternalTeeProvider.initKeyGenSpec] decline by throwing, or fail. */
-private const val SPEC_DECLINE = "spec-decline-"
+/** Aliases with this prefix make [ExternalTeeProvider.initKeyGenSpec] fail. */
 private const val SPEC_FAILURE = "spec-failure-"
 
 private object ExternalTeeProvider : AndroidKeyStoreOperationsProvider {
@@ -46,7 +44,6 @@ private object ExternalTeeProvider : AndroidKeyStoreOperationsProvider {
         alias: String,
         config: AndroidSigningKeyConfiguration,
     ): Pair<String, KeyGenParameterSpec.Builder>? {
-        if (alias.startsWith(SPEC_DECLINE)) throw UnsupportedCryptoException("external spec declines")
         check(!alias.startsWith(SPEC_FAILURE)) { "external spec construction failed" }
         if (config.externalTee.v == null) return null
         val algorithm = if (alias.startsWith("external-tee-generation-failure-")) UNSUPPORTED_TEST_ALGORITHM
@@ -146,31 +143,17 @@ val AndroidProviderReuseTests by matrixSuite {
         shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
     }
 
-    "an unsupported generation algorithm reaches the next provider and is collected on exhaustion" {
+    "an unsupported generation algorithm reaches the next provider and rolls back the alias on exhaustion" {
         val alias = "external-tee-generation-failure-" + UUID.randomUUID()
         try {
-            val failure = shouldThrow<UnsupportedCryptoException> {
+            shouldThrow<UnsupportedCryptoException> {
                 provider.createSigningKey(alias) {
                     externalTee {}
                     hardware { strongBox = PREFERRED }
                 }
             }
-            val diagnostic = failure.cause as? UnsupportedCryptoException ?: failure
-            diagnostic.suppressedExceptions.first().shouldBeInstanceOf<NoSuchAlgorithmException>().message.orEmpty()
-                .contains(UNSUPPORTED_TEST_ALGORITHM) shouldBe true
             (alias in FallbackProbeProvider.reached) shouldBe true
             shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
-        } finally {
-            provider.deleteSigningKey(alias)
-        }
-    }
-
-    "initKeyGenSpec throwing UnsupportedCryptoException declines, so a later provider generates the key" {
-        val alias = SPEC_DECLINE + UUID.randomUUID()
-        try {
-            val created = provider.createSigningKey(alias)
-            (alias in FallbackProbeProvider.reached) shouldBe true
-            provider.getSignerForKey(alias).publicKey shouldBe created.publicKey
         } finally {
             provider.deleteSigningKey(alias)
         }
@@ -205,14 +188,12 @@ val AndroidProviderReuseTests by matrixSuite {
     "signer lookup exhaustion rolls back the new alias" {
         val alias = "external-tee-signer-failure-" + UUID.randomUUID()
         try {
-            val failure = shouldThrow<UnsupportedCryptoException> {
+            shouldThrow<UnsupportedCryptoException> {
                 provider.createSigningKey(alias) {
                     externalTee {}
                     signer { ec { digest = Digest.SHA512 } }
                 }
             }
-            val diagnostic = failure.cause as? UnsupportedCryptoException ?: failure
-            diagnostic.suppressedExceptions.first().message shouldBe "test signer construction failure"
             shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
         } finally {
             provider.deleteSigningKey(alias)

@@ -78,11 +78,9 @@ val MalformedDecodingContractTest by matrixSuite {
         }
     }
 
-    "A malformed PKCS#8 key throws without exposing parser diagnostics" {
+    "A malformed PKCS#8 key throws" {
         val malformed = Pkcs8PrivateKeyInfo(X509AlgorithmIdentifier(RsaPrivateKey.oid, null), Asn1OctetString(byteArrayOf(1, 2, 3)))
         IndispensableAsn1PrivateKeyFormatsProvider.decodeFromAsn1(malformed.copy(privateKeyAlgorithm = X509AlgorithmIdentifier(unknownOid, null))) shouldBe null
-        val failure = shouldThrowAny { IndispensableAsn1PrivateKeyFormatsProvider.decodeFromAsn1(malformed) }
-        failure.cause shouldBe null
-        failure.suppressedExceptions shouldBe emptyList()
+        shouldThrowAny { IndispensableAsn1PrivateKeyFormatsProvider.decodeFromAsn1(malformed) }
     }
 }

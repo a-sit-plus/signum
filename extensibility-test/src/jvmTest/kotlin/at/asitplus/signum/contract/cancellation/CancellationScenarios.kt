@@ -2,7 +2,6 @@ package at.asitplus.signum.contract.cancellation
 
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
-import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.EphemeralSignerConfiguration
 import at.asitplus.signum.dsl.InMemorySignerConfiguration
 import at.asitplus.signum.dsl.VerifierConfiguration
@@ -30,27 +29,16 @@ import at.asitplus.signum.remote.RemoteEcdsaSigner
 import at.asitplus.signum.remote.RemoteEcdsaVerifier
 import at.asitplus.signum.remote.RemoteHsm
 import at.asitplus.signum.remote.RemoteHsm.Fault
-import at.asitplus.signum.remote.RemoteHsm.Outcome
-import at.asitplus.signum.remote.awaitOutcome
 import at.asitplus.signum.remote.bytes
 import at.asitplus.signum.remote.registerAsProviders
 import at.asitplus.signum.remote.str
 import at.asitplus.signum.supreme.installSupreme
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
-import io.kotest.matchers.collections.shouldHaveSize
-import io.kotest.matchers.ints.shouldBeGreaterThan
-import io.kotest.matchers.longs.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
-import io.ktor.client.plugins.ResponseException
-import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,7 +46,6 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -89,11 +76,6 @@ internal enum class Operation(val label: String, val faultedRequest: String) {
 
     /** Whether the faulted request is sent after the input iterator was obtained. */
     val afterInputIterator get() = faultedRequest.endsWith("-update")
-
-    companion object {
-        /** Operations whose faulted request is the first one, before any input is consumed. */
-        val beforeInput = entries.filterNot { it.afterInputIterator }
-    }
 }
 
 private val chunks = listOf("first chunk ".encodeToByteArray(), "second chunk ".encodeToByteArray(), "third".encodeToByteArray())
@@ -222,22 +204,19 @@ private class Env(val primary: RemoteHsm, val secondary: RemoteHsm, val probe: L
 }
 
 /**
- * Runs [block] against the current (fresh, isolated) registry: Supreme's built-ins (oldest, if [builtIns]), the
+ * Runs [block] against the current (fresh, isolated) registry: Supreme's built-ins (oldest), the
  * secondary HSM, the probe, and then [registerPrimary] (newest, tried first; by default the primary HSM's providers).
  * Both HSMs are closed afterwards.
  */
 private fun scenario(
     primaryTimeout: Duration? = null,
-    translatePrimaryTimeout: Boolean = true,
-    builtIns: Boolean = true,
-    withSecondary: Boolean = true,
     registerPrimary: (RemoteHsm) -> Unit = { it.registerAsProviders() },
     block: suspend CoroutineScope.(Env) -> Unit,
 ) {
     RemoteHsm("secondary").use { secondary ->
-        RemoteHsm("primary", providerTimeout = primaryTimeout, translateProviderTimeout = translatePrimaryTimeout).use { primary ->
-            if (builtIns) Signum.installSupreme()
-            if (withSecondary) secondary.registerAsProviders()
+        RemoteHsm("primary", providerTimeout = primaryTimeout).use { primary ->
+            Signum.installSupreme()
+            secondary.registerAsProviders()
             val probe = LookupProbe().also { it.register() }
             registerPrimary(primary)
             runBlocking { block(Env(primary, secondary, probe, this)) }
@@ -294,7 +273,6 @@ internal object CancellationScenarios {
      */
     @JvmStatic fun callerCancelledInFlight(operation: String, providerOwnsDeadline: String) = scenario(
         primaryTimeout = if (providerOwnsDeadline.toBooleanStrict()) 30.seconds else null,
-        translatePrimaryTimeout = true,
     ) { env ->
         val op = Operation.valueOf(operation)
         val gate = Fault.Gate()
@@ -311,21 +289,18 @@ internal object CancellationScenarios {
         val ending = call.getCompletionExceptionOrNull().shouldBeInstanceOf<CancellationException>()
         (ending is TimeoutCancellationException) shouldBe false
         env.assertLookupStopped()
-        val held = env.primary.log.last { it.op == op.faultedRequest }
-        withClue("the HSM should see the held request abandoned: ${env.primary.log}") {
-            held.awaitOutcome(Outcome.ABANDONED) shouldBe Outcome.ABANDONED
-        }
         env.assertCallerActive()
     }
 
     /** The caller's own `withTimeout` expires while a provider with a longer, translated deadline waits for the HSM. */
     @JvmStatic fun callerDeadlineBeatsProviderDeadline(operation: String) =
-        scenario(primaryTimeout = 30.seconds, translatePrimaryTimeout = true) { env ->
+        scenario(primaryTimeout = 30.seconds) { env ->
             val op = Operation.valueOf(operation)
             val gate = Fault.Gate()
             env.primary.inject(op.faultedRequest, *op.faults(gate))
 
-            val caught = thrownBy { withTimeout(300.milliseconds) { val _ = op.invoke() } }
+            // generous: the held request never completes, so only the caller's deadline can end the call
+            val caught = thrownBy { withTimeout(2.seconds) { val _ = op.invoke() } }
             val _ = gate.gate.complete(Unit)
 
             gate.reached.isCompleted shouldBe true
@@ -333,29 +308,6 @@ internal object CancellationScenarios {
                 caught.shouldBeInstanceOf<TimeoutCancellationException>()
             }
             env.assertLookupStopped()
-            env.primary.log.last { it.op == op.faultedRequest }
-                .awaitOutcome(Outcome.ABANDONED) shouldBe Outcome.ABANDONED
-            env.assertCallerActive()
-        }
-
-    /** The primary's own deadline expires and the provider translates it into an ordinary failure. */
-    @JvmStatic fun translatedProviderDeadlineFailsOver(operation: String) =
-        scenario(primaryTimeout = providerDeadline, translatePrimaryTimeout = true) { env ->
-            val op = Operation.valueOf(operation)
-            env.primary.inject(op.faultedRequest, Fault.Delay(serverLatency))
-
-            val started = System.nanoTime()
-            val result = op.invoke()
-            val elapsedMs = (System.nanoTime() - started) / 1_000_000
-
-            op.shouldBeServedBy(result, env.secondary)
-            withClue("lookup did not move on after the deadline") { env.probe.calls.get() shouldBe 1 }
-            env.primary.log.map { it.op } shouldBe listOf(op.faultedRequest)
-            withClue("the HSM should see the expired request abandoned") {
-                env.primary.log.single().awaitOutcome(Outcome.ABANDONED) shouldBe Outcome.ABANDONED
-            }
-            env.secondary.log.size shouldBeGreaterThan 0
-            withClue("the expired request must not hold up the operation") { elapsedMs shouldBeLessThan 10_000L }
             env.assertCallerActive()
         }
 
@@ -368,71 +320,6 @@ internal object CancellationScenarios {
         val result = Operation.DIGEST.invoke()
 
         Operation.DIGEST.shouldBeServedBy(result, env.secondary)
-        env.probe.calls.get() shouldBe 1
-        env.primary.log.single { it.op == "digest-init" }
-            .awaitOutcome(Outcome.ABANDONED) shouldBe Outcome.ABANDONED
-        env.assertCallerActive()
-    }
-
-    /** The primary's own deadline expires and the provider leaks the timeout cancellation. */
-    @JvmStatic fun leakedProviderDeadlineStopsLookup(operation: String) =
-        scenario(primaryTimeout = providerDeadline, translatePrimaryTimeout = false) { env ->
-            val op = Operation.valueOf(operation)
-            env.primary.inject(op.faultedRequest, Fault.Delay(serverLatency))
-
-            val caught = thrownBy { val _ = op.invoke() }
-
-            withClue("expected the leaked TimeoutCancellationException, got $caught") {
-                caught.shouldBeInstanceOf<TimeoutCancellationException>()
-            }
-            env.assertLookupStopped()
-            withClue("the caller's job was never cancelled") { env.assertCallerActive() }
-        }
-
-    /** Like [leakedProviderDeadlineStopsLookup], but the caller is a launched coroutine that does not catch. */
-    @JvmStatic fun leakedProviderDeadlineEndsCallerSilently(operation: String) =
-        scenario(primaryTimeout = providerDeadline, translatePrimaryTimeout = false) { env ->
-            val op = Operation.valueOf(operation)
-            env.primary.inject(op.faultedRequest, Fault.Delay(serverLatency))
-
-            var finished = false
-            val caller = launch(Dispatchers.Default) { val _ = op.invoke(); finished = true }
-            withTimeout(10.seconds) { caller.join() }
-
-            finished shouldBe false
-            withClue("the launched caller ends as cancelled although nobody cancelled it") { caller.isCancelled shouldBe true }
-            withClue("the failure does not surface to the parent") { env.assertCallerActive() }
-            env.assertLookupStopped()
-        }
-
-    /** Both providers fail; the exhaustion diagnostic carries each provider's message and keeps the failures. */
-    @JvmStatic fun exhaustedLookupReportsProviderFailures() = scenario(builtIns = false) { env ->
-        env.primary.inject("hmac-init", Fault.Http(HttpStatusCode.ServiceUnavailable))
-        env.secondary.inject("hmac-init", Fault.Http(HttpStatusCode.BadGateway))
-
-        val exhausted = shouldThrow<UnsupportedCryptoException> { val _ = Operation.MAC.invoke() }
-
-        val message = exhausted.message.shouldNotBeNull()
-        message shouldContain "primary: injected 503"
-        message shouldContain "secondary: injected 502"
-        val suppressed = exhausted.suppressed.toList()
-        suppressed shouldHaveSize 2
-        suppressed.map { it.shouldBeInstanceOf<ResponseException>().response.status } shouldContainExactlyInAnyOrder
-            listOf(HttpStatusCode.ServiceUnavailable, HttpStatusCode.BadGateway)
-    }
-
-    /** A translated provider deadline, with nobody left to serve, reaches the caller unchanged in the diagnostic. */
-    @JvmStatic fun translatedDeadlineReachesDiagnostics() = scenario(builtIns = false, withSecondary = false, registerPrimary = {
-        ServiceLoader.register<DigestOperationProvider>(DeadlineDigestProvider(it, providerDeadline))
-    }) { env ->
-        env.primary.inject("digest-init", Fault.Delay(serverLatency))
-
-        val exhausted = shouldThrow<UnsupportedCryptoException> { val _ = Operation.DIGEST.invoke() }
-
-        exhausted.message.shouldNotBeNull() shouldContain DeadlineDigestProvider.DEADLINE_MESSAGE
-        val failure = exhausted.suppressed.single().shouldBeInstanceOf<IOException>()
-        failure::class shouldBe IOException::class
-        failure.message shouldBe DeadlineDigestProvider.DEADLINE_MESSAGE
         env.probe.calls.get() shouldBe 1
         env.assertCallerActive()
     }

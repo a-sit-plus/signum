@@ -105,7 +105,6 @@ internal fun Sequence<ByteArray>.collect(): ByteArray = fold(ByteArray(0)) { acc
  */
 internal suspend fun RemoteHsm.providerCall(op: String, vararg fields: Pair<String, Any>): JsonObject {
     val timeout = providerTimeout ?: return call(op, *fields)
-    if (!translateProviderTimeout) return withTimeout(timeout) { call(op, *fields) }
     return try {
         withTimeout(timeout) { call(op, *fields) }
     } catch (_: TimeoutCancellationException) {

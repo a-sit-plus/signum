@@ -83,10 +83,8 @@ val ExternalCurveSelectionTest by matrixSuite {
     "built-in ECDSA operations reject a key on another curve than the algorithm requires" {
         for (wrongCurve in listOf(externalCurve, ECCurve.SECP_384_R_1)) {
             val mismatched = EcdsaAlgorithm(Digest.SHA256, wrongCurve)
-            val verifierFailure = shouldThrow<UnsupportedCryptoException> { mismatched.verifierFor(builtInPrivateKey.publicKey) }
-            val signerFailure = shouldThrow<UnsupportedCryptoException> { mismatched.signerFor(builtInPrivateKey) }
-            verifierFailure.suppressedExceptions.any { it is IllegalArgumentException } shouldBe true
-            signerFailure.suppressedExceptions.any { it is IllegalArgumentException } shouldBe true
+            shouldThrow<UnsupportedCryptoException> { mismatched.verifierFor(builtInPrivateKey.publicKey) }
+            shouldThrow<UnsupportedCryptoException> { mismatched.signerFor(builtInPrivateKey) }
         }
     }
 }

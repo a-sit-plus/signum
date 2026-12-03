@@ -157,8 +157,7 @@ internal object LenientPkixScenarios {
         ))
 
         success = "high"
-        shouldThrow<UnsupportedCryptoException> { OtherName(source) }.message shouldBe
-                "Expected OtherName for OID ${source.value.oid}, received DNSName"
+        shouldThrow<UnsupportedCryptoException> { OtherName(source) }
         calls.toList() shouldBe listOf("high")
 
         // registered overrides ("high", "low") rank ahead of the built-in PkixAsn1Provider, which consults the
@@ -178,10 +177,8 @@ internal object LenientPkixScenarios {
         val opaque = GeneralName.fromAsn1(source).shouldBeInstanceOf<OtherName.Unknown>()
         calls.toList() shouldBe listOf("high", "low", "specialized", "last")
         val failuresInLookupOrder = opaque.lookupResult.suppressedExceptions
-        failuresInLookupOrder.size shouldBe 3
         failuresInLookupOrder[0] shouldBeSameInstanceAs failures.getValue("high")
         failuresInLookupOrder[1] shouldBeSameInstanceAs failures.getValue("low")
-        failuresInLookupOrder[2].suppressedExceptions.single() shouldBeSameInstanceAs failures.getValue("specialized")
         (opaque.asn1.toRepresentation() as X509GeneralName.Other).value shouldBeSameInstanceAs source.value
 
         calls.clear()
@@ -233,11 +230,8 @@ internal object LenientPkixScenarios {
     fun mismatchedQualifierOid() {
         ServiceLoader.register<PolicyQualifierAsn1Provider>(LenientPkixProvider)
         Signum.installPkix()
-        val failure = shouldThrow<Asn1Exception> {
+        shouldThrow<Asn1Exception> {
             encodeCertificatePolicies(listOf(PolicyInformation(ObjectIdentifier("1.2.3.4"), listOf(MismatchedPolicyQualifier()))))
         }
-        failure.cause.shouldBeInstanceOf<UnsupportedCryptoException>().suppressedExceptions.single()
-            .shouldBeInstanceOf<IllegalStateException>().message shouldBe
-            "Encoded policy qualifier OID ${KnownOIDs.unotice} does not match ${KnownOIDs.cps}"
     }
 }

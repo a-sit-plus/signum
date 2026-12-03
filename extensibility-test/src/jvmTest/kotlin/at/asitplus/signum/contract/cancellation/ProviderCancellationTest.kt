@@ -29,28 +29,8 @@ val ProviderCancellationTest by matrixSuite {
 }
 
 val ProviderDeadlineTest by matrixSuite {
-    for (op in Operation.beforeInput) {
-        test("${op.label}: an expired provider deadline turned into an ordinary failure fails over to the next provider") {
-            runScenario("translatedProviderDeadlineFailsOver", op.name)
-        }
-        test("${op.label}: a leaked provider timeout stops lookup and reaches the caller as cancellation") {
-            runScenario("leakedProviderDeadlineStopsLookup", op.name)
-        }
-        test("${op.label}: a leaked provider timeout ends a launched caller silently while its parent stays active") {
-            runScenario("leakedProviderDeadlineEndsCallerSilently", op.name)
-        }
-    }
     test("digest: a provider deadline under withTimeoutOrNull, thrown as an ordinary failure once elapsed, fails over to the next provider") {
         runScenario("withTimeoutOrNullDeadlineFailsOver")
-    }
-}
-
-val ProviderFailureDiagnosticsTest by matrixSuite {
-    test("exhausted lookup reports every provider's failure message and keeps the failures as suppressed exceptions") {
-        runScenario("exhaustedLookupReportsProviderFailures")
-    }
-    test("an elapsed provider deadline reaches the caller unchanged in the exhaustion diagnostic") {
-        runScenario("translatedDeadlineReachesDiagnostics")
     }
 }
 

@@ -27,10 +27,8 @@ val RemoteKeyStoreTest by matrixSuite {
             runScenario("noAliasWhenNoProviderCompletes", stage)
         }
     }
-    for (rollback in listOf(true, false)) {
-        test("a JKS provider that fails after creating a remote key ${if (rollback) "and undoes it leaves the HSM clean" else "without undoing it leaves the key behind"}; the next provider gets the same request") {
-            runScenario("jksDeclineAfterRemoteKeyCreation", rollback.toString())
-        }
+    test("the store does not roll back a remote key left by a JKS provider that fails after creating it; the next provider gets the same request") {
+        runScenario("jksDeclineAfterRemoteKeyCreation")
     }
     test("a store used through SigningProvider owns its aliases and creates keys through its own operations providers") {
         runScenario("concreteStoreOwnsItsAliases")

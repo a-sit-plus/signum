@@ -10,7 +10,6 @@ import at.asitplus.signum.indispensable.SignumEncodingHelpers.encodeTo
 import at.asitplus.signum.indispensable.SourceRepresentationStorage
 import at.asitplus.signum.indispensable.pki.x500.OtherName
 import at.asitplus.testballoon.matrix.matrixSuite
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -51,8 +50,5 @@ val OtherNameConversionTest by matrixSuite {
         opaque.oid shouldBe source.oid
         opaque.toDocument() shouldBeSameInstanceAs source
         opaque.lookupResult shouldBeSameInstanceAs diagnostic
-        shouldThrow<UnsupportedCryptoException> {
-            ServiceLoader.load<OtherNameAsn1Provider>().get(opaque, OtherNameAsn1Provider::encodeToAsn1)
-        } shouldBeSameInstanceAs diagnostic
     }
 }

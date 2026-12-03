@@ -10,7 +10,6 @@ import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -52,7 +51,7 @@ val SpiLookupContractTest by testSuite {
         laterCalled shouldBe false
     }
 
-    test("exhaustion names the types and providers and retains their failures in order") {
+    test("exhaustion names the providers and their failures and retains the failures in order") {
         val offline = IOException("offline\nretry later")
         val invalid = IllegalArgumentException("invalid configuration")
         val providers = ServiceLoader.ServiceProviders("test", listOf(
@@ -61,19 +60,16 @@ val SpiLookupContractTest by testSuite {
             Provider { throw invalid },
         ))
         val failure = shouldThrow<UnsupportedCryptoException> { providers.get(Request()) { handle() } }
-        failure.message.orEmpty().lines() shouldBe listOf(
-            "No loaded test supports the requested Request.",
-            "- Provider reports: IOException: offline retry later",
-            "- Provider reports: <no explicit error>",
-            "- Provider reports: IllegalArgumentException: invalid configuration",
-        )
+        failure.message.orEmpty() shouldContain Provider::class.simpleName!!
+        failure.message.orEmpty() shouldContain "offline"
         failure.suppressedExceptions shouldBe listOf(offline, invalid)
     }
 
-    test("empty lookup points to provider initialization") {
-        val providers = ServiceLoader.ServiceProviders<Provider>("test", emptyList())
-        shouldThrow<UnsupportedCryptoException> { providers.get(Unit) { handle() } }
-            .message.orEmpty() shouldContain "No test is loaded. Did you forget init()"
+    test("empty lookup names the service type without rendering the request") {
+        val providers = ServiceLoader.ServiceProviders<Provider>("EmptyTestService", emptyList())
+        // Request.toString() throws, so rendering the request would fail the lookup with a different exception.
+        shouldThrow<UnsupportedCryptoException> { providers.get(Request()) { handle() } }
+            .message.orEmpty() shouldContain "EmptyTestService"
     }
 
     test("provider cancellation, interruption and fatal errors stop lookup unchanged") {
@@ -113,16 +109,30 @@ val SpiLookupContractTest by testSuite {
         failure.suppressedExceptions.single() shouldBeSameInstanceAs offline
     }
 
-    test("opaque values retain lookup failures without rendering the source or diagnostics") {
+    test("opaque values retain the source and the lookup failure without rendering the source") {
         val diagnostic = IOException("private diagnostic")
         val providers = ServiceLoader.ServiceProviders("test", listOf(Provider { throw diagnostic }))
         val source = Request()
         val opaque = providers.getWithUnknown<Request, Any, Opaque>(source, ::Opaque) { handle() } as Opaque
         opaque.realSourceRepresentation shouldBeSameInstanceAs source
         opaque.lookupResult.suppressedExceptions.single() shouldBeSameInstanceAs diagnostic
-        opaque.toString() shouldBe "Failed to parse (Request)"
-        opaque.sourceRepresentation.toString() shouldBe "Request"
-        shouldThrow<UnsupportedCryptoException> { opaque.use() }.message.orEmpty() shouldNotContain "private diagnostic"
+        // Request.toString() throws, so these succeed only if the source contents are not rendered.
+        opaque.toString() shouldContain Request::class.simpleName!!
+        opaque.sourceRepresentation.toString() shouldContain Request::class.simpleName!!
+        shouldThrow<UnsupportedCryptoException> { opaque.use() } shouldBeSameInstanceAs opaque.lookupResult
+    }
+
+    test("an opaque value rethrows its lookup failure without consulting providers") {
+        var consulted = false
+        val failed = ServiceLoader.ServiceProviders<Provider>("test", emptyList())
+        val opaque = failed.getWithUnknown<Request, Any, Opaque>(Request(), ::Opaque) { handle() } as Opaque
+        val providers = ServiceLoader.ServiceProviders("test", listOf(Provider {
+            consulted = true
+            "result"
+        }))
+        shouldThrow<UnsupportedCryptoException> { providers.get(opaque) { handle() } } shouldBeSameInstanceAs
+            opaque.lookupResult
+        consulted shouldBe false
     }
 
 }

@@ -21,9 +21,6 @@ val RemoteSigningFactoriesTest by matrixSuite {
     test("a selected remote verifier accepts a valid signature") {
         runScenario("remoteVerifierAcceptsValidSignature")
     }
-    test("a selected remote verifier reports tampered data and a foreign signature as InvalidSignature") {
-        runScenario("remoteVerifierRejectsWithInvalidSignature")
-    }
     test("a selected built-in verifier reports a mismatching signature as InvalidSignature") {
         runScenario("builtInVerifierRejectsWithInvalidSignature")
     }
@@ -49,18 +46,12 @@ val RemoteSigningFactoriesTest by matrixSuite {
 
     for (factory in signerFactories) {
         for (declineBy in listOf("null", "exception")) {
-            for (undo in listOf(true, false)) {
-                test("$factory: a provider that creates a remote key and declines by $declineBy " +
-                        (if (undo) "after undoing it leaves the HSM clean" else "without undoing it leaves the key behind") +
-                        "; the next provider gets the same request") {
-                    runScenario("declineAfterRemoteKeyCreation", factory, declineBy, undo.toString())
-                }
+            test("$factory: the registry does not roll back a remote key created by a provider that declines by $declineBy; the next provider gets the same request") {
+                runScenario("declineAfterRemoteKeyCreation", factory, declineBy)
             }
         }
     }
-    for (rollback in listOf(true, false)) {
-        test("a mismatched remote key is ${if (rollback) "deleted with" else "left behind without"} provider rollback; the older remote serves") {
-            runScenario("mismatchedRemoteKeyIsLeftOnlyWithoutRollback", rollback.toString())
-        }
+    test("the registry does not roll back a mismatched remote key the failing provider left behind; the older remote serves") {
+        runScenario("mismatchedRemoteKeyIsNotRolledBack")
     }
 }

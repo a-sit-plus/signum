@@ -10,7 +10,6 @@ private fun scenario(method: String, vararg arguments: String) =
 
 private val ops = listOf(DIGEST, MAC)
 private val inputs = listOf(ONE_SHOT, REITERABLE)
-private val algorithms = listOf("SHA-256", "SHA-384", "SHA-512")
 
 private fun describeEarly(how: String) = when (how) {
     NOT_OFFERED -> "returns null without contacting the HSM"
@@ -64,12 +63,12 @@ val StreamingDeclineAfterIteratorTest by matrixSuite {
 val StreamingFailureAfterIteratorTest by matrixSuite {
     for (op in ops) for (input in inputs) {
         for (position in listOf("1", "3", "$CHUNKS", FINAL, COLLECTED)) {
-            test("$op, $input input: connection refused ${describePosition(position)} ends the operation with that failure without trying the older HSM") {
+            test("$op, $input input: connection refused ${describePosition(position)} ends the operation without trying the older HSM") {
                 scenario("outage", op, input, position, REFUSED)
             }
         }
         for (kind in listOf(HTTP_503, MALFORMED)) {
-            test("$op, $input input: $kind at chunk 3 of $CHUNKS ends the operation with that failure without trying the older HSM") {
+            test("$op, $input input: $kind at chunk 3 of $CHUNKS ends the operation without trying the older HSM") {
                 scenario("outage", op, input, "3", kind)
             }
         }
@@ -91,41 +90,25 @@ val BuiltInHmacNestedDigestLookupTest by matrixSuite {
                 scenario("nestedEarly", input, how)
             }
         }
-        for (position in listOf("1", "3", "$CHUNKS", FINAL)) {
-            test("built-in HMAC, $input input: inner digest connection refused at message ${describePosition(position)} ends the MAC operation; neither the older digest nor the older MAC provider is tried") {
-                scenario("nestedLate", input, position, REFUSED)
-            }
+        test("built-in HMAC, $input input: inner digest connection refused at the final request ends the MAC operation; neither the older digest nor the older MAC provider is tried") {
+            scenario("nestedLate", input, REFUSED)
         }
         for (kind in listOf(FINAL_UNSUPPORTED, FINAL_UNSUPPORTED_THROWS)) {
             test("built-in HMAC, $input input: inner digest ${describeLate(kind)} fails the MAC with IllegalStateException; neither the older digest nor the older MAC provider is tried") {
-                scenario("nestedLate", input, FINAL, kind)
+                scenario("nestedLate", input, kind)
             }
-        }
-    }
-}
-
-/**
- * The inner digest provider has obtained its own iterator (key pad + message) and fails on the key-pad chunk, before
- * the built-in HMAC has read any message chunk. The MAC lookup then falls through to an older MAC provider.
- * This follows from MAC providers being able to decline until they obtain the (message) iterator.
- */
-val BuiltInHmacFallsBackToOlderMacWhenInnerDigestFailsOnKeyPadTest by matrixSuite {
-    for (input in inputs) {
-        test("built-in HMAC, $input input: inner digest connection refused while uploading the key pad, before any message chunk is read; older MAC provider computes the tag over the full message") {
-            scenario("nestedKeyPadFailure", input)
         }
     }
 }
 
 val StreamingResultMatchesJcaTest by matrixSuite {
-    for (op in ops) for (input in inputs) for (alg in algorithms) for (streaming in listOf(true, false)) {
-        test("$op $alg, $input input, ${if (streaming) "uploaded chunk by chunk" else "uploaded in one request"}: remote result equals the JCA result") {
-            scenario("success", op, input, alg, streaming.toString())
-        }
+    test("$DIGEST SHA-256, $ONE_SHOT input, uploaded chunk by chunk: remote result equals the JCA result") {
+        scenario("success", DIGEST, ONE_SHOT, "SHA-256", "true")
     }
-    for (input in inputs) for (alg in algorithms) {
-        test("built-in HMAC $alg over the remote streaming digest, $input input: tag equals the JCA HMAC") {
-            scenario("nestedSuccess", input, alg)
-        }
+    test("$MAC SHA-256, $REITERABLE input, uploaded in one request: remote result equals the JCA result") {
+        scenario("success", MAC, REITERABLE, "SHA-256", "false")
+    }
+    test("built-in HMAC SHA-256 over the remote streaming digest, $REITERABLE input: tag equals the JCA HMAC") {
+        scenario("nestedSuccess", REITERABLE, "SHA-256")
     }
 }

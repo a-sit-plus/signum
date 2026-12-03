@@ -60,8 +60,6 @@ class RemoteHsm(
      * [java.io.IOException] at the provider boundary; `null` for none.
      */
     val providerTimeout: Duration? = null,
-    /** Whether the providers translate [providerTimeout]'s expiry themselves (`false`: they forget to). */
-    val translateProviderTimeout: Boolean = true,
 ) : AutoCloseable {
 
     /** A fault applied to the next request for an operation. Faults for one operation are consumed in order. */
@@ -303,9 +301,4 @@ class RemoteHsm(
         "delete" -> answer("deleted" to (keys.remove(req.str("handle")) != null))
         else -> throw IllegalArgumentException("unknown op $op")
     }
-}
-
-internal suspend fun RemoteHsm.Record.awaitOutcome(expected: RemoteHsm.Outcome): RemoteHsm.Outcome {
-    repeat(300) { if (outcome == expected) return outcome; delay(10) }
-    return outcome
 }

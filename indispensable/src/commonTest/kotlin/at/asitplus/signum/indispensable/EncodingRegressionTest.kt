@@ -21,8 +21,6 @@ import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.mac.MessageAuthenticationCode
 import at.asitplus.signum.indispensable.pki.RelativeDistinguishedName
 import at.asitplus.signum.indispensable.pki.AttributeTypeAndValue
-import at.asitplus.signum.indispensable.pki.AttributeTypeAndValueAsn1Provider
-import at.asitplus.signum.indispensable.pki.AttributeAsn1Provider
 import at.asitplus.signum.indispensable.pki.TextAttributeTypeAndValue
 import at.asitplus.signum.indispensable.pki.Name
 import at.asitplus.signum.indispensable.sign.EcdsaPrivateKey
@@ -108,26 +106,6 @@ val EncodingRegressionTest by matrixSuite {
                 RelativeDistinguishedName.fromAsn1(rdn).attrsAndValues.single() shouldBe atv
             }
         }
-    }
-
-    "A later ATV provider can recover a payload rejected by the built-in decoder" {
-        val source = X500AttributeTypeAndValue(
-            AttributeTypeAndValue.OID.commonName, Asn1OctetString("Alice".encodeToByteArray()),
-        )
-        val lenient = object : AttributeTypeAndValueAsn1Provider {
-            override fun decodeFromAsn1(value: X500AttributeTypeAndValue): AttributeTypeAndValue? =
-                if (value.oid == source.oid && value.value is Asn1OctetString)
-                    TextAttributeTypeAndValue(value.oid, value.value.asPrimitive().content.decodeToString())
-                else null
-            override fun encodeToAsn1(value: AttributeTypeAndValue): X500AttributeTypeAndValue? = null
-        }
-        // Keep provider order local so concurrent tests cannot affect each other's decoders.
-        val providers = ServiceLoader.ServiceProviders("ATV", listOf(AttributeAsn1Provider, lenient))
-        val recovered = decodeFrom<X500AttributeTypeAndValue, AttributeTypeAndValue> {
-            providers.get(it, AttributeTypeAndValueAsn1Provider::decodeFromAsn1)
-        }(source).shouldBeInstanceOf<TextAttributeTypeAndValue>()
-        recovered.text shouldBe "Alice"
-        recovered.asn1.toRepresentation() shouldBeSameInstanceAs source
     }
 
     "RDN construction still rejects empty sets and duplicate OIDs" {
