@@ -27,7 +27,7 @@ Simply declare the desired dependency to get going: `at.asitplus.signum:indispen
 !!! tip "Extensible by design"
     Signum is open for extension: third-party libraries can add signature schemes, digests and other building blocks that integrate with the rest of Signum just like the built-ins do.
     See [Extensibility](extensibility.md) for how this works, and the [cursory signature scheme](examples.md#bring-your-own-signature-scheme) for a complete walkthrough.
-    COSE algorithms (`CoseAlgorithm`) are a closed set in this release, and external curves are rejected by the COSE mapping; see [current limitations](extensibility.md#current-limitations).
+    This includes [COSE signature algorithms and key types](extensibility.md#cose). All other `CoseAlgorithm`s are a closed set in this release, and external curves are rejected by the COSE mapping; see [current limitations](extensibility.md#current-limitations).
 
 ## Semantic Types and Representations
 
@@ -84,8 +84,8 @@ COSE identifies algorithms by integer values. `CoseAlgorithm` maps them to and f
 1. `toCoseAlgorithm()` exists for signature algorithms, MACs, digests and symmetric encryption algorithms.
 2. Signature and MAC algorithms carry their Signum counterpart, so the mapping works in both directions.
 
-`CoseAlgorithm` is a sealed interface. There is no way to register additional algorithm identifiers; see
-[current limitations](extensibility.md#current-limitations).
+`CoseAlgorithm` is a sealed interface. [Providers can add](extensibility.md#cose) signature algorithms as
+`CoseAlgorithm.Signature.Custom`; all other algorithms are a closed set in this release.
 
 ## COSE_Sign1
 

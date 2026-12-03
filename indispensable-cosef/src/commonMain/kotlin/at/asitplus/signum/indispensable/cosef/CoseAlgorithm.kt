@@ -1,9 +1,14 @@
 @file:Suppress("SERIALIZER_TYPE_INCOMPATIBLE")
+@file:OptIn(SignumInternals::class)
 
 package at.asitplus.signum.indispensable.cosef
 
+import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.Enumeration
+import at.asitplus.signum.ServiceLoader
+import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
+import at.asitplus.signum.providerEntries
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.cosef.io.decodeIntExact
 import at.asitplus.signum.indispensable.digest.Digest
@@ -28,6 +33,8 @@ import kotlinx.serialization.encoding.Encoder
 
 /**
  * See [COSE Algorithm Registry](https://www.iana.org/assignments/cose/cose.xhtml)
+ *
+ * Third parties add signature algorithms through [Signature.Custom] and a [CoseAlgorithmProvider].
  */
 @Serializable(with = CoseAlgorithmSerializer::class)
 sealed interface CoseAlgorithm {
@@ -56,10 +63,9 @@ sealed interface CoseAlgorithm {
     @Serializable(with = CoseAlgorithmSerializer::class)
     sealed class DataIntegrity(override val coseValue: Int) : CoseAlgorithm {
         companion object : Enumeration<DataIntegrity> {
-            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
-            override val entries: Set<DataIntegrity> by lazy {
-                Signature.entries + MAC.entries
-            }
+            /** Currently known data integrity algorithms: [Signature.entries] and [MAC.entries]. */
+            override val entries: Set<DataIntegrity>
+                get() = Signature.entries + MAC.entries
         }
     }
 
@@ -149,9 +155,34 @@ sealed interface CoseAlgorithm {
         @Serializable(with = CoseAlgorithmSerializer::class)
         data object RS1 : Signature(-65535, RsaAlgorithm(RsaAlgorithm.Parameters.Pkcs1Padded(Digest.SHA1)))
 
+        /**
+         * A signature algorithm which is not built into Signum, identified in `alg` by [coseValue].
+         *
+         * Subclass or instantiate it, and contribute it through a [CoseAlgorithmProvider]: this makes it known to
+         * [CoseAlgorithm.entries], to deserialization, to [toCoseAlgorithm] and to the parsing of `COSE_Sign1` signatures.
+         * Instances are equal if their [coseValue]s are equal.
+         *
+         * [coseValue] should be registered in the IANA
+         * ["COSE Algorithms" registry](https://www.iana.org/assignments/cose/cose.xhtml#algorithms), or be less than
+         * -65536, which that registry reserves for private use. Contributions using the value of a built-in COSE algorithm
+         * of any kind are ignored.
+         */
+        @Serializable(with = CoseAlgorithmSerializer::class)
+        open class Custom(coseValue: Int, algorithm: SignatureAlgorithm) : Signature(coseValue, algorithm) {
+            final override fun equals(other: Any?) = this === other || (other is Custom && coseValue == other.coseValue)
+            final override fun hashCode() = coseValue
+            override fun toString() = "Custom($coseValue)"
+        }
+
         companion object : Enumeration<Signature> {
-            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
-            override val entries: Set<Signature> by lazy {
+            /** Currently known signature algorithms: built-ins plus those contributed by registered [CoseAlgorithmProvider]s. */
+            override val entries: Set<Signature>
+                get() = builtIn +
+                        providerEntries<CoseAlgorithmProvider, Signature> { coseAlgorithms }
+                            .filterNot { it.usesBuiltInValue() }
+
+            // Cached: static (closed) set.
+            internal val builtIn: Set<Signature> by lazy {
                 setOf(
                     ESP256,
                     ES256,
@@ -317,10 +348,9 @@ sealed interface CoseAlgorithm {
     data object HPKE_7_KE : HPKE_KE(53, 0x10, 0x1, 0x2)
 
     companion object : Enumeration<CoseAlgorithm> {
-        // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
-        override val entries: Set<CoseAlgorithm> by lazy {
-            DataIntegrity.entries + SymmetricEncryption.entries + Hash.entries + HPKE.entries + HPKE_KE.entries
-        }
+        /** Currently known algorithms: built-ins plus signature algorithms contributed by registered [CoseAlgorithmProvider]s. */
+        override val entries: Set<CoseAlgorithm>
+            get() = DataIntegrity.entries + SymmetricEncryption.entries + Hash.entries + HPKE.entries + HPKE_KE.entries
     }
 
 }
@@ -363,7 +393,12 @@ object CoseHashAlgorithmSerializer : KSerializer<CoseAlgorithm.Hash> {
 
 }
 
-/** Tries to find a matching COSE algorithm. Note that COSE imposes curve restrictions on ECDSA based on the digest. */
+/**
+ * Tries to find a matching COSE algorithm. Note that COSE imposes curve restrictions on ECDSA based on the digest.
+ * Whatever has no built-in COSE algorithm is looked up through the registered [CoseAlgorithmProvider]s.
+ *
+ * @throws UnsupportedCryptoException if there is no matching COSE algorithm
+ */
 @Throws(Throwable::class)
 fun SignatureAlgorithm.toCoseAlgorithm(): CoseAlgorithm.Signature =
     when (this) {
@@ -371,24 +406,26 @@ fun SignatureAlgorithm.toCoseAlgorithm(): CoseAlgorithm.Signature =
             Digest.SHA256 -> when {
                 requiredCurve === ECCurve.SECP_256_R_1 -> CoseAlgorithm.Signature.ESP256
                 requiredCurve == null -> CoseAlgorithm.Signature.ES256
-                else -> throw UnsupportedCryptoException("ECDSA with ${this.digest} and $requiredCurve is unsupported by COSE")
+                else -> providedCoseAlgorithm()
+                    ?: throw UnsupportedCryptoException("ECDSA with ${this.digest} and $requiredCurve is unsupported by COSE")
             }
 
             Digest.SHA384 -> when {
                 requiredCurve === ECCurve.SECP_384_R_1 -> CoseAlgorithm.Signature.ESP384
                 requiredCurve == null -> CoseAlgorithm.Signature.ES384
-                else -> throw UnsupportedCryptoException("ECDSA with ${this.digest} and $requiredCurve is unsupported by COSE")
+                else -> providedCoseAlgorithm()
+                    ?: throw UnsupportedCryptoException("ECDSA with ${this.digest} and $requiredCurve is unsupported by COSE")
             }
 
             Digest.SHA512 -> when {
                 requiredCurve === ECCurve.SECP_521_R_1 -> CoseAlgorithm.Signature.ESP512
                 requiredCurve == null -> CoseAlgorithm.Signature.ES512
-                else -> throw UnsupportedCryptoException("ECDSA with ${this.digest} and $requiredCurve is unsupported by COSE")
+                else -> providedCoseAlgorithm()
+                    ?: throw UnsupportedCryptoException("ECDSA with ${this.digest} and $requiredCurve is unsupported by COSE")
             }
 
-            Digest.SHA1 -> throw UnsupportedCryptoException("ECDSA with ${this.digest} is unsupported by COSE")
-
-            else -> throw UnsupportedCryptoException("COSE/JOSE providerize TODO")
+            else -> providedCoseAlgorithm()
+                ?: throw UnsupportedCryptoException("ECDSA with ${this.digest} is unsupported by COSE")
         }
 
         is RsaAlgorithm -> when (this.parameters) {
@@ -397,18 +434,36 @@ fun SignatureAlgorithm.toCoseAlgorithm(): CoseAlgorithm.Signature =
                 Digest.SHA256 -> CoseAlgorithm.Signature.RS256
                 Digest.SHA384 -> CoseAlgorithm.Signature.RS384
                 Digest.SHA512 -> CoseAlgorithm.Signature.RS512
-                else -> throw UnsupportedCryptoException("COSE/JOSE providerize TODO")
+                else -> providedCoseAlgorithm()
+                    ?: throw UnsupportedCryptoException("RSA with PKCS#1 v1.5 padding and ${this.digest} is unsupported by COSE")
             }
 
             is RsaAlgorithm.Parameters.PssPadded -> when (this.digest) {
                 Digest.SHA256 -> CoseAlgorithm.Signature.PS256
                 Digest.SHA384 -> CoseAlgorithm.Signature.PS384
                 Digest.SHA512 -> CoseAlgorithm.Signature.PS512
-                Digest.SHA1 -> throw UnsupportedCryptoException("RSA-PSS with ${this.digest} is unsupported by COSE")
-                else -> throw UnsupportedCryptoException("COSE/JOSE providerize TODO")
+                else -> providedCoseAlgorithm()
+                    ?: throw UnsupportedCryptoException("RSA-PSS with ${this.digest} is unsupported by COSE")
             }
         }
-        else -> throw UnsupportedCryptoException("COSE/JOSE providerize TODO")
+
+        else -> providedCoseAlgorithm() ?: throw UnsupportedCryptoException("$this has no COSE equivalent")
+    }
+
+private val builtInValues: Set<Int> by lazy {
+    (CoseAlgorithm.Signature.builtIn + CoseAlgorithm.MAC.entries + CoseAlgorithm.SymmetricEncryption.entries +
+            CoseAlgorithm.Hash.entries + CoseAlgorithm.HPKE.entries + CoseAlgorithm.HPKE_KE.entries)
+        .mapTo(HashSet()) { it.coseValue }
+}
+
+/** Whether this is a contributed algorithm claiming a built-in COSE value, which Signum ignores. */
+private fun CoseAlgorithm.Signature.usesBuiltInValue() =
+    this is CoseAlgorithm.Signature.Custom && coseValue in builtInValues
+
+/** The first answer of the registered [CoseAlgorithmProvider]s. As in [providerEntries], a failing provider is skipped. */
+private fun SignatureAlgorithm.providedCoseAlgorithm(): CoseAlgorithm.Signature? =
+    ServiceLoader.load<CoseAlgorithmProvider>().firstNotNullOfOrNull { provider ->
+        catchingUnwrapped { provider.toCoseAlgorithm(this) }.getOrNull()?.takeUnless { it.usesBuiltInValue() }
     }
 
 /** Tries to find a matching COSE algorithm. Note that [CoseAlgorithm.MAC.HS256_64] cannot be mapped automatically. */
@@ -423,7 +478,7 @@ fun MessageAuthenticationCode.toCoseAlgorithm(): CoseAlgorithm.MAC =
             (inner == HMAC.SHA256) && (outputLength == 64.bit) -> CoseAlgorithm.MAC.HS256_64
             else -> throw UnsupportedCryptoException("$this has no COSE equivalent")
         }
-        else -> throw UnsupportedCryptoException("COSE/JOSE providerize TODO")
+        else -> throw UnsupportedCryptoException("$this has no COSE equivalent")
     }
 
 /** Tries to find a matching COSE algorithm. Note that only AES-GCM and ChaCha/Poly are supported. */

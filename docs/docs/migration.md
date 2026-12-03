@@ -1064,6 +1064,9 @@ What changed are some header value types, how received protected headers are han
 | `CoseKey.fromIosEncoded(…)` | Removed. Use `PublicKey.toCoseKey()`. |
 | `toCoseAlgorithm()` returned a `KmmResult` and was also defined for `DataIntegrityAlgorithm`s. | `toCoseAlgorithm()` returns the `CoseAlgorithm` directly. The `DataIntegrityAlgorithm` variants were removed, and the new `Digest.toCoseAlgorithm()` returns a `CoseAlgorithm.Hash`. |
 | `CoseAlgorithm` implemented `Enumerable`. | `Enumerable` is gone, and `entries` is a `Set`. |
+| `CoseKeyType` was an enum. | `CoseKeyType` is a class with the constants `EC2`, `RSA` and `SYMMETRIC`, to which providers can add. Match on the constants and add an `else` branch to `when`. Replace `name` and `valueOf(…)` by looking up `CoseKeyType.entries` by `value`. |
+| `CoseAlgorithm.Signature` consisted of built-in algorithms only. | Providers contribute `CoseAlgorithm.Signature.Custom` algorithms. A `when` over the subtypes needs a branch for them. |
+| `CoseKeyParams` had EC, RSA and symmetric subtypes. | `CoseKeyParams.AkpParams` carries the keys of contributed types. A `when` over the subtypes needs a branch for it. |
 | `ECCurve.toCoseCurve()` covered every curve. | `ECCurve.toCoseCurve()` throws an `UnsupportedCryptoException` for curves without a COSE mapping, such as third-party curves. |
 | `at.asitplus.signum.indispensable.cosef.InstantLongSerializer` | Deprecated. It delegates to `at.asitplus.signum.indispensable.io.InstantLongSerializer`, which decodes every RFC 8392 NumericDate, including floating-point values. |
 

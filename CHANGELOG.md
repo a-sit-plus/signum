@@ -8,6 +8,13 @@ at the cost of introducing breaking changes**
 See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for how to upgrade from Signum 3.x / Supreme 0.x.
 
 * awesn1 instead of indispensable-asn1
+* COSE: Open signature algorithms and key types to third-party providers
+    * Add `CoseAlgorithm.Signature.Custom` and `CoseAlgorithmProvider`; contributed algorithms take part in `CoseAlgorithm.entries`, deserialization, `SignatureAlgorithm.toCoseAlgorithm()`, `PublicKey.toCoseKey()` and the parsing of `COSE_Sign1` signatures
+    * Add `CoseKeyFormatProvider`, used by `PublicKey.toCoseKey()` and `CoseKey.toPublicKey()`
+    * Add `CoseKeyParams.AkpParams`, the `pub` and `priv` parameters of the `AKP` key type (RFC 9964), which carries the keys of contributed key types. Exhaustive `when`s over `CoseKeyParams` need a further branch (**breaking**)
+    * `CoseKeyType` is a class instead of an enum, with the constants `EC2`, `RSA` and `SYMMETRIC` (**breaking**): `name`, `ordinal`, `valueOf()` and `values()` are gone, `entries` is a `Set`, `toString()` returns the `kty` value, and `when` over it needs an `else` branch
+    * `CoseAlgorithm.Signature` has the additional subtype `Custom`, so exhaustive `when`s over it need a further branch (**breaking**)
+    * `providerEntries` is public, behind `@SignumInternals`
 * Remove the unused `kotlinx-datetime` exports from Signum XCFrameworks (**breaking**)
 * Move `InvalidSignature` from Supreme (`at.asitplus.signum.supreme.sign`) to Indispensable (`at.asitplus.signum.indispensable.sign`), so that all signature verifiers, including third-party providers, share one failure type; a deprecated typealias remains in Supreme
 * publish javadoc redirect to save space

@@ -2,6 +2,8 @@ package at.asitplus.signum.indispensable.cosef
 
 import kotlinx.serialization.decodeFromByteArray
 
+import at.asitplus.signum.ServiceLoader
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
@@ -16,6 +18,7 @@ import io.matthewnelson.encoding.base64.Base64
 import io.matthewnelson.encoding.core.Decoder.Companion.decodeToByteArray
 import io.matthewnelson.encoding.core.Encoder.Companion.encodeToString
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ByteArraySerializer
 import kotlinx.serialization.cbor.CborEncoder
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -101,11 +104,18 @@ private fun <P : Any?> ByteArray?.toNullablePayload(serializer: KSerializer<P>):
 private fun ByteArray.toSignature(
     protectedHeader: CoseHeader,
     unprotectedHeader: CoseHeader?,
-): Signature =
-    if (protectedHeader.usesEC() ?: unprotectedHeader?.usesEC() ?: (size < 2048))
+): Signature {
+    val algorithm = protectedHeader.algorithm ?: unprotectedHeader?.algorithm
+    if (algorithm is CoseAlgorithm.Signature.Custom) return try {
+        ServiceLoader.load<CoseAlgorithmProvider>().get(algorithm) { parseCoseSignature(it, this@toSignature) }
+    } catch (failure: UnsupportedCryptoException) {
+        throw SerializationException("Cannot parse COSE signature of algorithm $algorithm", failure)
+    }
+    return if (protectedHeader.usesEC() ?: unprotectedHeader?.usesEC() ?: (size < 2048))
         EcdsaSignature.fromP1363Bytes(this)
     else
         RsaSignature(this)
+}
 
 /**
  * Decodes the content of the payload byte string deterministically:

@@ -147,7 +147,7 @@ is handled by awesn1, see [ASN.1 (awesn1)](indispensable-asn1.md).
 
 Unknown extensions, names and attributes stay readable and re-encode byte-exactly; see [Unknown vs. Malformed Values](indispensable-pkix.md#unknown-vs-malformed-values).
 Limits: certificates and CSRs are parsed leniently in some respects, so a parsed structure is not a validated one. Algorithms outside the supported set cannot be mapped to a `SignatureAlgorithm` (unless a custom provider adds them).
-JOSE and COSE algorithm sets are closed. Certificate chain validation is not built in.
+COSE is open for signature algorithms and key types; the JOSE algorithm sets are closed. Certificate chain validation is not built in.
 
 ### Semantic Types and Representations
 
