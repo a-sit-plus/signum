@@ -22,13 +22,17 @@ import at.asitplus.signum.indispensable.sign.signature
 import at.asitplus.signum.supreme.installSupremeMlDsa
 import at.asitplus.signum.supreme.os.IosKeychainProvider
 import at.asitplus.signum.supreme.os.IosSigner
-import at.asitplus.signum.supreme.sign.mldsa.internal.ios.WardenMlDsa
+import at.asitplus.signum.supreme.sign.mldsa.internal.ios.SignumMlDsa
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import platform.Foundation.NSData
 import platform.Foundation.create
 import kotlin.random.Random
@@ -36,7 +40,7 @@ import kotlin.random.Random
 private fun ByteArray.nsData(): NSData = usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
 
 private suspend fun withAlias(block: suspend (String) -> Unit) {
-    val alias = "warden-mldsa-" + Random.nextLong().toULong().toString(16)
+    val alias = "signum-mldsa-" + Random.nextLong().toULong().toString(16)
     try {
         block(alias)
     } finally {
@@ -48,10 +52,22 @@ private val iosSets = listOf(MlDsaParameterSet.ML_DSA_65, MlDsaParameterSet.ML_D
 
 val MlDsaIosTest by matrixSuite {
     Signum.installSupremeMlDsa()
-    val message = "warden ml-dsa on ios".encodeToByteArray()
+    val message = "signum ml-dsa on ios".encodeToByteArray()
 
     test("CryptoKit availability on the simulator") {
         iosSets.forEach { it.isSupportedByCryptoKit(secureEnclave = false) shouldBe true }
+    }
+
+    test("restores key metadata with the ML-DSA kind") {
+        val metadata = buildJsonObject {
+            put("kind", "ml-dsa")
+            put("parameterSet", "ML-DSA-65")
+            put("secureEnclave", false)
+        }
+        MlDsaIosKeyMetadata.from(metadata) shouldBe
+                MlDsaIosKeyMetadata(parameterSet = MlDsaParameterSet.ML_DSA_65, secureEnclave = false)
+        val wrongKind = JsonObject(metadata + ("kind" to JsonPrimitive("rsa")))
+        MlDsaIosKeyMetadata.from(wrongKind) shouldBe null
     }
 
     data("software key: create, sign, reload, delete", iosSets, nameFn = { _, it -> it.jcaName }) test { set ->
@@ -68,13 +84,13 @@ val MlDsaIosTest by matrixSuite {
 
             val signature = signer.sign(message).signature.shouldBeInstanceOf<MlDsaSignature>()
             signature.rawBytes.size shouldBe set.signatureSize
-            WardenMlDsa.verify(set.jcaName.takeLast(2).toLong(), publicKey.rawBytes.nsData(), message.nsData(), signature.rawBytes.nsData()) shouldBe true
-            WardenMlDsa.verify(set.jcaName.takeLast(2).toLong(), publicKey.rawBytes.nsData(), "other".encodeToByteArray().nsData(), signature.rawBytes.nsData()) shouldBe false
+            SignumMlDsa.verify(set.jcaName.takeLast(2).toLong(), publicKey.rawBytes.nsData(), message.nsData(), signature.rawBytes.nsData()) shouldBe true
+            SignumMlDsa.verify(set.jcaName.takeLast(2).toLong(), publicKey.rawBytes.nsData(), "other".encodeToByteArray().nsData(), signature.rawBytes.nsData()) shouldBe false
 
             val reloaded = IosKeychainProvider.getSignerForKey(alias).shouldBeInstanceOf<IosSigner>()
             reloaded.publicKey shouldBe publicKey
             val second = reloaded.sign(message).signature.shouldBeInstanceOf<MlDsaSignature>()
-            WardenMlDsa.verify(set.jcaName.takeLast(2).toLong(), publicKey.rawBytes.nsData(), message.nsData(), second.rawBytes.nsData()) shouldBe true
+            SignumMlDsa.verify(set.jcaName.takeLast(2).toLong(), publicKey.rawBytes.nsData(), message.nsData(), second.rawBytes.nsData()) shouldBe true
 
             IosKeychainProvider.deleteSigningKey(alias)
             shouldThrow<Throwable> { IosKeychainProvider.getSignerForKey(alias) }

@@ -1,5 +1,5 @@
 // CryptoKit ML-DSA (iOS 26+) for Kotlin/Native. CryptoKit has no Objective-C headers, so this file exposes the
-// few operations Warden needs as @objc classes; swiftc emits the Objective-C header that cinterop consumes.
+// operations Supreme needs as @objc classes; swiftc emits the Objective-C header that cinterop consumes.
 
 import CryptoKit
 import Foundation
@@ -7,7 +7,7 @@ import LocalAuthentication
 import Security
 
 /// Error domain and codes understood by the Kotlin side.
-@objc public enum WardenMlDsaErrorCode: Int {
+@objc public enum SignumMlDsaErrorCode: Int {
   /// User authentication was cancelled or failed.
   case unlockFailed = 1
   /// The OS, device, or parameter set does not support the requested operation.
@@ -16,9 +16,9 @@ import Security
   case failed = 3
 }
 
-private let errorDomain = "at.asitplus.warden.mldsa"
+private let errorDomain = "at.asitplus.signum.supreme.mldsa"
 
-private func wardenError(_ code: WardenMlDsaErrorCode, _ message: String, _ underlying: Error? = nil) -> NSError {
+private func mlDsaError(_ code: SignumMlDsaErrorCode, _ message: String, _ underlying: Error? = nil) -> NSError {
   var info: [String: Any] = [NSLocalizedDescriptionKey: message]
   if let underlying { info[NSUnderlyingErrorKey] = underlying as NSError }
   return NSError(domain: errorDomain, code: code.rawValue, userInfo: info)
@@ -38,12 +38,12 @@ private func isAuthenticationFailure(_ error: Error) -> Bool {
 
 private func mapError(_ error: Error, _ operation: String) -> NSError {
   if isAuthenticationFailure(error) {
-    return wardenError(.unlockFailed, "\(operation): user authentication failed or was cancelled", error)
+    return mlDsaError(.unlockFailed, "\(operation): user authentication failed or was cancelled", error)
   }
-  return wardenError(.failed, "\(operation) failed: \(error)", error)
+  return mlDsaError(.failed, "\(operation) failed: \(error)", error)
 }
 
-@objc public class WardenMlDsaKey: NSObject {
+@objc public class SignumMlDsaKey: NSObject {
   /// Raw FIPS 204 public key.
   @objc public let publicKey: Data
   /// Secure Enclave `dataRepresentation`, or the software key's `integrityCheckedRepresentation`.
@@ -57,7 +57,7 @@ private func mapError(_ error: Error, _ operation: String) -> NSError {
   }
 }
 
-@objc public class WardenMlDsaSignature: NSObject {
+@objc public class SignumMlDsaSignature: NSObject {
   @objc public let signature: Data
   /// Raw public key of the key that produced the signature (restored from the blob).
   @objc public let publicKey: Data
@@ -69,7 +69,7 @@ private func mapError(_ error: Error, _ operation: String) -> NSError {
 }
 
 /// Parameter sets are passed as 65 or 87.
-@objc public class WardenMlDsa: NSObject {
+@objc public class SignumMlDsa: NSObject {
 
   /// Whether this OS supports the parameter set, and (if `secureEnclave`) whether a Secure Enclave is available.
   @objc public class func isSupported(_ parameterSet: Int, secureEnclave: Bool) -> Bool {
@@ -83,29 +83,29 @@ private func mapError(_ error: Error, _ operation: String) -> NSError {
   /// Generates a key. `accessControl` applies to Secure Enclave keys only.
   @objc public class func generate(
     _ parameterSet: Int, accessControl: SecAccessControl?, secureEnclave: Bool
-  ) throws -> WardenMlDsaKey {
+  ) throws -> SignumMlDsaKey {
     guard isSupported(parameterSet, secureEnclave: secureEnclave) else {
-      throw wardenError(.unsupported, "ML-DSA-\(parameterSet) (Secure Enclave: \(secureEnclave)) is not supported here")
+      throw mlDsaError(.unsupported, "ML-DSA-\(parameterSet) (Secure Enclave: \(secureEnclave)) is not supported here")
     }
-    guard #available(iOS 26.0, macOS 26.0, *) else { throw wardenError(.unsupported, "requires iOS 26") }
+    guard #available(iOS 26.0, macOS 26.0, *) else { throw mlDsaError(.unsupported, "requires iOS 26") }
     do {
       switch (parameterSet, secureEnclave) {
       case (65, true):
         let key = try accessControl.map { try SecureEnclave.MLDSA65.PrivateKey(accessControl: $0) }
           ?? SecureEnclave.MLDSA65.PrivateKey()
-        return WardenMlDsaKey(publicKey: key.publicKey.rawRepresentation, keyBlob: key.dataRepresentation, secureEnclave: true)
+        return SignumMlDsaKey(publicKey: key.publicKey.rawRepresentation, keyBlob: key.dataRepresentation, secureEnclave: true)
       case (87, true):
         let key = try accessControl.map { try SecureEnclave.MLDSA87.PrivateKey(accessControl: $0) }
           ?? SecureEnclave.MLDSA87.PrivateKey()
-        return WardenMlDsaKey(publicKey: key.publicKey.rawRepresentation, keyBlob: key.dataRepresentation, secureEnclave: true)
+        return SignumMlDsaKey(publicKey: key.publicKey.rawRepresentation, keyBlob: key.dataRepresentation, secureEnclave: true)
       case (65, false):
         let key = try MLDSA65.PrivateKey()
-        return WardenMlDsaKey(publicKey: key.publicKey.rawRepresentation, keyBlob: key.integrityCheckedRepresentation, secureEnclave: false)
+        return SignumMlDsaKey(publicKey: key.publicKey.rawRepresentation, keyBlob: key.integrityCheckedRepresentation, secureEnclave: false)
       case (87, false):
         let key = try MLDSA87.PrivateKey()
-        return WardenMlDsaKey(publicKey: key.publicKey.rawRepresentation, keyBlob: key.integrityCheckedRepresentation, secureEnclave: false)
+        return SignumMlDsaKey(publicKey: key.publicKey.rawRepresentation, keyBlob: key.integrityCheckedRepresentation, secureEnclave: false)
       default:
-        throw wardenError(.unsupported, "ML-DSA-\(parameterSet) is not supported")
+        throw mlDsaError(.unsupported, "ML-DSA-\(parameterSet) is not supported")
       }
     } catch let error as NSError where error.domain == errorDomain {
       throw error
@@ -118,24 +118,24 @@ private func mapError(_ error: Error, _ operation: String) -> NSError {
   /// `context` carries user authentication for protected Secure Enclave keys.
   @objc public class func sign(
     _ parameterSet: Int, keyBlob: Data, secureEnclave: Bool, context: LAContext?, message: Data
-  ) throws -> WardenMlDsaSignature {
-    guard #available(iOS 26.0, macOS 26.0, *) else { throw wardenError(.unsupported, "requires iOS 26") }
+  ) throws -> SignumMlDsaSignature {
+    guard #available(iOS 26.0, macOS 26.0, *) else { throw mlDsaError(.unsupported, "requires iOS 26") }
     do {
       switch (parameterSet, secureEnclave) {
       case (65, true):
         let key = try SecureEnclave.MLDSA65.PrivateKey(dataRepresentation: keyBlob, authenticationContext: context)
-        return WardenMlDsaSignature(signature: try key.signature(for: message), publicKey: key.publicKey.rawRepresentation)
+        return SignumMlDsaSignature(signature: try key.signature(for: message), publicKey: key.publicKey.rawRepresentation)
       case (87, true):
         let key = try SecureEnclave.MLDSA87.PrivateKey(dataRepresentation: keyBlob, authenticationContext: context)
-        return WardenMlDsaSignature(signature: try key.signature(for: message), publicKey: key.publicKey.rawRepresentation)
+        return SignumMlDsaSignature(signature: try key.signature(for: message), publicKey: key.publicKey.rawRepresentation)
       case (65, false):
         let key = try MLDSA65.PrivateKey(integrityCheckedRepresentation: keyBlob)
-        return WardenMlDsaSignature(signature: try key.signature(for: message), publicKey: key.publicKey.rawRepresentation)
+        return SignumMlDsaSignature(signature: try key.signature(for: message), publicKey: key.publicKey.rawRepresentation)
       case (87, false):
         let key = try MLDSA87.PrivateKey(integrityCheckedRepresentation: keyBlob)
-        return WardenMlDsaSignature(signature: try key.signature(for: message), publicKey: key.publicKey.rawRepresentation)
+        return SignumMlDsaSignature(signature: try key.signature(for: message), publicKey: key.publicKey.rawRepresentation)
       default:
-        throw wardenError(.unsupported, "ML-DSA-\(parameterSet) is not supported")
+        throw mlDsaError(.unsupported, "ML-DSA-\(parameterSet) is not supported")
       }
     } catch let error as NSError where error.domain == errorDomain {
       throw error

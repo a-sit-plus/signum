@@ -27,9 +27,9 @@ import at.asitplus.signum.supreme.os.IosKeyMetadata
 import at.asitplus.signum.supreme.os.IosKeychainOperationsProvider
 import at.asitplus.signum.supreme.os.IosOpaqueKey
 import at.asitplus.signum.supreme.os.IosSigner
-import at.asitplus.signum.supreme.sign.mldsa.internal.ios.WardenMlDsa
-import at.asitplus.signum.supreme.sign.mldsa.internal.ios.WardenMlDsaErrorCodeUnlockFailed
-import at.asitplus.signum.supreme.sign.mldsa.internal.ios.WardenMlDsaErrorCodeUnsupported
+import at.asitplus.signum.supreme.sign.mldsa.internal.ios.SignumMlDsa
+import at.asitplus.signum.supreme.sign.mldsa.internal.ios.SignumMlDsaErrorCodeUnlockFailed
+import at.asitplus.signum.supreme.sign.mldsa.internal.ios.SignumMlDsaErrorCodeUnsupported
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectVar
@@ -68,11 +68,11 @@ private val MlDsaParameterSet.cryptoKitId: Long
 
 /** Whether CryptoKit on this device supports [this] parameter set, optionally inside the Secure Enclave. */
 fun MlDsaParameterSet.isSupportedByCryptoKit(secureEnclave: Boolean): Boolean =
-    WardenMlDsa.isSupported(cryptoKitId, secureEnclave)
+    SignumMlDsa.isSupported(cryptoKitId, secureEnclave)
 
 private fun NSError.toKotlinException(operation: String): Throwable = when (code) {
-    WardenMlDsaErrorCodeUnlockFailed -> UnlockFailed(localizedDescription)
-    WardenMlDsaErrorCodeUnsupported -> UnsupportedCryptoException("$operation: $localizedDescription")
+    SignumMlDsaErrorCodeUnlockFailed -> UnlockFailed(localizedDescription)
+    SignumMlDsaErrorCodeUnsupported -> UnsupportedCryptoException("$operation: $localizedDescription")
     else -> IllegalStateException("$operation: $localizedDescription")
 }
 
@@ -85,11 +85,15 @@ private inline fun <T : Any> callShim(operation: String, block: (kotlinx.cintero
 
 /** Persisted with the key (Supreme's opaque-key metadata), so signers can be restored. */
 @Serializable
-private data class MlDsaIosKeyMetadata(val warden: String = KIND, val parameterSet: MlDsaParameterSet, val secureEnclave: Boolean) {
+internal data class MlDsaIosKeyMetadata(
+    val kind: String = KIND,
+    val parameterSet: MlDsaParameterSet,
+    val secureEnclave: Boolean,
+) {
     companion object {
         const val KIND = "ml-dsa"
         fun from(element: JsonElement?): MlDsaIosKeyMetadata? = element?.let {
-            runCatching { Json.decodeFromJsonElement<MlDsaIosKeyMetadata>(it) }.getOrNull()?.takeIf { it.warden == KIND }
+            runCatching { Json.decodeFromJsonElement<MlDsaIosKeyMetadata>(it) }.getOrNull()?.takeIf { it.kind == KIND }
         }
     }
 }
@@ -118,7 +122,7 @@ class IosMlDsaSigner internal constructor(
             @Suppress("CAST_NEVER_SUCCEEDS")
             val shimContext = context as objcnames.classes.LAContext?
             val result = callShim("ML-DSA signing") { error ->
-                WardenMlDsa.sign(
+                SignumMlDsa.sign(
                     publicKey.parameterSet.cryptoKitId,
                     keyBlob = blob.toNSData(),
                     secureEnclave = isSecureEnclaveKey,
@@ -171,7 +175,7 @@ internal object MlDsaIosOperations : IosKeychainOperationsProvider {
             throw UnsupportedCryptoException("Protected ML-DSA keys require the Secure Enclave")
 
         val key = callShim("ML-DSA key generation") { error ->
-            WardenMlDsa.generate(
+            SignumMlDsa.generate(
                 set.cryptoKitId,
                 accessControl = if (useSecureEnclave) accessControl else null,
                 secureEnclave = useSecureEnclave,

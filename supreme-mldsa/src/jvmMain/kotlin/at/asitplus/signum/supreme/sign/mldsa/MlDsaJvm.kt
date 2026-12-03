@@ -44,7 +44,7 @@ import java.security.PrivateKey as JcaPrivateKey
  * The BouncyCastle instance backing ML-DSA on the JVM. It is used as a provider *instance*
  * and never added to the global JCA provider list.
  */
-internal val wardenBouncyCastle: Provider by lazy { BouncyCastleProvider() }
+internal val mlDsaBouncyCastleProvider: Provider by lazy { BouncyCastleProvider() }
 
 /** JDK 17 re-encodes unknown-algorithm keys with NULL parameters; RFC 9881 requires them to be absent. */
 private fun normalizeMlDsaSpki(der: ByteArray): ByteArray {
@@ -70,7 +70,7 @@ class MlDsaJcaPrivateKey(val jcaPrivateKey: JcaPrivateKey, override val publicKe
 
         /** Generates a fresh BouncyCastle ML-DSA key pair. */
         fun generate(parameterSet: MlDsaParameterSet = MlDsaParameterSet.ML_DSA_65) =
-            of(KeyPairGenerator.getInstance(parameterSet.jcaName, wardenBouncyCastle).generateKeyPair())
+            of(KeyPairGenerator.getInstance(parameterSet.jcaName, mlDsaBouncyCastleProvider).generateKeyPair())
     }
 }
 
@@ -146,7 +146,7 @@ internal object MlDsaJksOperations : JavaKeyStoreOperationsProvider {
         val kpg = when (val ref = config.provider) {
             is JCAProviderRef.ByName -> KeyPairGenerator.getInstance(set.jcaName, ref.provider)
             is JCAProviderRefO -> KeyPairGenerator.getInstance(set.jcaName, ref.provider)
-            else -> KeyPairGenerator.getInstance(set.jcaName, wardenBouncyCastle)
+            else -> KeyPairGenerator.getInstance(set.jcaName, mlDsaBouncyCastleProvider)
         }
         return MlDsaSignatureAlgorithm[set] to kpg.generateKeyPair()
     }
@@ -163,7 +163,7 @@ internal object MlDsaJksOperations : JavaKeyStoreOperationsProvider {
 }
 
 internal actual fun installPlatformMlDsa() {
-    ServiceLoader.register<JcaMappingProvider>(MlDsaJcaMapping(wardenBouncyCastle, ::normalizeMlDsaSpki))
+    ServiceLoader.register<JcaMappingProvider>(MlDsaJcaMapping(mlDsaBouncyCastleProvider, ::normalizeMlDsaSpki))
     ServiceLoader.register<SignatureVerifierProvider>(MlDsaJvmVerifierProvider)
     ServiceLoader.register<InMemoryKeysProvider>(MlDsaJvmInMemoryKeys)
     ServiceLoader.register<JavaKeyStoreOperationsProvider>(MlDsaJksOperations)

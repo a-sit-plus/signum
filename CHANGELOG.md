@@ -12,6 +12,8 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
   add-on when both `indispensable-mldsa` and `supreme` are declared in a supported source set.
     * Compare ML-DSA signature algorithms by parameter set. Preserve explicit ASN.1 `NULL` parameters
       when round-tripping parsed signature identifiers and omit parameters for newly constructed algorithms.
+    * Use Signum names for the ML-DSA signing configuration and CryptoKit bridge, and `kind` for the iOS
+      key metadata discriminator.
 
 * Align COSEF/JOSEF authentication APIs (**breaking**):
     * Shared specialized-key conversion contracts and COSEF conversions return values directly and throw on failure; remove conversion-specific `getOrThrow()` calls

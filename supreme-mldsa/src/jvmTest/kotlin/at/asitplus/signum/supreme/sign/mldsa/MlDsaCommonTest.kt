@@ -53,7 +53,7 @@ private fun bcKeyPair(set: MlDsaParameterSet) = KeyPairGenerator.getInstance(set
 
 val MlDsaCommonTest by matrixSuite {
     Signum.installSupremeMlDsa()
-    val message = "warden ml-dsa".encodeToByteArray()
+    val message = "signum ml-dsa".encodeToByteArray()
 
     data("SPKI round-trips against BouncyCastle", MlDsaParameterSet.entries, nameFn = { _, it -> it.jcaName }) test { set ->
         val pair = bcKeyPair(set)
@@ -61,7 +61,7 @@ val MlDsaCommonTest by matrixSuite {
         decoded.parameterSet shouldBe set
         decoded.rawBytes.size shouldBe set.publicKeySize
         decoded.asn1.toDer().contentEquals(pair.public.encoded) shouldBe true
-        // value semantics, as required by iOS ClientData and Makoto
+        // value semantics across independent decodes
         PublicKey.fromAsn1(pair.public.encoded) shouldBe decoded
         decoded.hashCode() shouldBe PublicKey.fromAsn1(pair.public.encoded).hashCode()
         decoded shouldNotBe PublicKey.fromAsn1(bcKeyPair(set).public.encoded)
@@ -114,7 +114,7 @@ val MlDsaCommonTest by matrixSuite {
     data("self-signed certificate parses in JDK and verifies with BC", MlDsaParameterSet.entries, nameFn = { _, it -> it.jcaName }) test { set ->
         val key = MlDsaJcaPrivateKey.generate(set)
         val signer = MlDsaSignatureAlgorithm[set].signerFor(key)
-        val name = Name.fromString("CN=Warden ML-DSA")
+        val name = Name.fromString("CN=Signum ML-DSA")
         val start = Instant.parse("2026-01-01T00:00:00Z")
         val certificate = signer.sign(
             TbsCertificate(

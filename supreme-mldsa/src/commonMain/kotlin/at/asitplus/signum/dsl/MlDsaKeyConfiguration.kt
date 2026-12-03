@@ -14,4 +14,4 @@ class MlDsaKeyConfiguration : DSL.Data() {
  * Requires [installSupremeMlDsa].
  */
 val PlatformSigningKeyConfigurationBase<*>.mlDsa
-    get() = _algSpecific.option("WARDEN_ML_DSA", ::MlDsaKeyConfiguration)
+    get() = _algSpecific.option("SIGNUM_ML_DSA", ::MlDsaKeyConfiguration)

@@ -27,13 +27,13 @@ import kotlin.random.Random
  */
 val MlDsaAndroidDeviceTest by matrixSuite {
     Signum.installSupremeMlDsa()
-    val message = "warden ml-dsa on android".encodeToByteArray()
+    val message = "signum ml-dsa on android".encodeToByteArray()
 
     test("below API 37, ML-DSA is rejected before touching the Keystore") {
         if (Build.VERSION.SDK_INT >= 37) return@test
         MlDsaParameterSet.ML_DSA_65.isSupportedByAndroidKeystore() shouldBe false
         shouldThrow<UnsupportedCryptoException> {
-            AndroidKeyStoreProvider.createSigningKey("warden-mldsa-old") { mlDsa { } }
+            AndroidKeyStoreProvider.createSigningKey("signum-mldsa-old") { mlDsa { } }
         }
     }
 
@@ -43,7 +43,7 @@ val MlDsaAndroidDeviceTest by matrixSuite {
         nameFn = { _, it -> it.jcaName },
     ) test { set ->
         if (!set.isSupportedByAndroidKeystore()) return@test // requires API 37
-        val alias = "warden-mldsa-" + Random.nextLong().toULong().toString(16)
+        val alias = "signum-mldsa-" + Random.nextLong().toULong().toString(16)
         try {
             val signer = AndroidKeyStoreProvider.createSigningKey(alias) {
                 mlDsa { parameterSet = set }
