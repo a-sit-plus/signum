@@ -1,6 +1,7 @@
 package at.asitplus.signum.indispensable.sign.mldsa
 
 import at.asitplus.awesn1.Asn1BitString
+import at.asitplus.awesn1.Asn1Null
 import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.awesn1.crypto.SubjectPublicKeyInfo
 import at.asitplus.awesn1.crypto.X509AlgorithmIdentifier
@@ -51,9 +52,11 @@ enum class MlDsaParameterSet(
     }
 }
 
-/** Pure ML-DSA (no pre-hashing, empty context) as used in X.509 (RFC 9881). One singleton per parameter set. */
-class MlDsaSignatureAlgorithm private constructor(val parameterSet: MlDsaParameterSet) : SignatureAlgorithm {
+/** Pure ML-DSA (no pre-hashing, empty context) as used in X.509 (RFC 9881). Values compare by parameter set. */
+class MlDsaSignatureAlgorithm internal constructor(val parameterSet: MlDsaParameterSet) : SignatureAlgorithm {
     override val sourceRepresentation = SourceRepresentationStorage()
+    override fun equals(other: Any?) = other is MlDsaSignatureAlgorithm && parameterSet == other.parameterSet
+    override fun hashCode() = parameterSet.hashCode()
     override fun toString() = "MlDsaSignatureAlgorithm(${parameterSet.jcaName})"
 
     companion object {
@@ -63,7 +66,7 @@ class MlDsaSignatureAlgorithm private constructor(val parameterSet: MlDsaParamet
         /** Pure ML-DSA-87. */
         val ML_DSA_87 = MlDsaSignatureAlgorithm(MlDsaParameterSet.ML_DSA_87)
 
-        /** Gets the signature algorithm for the parameter set. */
+        /** Gets the signature algorithm preset for the parameter set. */
         operator fun get(parameterSet: MlDsaParameterSet) = when (parameterSet) {
             MlDsaParameterSet.ML_DSA_65 -> ML_DSA_65
             MlDsaParameterSet.ML_DSA_87 -> ML_DSA_87
@@ -140,8 +143,10 @@ object MlDsaAsn1Provider : Asn1PublicKeyFormatProvider, Asn1SignatureAlgorithmPr
 
     override fun decodeFromAsn1(algorithmIdentifier: X509AlgorithmIdentifier): SignatureAlgorithm? {
         val set = MlDsaParameterSet.byOid(algorithmIdentifier.oid) ?: return null
-        require(algorithmIdentifier.parameters == null) { "${set.jcaName} AlgorithmIdentifier must not carry parameters (RFC 9881)" }
-        return MlDsaSignatureAlgorithm[set]
+        val parameters = algorithmIdentifier.parameters
+        // RFC 9881 requires absent parameters. Preserve explicit NULL when received for interoperability.
+        require(parameters == null || parameters == Asn1Null) { "Unexpected ${set.jcaName} signature algorithm parameters" }
+        return MlDsaSignatureAlgorithm(set)
     }
 
     override fun encodeToAsn1(value: Signature): X509SignatureValue? =

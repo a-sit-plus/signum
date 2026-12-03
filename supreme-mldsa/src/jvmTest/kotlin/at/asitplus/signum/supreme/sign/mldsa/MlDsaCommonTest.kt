@@ -35,7 +35,6 @@ import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
-import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.bouncycastle.asn1.DERNull
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier
 import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo
@@ -109,7 +108,7 @@ val MlDsaCommonTest by matrixSuite {
         val der = algorithm.asn1.toDer()
         // SEQUENCE { OID } without parameters (RFC 9881)
         der.contentEquals(AlgorithmIdentifier(org.bouncycastle.asn1.ASN1ObjectIdentifier(set.oid.toString())).encoded) shouldBe true
-        SignatureAlgorithm.fromAsn1(der) shouldBeSameInstanceAs algorithm
+        SignatureAlgorithm.fromAsn1(der) shouldBe algorithm
     }
 
     data("self-signed certificate parses in JDK and verifies with BC", MlDsaParameterSet.entries, nameFn = { _, it -> it.jcaName }) test { set ->
@@ -131,7 +130,7 @@ val MlDsaCommonTest by matrixSuite {
         val der = certificate.asn1.toDer()
         val reparsed = Certificate.fromAsn1(der)
         reparsed.publicKey shouldBe key.publicKey
-        reparsed.signatureAlgorithm shouldBeSameInstanceAs MlDsaSignatureAlgorithm[set]
+        reparsed.signatureAlgorithm shouldBe MlDsaSignatureAlgorithm[set]
         reparsed.signature.shouldBeInstanceOf<MlDsaSignature>()
 
         val jdk = CertificateFactory.getInstance("X.509").generateCertificate(der.inputStream()) as X509Certificate
