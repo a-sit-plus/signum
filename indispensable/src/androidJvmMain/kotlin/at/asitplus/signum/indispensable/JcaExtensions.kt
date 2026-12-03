@@ -6,6 +6,7 @@ import at.asitplus.awesn1.toAsn1Integer
 import at.asitplus.awesn1.toJavaBigInteger
 import at.asitplus.signum.HazardousMaterials
 import at.asitplus.signum.ServiceLoader
+import at.asitplus.signum.Signum
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.JCAProviderRef
 import at.asitplus.signum.dsl.Of
@@ -59,7 +60,7 @@ internal val RsaAlgorithm.Parameters.PssPadded.jcaPSSParams : PSSParameterSpec g
 }
 
 /**
- * Maps Signum values to and from JCA types. Null results and non-fatal failures let other mapping providers try.
+ * Maps Signum values to and from JCA types.
  * See [ServiceLoader] for lookup and diagnostic behaviour.
  */
 interface JcaMappingProvider {
@@ -104,10 +105,10 @@ interface JcaMappingProvider {
     /** Maps this JCA PublicKey instance to a PublicKey. */
     fun jcaPublicKeyToPublicKey(publicKey: JCAPublicKey): PublicKey? { return null }
 
-    /** Maps a Signum private key to JCA. Keep confidential data out of failures. */
+    /** Maps a Signum private key to JCA. */
     fun privateKeyToJcaPrivateKey(privateKey: PrivateKey): JCAPrivateKey? { return null }
 
-    /** Maps a JCA private key to Signum. Keep confidential data out of failures. */
+    /** Maps a JCA private key to Signum. */
     fun jcaPrivateKeyToPrivateKey(privateKey: JCAPrivateKey): PrivateKey.WithPublicKey? { return null }
 
     /** Resolves a JCA curve name, or returns null when the provider does not recognize it. */
@@ -244,11 +245,9 @@ private inline fun <reified Key, Result : Any> mapTypedEcKey(
     key: Key,
     mapping: JcaMappingProvider.(Key) -> Result?,
 ): Result {
-    val providers = ServiceLoader.load<JcaMappingProvider>()
-    // Retain the built-in NIST mapping on cold start, after any registered overrides.
-    val withBuiltIn = if (IndispensableJcaExtensionProvider in providers) providers
-        else ServiceLoader.ServiceProviders("JcaMappingProvider", providers + IndispensableJcaExtensionProvider)
-    return withBuiltIn.get(key, mapping)
+    // A JCA key can be mapped before anything triggered the lazy installation.
+    Signum.installIndispensable()
+    return ServiceLoader.load<JcaMappingProvider>().get(key, mapping)
 }
 
 /** Converts this key to a JCA [ECPublicKey]. */

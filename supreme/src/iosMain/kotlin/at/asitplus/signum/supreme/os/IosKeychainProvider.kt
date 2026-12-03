@@ -151,6 +151,15 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
     override val attestation get() = metadata.attestation
 
     /**
+     * [UnlockFailed] for a failed or dismissed unlock, unless the calling coroutine was cancelled: then the prompt was
+     * dismissed by [dismissingPromptOnCancellation], and this throws `CancellationException` instead.
+     */
+    private suspend fun unlockFailed(message: String?, cause: Throwable): UnlockFailed {
+        currentCoroutineContext().ensureActive()
+        return UnlockFailed(message, cause)
+    }
+
+    /**
      * Runs [block] so that cancelling the calling coroutine dismisses an unlock prompt that [block] shows.
      *
      * A watcher child coroutine is cancelled as soon as the caller is, which happens while [block] is still blocked
@@ -375,12 +384,12 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
             signNative(data, signingConfig)
         } catch (x: CoreFoundationException) { /* secure enclave failure */
             if (x.nsError.domain == LAErrorDomain) when (x.nsError.code) {
-                LAErrorUserCancel, LAErrorAuthenticationFailed, LAErrorBiometryLockout -> throw UnlockFailed(x.nsError.localizedDescription, x)
+                LAErrorUserCancel, LAErrorAuthenticationFailed, LAErrorBiometryLockout -> throw unlockFailed(x.nsError.localizedDescription, x)
                 else -> throw x
             } else throw x
         } catch (x: CFCryptoOperationFailed) { /* keychain failure */
             when (x.osStatus) {
-                errSecUserCanceled, errSecAuthFailed -> throw UnlockFailed(x.message, x)
+                errSecUserCanceled, errSecAuthFailed -> throw unlockFailed(x.message, x)
                 else -> throw x
             }
         }

@@ -32,7 +32,7 @@ object ServiceLoader {
         final override fun equals(other: Any?) = (other is UnknownShim) && (this::class == other::class) && (sourceRepresentation == other.sourceRepresentation)
         final override fun hashCode() = this::class.hashCode() * 31 + sourceRepresentation.hashCode()
         final override fun toString() = "Failed to parse ($sourceRepresentation)"
-        protected val fails: Nothing get() = throw UnsupportedCryptoException("Cannot use $this")
+        protected val fails: Nothing get() = throw lookupResult
     }
 
     class ServiceProviders<out T: Any>(@PublishedApi internal val className: String, private val inner: Iterable<T>): Iterable<T> by inner {

@@ -68,20 +68,20 @@ Install Supreme before registering overrides for its operation providers.
 
 1. Install the built-ins first. Otherwise lazy installation could happen after your registration, and the built-ins would win.
 2. Registered last, so tried first.
-3. Throwing `UnsupportedCryptoException` declines the request and lets the earlier provider handle it.
+3. Throwing `UnsupportedCryptoException` declines the request and lets the next provider handle it.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/ext/OperationProviderExamples.kt:ext-register-order-use"
 ```
 
 1. The latest provider wins.
-2. A value the latest provider declines falls through to the earlier one.
+2. A value the latest provider declines falls through to the next one.
 
 Provider lookups run in registration order, newest first.
 
 - **The first non-null result wins.** A null result or a non-fatal exception lets the next provider try. If all providers decline, lookup throws `UnsupportedCryptoException` with a diagnostic for each provider and the original failures as suppressed exceptions.
 - **Codecs return `null` for input they do not recognise.** Throw if you recognise the OID, algorithm or value type and its payload fails to decode or validate.
-- **Digest and MAC providers can decline until they obtain the iterator.** After that, a failure ends the operation because the input may be one-shot or stream-backed.
+- **Digest and MAC providers can decline until they start processing input.** After that, a failure ends the operation because the input may be one-shot or stream-backed.
 - **Signing and verification factories are `suspend`.** `verifierFor`, `createSignerForKey` and `makeEphemeralSigner` can await asynchronous work such as a key import or a call to a remote key service.
 - **Verification through a selected verifier fails with `InvalidSignature` when the signature does not match.** Use `at.asitplus.signum.indispensable.sign.InvalidSignature` from _Indispensable_ so that providers without _Supreme_ can report it.
 
@@ -407,7 +407,7 @@ The operations are a signer and a verifier. Both are small, because the factorie
 
 1. The entire "hash function": the top bit of the first byte of the data (a negative `Byte` has its top bit set). Its digest is one bit wide, so about half of all messages collide with each other. The remaining bits of the message are, cryptographically speaking, decoration.
 2. A signer that can export its key. The signer's key is also its public key, so exporting is not much of a leak.
-3. Both `sign` and `SignatureResult.make` suspend. `SignatureResult.make` checks caller cancellation and maps ordinary user dismissal to `SignatureResult.Failure`.
+3. `sign` suspends. `SignatureResult.make` maps a user-initiated cancellation, such as `UnlockFailed`, to `SignatureResult.Failure`. If your signer dismisses a user prompt because its caller was cancelled, report cancellation instead.
 4. This scheme refuses pre-hashed input: it needs the data's first bit, and a one-bit digest would have been of little help anyway.
 5. **The entire signing algorithm**: XOR the message bit with the key bit. Anyone who sees one message and its signature learns the key: one bit in, one bit out, zero bits of secrecy left.
 6. Exporting key material requires the `SecretExposure` opt-in, which makes such call sites easy to find. It is rather a formality here, since the secret is a single bit.
@@ -525,7 +525,7 @@ so that Signum's ECDSA signing and verification run on the web.
 
 Three details are worth knowing, because they apply to any provider that wraps an asynchronous library:
 
-- The factory (`createSignerForKey`) only wraps the key, and the asynchronous key import happens on the first `sign`. Importing eagerly in the factory works too, because it is `suspend` as well.
+- The factory (`createSignerForKey`) only wraps the key, and the asynchronous key import happens on the first `sign`.
 - The provider brings its own `ec { }` block, via the same `defaultOption` hook as in [DSL Extensibility](#dsl-extensibility).
   Two providers that each define an `ec` block do not share configuration vocabulary.
 - WebCrypto cannot sign pre-hashed input, so the signer rejects it. The typed `EcdsaAlgorithm.signerFor` casts to `ECDSASigner`, which that signer is not, so the example uses `SignatureAlgorithm.signerFor`.
@@ -858,8 +858,8 @@ Unknown dotted OIDs with supplied text become generic `TextAttributeTypeAndValue
 source storage. RFC 4514 `#` hex values remain explicitly encoded ASN.1 and go through ASN.1 decoding.
 
 The built-in PKIX adapters return `null` for unrecognised OIDs and name choices. A known OID or name with a malformed
-body throws, so that another codec can try it. Where a codec supports unknown values, exhaustion produces a
-`ServiceLoader.UnknownShim` that retains the source representation and the full lookup diagnostic.
+body throws, so that another codec can try it. Where a codec supports unknown values, exhaustion produces a generic ATV
+instance that retains the source representation.
 
 To retry a previously unknown value after adding a provider, decode its retained source representation.
 

@@ -547,7 +547,7 @@ The operations are a signer and a verifier. Both are small, because the factorie
 
 1. The entire "hash function": the top bit of the first byte of the data (a negative `Byte` has its top bit set). Its digest is one bit wide, so about half of all messages collide with each other. The remaining bits of the message are, cryptographically speaking, decoration.
 2. A signer that can export its key. The signer's key is also its public key, so exporting is not much of a leak.
-3. `sign` is a `suspend` function, so asynchronous work can go here. `SignatureResult.make` turns an exception into a failure result, instead of throwing it.
+3. `sign` is a `suspend` function, so asynchronous work can go here. `SignatureResult.make` turns a user-initiated cancellation into a failure result, instead of throwing it.
 4. This scheme refuses pre-hashed input: it needs the data's first bit, and a one-bit digest would have been of little help anyway.
 5. **The entire signing algorithm**: XOR the message bit with the key bit. Anyone who sees one message and its signature learns the key: one bit in, one bit out, zero bits of secrecy left.
 6. Exporting key material requires the `SecretExposure` opt-in, which makes such call sites easy to find. It is rather a formality here, since the secret is a single bit.
@@ -688,7 +688,7 @@ The signer wraps a cryptography-kotlin key:
 3. A software key never needs the user to unlock anything.
 4. The loaded key is cached here.
 5. The key is loaded on first use, and remembered afterwards.
-6. `SignatureResult.make` turns exceptions into a failure result, instead of throwing them.
+6. `SignatureResult.make` turns a user-initiated cancellation into a failure result, instead of throwing it.
 7. WebCrypto produces raw r‖s signatures. The digest is looked up in the signature algorithm, and the input is flattened into one array.
 8. The raw signature is converted to a semantic `EcdsaSignature`.
 9. Exporting the key needs the `SecretExposure` opt-in.

@@ -8,7 +8,6 @@ import at.asitplus.signum.indispensable.sign.Signer
 import at.asitplus.signum.indispensable.sign.UnlockFailed
 import at.asitplus.signum.indispensable.sign.sign
 import at.asitplus.testballoon.matrix.matrixSuite
-import com.ionspin.kotlin.bignum.integer.BigInteger
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -26,8 +25,6 @@ private val keyGenerators: Map<String, suspend () -> Signer> = mapOf(
     "EC" to { Signer.Ephemeral { ec {} } },
     "RSA" to { Signer.Ephemeral { rsa {} } }
 )
-
-private val dummySignature: EcdsaSignature = EcdsaSignature.IndefiniteLength(BigInteger.ONE, BigInteger.ONE)
 
 val SignCancellationTests by matrixSuite {
     keyGenerators.forEach { (keyType, createSigner) ->
@@ -85,45 +82,11 @@ val SignCancellationTests by matrixSuite {
             }
         }
 
-        "does not run the operation if already cancelled" {
-            var ran = false
+        "propagates cancellation thrown by the operation unchanged" {
+            val cancellation = CancellationException("cancelled inside")
             shouldThrow<CancellationException> {
-                coroutineScope {
-                    cancel()
-                    SignatureResult.make { ran = true; dummySignature }
-                }
-            }
-            ran shouldBe false
-        }
-
-        "discards a signature produced after cancellation" {
-            val job = Job()
-            shouldThrow<CancellationException> {
-                withContext(job) {
-                    SignatureResult.make {
-                        job.cancel()
-                        dummySignature
-                    }
-                }
-            }
-        }
-
-        "reports cancellation, not UnlockFailed, if a prompt was dismissed by cancellation" {
-            val job = Job()
-            shouldThrow<CancellationException> {
-                withContext(job) {
-                    SignatureResult.make<EcdsaSignature> {
-                        job.cancel()
-                        throw UnlockFailed("prompt dismissed")
-                    }
-                }
-            }
-        }
-
-        "propagates cancellation thrown by the operation" {
-            shouldThrow<CancellationException> {
-                SignatureResult.make<EcdsaSignature> { throw CancellationException("cancelled inside") }
-            }
+                SignatureResult.make<EcdsaSignature> { throw cancellation }
+            } shouldBe cancellation
             currentCoroutineContext()[Job]?.isActive shouldBe true
         }
     }

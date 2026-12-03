@@ -65,11 +65,12 @@ class KotlinEcdsaVerifier
 
 /**
  * Provides [KotlinEcdsaVerifier]s for ECDSA over built-in curves.
- * Returns `null` for other algorithms, custom curves, and requests for a specific JCA provider.
+ * Declines (returns `null`) for every other algorithm and for custom curves.
+ * Throws [UnsupportedOperationException] if a specific JCA provider was requested through the verifier configuration.
  */
 object SupremeKotlinVerifierProvider : SignatureVerifierProvider {
     override suspend fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration): SignatureVerifier? {
-        if (config.jvm.v.provider != JCAProviderRef.None) return null
+        if (config.jvm.v.provider != JCAProviderRef.None) throw UnsupportedOperationException("Not substituting Kotlin verifier when specific JCA provider is requested")
         if (algorithm !is EcdsaAlgorithm) return null
         if (key !is EcdsaPublicKey)
             throw IllegalArgumentException("Non-EC public key passed to ECDSA algorithm")

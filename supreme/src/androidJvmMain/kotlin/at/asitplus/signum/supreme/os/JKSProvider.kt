@@ -70,8 +70,6 @@ interface JavaKeyStoreOperationsProvider {
     /**
      * Generates a key pair for [config], returning it together with the signature algorithm that its self-signed
      * certificate is signed with. Return `null` to decline.
-     *
-     * The certificate is signed with a Signum signer for the key or, if that lookup declines, through the JCA.
      */
     suspend fun createKeyPair(config: JKSSigningKeyConfiguration): Pair<SignatureAlgorithm, KeyPair>?
 
@@ -79,9 +77,6 @@ interface JavaKeyStoreOperationsProvider {
      * Construct a [JKSSigner] for the given values. Return `null` to decline.
      * Implementers likely only need to determine the [SignatureAlgorithm] to expose, and have their subclass
      * implement the relevant [Signer] marker interface (if applicable).
-     *
-     * When creating a key, JKS calls this before publishing the key to the key store. If no provider resolves
-     * the signer, the alias remains absent.
      *
      * Independently of this provider, they also need to integrate with X.509 classes to ensure certificate/public key
      * parsing for their algorithm works, as the public key is retrieved from the key's key store certificate.
