@@ -1,18 +1,23 @@
 package at.asitplus.signum.supreme.sign
 
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.builtInCurves
 import at.asitplus.awesn1.*
-import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
 import at.asitplus.signum.dsl.*
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.digest.WellKnownDigest
 import at.asitplus.signum.indispensable.pki.*
 import at.asitplus.signum.indispensable.sign.*
+import at.asitplus.signum.indispensable.sign.InvalidSignature
 import at.asitplus.signum.indispensable.sign.Signer
+import at.asitplus.signum.indispensable.sign.mldsa.MlDsaParameterSet
+import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignature
+import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignatureAlgorithm
 import at.asitplus.signum.supreme.InsecureRandom
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldNotThrowAny
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -73,8 +78,20 @@ data class RSATestSuite(
     }
 }
 
+data class MlDsaTestSuite(val parameterSet: MlDsaParameterSet) : SignatureTestSuite {
+    override fun toString() = parameterSet.jcaName
+    override val isPreHashed = false
+    override fun configure(it: SigningKeyConfiguration) {
+        require(it is PlatformSigningKeyConfigurationBase<*>)
+        it.mlDsa { parameterSet = this@MlDsaTestSuite.parameterSet }
+    }
+
+    override fun configure(it: SignerConfiguration) {}
+}
+
 object TestSuites {
-    val ALL get() = ECDSA + RSA
+    val ALL get() = ECDSA + RSA + ML_DSA
+    val ML_DSA get() = MlDsaParameterSet.entries.asSequence().map(::MlDsaTestSuite)
     val ECDSA
         get() = sequence {
             builtInCurves.forEach { curve ->
@@ -167,6 +184,38 @@ val EphemeralSignerCommonTests by matrixSuite {
                 shouldNotThrowAny { verifier.verify(data, secondSig) }
             }
         }
+        "ML-DSA" - {
+            data(TestSuites.ML_DSA) test { (set) ->
+                withMlDsaTestSigner(set) { signer, restoreSigner ->
+                    val algorithm = MlDsaSignatureAlgorithm[set]
+                    signer.signatureAlgorithm shouldBe algorithm
+
+                    val chunks = sequenceOf(byteArrayOf(1, 2), byteArrayOf(), byteArrayOf(3, 4))
+                    val message = byteArrayOf(1, 2, 3, 4)
+                    val signature = signer.sign(SignatureInput(chunks)).signature.shouldBeInstanceOf<MlDsaSignature>()
+                    signature.rawBytes.size shouldBe set.signatureSize
+                    signer.makeVerifier().verify(message, signature) shouldBe SignatureVerifier.Success
+
+                    val reused = restoreSigner()
+                    reused.publicKey shouldBe signer.publicKey
+                    val reusedSignature = reused.sign(message).signature
+
+                    val publicKey = PublicKey.fromAsn1(signer.publicKey.asn1.toDer())
+                    val verifier = algorithm.verifierFor(publicKey)
+                    verifier.verify(chunks, reusedSignature) shouldBe SignatureVerifier.Success
+                    shouldThrow<InvalidSignature> { verifier.verify(byteArrayOf(1, 2, 3), signature) }
+                    val tampered = signature.rawBytes.copyOf().apply { this[0] = (this[0].toInt() xor 1).toByte() }
+                    shouldThrow<InvalidSignature> { verifier.verify(message, MlDsaSignature(tampered)) }
+                    shouldThrow<InvalidSignature> { verifier.verify(message, MlDsaSignature(tampered.copyOf(1))) }
+                    val other = MlDsaParameterSet.entries.first { it != set }
+                    shouldThrow<UnsupportedCryptoException> { MlDsaSignatureAlgorithm[other].verifierFor(publicKey) }
+
+                    val preHashed = SignatureInput(message).convertTo(Digest.SHA512)
+                    shouldThrow<IllegalArgumentException> { signer.sign(preHashed).signature }
+                    shouldThrow<IllegalArgumentException> { verifier.verify(preHashed, signature) }
+                }
+            }
+        }
     }
     "Configuration" - {
         "ECDSA" - {
@@ -192,6 +241,7 @@ val EphemeralSignerCommonTests by matrixSuite {
                 shouldNotThrowAny { signer.exportPrivateKey().let { signer.signatureAlgorithm.signerFor(it) } }
             }
         }
+
     }
 
     "Cert signing" - {
@@ -213,46 +263,8 @@ val EphemeralSignerCommonTests by matrixSuite {
                     return@test
                 }
 
-                val csr = TbsCertificationRequest(
-                    subjectName = Name(listOf(RelativeDistinguishedName(AttributeTypeAndValue.fromAsn1(X500AttributeTypeAndValue.CommonName("client"))))),
-                    publicKey = signer.publicKey,
-                    attributes = listOf(
-                        CsrAttribute(
-                            // No OID is assigned for this; choose one!
-                            KnownOIDs.id_sMIME,
-                            // ↓↓↓ contains challenge ↓↓↓
-                            Asn1String.UTF8("foo").encodeToTlv()
-                        )
-                    )
-                )
                 if (digest == Digest.SHA1 && padding == RSAPadding.PSS) return@test
-                val signedCSR = signer.sign(csr)
-
-
-                val verifier = signer.makeVerifier()
-                shouldNotThrowAny { verifier.verify(signedCSR.tbsCsr.asn1.toDer(), signedCSR.signature) }
-
-
-                val tbsCrt = TbsCertificate(
-                    serialNumber = InsecureRandom.nextPositiveBigInteger(10),
-                    signatureAlgorithm = signer.signatureAlgorithm,
-                    issuerName = Name(listOf(RelativeDistinguishedName(AttributeTypeAndValue.fromAsn1(X500AttributeTypeAndValue.CommonName("Foo"))))),
-                    validFrom = Clock.System.now(),
-                    validUntil = Clock.System.now() + 356.days,
-                    subjectName = Name(listOf(RelativeDistinguishedName(AttributeTypeAndValue.fromAsn1(X500AttributeTypeAndValue.CommonName("client"))))),
-                    publicKey = signer.publicKey,
-                    extensions = listOf(
-                        CertificateExtension(
-                            KnownOIDs.pkcs_12_OID,
-                            critical = true,
-                            Asn1OctetString(byteArrayOf())
-                        )
-                    )
-                )
-                val cert = signer.sign(tbsCrt)
-
-                shouldNotThrowAny { verifier.verify(cert.tbsCertificate.asn1.toDer(), cert.signature) }
-
+                checkCertificateSigning(signer)
             }
         }
 
@@ -264,45 +276,60 @@ val EphemeralSignerCommonTests by matrixSuite {
                     it.digest shouldBe digest
                     it.requiredCurve shouldBeIn setOf(null, crv)
                 }
-                val csr = TbsCertificationRequest(
-                    subjectName = Name(listOf(RelativeDistinguishedName(AttributeTypeAndValue.fromAsn1(X500AttributeTypeAndValue.CommonName("client"))))),
-                    publicKey = signer.publicKey,
-                    attributes = listOf(
-                        CsrAttribute(
-                            // No OID is assigned for this; choose one!
-                            KnownOIDs.id_sMIME,
-                            // ↓↓↓ contains challenge ↓↓↓
-                            Asn1String.UTF8("foo").encodeToTlv()
-                        )
-                    )
-                )
-                val signedCSR = signer.sign(csr)
-
-
-                val verifier = signer.makeVerifier()
-                shouldNotThrowAny { verifier.verify(signedCSR.tbsCsr.asn1.toDer(), signedCSR.signature) }
-
-
-                val tbsCrt = TbsCertificate(
-                    serialNumber = InsecureRandom.nextPositiveBigInteger(10),
-                    signatureAlgorithm = signer.signatureAlgorithm,
-                    issuerName = Name(listOf(RelativeDistinguishedName(AttributeTypeAndValue.fromAsn1(X500AttributeTypeAndValue.CommonName("Foo"))))),
-                    validFrom = Clock.System.now(),
-                    validUntil = Clock.System.now() + 356.days,
-                    subjectName = Name(listOf(RelativeDistinguishedName(AttributeTypeAndValue.fromAsn1(X500AttributeTypeAndValue.CommonName("client"))))),
-                    publicKey = signer.publicKey,
-                    extensions = listOf(
-                        CertificateExtension(
-                            KnownOIDs.pkcs_12_OID,
-                            critical = true,
-                            Asn1OctetString(byteArrayOf())
-                        )
-                    )
-                )
-                val cert = signer.sign(tbsCrt)
-
-                shouldNotThrowAny { verifier.verify(cert.tbsCertificate.asn1.toDer(), cert.signature) }
+                checkCertificateSigning(signer)
+            }
+        }
+        "ML-DSA" - {
+            data(TestSuites.ML_DSA) test { (set) ->
+                withMlDsaTestSigner(set) { signer, _ -> checkCertificateSigning(signer) }
             }
         }
     }
+}
+
+
+internal expect suspend fun withMlDsaTestSigner(
+    set: MlDsaParameterSet,
+    block: suspend (Signer, suspend () -> Signer) -> Unit,
+)
+
+@OptIn(SecretExposure::class)
+internal suspend fun withEphemeralMlDsaTestSigner(
+    set: MlDsaParameterSet,
+    block: suspend (Signer, suspend () -> Signer) -> Unit,
+) {
+    val signer = Signer.Ephemeral { mlDsa { parameterSet = set } }
+    block(signer) {
+        val privateKey = signer.exportPrivateKey()
+        val other = MlDsaParameterSet.entries.first { it != set }
+        shouldThrow<UnsupportedCryptoException> { MlDsaSignatureAlgorithm[other].signerFor(privateKey) }
+        signer.signatureAlgorithm.signerFor(privateKey)
+    }
+}
+
+private suspend fun checkCertificateSigning(signer: Signer) {
+    val name = Name.fromString("CN=Signum signer")
+    val csr = signer.sign(TbsCertificationRequest(
+        subjectName = name,
+        publicKey = signer.publicKey,
+        attributes = listOf(CsrAttribute(KnownOIDs.id_sMIME, Asn1String.UTF8("foo").encodeToTlv())),
+    ))
+    val parsedCsr = CertificationRequest.fromAsn1(csr.asn1.toDer())
+    val csrVerifier = parsedCsr.signatureAlgorithm.verifierFor(parsedCsr.tbsCsr.publicKey)
+    csrVerifier.verify(parsedCsr.tbsCsr.asn1.toDer(), parsedCsr.signature) shouldBe SignatureVerifier.Success
+
+    val start = Clock.System.now()
+    val cert = signer.sign(TbsCertificate(
+        serialNumber = InsecureRandom.nextPositiveBigInteger(10),
+        signatureAlgorithm = signer.signatureAlgorithm,
+        issuerName = name,
+        subjectName = name,
+        validFrom = start,
+        validUntil = start + 356.days,
+        publicKey = signer.publicKey,
+        extensions = listOf(CertificateExtension(KnownOIDs.pkcs_12_OID, true, Asn1OctetString(byteArrayOf()))),
+    ))
+    val parsedCert = Certificate.fromAsn1(cert.asn1.toDer())
+    parsedCert.publicKey shouldBe signer.publicKey
+    parsedCert.verifier().verify(parsedCert) shouldBe SignatureVerifier.Success
 }

@@ -7,17 +7,30 @@ import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.DISCOURAGED
 import at.asitplus.signum.dsl.DSLConfigureFn
+import at.asitplus.signum.dsl.EphemeralSignerConfiguration
+import at.asitplus.signum.dsl.InMemorySignerConfiguration
 import at.asitplus.signum.dsl.IosSignerConfiguration
 import at.asitplus.signum.dsl.IosSignerSigningConfiguration
 import at.asitplus.signum.dsl.IosSigningKeyConfiguration
 import at.asitplus.signum.dsl.PREFERRED
 import at.asitplus.signum.dsl.REQUIRED
+import at.asitplus.signum.dsl.VerifierConfiguration
 import at.asitplus.signum.dsl.hardware
 import at.asitplus.signum.dsl.mlDsa
 import at.asitplus.signum.dsl.protection
 import at.asitplus.signum.indispensable.PublicKey
+import at.asitplus.signum.indispensable.PrivateKey
+import at.asitplus.signum.indispensable.SecretExposure
 import at.asitplus.signum.indispensable.Signature
+import at.asitplus.signum.indispensable.SourceRepresentationStorage
+import at.asitplus.signum.indispensable.sign.InMemoryKeysProvider
+import at.asitplus.signum.indispensable.sign.InvalidSignature
+import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
 import at.asitplus.signum.indispensable.sign.SignatureInput
+import at.asitplus.signum.indispensable.sign.SignatureResult
+import at.asitplus.signum.indispensable.sign.SignatureVerifier
+import at.asitplus.signum.indispensable.sign.SignatureVerifierProvider
+import at.asitplus.signum.indispensable.sign.Signer
 import at.asitplus.signum.indispensable.sign.UnlockFailed
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaParameterSet
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaPublicKey
@@ -83,6 +96,89 @@ private inline fun <T : Any> callShim(operation: String, block: (kotlinx.cintero
             ?: IllegalStateException("$operation failed without an error"))
     }
 
+private class MlDsaIosPrivateKey(
+    override val publicKey: MlDsaPublicKey,
+    val keyBlob: NSData,
+) : PrivateKey.WithPublicKey {
+    override val sourceRepresentation = SourceRepresentationStorage()
+}
+
+private class MlDsaIosEphemeralSigner(private val key: MlDsaIosPrivateKey) : Signer.WithExportableKey {
+    override val publicKey get() = key.publicKey
+    override val signatureAlgorithm get() = publicKey.signatureAlgorithm
+    override val mayRequireUserUnlock = false
+
+    @SecretExposure
+    override suspend fun exportPrivateKey(): PrivateKey.WithPublicKey = key
+
+    override suspend fun sign(data: SignatureInput) = SignatureResult.make {
+        require(data.format == null) { "Pure ML-DSA requires the original message" }
+        val result = callShim("ML-DSA signing") { error ->
+            SignumMlDsa.sign(
+                publicKey.parameterSet.cryptoKitId,
+                keyBlob = key.keyBlob,
+                secureEnclave = false,
+                context = null,
+                message = data.collapsed().data.single().toNSData(),
+                error = error,
+            )
+        }
+        MlDsaSignature(result.signature.toByteArray())
+    }
+}
+
+private class MlDsaIosVerifier(
+    override val signatureAlgorithm: MlDsaSignatureAlgorithm,
+    override val publicKey: MlDsaPublicKey,
+) : SignatureVerifier {
+    private val rawPublicKey = publicKey.rawBytes.toNSData()
+
+    override suspend fun verify(data: SignatureInput, sig: Signature): SignatureVerifier.Success {
+        require(data.format == null) { "Pure ML-DSA requires the original message" }
+        val signature = signatureAlgorithm.requireValidSignature(sig)
+        if (!SignumMlDsa.verify(
+                publicKey.parameterSet.cryptoKitId,
+                rawPublicKey,
+                data.collapsed().data.single().toNSData(),
+                signature.rawBytes.toNSData(),
+            )
+        ) throw InvalidSignature("Signature is cryptographically invalid")
+        return SignatureVerifier.Success
+    }
+}
+
+private object MlDsaIosSoftwareOperations : InMemoryKeysProvider, SignatureVerifierProvider {
+    override suspend fun makeEphemeralSigner(config: EphemeralSignerConfiguration): Signer.WithExportableKey? {
+        val set = config.mlDsa.v?.parameterSet ?: return null
+        val key = callShim("ML-DSA key generation") { error ->
+            SignumMlDsa.generate(set.cryptoKitId, accessControl = null, secureEnclave = false, error = error)
+        }
+        return MlDsaIosEphemeralSigner(MlDsaIosPrivateKey(MlDsaPublicKey(set, key.publicKey.toByteArray()), key.keyBlob))
+    }
+
+    override suspend fun createSignerForKey(
+        algorithm: SignatureAlgorithm,
+        privateKey: PrivateKey.WithPublicKey,
+        config: InMemorySignerConfiguration,
+    ): Signer.WithExportableKey? {
+        if (algorithm !is MlDsaSignatureAlgorithm || privateKey !is MlDsaIosPrivateKey) return null
+        val _ = algorithm.requireMatchingKey(privateKey.publicKey)
+        return MlDsaIosEphemeralSigner(privateKey)
+    }
+
+    override suspend fun verifierFor(
+        algorithm: SignatureAlgorithm,
+        key: PublicKey,
+        config: VerifierConfiguration,
+    ): SignatureVerifier? {
+        if (algorithm !is MlDsaSignatureAlgorithm) return null
+        val publicKey = algorithm.requireMatchingKey(key)
+        if (!publicKey.parameterSet.isSupportedByCryptoKit(secureEnclave = false))
+            throw UnsupportedCryptoException("ML-DSA verification requires iOS 26 or later")
+        return MlDsaIosVerifier(algorithm, publicKey)
+    }
+}
+
 /** Persisted with the key (Supreme's opaque-key metadata), so signers can be restored. */
 @Serializable
 internal data class MlDsaIosKeyMetadata(
@@ -140,8 +236,7 @@ class IosMlDsaSigner internal constructor(
 
     @SignumInternals
     override suspend fun signNative(data: SignatureInput, signingConfig: IosSignerSigningConfiguration): ByteArray {
-        val message = data.data.fold(ByteArray(0)) { acc, chunk -> acc + chunk }
-        return signWithShim(message, signingConfig)
+        return signWithShim(data.collapsed().data.single(), signingConfig)
     }
 
     override suspend fun trySetupUninterruptedSigning(configure: DSLConfigureFn<IosSignerSigningConfiguration>) {
@@ -199,5 +294,7 @@ internal object MlDsaIosOperations : IosKeychainOperationsProvider {
 }
 
 internal actual fun installPlatformMlDsa() {
+    ServiceLoader.register<InMemoryKeysProvider>(MlDsaIosSoftwareOperations)
+    ServiceLoader.register<SignatureVerifierProvider>(MlDsaIosSoftwareOperations)
     ServiceLoader.register<IosKeychainOperationsProvider>(MlDsaIosOperations)
 }

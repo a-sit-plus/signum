@@ -138,8 +138,11 @@ Different block cipher modes of operation can be added on request.
 signatures and ASN.1 formats on all data-module targets. Call `Signum.installIndispensableMlDsa()`
 from `at.asitplus.signum.indispensable` to install the formats.
 
-`at.asitplus.signum:supreme-mldsa` adds JVM signing and verification through JCA, Android Keystore
-signing from API 37 with KeyMint 5, and CryptoKit signing on iOS 26 or later.
+`at.asitplus.signum:supreme-mldsa` adds signing and verification for both parameter sets on JVM,
+Android and iOS. Use `Signer.Ephemeral` for software keys on JVM or iOS. Android uses Android
+Keystore keys for signing and platform JCA for verification. Android Keystore ML-DSA requires API 37,
+and hardware-backed signing requires KeyMint 5 or later. CryptoKit operations require iOS 26 or later.
+For JVM keystore persistence, select a PKCS#12 provider that supports ML-DSA key recovery, such as Bouncy Castle.
 Call `Signum.installSupremeMlDsa()` from `at.asitplus.signum.supreme` to install the formats and operations.
 The `mlDsa` signing-key option is in `at.asitplus.signum.dsl`.
 

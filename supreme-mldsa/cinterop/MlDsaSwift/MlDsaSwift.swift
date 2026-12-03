@@ -144,7 +144,7 @@ private func mapError(_ error: Error, _ operation: String) -> NSError {
     }
   }
 
-  /// Verifies a signature with CryptoKit (used by tests to cross-check against BouncyCastle).
+  /// Verifies a pure ML-DSA signature with CryptoKit.
   @objc public class func verify(_ parameterSet: Int, publicKey: Data, message: Data, signature: Data) -> Bool {
     guard #available(iOS 26.0, macOS 26.0, *) else { return false }
     switch parameterSet {

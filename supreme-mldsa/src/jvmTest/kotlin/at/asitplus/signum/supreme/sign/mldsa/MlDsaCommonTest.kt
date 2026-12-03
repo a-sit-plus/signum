@@ -26,6 +26,8 @@ import at.asitplus.signum.indispensable.sign.signerFor
 import at.asitplus.signum.indispensable.sign.verifierFor
 import at.asitplus.signum.indispensable.sign.verify
 import at.asitplus.signum.indispensable.toJcaPublicKey
+import at.asitplus.signum.indispensable.toJcaPrivateKey
+import at.asitplus.signum.indispensable.toPrivateKey
 import at.asitplus.signum.indispensable.toPublicKey
 import at.asitplus.signum.supreme.installSupremeMlDsa
 import at.asitplus.signum.supreme.os.JKSSigningKeyConfiguration
@@ -70,19 +72,18 @@ val MlDsaCommonTest by matrixSuite {
         decoded.toJcaPublicKey().encoded.contentEquals(pair.public.encoded) shouldBe true
     }
 
-    data("JDK 17 style SPKI with NULL parameters", MlDsaParameterSet.entries, nameFn = { _, it -> it.jcaName }) test { set ->
+    data("SPKI with NULL parameters is rejected", MlDsaParameterSet.entries, nameFn = { _, it -> it.jcaName }) test { set ->
         val pair = bcKeyPair(set)
         val spki = SubjectPublicKeyInfo.getInstance(pair.public.encoded)
         val withNull = SubjectPublicKeyInfo(AlgorithmIdentifier(spki.algorithm.algorithm, DERNull.INSTANCE), spki.publicKeyData.octets).encoded
-        // strict ASN.1 decoding rejects it (RFC 9881) ...
-        shouldThrowAny { (PublicKey.fromAsn1(withNull) as MlDsaPublicKey) }
-        // ... but a JCA key that encodes itself that way (sun.security.x509.X509Key on JDK 17) still maps
+        // RFC 9881 requires absent parameters in the public key's AlgorithmIdentifier.
+        (PublicKey.fromAsn1(withNull) is MlDsaPublicKey) shouldBe false
         val jdkStyle = object : JcaPublicKey {
             override fun getAlgorithm() = spki.algorithm.algorithm.id
             override fun getFormat() = "X.509"
             override fun getEncoded() = withNull
         }
-        jdkStyle.toPublicKey() shouldBe pair.public.toPublicKey()
+        (jdkStyle.toPublicKey() is MlDsaPublicKey) shouldBe false
     }
 
     data("sign and verify", MlDsaParameterSet.entries, nameFn = { _, it -> it.jcaName }) test { set ->
@@ -101,6 +102,16 @@ val MlDsaCommonTest by matrixSuite {
         // parameter set mismatch is rejected
         val other = MlDsaParameterSet.entries.first { it != set }
         shouldThrowAny { MlDsaSignatureAlgorithm[other].verifierFor(key.publicKey) }
+    }
+
+    data("JCA private key import and use", MlDsaParameterSet.entries, nameFn = { _, it -> it.jcaName }) test { set ->
+        val pair = bcKeyPair(set)
+        val key = pair.private.toPrivateKey().shouldBeInstanceOf<MlDsaJcaPrivateKey>()
+        key.publicKey shouldBe pair.public.toPublicKey()
+        key.toJcaPrivateKey() shouldBe pair.private
+        val algorithm = MlDsaSignatureAlgorithm[set]
+        val signature = algorithm.signerFor(key).sign(message).signature
+        algorithm.verifierFor(key.publicKey).verify(message, signature) shouldBe SignatureVerifier.Success
     }
 
     data("algorithm identifier", MlDsaParameterSet.entries, nameFn = { _, it -> it.jcaName }) test { set ->

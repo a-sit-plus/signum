@@ -1,9 +1,11 @@
 package at.asitplus.signum.supreme.sign.mldsa
 
+import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.JCAProviderRef
 import at.asitplus.signum.dsl.JCAProviderRefO
 import at.asitplus.signum.indispensable.JcaMappingProvider
+import at.asitplus.signum.indispensable.PrivateKey
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.asn1
@@ -17,20 +19,11 @@ import java.security.KeyFactory
 import java.security.Provider
 import java.security.spec.X509EncodedKeySpec
 import java.security.PublicKey as JcaPublicKey
+import java.security.PrivateKey as JcaPrivateKey
 import java.security.Signature as JcaSignature
 
-/**
- * Maps ML-DSA keys, algorithms and signatures to and from the JCA.
- *
- * @param defaultProvider the JCA provider to use when the caller does not specify one
- * (BouncyCastle on the JVM; `null`, i.e. the platform's providers, on Android).
- * @param normalizeSpki canonicalizes a JCA key's X.509 encoding before decoding it. JDK 17's generic
- * `X509Key` re-encodes unknown-algorithm keys with NULL parameters, which RFC 9881 forbids.
- */
-internal class MlDsaJcaMapping(
-    private val defaultProvider: Provider?,
-    private val normalizeSpki: (ByteArray) -> ByteArray = { it },
-) : JcaMappingProvider {
+/** Maps ML-DSA to the JCA. Android uses the system providers, and the JVM supplies a Bouncy Castle instance. */
+internal class MlDsaJcaMapping(private val defaultProvider: Provider?) : JcaMappingProvider {
 
     override fun getJCASignatureInstance(algorithm: SignatureAlgorithm, jcaProviderRef: JCAProviderRef): JcaSignature? {
         if (algorithm !is MlDsaSignatureAlgorithm) return null
@@ -39,11 +32,16 @@ internal class MlDsaJcaMapping(
             when (jcaProviderRef) {
                 is JCAProviderRef.ByName -> JcaSignature.getInstance(name, jcaProviderRef.provider)
                 is JCAProviderRefO -> JcaSignature.getInstance(name, jcaProviderRef.provider)
-                else -> defaultProvider?.let { JcaSignature.getInstance(name, it) } ?: JcaSignature.getInstance(name)
+                else -> if (defaultProvider == null) JcaSignature.getInstance(name) else JcaSignature.getInstance(name, defaultProvider)
             }
         } catch (e: GeneralSecurityException) {
             throw UnsupportedCryptoException("$name is not supported by the JCA provider ($jcaProviderRef)", e)
         }
+    }
+
+    override fun getJCASignatureInstancePreHashed(algorithm: SignatureAlgorithm, jcaProviderRef: JCAProviderRef): JcaSignature? {
+        if (algorithm !is MlDsaSignatureAlgorithm) return null
+        throw UnsupportedCryptoException("Pure ML-DSA requires the original message")
     }
 
     override fun parseJCASignatureBytes(algorithm: SignatureAlgorithm, sigBytes: ByteArray): Signature? =
@@ -54,17 +52,21 @@ internal class MlDsaJcaMapping(
     override fun jcaPublicKeyToPublicKey(publicKey: JcaPublicKey): PublicKey? {
         if (publicKey.format?.equals("X.509", ignoreCase = true) != true) return null
         val encoded = publicKey.encoded ?: return null
-        return runCatching { PublicKey.fromAsn1(normalizeSpki(encoded)) }.getOrNull() as? MlDsaPublicKey
+        return catchingUnwrapped { PublicKey.fromAsn1(encoded) }.getOrNull() as? MlDsaPublicKey
     }
 
     override fun publicKeyToJcaPublicKey(publicKey: PublicKey): JcaPublicKey? {
         if (publicKey !is MlDsaPublicKey) return null
         val spec = X509EncodedKeySpec(publicKey.asn1.toDer())
         return try {
-            (defaultProvider?.let { KeyFactory.getInstance("ML-DSA", it) } ?: KeyFactory.getInstance("ML-DSA"))
-                .generatePublic(spec)
+            val factory = if (defaultProvider == null) KeyFactory.getInstance("ML-DSA")
+            else KeyFactory.getInstance("ML-DSA", defaultProvider)
+            factory.generatePublic(spec)
         } catch (e: GeneralSecurityException) {
             throw UnsupportedCryptoException("No JCA KeyFactory for ${publicKey.parameterSet.jcaName}", e)
         }
     }
+
+    override fun privateKeyToJcaPrivateKey(privateKey: PrivateKey): JcaPrivateKey? =
+        (privateKey as? MlDsaJcaPrivateKey)?.jcaPrivateKey
 }

@@ -12,6 +12,9 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
   add-on when both `indispensable-mldsa` and `supreme` are declared in a supported source set.
     * Compare ML-DSA signature algorithms by parameter set. Preserve explicit ASN.1 `NULL` parameters
       when round-tripping parsed signature identifiers and omit parameters for newly constructed algorithms.
+    * Add ML-DSA verification on Android and iOS, ephemeral signing on the JVM and iOS, and JVM
+      JCA private-key conversion for ML-DSA. Use the same strict ML-DSA public-key decoding for JCA
+      keys and ASN.1 inputs.
     * Use Signum names for the ML-DSA signing configuration and CryptoKit bridge, and `kind` for the iOS
       key metadata discriminator.
 

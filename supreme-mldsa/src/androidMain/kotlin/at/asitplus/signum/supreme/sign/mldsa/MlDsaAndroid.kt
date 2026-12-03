@@ -9,9 +9,9 @@ import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.AndroidSignerConfiguration
 import at.asitplus.signum.dsl.AndroidSigningKeyConfiguration
+import at.asitplus.signum.dsl.JCAProviderRef
 import at.asitplus.signum.dsl.mlDsa
 import at.asitplus.signum.indispensable.AndroidKeystoreAttestation
-import at.asitplus.signum.indispensable.JcaMappingProvider
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaParameterSet
@@ -20,6 +20,7 @@ import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignature
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignatureAlgorithm
 import at.asitplus.signum.supreme.os.AndroidKeyStoreOperationsProvider
 import at.asitplus.signum.supreme.os.AndroidKeystoreSigner
+import java.security.KeyPair
 import java.security.PrivateKey
 
 /** First Android API level with ML-DSA in the Android Keystore (Android 17). */
@@ -39,9 +40,8 @@ class AndroidMlDsaSigner internal constructor(
 }
 
 /**
- * Whether the Android Keystore can, in principle, generate ML-DSA keys of this parameter set on this OS version.
- * The device additionally needs KeyMint ≥ 5 (`PackageManager.FEATURE_HARDWARE_KEYSTORE` version ≥ 500);
- * without it, key generation fails in the Keystore.
+ * Whether the OS version exposes Android Keystore ML-DSA for this parameter set.
+ * Hardware-backed ML-DSA additionally needs KeyMint 5 or later.
  */
 fun MlDsaParameterSet.isSupportedByAndroidKeystore(): Boolean =
     Build.VERSION.SDK_INT >= ANDROID_MLDSA_MIN_SDK
@@ -56,8 +56,7 @@ internal object MlDsaAndroidKeyStoreOperations : AndroidKeyStoreOperationsProvid
         val set = config.mlDsa.v?.parameterSet ?: return null
         if (!set.isSupportedByAndroidKeystore())
             throw UnsupportedCryptoException(
-                "${set.jcaName} is not supported by this device's Android Keystore " +
-                        "(requires API $ANDROID_MLDSA_MIN_SDK and KeyMint 5)"
+                "${set.jcaName} requires Android Keystore API $ANDROID_MLDSA_MIN_SDK or later"
             )
         // No AlgorithmParameterSpec and no digests are required: the algorithm name selects the parameter set.
         return set.jcaName to KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
@@ -76,7 +75,10 @@ internal object MlDsaAndroidKeyStoreOperations : AndroidKeyStoreOperationsProvid
     }
 }
 
+internal actual fun generateMlDsaKeyPair(set: MlDsaParameterSet, provider: JCAProviderRef): KeyPair =
+    throw UnsupportedCryptoException("Create ${set.jcaName} signing keys through AndroidKeyStoreProvider")
+
 internal actual fun installPlatformMlDsa() {
-    ServiceLoader.register<JcaMappingProvider>(MlDsaJcaMapping(defaultProvider = null))
+    installJcaMlDsa(defaultProvider = null)
     ServiceLoader.register<AndroidKeyStoreOperationsProvider>(MlDsaAndroidKeyStoreOperations)
 }

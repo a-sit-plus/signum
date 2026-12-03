@@ -1,7 +1,11 @@
 package at.asitplus.signum.supreme.os
 
+import at.asitplus.signum.dsl.JCAProviderRef
+import at.asitplus.signum.dsl.Of
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.sign.*
+import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignature
+import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignatureAlgorithm
 import at.asitplus.signum.supreme.azString
 import at.asitplus.signum.supreme.sign.TestSuites
 import at.asitplus.testballoon.matrix.matrixSuite
@@ -14,6 +18,7 @@ import io.kotest.property.RandomSource
 import io.kotest.property.arbitrary.Codepoint
 import io.kotest.property.arbitrary.az
 import io.kotest.property.arbitrary.string
+import org.bouncycastle.jce.provider.BouncyCastleProvider
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.random.Random
@@ -100,6 +105,32 @@ val JKSProviderTest  by matrixSuite {
             Files.deleteIfExists(tempfile)
         }
     }
+    "ML-DSA PKCS12 reload" - {
+        data(TestSuites.ML_DSA) test { test ->
+            val backingFile = Files.createTempDirectory("signum-mldsa").resolve("keys.p12")
+            val provider = BouncyCastleProvider()
+            val password = "test keystore password".toCharArray()
+            fun openStore(create: Boolean) = JKSProvider {
+                file {
+                    file = backingFile
+                    this.password = password
+                    this.provider = JCAProviderRef.Of(provider)
+                    createIfMissing = create
+                }
+            }
+            try {
+                val signer = openStore(create = true).createSigningKey("ml-dsa") { test.configure(this) }
+                val reloaded = openStore(create = false).getSignerForKey("ml-dsa")
+                reloaded.publicKey shouldBe signer.publicKey
+                val message = byteArrayOf(1, 2, 3)
+                val signature = reloaded.sign(message).signature
+                signer.makeVerifier().verify(message, signature) shouldBe SignatureVerifier.Success
+            } finally {
+                val _ = Files.deleteIfExists(backingFile)
+                val _ = Files.deleteIfExists(backingFile.parent)
+            }
+        }
+    }
     "Certificate encoding" - {
         data(TestSuites.ALL) test { test ->
             val alias = Arb.string(minSize = 16, maxSize = 16, Codepoint.az()).sample(RandomSource.default()).value
@@ -124,6 +155,9 @@ val JKSProviderTest  by matrixSuite {
 
                 is EcdsaAlgorithm ->
                     EcdsaSignature.fromRawSignatureValue(signature.jcaSignatureBytes) shouldBe signature
+
+                is MlDsaSignatureAlgorithm ->
+                    MlDsaSignature(signature.jcaSignatureBytes) shouldBe signature
             }
 
             signer.signatureAlgorithm.let {
