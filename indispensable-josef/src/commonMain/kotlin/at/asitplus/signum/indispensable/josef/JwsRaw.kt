@@ -1,5 +1,7 @@
 package at.asitplus.signum.indispensable.josef
 
+import at.asitplus.signum.ServiceLoader
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
@@ -75,6 +77,12 @@ sealed class JwsRaw {
             when (algorithm) {
                 is JwsAlgorithm.Signature.EC -> EcdsaSignature.fromRawBytes(algorithm.ecCurve, plainSignature)
                 is JwsAlgorithm.Signature.RSA -> RsaSignature(plainSignature)
+                is JwsAlgorithm.Signature.Custom -> try {
+                    ServiceLoader.load<JwsAlgorithmProvider>()
+                        .get(algorithm) { parseJwsSignature(it, plainSignature) }
+                } catch (failure: UnsupportedCryptoException) {
+                    throw SerializationException("Cannot parse JWS signature of algorithm $algorithm", failure)
+                }
                 else -> throw SerializationException("Unsupported algorithm for JWS signature element: $algorithm")
             }
 

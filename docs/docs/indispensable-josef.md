@@ -29,7 +29,7 @@ Signing needs a signing provider such as [_Supreme_](supreme.md), which is not p
 !!! tip "Extensible by design"
     Signum is open for extension: third-party libraries can add signature schemes, digests, and other primitives that integrate with the rest of Signum just like the built-ins do.
     See [Extensibility](extensibility.md) for how this works, and the [cursory signature scheme](examples.md#bring-your-own-signature-scheme) for a complete walkthrough.
-    JOSE algorithms (`JwsAlgorithm`, `JweAlgorithm`) are a closed set in this release; see [current limitations](extensibility.md#current-limitations).
+    This includes [JWS signature algorithms and JWK key types](extensibility.md#jose). `JweAlgorithm` and the MAC algorithms are a closed set in this release; see [current limitations](extensibility.md#current-limitations).
 
 ## Semantic Types and Representations
 
@@ -119,7 +119,8 @@ Symmetric keys convert to `oct` JWKs. The allowed key operations are passed as t
 ## Algorithm Mapping
 
 `JwsAlgorithm` and `JweAlgorithm` identify algorithms by their JOSE names and map to and from Signum algorithms.
-Both are sealed hierarchies with a static set of `entries`, which makes them a closed set in this release.
+Both are sealed hierarchies. [Providers can add](extensibility.md#jose) JWS signature algorithms as `JwsAlgorithm.Signature.Custom`; all other
+algorithms are a closed set in this release.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-alg-mapping"

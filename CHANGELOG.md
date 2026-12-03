@@ -8,6 +8,14 @@ at the cost of introducing breaking changes**
 See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for how to upgrade from Signum 3.x / Supreme 0.x.
 
 * awesn1 instead of indispensable-asn1
+* JOSE: Open JWS signature algorithms and JWK key types to third-party providers
+    * Add `JwsAlgorithm.Signature.Custom` and `JwsAlgorithmProvider`; contributed algorithms take part in `JwsAlgorithm.entries`, deserialization, `SignatureAlgorithm.toJwsAlgorithm()`, `JwsSigner` and the typed JWS views
+    * Add `JwkFormatProvider`, used by `PublicKey.toJsonWebKey()`, `JsonWebKey.toPublicKey()`, `toMinimalJsonWebKey()` and `jwkThumbprint`
+    * `JwkType` is a class instead of an enum, with the constants `EC`, `RSA` and `SYM` (**breaking**): `name`, `ordinal`, `valueOf()` and `values()` are gone, `entries` is a `Set`, `toString()` returns the `kty` value, and `when` over it needs an `else` branch
+    * `JwsAlgorithm.Signature` has the additional subtype `Custom`, so exhaustive `when`s over it need a further branch (**breaking**)
+    * Add `JsonWebKey.pub`, the `pub` member of e.g. the `AKP` key type. It sits between `n` and `publicKeyUse`, which changes positional arguments and `componentN()` functions (**breaking**); use named arguments
+    * `JwsAlgorithm.Signature.digest` is `null` for algorithms without a separate digest instead of throwing
+    * `providerEntries` is public, behind `@SignumInternals`
 * Remove the unused `kotlinx-datetime` exports from Signum XCFrameworks (**breaking**)
 * Move `InvalidSignature` from Supreme (`at.asitplus.signum.supreme.sign`) to Indispensable (`at.asitplus.signum.indispensable.sign`), so that all signature verifiers, including third-party providers, share one failure type; a deprecated typealias remains in Supreme
 * publish javadoc redirect to save space

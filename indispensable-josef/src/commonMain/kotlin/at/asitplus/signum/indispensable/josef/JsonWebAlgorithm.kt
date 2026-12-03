@@ -16,12 +16,9 @@ interface JsonWebAlgorithm {
     val identifier: String
 
     companion object : Enumeration<JsonWebAlgorithm> {
-        // Cached because this set is static (closed) and never changes at runtime.
-        // If this type is ever opened to providers, this must become a computed getter (e.g. via providerEntries),
-        // since provider registration stays mutable after first access.
-        override val entries: Set<JsonWebAlgorithm> by lazy {
-            JwsAlgorithm.entries + JweAlgorithm.entries
-        }
+        // A getter, since JWS algorithms are extensible by providers and registration stays mutable after first access.
+        override val entries: Set<JsonWebAlgorithm>
+            get() = JwsAlgorithm.entries + JweAlgorithm.entries
     }
 
     /** An algorithm identifier that is neither a known [JwsAlgorithm] nor a known [JweAlgorithm]. */
