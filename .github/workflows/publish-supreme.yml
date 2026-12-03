@@ -1,4 +1,4 @@
-name: Publish Supreme
+name: Publish Supreme and PQC
 on: workflow_dispatch
 permissions:
   contents: read
@@ -20,8 +20,9 @@ jobs:
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: 26.4.1
-      - name: Publish to Sonatype
-        run: ./gradlew clean supreme:publishToSonatype closeSonatypeStagingRepository
+      - name: Publish Signum and the matched PQC add-ons to Sonatype
+        # Both carrier publications must identify the same Supreme PQC version.
+        run: ./gradlew clean publishToSonatype closeSonatypeStagingRepository
         env:
           ORG_GRADLE_PROJECT_signingKeyId: ${{ secrets.PUBLISH_SIGNING_KEYID }}
           ORG_GRADLE_PROJECT_signingKey: ${{ secrets.PUBLISH_SIGNING_KEY }}

@@ -20,7 +20,7 @@ jobs:
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: 26.4.1
-      - name: Publish to Sonatype
+      - name: Publish Signum and the matched PQC add-ons to Sonatype
         run: ./gradlew clean publishToSonatype
         env:
           ORG_GRADLE_PROJECT_signingKeyId: ${{ secrets.PUBLISH_SIGNING_KEYID }}
