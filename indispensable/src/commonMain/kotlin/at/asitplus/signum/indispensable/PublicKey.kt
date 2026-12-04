@@ -76,6 +76,7 @@ interface PublicKey : WithSourceRepresentation {
 
 /** Implemented by types that can be converted to a [PublicKey] using [toPublicKey]. */
 interface SpecializedPublicKey {
+    /** Returns the public key, throwing when parameters are missing, invalid, or unsupported. */
     @Throws(Throwable::class)
     fun toPublicKey(): PublicKey
 

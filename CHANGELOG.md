@@ -7,6 +7,14 @@ at the cost of introducing breaking changes**
 
 See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for how to upgrade from Signum 3.x / Supreme 0.x.
 
+* Align COSEF/JOSEF authentication APIs (**breaking**):
+    * Shared specialized-key conversion contracts and COSEF conversions return values directly and throw on failure; remove conversion-specific `getOrThrow()` calls
+    * Select same-algorithm signers by unambiguous key ID, preferring exact matches over unlabeled keys; reject registration ambiguity before signing
+    * Validate JOSE critical-header placement/references and serialized authentication parameters; signing requires explicit processing of critical extensions
+    * Use the validated wire `crit` labels for `CoseSigner` and `CoseMacCreator` callbacks, including labels omitted by the custom header model
+    * Decode typed COSE signatures eagerly, validate required ESP curve lengths, and add covariance and structural COSE_Sign equality
+    * Preserve existing valid wire encodings, authenticated bytes, and the tag-24 payload policy
+
 * awesn1 instead of indispensable-asn1
 * Remove the unused `kotlinx-datetime` exports from Signum XCFrameworks (**breaking**)
 * Move `InvalidSignature` from Supreme (`at.asitplus.signum.supreme.sign`) to Indispensable (`at.asitplus.signum.indispensable.sign`), so that all signature verifiers, including third-party providers, share one failure type; a deprecated typealias remains in Supreme
@@ -38,18 +46,15 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Remove `JwsHeader.publicKey`, `keyAttestationParsed` and `verifierAttestationParsed`
     * Deprecate `JweEncryption.text` in favour of `identifier`
     * JWK `crv` serialization supports P-256, P-384 and P-521; encoding a custom curve throws
+* Fix `SymmetricEncryptionAlgorithm.AES_128`/`AES_192`/`AES_256` GCM instances reporting no `authenticationTagSize` (and AES instances no `blockSize`) when an `AESDefinition` or `SymmetricEncryptionAlgorithm.AES` was the first symmetric type used in a process; encryption then failed with "Authenticated algorithms must provide their tag size"
 * COSE: `ECCurve.toCoseCurve()` throws `UnsupportedCryptoException` for curves without a COSE identifier
-* COSE: Retain the protected header bytes of deserialized `CoseSigned`/`CoseMac` as received
-    * Use them for `prepareCoseSignatureInput()`/`prepareCoseMacInput()` and for serialization, instead of re-encoding the parsed `CoseHeader`, as required by RFC 9052 Section 4.4
-    * Fixes verification of objects whose protected header is encoded differently than Signum would encode it (e.g. other key order, `h'a0'` instead of `h''`), as well as signatures breaking after a deserialize/serialize round trip
-    * Add `CoseBytes.rawProtectedHeader`; `CoseBytes` equality now compares these bytes instead of the parsed header
-    * `CoseBytes.protectedHeader` is parsed from `rawProtectedHeader`; `CoseSigned`/`CoseMac` expose `protectedHeader` and `unprotectedHeader` as getters delegating to `wireFormat` (**breaking** for destructuring, as their `componentN()` functions change)
 * COSE: Add `CborRaw`, a read-only, byte-exact view of a single CBOR data item that retains all tags, for data of unknown structure
     * `CborRaw.deserialize()` validates the input strictly (definite lengths only, valid UTF-8, bounded nesting); `type`, `tags`, typed accessors, `items()`, `entries()` (order and duplicates preserved), `get()` and `unwrapEmbedded()` navigate it, and `decodeAs()` hands any part to a typed serializer
-    * `CborRaw.ByteStringSerializer` (de)serializes CBOR embedded in a byte string; use it as payload serializer for `CoseSigned<CborRaw>`/`CoseMac<CborRaw>`, whose payload bytes are written back unchanged
+    * `CborRaw.ByteStringSerializer` (de)serializes CBOR embedded in a byte string; use it as the payload serializer of typed views such as `CoseSign1`/`CoseMac0`; raw messages also hold their unprotected headers as `CborRaw`
+    * Preserve unsigned integers through `ULong.MAX_VALUE` in inline unprotected headers
 * COSE payload decoding is deterministic (**breaking**):
     * Typed payloads are unwrapped only from a byte string tagged with 24, and are otherwise decoded as they are, instead of trying both. Payloads with trailing bytes are rejected
-    * An empty byte string payload no longer decodes to `null`: `null` now means `nil` (a detached payload) only, `CoseSigned<ByteArray>` yields an empty array, and typed payloads fail to decode
+    * An empty byte string payload no longer decodes to `null`: `null` now means `nil` (a detached payload) only, a `ByteArray` payload is empty, and typed payloads fail to decode
 * COSE: Reject integers outside the `Int` range in header labels, content types, algorithms, key types, key operations and curves, instead of silently wrapping values above `Int.MAX_VALUE` to negative numbers or misreading the following item; unknown algorithm identifiers throw a `SerializationException` instead of a `NoSuchElementException`
 * COSE: Decoding a `COSE_Key` whose `-1` parameter is `null` and precedes `kty` no longer misreads the following entry
 * COSE header parameters:
@@ -126,7 +131,17 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * kotlinx.serialization 1.13.0
     * kotlinx.io 0.9.3
     * bignum 0.4.0
-    * Ktor 3.6.1 for the remote-provider tests
+* COSE messages modeled after _Indispensable Josef_ (**breaking**), building on Srdjan Stjepanovic's contributions in PRs [#506](https://github.com/a-sit-plus/signum/pull/506) and [#507](https://github.com/a-sit-plus/signum/pull/507)
+    * `CoseHeader` is an interface. Applications define one annotated model per header, covering both buckets; reusable `X5ChainSerializer` and `CriticalHeadersSerializer` handle special properties. `EmptyCoseHeader` is the header without parameters
+    * Add `CoseHeaderWrapped<H>`, mirroring `JwsHeaderWrapped`: a header with the labels placed in the unprotected bucket (`unprotectedLabels`); `fromParts` decodes the union of received buckets
+    * Add raw messages `CoseSign1.Raw`, `CoseMac0.Raw` and `CoseSign.Raw` (with `CoseSign.SignatureRaw`), which hold unprotected headers as `CborRaw`. `Raw(bytes)` (accepting an outer COSE tag) and `encodeToByteArray()` are byte-exact, including unprotected parameters no model declares; `getPayload()` decodes the payload
+    * Add typed views `CoseSign1<H, P>`, `CoseMac0<H, P>` and `CoseSign<H, S, P>` with the sealed base `CoseTyped`, created with `Raw.typed()` or `CoseSign1<H, P>(bytes)` etc., and `CoseTypedSerializerTemplate` for their serializers. Typed views serialize through their raw message
+    * Embedded inline in another serializable class, a COSE message's unprotected headers are rebuilt item by item, as kotlinx-serialization cannot access their bytes: CBOR tags inside them are lost and their encoding is normalized. Protected headers and payloads stay byte-exact
+    * Add `CoseSigner` (`sign1`, `sign`) and `CoseMacCreator` (`mac0`), taking a header with `unprotectedLabels` or a `CoseHeaderWrapped`; `COSE_Sign` keeps ordered signatures, separate body and signature headers, and one serialized payload
+    * Retain received protected/payload bytes for authentication and typed reserialization, including detached versus attached-empty payloads. Typed payload creation keeps the legacy tag-24 policy
+    * Check both buckets over all labels, including undeclared ones: reject duplicate labels, bucket overlaps, non-protected or dangling `crit` references, `IV` with `Partial IV`, algorithm/curve/key-ID mismatches, and unprocessed critical parameters before signing
+    * Add `CwtClaims` for application-owned CWT implementations; `CborWebToken` implements it
+    * Remove the legacy signed/MAC factories, `CoseSigned`, `CoseMac`, `CoseBytes`, `CoseInput` and `CoseHeaderSerializer`. See the [migration guide](https://a-sit-plus.github.io/signum/migration/#cose-indispensable-cosef)
 
 ## 3.26.0 / 0.16.0
 * Fix StrongBox `PREFERRED` actually preferring strongbox, which is now the default for HW-backed keys on Android
@@ -142,7 +157,6 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Ktor 3.5.1
     * TestBalloon 1.0.1-K2.4.0
     * TestBalloon Addons 0.16.0
-    * KmmResult 2.0.0
 
 ## 3.25.0 (Supreme unaffected)
  * Add `challenge` to `JsonWebToken`, used in [OAuth 2.0 Attestation-Based Client Authentication](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-attestation-based-client-auth-10)
@@ -447,13 +461,13 @@ Fix Android target pulling in JDK-21-specifics ([KT-71375](https://youtrack.jetb
     * `Asn1Element.Companion.parse`
     * `Asn1Element.Companion.decodeFromDerHexString`
     * `Asn1Element.asPrimitiveOctetString`
-    * `CryptoPublicKey.fromJcaPublicKey`
-    * `CryptoPublicKey.RSA.fromJcaPublicKey`
-    * `CryptoPublicKey.EC.fromJcaPublicKey`
-    * `CryptoSignature.invoke`
-    * `CryptoPublicKey.RSA(n: ByteArray, e: ByteArray)`
-    * `CryptoPublicKey.EC(curve: ECCurve, x: ByteArray, usePositiveY: Boolean)`
-    * `CryptoPublicKey.EC(curve: ECCurve, x: ByteArray, y: ByteArray)`
+    * `PublicKey.fromJcaPublicKey`
+    * `PublicKey.RSA.fromJcaPublicKey`
+    * `PublicKey.EC.fromJcaPublicKey`
+    * `Signature.invoke`
+    * `PublicKey.RSA(n: ByteArray, e: ByteArray)`
+    * `PublicKey.EC(curve: ECCurve, x: ByteArray, usePositiveY: Boolean)`
+    * `PublicKey.EC(curve: ECCurve, x: ByteArray, y: ByteArray)`
     * `ECCurve.keyLengthBits`
     * `ECCurve.coordinateLengthBytes`
     * `ECCurve.signatureLengthBytes`
@@ -475,7 +489,7 @@ Fix Android target pulling in JDK-21-specifics ([KT-71375](https://youtrack.jetb
 * Performance optimization: Instantiate fewer `KmmResult`s
 * Move `PemEncodable`/`PemDecodable` from _indispensable_ to _indispensable-asn1_ module.
 * More comprehensive PEM encoding/decoding support:
-    * `CryptoPublicKey`
+    * `PublicKey`
         * Note that PKCS1 encoding of RSA keys is not supported as it is discouraged (decoding is supported)
         * ANSI encoding and decoding is also unsupported, because decoding requires context and encoding this way is incomplete
     * `X509Certificate`
@@ -495,7 +509,7 @@ Fix Android target pulling in JDK-21-specifics ([KT-71375](https://youtrack.jetb
     * Create new `CoseSigned` objects by calling `CoseSigned.create()` instead of using a constructor
     * Prepare COSE signature input by calling `CoseSigned.prepare()`
     * In `CoseSigned`, member `protectedHeader` is now a `CoseHeader`, not a `ByteStringWrapper<CoseHeader>`
-    * In `CoseSigned`, member `rawSignature` (`ByteArray`) is now `signature` (`CryptoSignature.RawByteEncodable`)
+    * In `CoseSigned`, member `rawSignature` (`ByteArray`) is now `signature` (`Signature.RawByteEncodable`)
 
 ### 3.11.1 (Supreme 0.6.1)
 
@@ -510,7 +524,7 @@ Fix Android target pulling in JDK-21-specifics ([KT-71375](https://youtrack.jetb
     * Additional constructor methods: `fromByteArray`, `fromUnsignedByteArray`
     * Additional instance methods: `isZero`, `magnitude`, `bitLength`
     * Additional conversion methods for Java BigInteger and iospin BigInteger
-* Refactor `CryptoPublicKey.Rsa` to use `Asn1Integer`
+* Refactor `PublicKey.Rsa` to use `Asn1Integer`
     * Fixes JWS/COSE encoding for non-standard exponents (with MSBit 1)
 * Add type parameter to `CoseSigned` for its payload (tagging with tag 24 when necessary)
     * Changes primary constructor visibility to `internal` to check for `ByteStringWrapper` as payload type, which shall be rejected
@@ -546,7 +560,7 @@ The public API remains _almost_ unchanged. Breaking API changes are:
 
 * Some parsing methods migrating from a `ByteIterator` to kotlinx-io `Source`
 * Move `ensureSize` from package `asn1` to `misc`
-* Change CSR to take an actual `CryptoSignature` instead of a ByteArray
+* Change CSR to take an actual `Signature` instead of a ByteArray
 * Remove Legacy iOS Attestation
 * Add type parameter to `JwsSigned` for its payload
 * Add type parameter to `JweDecrypted` for its payload
@@ -583,7 +597,7 @@ The full list of changes is:
 * KmmResult 1.9.0
 * Multibase 1.2.1
 * Introduce generic tag assertion to `Asn1Element`
-* Change CSR to take an actual `CryptoSignature` instead of a ByteArray
+* Change CSR to take an actual `Signature` instead of a ByteArray
 * Introduce shorthand to create CSR from TbsCSR
 * Introduce shorthand to create certificate from TbsCertificate
 * Remove requirement from CSR to have certificate extensions
@@ -611,7 +625,7 @@ The full list of changes is:
 
 * Move `Attestation` from Supreme to Indispensable
 * Rename `parse()` to `deserialize()` in `JwsSigned` and `JweEncrypted` to align with COSE
-* Rename `CryptoPublicKey.Rsa` -> `CryptoPublicKey.RSA` for consistency reasons
+* Rename `PublicKey.Rsa` -> `PublicKey.RSA` for consistency reasons
 * Add HMAC JCA names, properties used in JSON Web Encryption
 
 ### 3.8.2 (Supreme 0.3.2)
@@ -748,25 +762,25 @@ The full list of changes is:
 
 * Move `curve` from `CryptoAlgorithm` to `JwsAlgorithm`
 * Don't assume curve information for the X.509 signature when, in fact, none exists
-    * `CryptoSignature`s in X.509 are now indefinite length
+    * `Signature`s in X.509 are now indefinite length
 
 **Changes**
 
 * Always DID-encode keys in compressed form (but keep decoding support)
 * Rename `CryptoAlgorithm` to `X509SignatureAlgorithm` to better describe what it is
     * Rename `toCryptoAlgorithm` to `toX509SignatureAlgorithm` accordingly
-* Rework CryptoSignature to two-dimensional interface:
-    * CryptoSignature <- {EC <- {IndefiniteLength, DefiniteLength}, RsaOrHmac}
-    * CryptoSignature <- {RawByteEncodable <- {EC.DefiniteLength, RsaOrHmac}, NotRawByteEncodable <- EC.IndefiniteLength}
+* Rework Signature to two-dimensional interface:
+    * Signature <- {EC <- {IndefiniteLength, DefiniteLength}, RsaOrHmac}
+    * Signature <- {RawByteEncodable <- {EC.DefiniteLength, RsaOrHmac}, NotRawByteEncodable <- EC.IndefiniteLength}
 
 ### 3.1.0
 
 **Fixes**
 
 * Standardize class names: `Ec` -> `EcdsaVerifier` everywhere
-* Fix an edge case where very small `r`/`s` in `CryptoSignature.EC` would be corrupted
+* Fix an edge case where very small `r`/`s` in `Signature.EC` would be corrupted
 * Remove bogus ASN.1 encoding from JWS Algorithms
-    * `CryptoSignature.EC` now requires specification of a curve or size when reading raw bytes
+    * `Signature.EC` now requires specification of a curve or size when reading raw bytes
 
 **Features**
 
@@ -795,8 +809,8 @@ The full list of changes is:
 
 * Restructure and fix `RelativeDistinguishedName`. **THIS IS A BREAKING CHANGE**
 * Fix `Asn1Time` not truncating to seconds
-* Fix parsing of CryptoSignature when decoding Certificates
-* Remove bogus `serialize()` function from `CryptoSignature`  **THIS IS A BREAKING CHANGE**
+* Fix parsing of Signature when decoding Certificates
+* Remove bogus `serialize()` function from `Signature`  **THIS IS A BREAKING CHANGE**
 
 
 **Features**
@@ -849,10 +863,10 @@ The full list of changes is:
 * Rename `JsonWebKey.fromKeyId` to `JsonWebKey.fromDid`
 
 ### 2.3.0
-* Change `CryptoPublicKey.toJsonWebKey()` return type from `KmmResult<JsonWebKey>` to `JsonWebKey`
-* Add `CryptoSignature.parseFromJca` function
-* Refactor `CryptoPublicKey.keyID` to `CryptoPublicKey.didEncoded` to better reflect what it actually is
-* Rename `CryptoPublicKey.fromKeyId` to `CryptoPublicKey.fromDid`
+* Change `PublicKey.toJsonWebKey()` return type from `KmmResult<JsonWebKey>` to `JsonWebKey`
+* Add `Signature.parseFromJca` function
+* Refactor `PublicKey.keyID` to `PublicKey.didEncoded` to better reflect what it actually is
+* Rename `PublicKey.fromKeyId` to `PublicKey.fromDid`
 
 ### 2.2.1
 * Update conventions
@@ -863,12 +877,12 @@ The full list of changes is:
 * Dependency Updates
     * KmmResult 1.5.4
 * Refactor `MultiBaseHelper` to only handle conversion
-* Change `JwsHeader.publicKey` from JsonWebKey to CryptoPublicKey
+* Change `JwsHeader.publicKey` from JsonWebKey to PublicKey
 * Remove `SignatureValueLength` parameters from JWS & COSE Algorithm Enum class
 * Remove deprecated functions
 * Rename `Jws` classes
     * New `CryptoAlgorithm` class
-    * New `CryptoSignature` class for easy Asn1 - RawByteArray conversion
+    * New `Signature` class for easy Asn1 - RawByteArray conversion
 * Rename function in file `JcaExtensions.kt` from `.toPublicKey` to `.toJcaPublicKey` to reflect connection to JVM
 * Remove VcLib-specific constants
 
@@ -884,7 +898,7 @@ The full list of changes is:
     * Throw `IllegalArgumentException` for input-related errors
     * Add `xxxOrNull()` functions for all encoding/decoding/parsing functions
     * Add `xxxSafe()` functions to encapsulate encoding/decoding in `KmmResult`
-    * Return `KmmResult` for conversions between different key representations ( i.e. `CryptoPublicKey`, `CoseKey` and `JsonWebKey`)
+    * Return `KmmResult` for conversions between different key representations ( i.e. `PublicKey`, `CoseKey` and `JsonWebKey`)
 
 
 ### 2.0.0

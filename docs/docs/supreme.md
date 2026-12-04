@@ -81,7 +81,7 @@ Calling it more than once does no harm:
 --8<-- "at/asitplus/signum/examples/supreme/ProviderInitExamples.kt:supreme-init"
 ```
 
-1. Registers Supreme's implementations of digests, MACs, KDFs, signing, verification, encryption and so on with Signum. Calling it more than once does no harm.
+1. Registers Supreme's implementations of digests, MACs, KDFs, signing, verification, encryption and so on with Signum.
 
 ### JVM
 
@@ -207,11 +207,10 @@ The following snippets generate keys on each platform:
 !!! warning "Keys that require authentication need a real device"
     **Keys that require user authentication can only be created on a device with a secure lock screen (Android) or a
     passcode (iOS).**
-    The Android emulator image used for our own tests has no lock screen, so the Android KeyStore refuses to generate such a key
+    A default Android emulator image has no secure lock screen, so the Android KeyStore refuses to generate such a key
     ("Secure lock screen must be enabled"). The iOS simulator cannot create access-control-protected keys at all; the Keychain
     rejects them. The same goes for biometrics: neither emulator nor simulator can authenticate you.
-    The snippets above are the real configuration, and we verify in our tests that this configuration is rejected on the emulator and simulator,
-    while the same configuration without `protection { }` works.
+    On an emulator or simulator, the configuration above is therefore rejected, while the same configuration without `protection { }` works.
     Without an authentication requirement, hardware backing falls back to software on both (no StrongBox, no Secure Enclave), as `PREFERRED` promises.
 
 !!! warning
@@ -779,7 +778,7 @@ Usage is the same across implementations:
 HKDF additionally exposes `extractStep(salt /*nullable*/, inputKeyMaterial)` and `expandStep(pseudoRandomKey, info, derivedKeyLength)` functions.
 
 !!! warning "Test parameters are not production parameters"
-    The snippets use deliberately tiny parameters (one PBKDF2 iteration, scrypt with `cost` 16), because they reproduce published test vectors and must run quickly on every target.
+    The snippets use deliberately tiny parameters (one PBKDF2 iteration, scrypt with `cost` 16), because they reproduce published test vectors.
     **Do not use them for passwords.** HKDF is no password hash: use it on input that is already high-entropy key material.
     For passwords, the [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) currently recommends 600,000 iterations for PBKDF2-HMAC-SHA256
     and, if Argon2id is not available, scrypt with `cost` 2^17, `blockSize` 8 and `parallelization` 1 (or one of its listed equivalent trade-offs, such as 2^16, 8 and 2).

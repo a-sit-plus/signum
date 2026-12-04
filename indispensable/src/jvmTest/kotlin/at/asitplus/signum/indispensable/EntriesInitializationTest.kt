@@ -12,6 +12,8 @@ import at.asitplus.signum.indispensable.sign.RsaAlgorithm
 import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
 import at.asitplus.signum.indispensable.symmetric.BlockCipher
 import at.asitplus.signum.indispensable.symmetric.SymmetricEncryptionAlgorithm
+import at.asitplus.signum.indispensable.symmetric.authTagSize
+import at.asitplus.signum.indispensable.misc.bit
 import at.asitplus.signum.test.isolatedScenario
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.collections.shouldContainExactly
@@ -53,6 +55,7 @@ internal object EntriesInitializationScenarios {
         // symmetric
         "symmetricEntriesFirst", "aesDefinitionEntriesFirst", "aesConcreteAlgorithmFirst", "aesViewFirst",
         "aesCbcEntriesFirst", "aesHmacEntriesFirst", "aesWrapEntriesFirst", "chaChaFirst",
+        "freshAesDefinitionFirst", "aesBlockSizeFirst",
         "modeConstantFirst", "modeEntriesFirst", "modeOfConcreteAlgorithmFirst",
     )
 
@@ -174,6 +177,14 @@ internal object EntriesInitializationScenarios {
     @JvmStatic fun aesHmacEntriesFirst() { SymmetricEncryptionAlgorithm.AES_128.CBC.HMAC.entries.size shouldBe 4; verifySymmetric() }
     @JvmStatic fun aesWrapEntriesFirst() { SymmetricEncryptionAlgorithm.AES_256.WRAP.entries.size shouldBe 1; verifySymmetric() }
     @JvmStatic fun chaChaFirst() { (SymmetricEncryptionAlgorithm.ChaCha20Poly1305 as Any?) shouldNotBe null; verifySymmetric() }
+    @JvmStatic fun freshAesDefinitionFirst() {
+        // Constructing an AES algorithm initializes `AES` before the companion that holds the global constants.
+        val fresh = SymmetricEncryptionAlgorithm.Companion.AESDefinition(128.bit)
+        fresh.GCM.authenticationTagSize shouldBe 128.bit
+        verifySymmetric()
+        fresh.entries.none { it in SymmetricEncryptionAlgorithm.AES_128.entries } shouldBe true
+    }
+    @JvmStatic fun aesBlockSizeFirst() { SymmetricEncryptionAlgorithm.AES.blockSize shouldBe 128.bit; verifySymmetric() }
     @JvmStatic fun modeConstantFirst() { (BlockCipher.ModeOfOperation.CBC as Any?) shouldNotBe null; verifySymmetric() }
     @JvmStatic fun modeEntriesFirst() { BlockCipher.ModeOfOperation.entries.size shouldBe 3; verifySymmetric() }
     @JvmStatic fun modeOfConcreteAlgorithmFirst() {
@@ -202,6 +213,11 @@ internal object EntriesInitializationScenarios {
                 def.CBC.HMAC.SHA_384, def.CBC.HMAC.SHA_512, def.CBC.HMAC.SHA_1)
             def.CBC.HMAC.entries.toList<Any?>() shouldContainExactly listOf(def.CBC.HMAC.SHA_256,
                 def.CBC.HMAC.SHA_384, def.CBC.HMAC.SHA_512, def.CBC.HMAC.SHA_1)
+        }
+        for (def in defs) {
+            aes(def).forEach { (it as SymmetricEncryptionAlgorithm.AES<*, *>).blockSize shouldBe 128.bit }
+            def.GCM.authenticationTagSize shouldBe 128.bit
+            def.GCM.authTagSize shouldBe 128.bit
         }
         val modes = listOf<Any?>(BlockCipher.ModeOfOperation.GCM, BlockCipher.ModeOfOperation.CBC, BlockCipher.ModeOfOperation.ECB)
         modes.forEach { it shouldNotBe null }

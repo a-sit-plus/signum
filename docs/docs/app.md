@@ -78,9 +78,9 @@ Since the app is especially aimed at demonstrating interactions with hardware-ba
     The key agreement is performed in both "directions":
         1. Using the hardware-backed private key and the ephemeral public key from above. This may require biometric authentication, if set.
         2. Using the public part of the hardware-backed key and the private part of the ephemeral key from above. Never requires authentication,
-        is unaffected by the [Android key agreement but](features.md#android-key-agreement), and is also available on lower Android versions.
+        is unaffected by the [Android key agreement bug](features.md#android-key-agreement), and is also available on lower Android versions.
     12. Shared secret display (only visible, when loading/generating and EC key): Displays the generated shared secrets from key agreement.
-    13. Detached signature display: Displays the generated signature (after pressing Button%nbsp;9).
+    13. Detached signature display: Displays the generated signature (after pressing Button&nbsp;9).
     14. _Verify_ the signature from _13_ on the data from _8_.
     15. Key attestation display: shows attestation data from a generated/loaded key (if any).
 

@@ -45,10 +45,10 @@ Signum separates what a value means from how it is encoded. These four terms are
 
 - A **semantic class** is what a value means, independent of its encoding (for example `PublicKey`, `Signature`, `SignatureAlgorithm`, `Digest`, `CertificateExtension`, `GeneralName`).
 - A **representation** is an encoded form of a semantic value.
-- A **wire model** is a serializable format class, such as an awesn1 model (`X509AlgorithmIdentifier`, `X509CertificateExtension`), `JwsRaw` or `CoseBytes`.
+- A **wire model** is a serializable format class, such as an awesn1 model (`X509AlgorithmIdentifier`, `X509CertificateExtension`), `JwsRaw` or `CoseSign1.Raw`.
 - A **platform type** is a JCA or `SecKey` object. Platform types are never called representations.
 
-In this release, only _Indispensable_ and _Indispensable PKIX_ follow this design, with the shared source-representation machinery described below. _Indispensable Josef_ and _Indispensable Cosef_ do not: decoding a JOSE or COSE structure does not write the semantic source slot, and they keep received bytes in their own wire models instead.
+In this release, only _Indispensable_ and _Indispensable PKIX_ follow this design, with the shared source-representation machinery described below. _Indispensable Josef_ and _Indispensable Cosef_ do not: a value decoded from a JOSE or COSE structure retains no source representation. They keep received bytes in their own wire models instead.
 
 Semantic classes such as `PublicKey`, `PrivateKey`, `Signature`, `SignatureAlgorithm`, `Digest`, `MessageAuthenticationCode`,
 `Certificate`, `TbsCertificate`, `CertificationRequest`, `CertificateExtension`, `AttributeTypeAndValue`, `GeneralName`
@@ -83,7 +83,7 @@ You can convert explicitly through the concrete type, or let the providers dispa
 
 Conversions to and from JWK, COSE_Key and platform types (JCA, `SecKey`) exist as well, but they retain no source and are computed on demand.
 
-A decoded value retains its source wire model, and encoding it to the same model type returns that model. DER and PEM are serialized from the retained model; for the tested fixtures, this reproduces the received bytes.
+A decoded value retains its source wire model, and encoding it to the same model type returns that model. DER and PEM are serialized from the retained model.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/core/SemanticRepresentationExamples.kt:core-semantic-decode-retains-source"
@@ -94,7 +94,6 @@ A decoded value retains its source wire model, and encoding it to the same model
 
 Encoding to another format is computed fresh, never cached, and leaves the retained source unchanged.
 Programmatically constructed values have empty storage, even after encoding. Copies of a decoded value drop its source.
-Getters and serializers do not cache generated models.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/core/SemanticRepresentationExamples.kt:core-semantic-construct-no-source"
@@ -113,17 +112,15 @@ Two public keys describing the same point are equal, even if one was received in
 1. `compressedDer` is the same point in compressed form. The bytes (and thus the retained sources) differ.
 2. Nevertheless, both keys are equal and have the same hash code.
 
-Comparing two `Signature`s that carry the same retained source short-cuts to equal. This is an optimization only.
-
 Unknown or malformed values become unknown carriers. They keep the value and the reason, round-trip, and do not hide the enclosing structure.
 See [Unknown vs. Malformed Values](indispensable-pkix.md#unknown-vs-malformed-values) for an example.
 
-_Indispensable Josef_ and _Indispensable Cosef_ keep received bytes in their own wire models (`JwsRaw`, `CoseBytes.rawProtectedHeader`, …),
+_Indispensable Josef_ and _Indispensable Cosef_ keep received bytes in their own wire models (`JwsRaw`, `CoseSign1.Raw`, …),
 so signatures verify over exactly what was received.
 
 Because meaning is not tied to an encoding, a new representation plugs in without changing any semantic class.
 The rules for authors (fresh instances from decoders, sources out of `equals` and `hashCode`, format tags on wire models) live in
-[Extensibility](extensibility.md#representations-and-encoding). C509 is not implemented yet.
+[Extensibility](extensibility.md#representations-and-encoding).
 
 ## Structure and Class Overview
 As the name _Indispensable_ implies, this is the base module for all KMP crypto operations.

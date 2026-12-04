@@ -109,6 +109,11 @@ class CborRaw private constructor(
         return if (type == Type.UNSIGNED_INT) head.argument else -1L - head.argument
     }
 
+    internal fun unsignedLong(): ULong {
+        expect(Type.UNSIGNED_INT)
+        return head.argument.toULong()
+    }
+
     /**
      * Content of a [Type.BYTE_STRING] (a new copy on each call).
      * @throws SerializationException on type mismatch

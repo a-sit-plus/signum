@@ -1,6 +1,9 @@
 package at.asitplus.signum.indispensable.cosef
 
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
+import at.asitplus.signum.indispensable.cosef.legacy.CoseHeader
+import at.asitplus.signum.indispensable.cosef.legacy.CoseMac
+import at.asitplus.signum.indispensable.cosef.legacy.CoseSigned
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.signum.indispensable.sign.RsaSignature
 import at.asitplus.testballoon.matrix.matrixSuite
