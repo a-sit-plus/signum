@@ -59,7 +59,13 @@ abstract class SupremeJVMVerifier(algorithm: SignatureAlgorithm, key: PublicKey,
     }
 
     class Rsa(override val signatureAlgorithm: RsaAlgorithm, override val publicKey: RsaPublicKey, provider: JCAProviderRef)
-        : SupremeJVMVerifier(signatureAlgorithm, publicKey, provider), at.asitplus.signum.indispensable.sign.RsaVerifier
+        : SupremeJVMVerifier(signatureAlgorithm, publicKey, provider), at.asitplus.signum.indispensable.sign.RsaVerifier {
+        /** Rejects signatures that are not exactly as long as the modulus as [InvalidSignature], uniformly across JCA providers. */
+        override suspend fun verify(data: SignatureInput, sig: Signature): SignatureVerifier.Success {
+            requireSignatureFitsModulus(sig)
+            return super.verify(data, sig)
+        }
+    }
 }
 
 /** Built-in [SignatureVerifierProvider] for JVM and Android: ECDSA on built-in curves and RSA, using the JCA. */

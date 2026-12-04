@@ -101,5 +101,11 @@ abstract class SupremeCCVerifier: SignatureVerifier {
     }
 
     class Rsa(override val signatureAlgorithm: RsaAlgorithm, override val publicKey: RsaPublicKey)
-        : SupremeCCVerifier(), at.asitplus.signum.indispensable.sign.RsaVerifier
+        : SupremeCCVerifier(), at.asitplus.signum.indispensable.sign.RsaVerifier {
+        /** Rejects signatures that are not exactly as long as the modulus, which the Security framework does not guarantee. */
+        override suspend fun verify(data: SignatureInput, sig: Signature): SignatureVerifier.Success {
+            requireSignatureFitsModulus(sig)
+            return super.verify(data, sig)
+        }
+    }
 }

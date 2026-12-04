@@ -135,6 +135,9 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       `EcdsaSignature.DefiniteLength` whose scalar length differs from the key curve's, and for an
       `EcdsaSignature.IndefiniteLength` whose scalars do not fit the curve. The Kotlin verifier threw
       `IllegalArgumentException` in these cases
+    * Reject RSA signatures that are not exactly as long as the modulus (RFC 8017 Section 8.2.2) with `InvalidSignature`
+      in the JVM, Android and iOS verifiers, instead of relying on the platform API (whose JCA providers threw their own
+      exception types)
 * Add the `@SignumInternals` opt-in for declarations that are only public for technical reasons
 * Remove `JsonWebKey.fromIosEncoded`, `CoseKey.fromIosEncoded` and the deprecated `at.asitplus.signum.indispensable.josef.io.InstantLongSerializer`
 * Provider selection and algorithm extensibility:
