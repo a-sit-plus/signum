@@ -16,7 +16,7 @@ internal fun MlDsaSignatureAlgorithm.requireMatchingKey(key: PublicKey): MlDsaPu
 }
 
 internal fun MlDsaSignatureAlgorithm.requireValidSignature(signature: Signature): MlDsaSignature {
-    if (signature !is MlDsaSignature || signature.rawBytes.size != parameterSet.signatureSize)
-        throw InvalidSignature("Expected a ${parameterSet.signatureSize}-byte ${parameterSet.jcaName} signature")
+    if (signature !is MlDsaSignature || signature.rawBytes.size.toUInt() != parameterSet.signatureLength.bytes)
+        throw InvalidSignature("Expected a ${parameterSet.signatureLength.bytes}-byte ${parameterSet.jcaName} signature")
     return signature
 }

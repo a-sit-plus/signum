@@ -4,17 +4,15 @@ import at.asitplus.awesn1.Asn1BitString
 import at.asitplus.awesn1.Asn1Element
 import at.asitplus.awesn1.Asn1Null
 import at.asitplus.awesn1.Asn1OctetString
-import at.asitplus.awesn1.Asn1Primitive
 import at.asitplus.awesn1.ObjectIdentifier
-import at.asitplus.awesn1.TagClass
 import at.asitplus.awesn1.crypto.Pkcs8PrivateKeyInfo
 import at.asitplus.awesn1.crypto.SubjectPublicKeyInfo
 import at.asitplus.awesn1.crypto.X509AlgorithmIdentifier
 import at.asitplus.awesn1.crypto.X509SignatureValue
-import at.asitplus.awesn1.encoding.Asn1
-import at.asitplus.awesn1.encoding.parse
 import at.asitplus.catchingUnwrapped
 import at.asitplus.io.UVarInt
+import at.asitplus.io.UVarInt.Companion.varint
+import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.indispensable.Asn1PrivateKeyFormatProvider
 import at.asitplus.signum.indispensable.Asn1PublicKeyFormatProvider
@@ -23,6 +21,7 @@ import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.SignatureFormatProvider
 import at.asitplus.signum.indispensable.SourceRepresentationStorage
+import at.asitplus.signum.indispensable.misc.BitLength
 import at.asitplus.signum.indispensable.redactProviderFailure
 import at.asitplus.signum.indispensable.sign.Asn1SignatureAlgorithmProvider
 import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
@@ -30,29 +29,40 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * ML-DSA (FIPS 204) parameter sets, with their X.509 OIDs as per RFC 9881.
+ * ML-DSA (FIPS 204) parameter sets, with their X.509 OIDs as per RFC 9881 and their did:key multicodecs.
  *
- * Only the parameter sets that the smartphone platforms offer are supported: Android Keystore (API 37+, KeyMint ≥ 5)
- * and Apple CryptoKit (iOS 26+) both have ML-DSA-65 and ML-DSA-87. ML-DSA-44 is deliberately not supported; keys and
- * signatures using it are not recognized.
+ * Signum supports ML-DSA-65 (NIST security category 3) and ML-DSA-87 (NIST security category 5), the parameter sets
+ * that both Android Keystore (API 37+, KeyMint ≥ 5) and Apple CryptoKit (iOS 26+) offer.
+ *
+ * ML-DSA-44 is not supported. It is standardized in FIPS 204 and not known to be broken, but it targets NIST
+ * security category 2, a security margin below what Signum targets. Its OID is unknown to Signum: ML-DSA-44 keys and
+ * signatures decode like any other unsupported algorithm (as unknown keys, algorithms and signatures).
  */
 @Serializable
 enum class MlDsaParameterSet(
     val oid: ObjectIdentifier,
     /** JCA algorithm name of this parameter set (also the Android Keystore key algorithm name). */
     val jcaName: String,
-    /** Length of the raw FIPS 204 public key encoding in bytes. */
-    val publicKeySize: Int,
-    /** Length of a signature in bytes. */
-    val signatureSize: Int,
-    /** Length of the FIPS 204 private key encoding (the RFC 9881 `expandedKey`) in bytes. */
-    val expandedPrivateKeySize: Int,
+    /** Length of the raw FIPS 204 public key encoding (FIPS 204 Section 4, Table 2). */
+    val publicKeyLength: BitLength,
+    /** Length of a signature (FIPS 204 Section 4, Table 2). */
+    val signatureLength: BitLength,
+    /** Length of the FIPS 204 private key encoding, the RFC 9881 `expandedKey` (FIPS 204 Section 4, Table 2). */
+    val expandedPrivateKeyLength: BitLength,
+    /** The multicodec code of this parameter set's public keys in `did:key` (`mldsa-65-pub`, `mldsa-87-pub`). */
+    val didCodec: UVarInt,
 ) {
     @SerialName("ML-DSA-65")
-    ML_DSA_65(ObjectIdentifier("2.16.840.1.101.3.4.3.18"), "ML-DSA-65", 1952, 3309, 4032),
+    ML_DSA_65(
+        ObjectIdentifier("2.16.840.1.101.3.4.3.18"), "ML-DSA-65",
+        BitLength.fromBytes(1952), BitLength.fromBytes(3309), BitLength.fromBytes(4032), 0x1211u.varint,
+    ),
 
     @SerialName("ML-DSA-87")
-    ML_DSA_87(ObjectIdentifier("2.16.840.1.101.3.4.3.19"), "ML-DSA-87", 2592, 4627, 4896);
+    ML_DSA_87(
+        ObjectIdentifier("2.16.840.1.101.3.4.3.19"), "ML-DSA-87",
+        BitLength.fromBytes(2592), BitLength.fromBytes(4627), BitLength.fromBytes(4896), 0x1212u.varint,
+    );
 
     /** RFC 9881: the parameters field MUST be absent. */
     val algorithmIdentifier: X509AlgorithmIdentifier get() = X509AlgorithmIdentifier(oid, null)
@@ -63,8 +73,14 @@ enum class MlDsaParameterSet(
 
         /** Finds the parameter set by its case-insensitive JCA algorithm name. */
         fun byJcaName(name: String): MlDsaParameterSet? = entries.firstOrNull { it.jcaName.equals(name, ignoreCase = true) }
+
+        /** Finds the parameter set by its `did:key` multicodec code. */
+        fun byDidCodec(codec: UVarInt): MlDsaParameterSet? = entries.firstOrNull { it.didCodec == codec }
     }
 }
+
+/** Whether [size] bytes are exactly [length]. */
+internal fun BitLength.matchesBytes(size: Int) = (bits % 8u == 0u) && (bytes == size.toUInt())
 
 /** Pure ML-DSA (no pre-hashing, empty context) as used in X.509 (RFC 9881). Values compare by parameter set. */
 class MlDsaSignatureAlgorithm internal constructor(val parameterSet: MlDsaParameterSet) : SignatureAlgorithm {
@@ -93,8 +109,8 @@ class MlDsaPublicKey(val parameterSet: MlDsaParameterSet, rawBytes: ByteArray) :
     private val raw = rawBytes.copyOf()
 
     init {
-        require(raw.size == parameterSet.publicKeySize) {
-            "${parameterSet.jcaName} public key must be ${parameterSet.publicKeySize} bytes, got ${raw.size}"
+        require(parameterSet.publicKeyLength.matchesBytes(raw.size)) {
+            "${parameterSet.jcaName} public key must be ${parameterSet.publicKeyLength.bytes} bytes, got ${raw.size}"
         }
     }
 
@@ -106,8 +122,12 @@ class MlDsaPublicKey(val parameterSet: MlDsaParameterSet, rawBytes: ByteArray) :
 
     override val sourceRepresentation = SourceRepresentationStorage()
     override val additionalProperties: MutableMap<String, String> = mutableMapOf()
-    override val didCodec: UVarInt get() = throw UnsupportedOperationException("DID encoding of ML-DSA keys is not supported")
-    override val didKeyBytes: ByteArray get() = throw UnsupportedOperationException("DID encoding of ML-DSA keys is not supported")
+
+    /** The multicodec of this key's parameter set (`mldsa-65-pub` or `mldsa-87-pub`). */
+    override val didCodec: UVarInt get() = parameterSet.didCodec
+
+    /** The raw FIPS 204 public key encoding, as the multicodec table prescribes for ML-DSA public keys. */
+    override val didKeyBytes: ByteArray get() = rawBytes
 
     internal fun toSubjectPublicKeyInfo() = SubjectPublicKeyInfo(parameterSet.algorithmIdentifier, Asn1BitString(raw))
 
@@ -136,7 +156,18 @@ class MlDsaSignature(rawBytes: ByteArray) : Signature {
 }
 
 /**
- * Pure ASN.1 support for ML-DSA keys, algorithm identifiers and signatures (RFC 9881).
+ * RFC 9881 requires absent algorithm parameters. ASN.1 `NULL` is treated exactly like absent parameters when decoding,
+ * for interoperability; any other value is rejected. Decoded values retain their source, so re-encoding reproduces the
+ * received bytes, while newly constructed values encode absent parameters.
+ */
+private fun requireAbsentOrNullParameters(set: MlDsaParameterSet, parameters: Asn1Element?, what: String) {
+    require(parameters == null || parameters == Asn1Null) {
+        "${set.jcaName} $what must not carry algorithm parameters other than NULL (RFC 9881)"
+    }
+}
+
+/**
+ * Pure ASN.1 support for ML-DSA keys, algorithm identifiers and signatures (RFC 9881), and for `did:key`.
  * Declines everything that is not ML-DSA, and throws for malformed ML-DSA input.
  */
 @OptIn(SignumInternals::class)
@@ -154,27 +185,25 @@ object MlDsaAsn1Provider :
 
     override fun decodeFromAsn1(publicKeyInfo: SubjectPublicKeyInfo): PublicKey? {
         val set = MlDsaParameterSet.byOid(publicKeyInfo.algorithmOid) ?: return null
-        require(publicKeyInfo.algorithmParameters == null) { "${set.jcaName} SubjectPublicKeyInfo must not carry parameters (RFC 9881)" }
+        requireAbsentOrNullParameters(set, publicKeyInfo.algorithmParameters, "SubjectPublicKeyInfo")
         val bits = publicKeyInfo.subjectPublicKey
         require(bits.numPaddingBits == 0) { "${set.jcaName} public key must not have padding bits" }
         return MlDsaPublicKey(set, bits.bitCarryingBytes)
     }
 
-    override fun decodeFromDidKey(codec: UVarInt, keyBytes: ByteArray): PublicKey? = null
+    /** Decodes `mldsa-65-pub` and `mldsa-87-pub` keys; declines other codecs and throws on a wrong key length. */
+    override fun decodeFromDidKey(codec: UVarInt, keyBytes: ByteArray): PublicKey? {
+        val set = MlDsaParameterSet.byDidCodec(codec) ?: return null
+        return MlDsaPublicKey(set, keyBytes)
+    }
 
     override fun encodeToAsn1(value: SignatureAlgorithm): X509AlgorithmIdentifier? =
         (value as? MlDsaSignatureAlgorithm)?.parameterSet?.algorithmIdentifier
 
     override fun decodeFromAsn1(algorithmIdentifier: X509AlgorithmIdentifier): SignatureAlgorithm? {
         val set = MlDsaParameterSet.byOid(algorithmIdentifier.oid) ?: return null
-        requireSignatureParameters(set, algorithmIdentifier)
+        requireAbsentOrNullParameters(set, algorithmIdentifier.parameters, "signature algorithm")
         return MlDsaSignatureAlgorithm(set)
-    }
-
-    /** RFC 9881 requires absent parameters. Accept explicit NULL when received, for interoperability. */
-    private fun requireSignatureParameters(set: MlDsaParameterSet, algorithmIdentifier: X509AlgorithmIdentifier) {
-        val parameters = algorithmIdentifier.parameters
-        require(parameters == null || parameters == Asn1Null) { "Unexpected ${set.jcaName} signature algorithm parameters" }
     }
 
     override fun encodeToAsn1(value: Signature): X509SignatureValue? =
@@ -185,65 +214,30 @@ object MlDsaAsn1Provider :
 
     override fun parseSignature(x509Algorithm: X509AlgorithmIdentifier, signature: X509SignatureValue): Signature? {
         val set = MlDsaParameterSet.byOid(x509Algorithm.oid) ?: return null
-        requireSignatureParameters(set, x509Algorithm)
+        requireAbsentOrNullParameters(set, x509Algorithm.parameters, "signature algorithm")
         return signature.toMlDsaSignature(set)
     }
 
     private fun X509SignatureValue.toMlDsaSignature(set: MlDsaParameterSet): MlDsaSignature {
         val raw = rawBytes
-        require(raw.size == set.signatureSize) { "${set.jcaName} signature must be ${set.signatureSize} bytes, got ${raw.size}" }
+        require(set.signatureLength.matchesBytes(raw.size)) {
+            "${set.jcaName} signature must be ${set.signatureLength.bytes} bytes, got ${raw.size}"
+        }
         return MlDsaSignature(raw)
     }
 
     override fun encodeToAsn1(value: PrivateKey): Pkcs8PrivateKeyInfo? {
         if (value !is MlDsaPrivateKey) return null
-        return Pkcs8PrivateKeyInfo(value.parameterSet.algorithmIdentifier, Asn1OctetString(value.encodePrivateKeyChoice().derEncoded))
+        val encoded = Signum.Der.encodeToByteArray(MlDsaPrivateKeyChoice.serializer(), MlDsaPrivateKeyChoice.of(value))
+        return Pkcs8PrivateKeyInfo(value.parameterSet.algorithmIdentifier, Asn1OctetString(encoded))
     }
 
     override fun decodeFromAsn1(privateKeyInfo: Pkcs8PrivateKeyInfo): PrivateKey? {
         val set = MlDsaParameterSet.byOid(privateKeyInfo.algorithmOid) ?: return null
-        require(privateKeyInfo.algorithmParameters == null) { "${set.jcaName} private key must not carry parameters (RFC 9881)" }
+        requireAbsentOrNullParameters(set, privateKeyInfo.algorithmParameters, "private key")
         return redactProviderFailure("Malformed ${set.jcaName} private key") {
-            decodePrivateKeyChoice(set, privateKeyInfo.privateKey.content)
-        }
-    }
-
-    /*
-     * RFC 9881 Section 6:
-     * ML-DSA-xx-PrivateKey ::= CHOICE {
-     *   seed [0] OCTET STRING (SIZE (32)),
-     *   expandedKey OCTET STRING,
-     *   both SEQUENCE { seed OCTET STRING (SIZE (32)), expandedKey OCTET STRING } }
-     * The module uses implicit tags, so `seed` is a context-specific primitive.
-     */
-    private val SEED_TAG = Asn1Element.Tag(0uL, constructed = false, tagClass = TagClass.CONTEXT_SPECIFIC)
-
-    private fun MlDsaPrivateKey.encodePrivateKeyChoice(): Asn1Element {
-        val seed = seed
-        val expandedKey = expandedKey
-        return when {
-            seed != null && expandedKey != null -> Asn1.Sequence {
-                +Asn1Primitive(Asn1Element.Tag.OCTET_STRING, seed)
-                +Asn1Primitive(Asn1Element.Tag.OCTET_STRING, expandedKey)
-            }
-            seed != null -> Asn1Primitive(SEED_TAG, seed)
-            else -> Asn1Primitive(Asn1Element.Tag.OCTET_STRING, checkNotNull(expandedKey))
-        }
-    }
-
-    private fun decodePrivateKeyChoice(set: MlDsaParameterSet, encoded: ByteArray): MlDsaPrivateKey.WithoutPublicKey {
-        val element = Asn1Element.parse(encoded)
-        return when (element.tag) {
-            SEED_TAG -> MlDsaPrivateKey.WithoutPublicKey(set, element.asPrimitive().content, null)
-            Asn1Element.Tag.OCTET_STRING -> MlDsaPrivateKey.WithoutPublicKey(set, null, element.asPrimitive().content)
-            Asn1Element.Tag.SEQUENCE -> {
-                val children = element.asSequence().children
-                require(children.size == 2 && children.all { it.tag == Asn1Element.Tag.OCTET_STRING }) {
-                    "Malformed ML-DSA private key"
-                }
-                MlDsaPrivateKey.WithoutPublicKey(set, children[0].asPrimitive().content, children[1].asPrimitive().content)
-            }
-            else -> throw IllegalArgumentException("Unknown ML-DSA private key form")
+            Signum.Der.decodeFromByteArray(MlDsaPrivateKeyChoice.serializer(), privateKeyInfo.privateKey.content)
+                .toPrivateKey(set)
         }
     }
 }

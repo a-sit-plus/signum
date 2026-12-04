@@ -22,7 +22,6 @@ import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.PrivateKey
 import at.asitplus.signum.indispensable.SecretExposure
 import at.asitplus.signum.indispensable.Signature
-import at.asitplus.signum.indispensable.SourceRepresentationStorage
 import at.asitplus.signum.indispensable.sign.InMemoryKeysProvider
 import at.asitplus.signum.indispensable.sign.InvalidSignature
 import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
@@ -33,6 +32,8 @@ import at.asitplus.signum.indispensable.sign.SignatureVerifierProvider
 import at.asitplus.signum.indispensable.sign.Signer
 import at.asitplus.signum.indispensable.sign.UnlockFailed
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaParameterSet
+import at.asitplus.signum.indispensable.sign.mldsa.MlDsaPrivateKey
+import at.asitplus.signum.indispensable.sign.mldsa.MlDsaPublicKeyDerivationProvider
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaPublicKey
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignature
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignatureAlgorithm
@@ -41,7 +42,9 @@ import at.asitplus.signum.supreme.os.IosKeychainOperationsProvider
 import at.asitplus.signum.supreme.os.IosOpaqueKey
 import at.asitplus.signum.supreme.os.IosSigner
 import at.asitplus.signum.supreme.sign.mldsa.internal.ios.SignumMlDsa
+import at.asitplus.signum.supreme.sign.mldsa.internal.ios.SignumMlDsaErrorCodeInvalidKey
 import at.asitplus.signum.supreme.sign.mldsa.internal.ios.SignumMlDsaErrorCodeUnlockFailed
+import at.asitplus.signum.supreme.sign.mldsa.internal.ios.SignumMlDsaKey
 import at.asitplus.signum.supreme.sign.mldsa.internal.ios.SignumMlDsaErrorCodeUnsupported
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -85,6 +88,7 @@ fun MlDsaParameterSet.isSupportedByCryptoKit(secureEnclave: Boolean): Boolean =
 
 private fun NSError.toKotlinException(operation: String): Throwable = when (code) {
     SignumMlDsaErrorCodeUnlockFailed -> UnlockFailed(localizedDescription)
+    SignumMlDsaErrorCodeInvalidKey -> IllegalArgumentException("$operation: $localizedDescription")
     SignumMlDsaErrorCodeUnsupported -> UnsupportedCryptoException("$operation: $localizedDescription")
     else -> IllegalStateException("$operation: $localizedDescription")
 }
@@ -96,34 +100,29 @@ private inline fun <T : Any> callShim(operation: String, block: (kotlinx.cintero
             ?: IllegalStateException("$operation failed without an error"))
     }
 
-/** A software CryptoKit key. Compares by public key and key bytes; [toString] renders no key material. */
-private class MlDsaIosPrivateKey(
+/**
+ * An in-memory (software) CryptoKit ML-DSA signer: ephemeral keys and keys imported from an [MlDsaPrivateKey].
+ * [keyBlob] is CryptoKit's `integrityCheckedRepresentation`, [seed] the FIPS 204 seed that the key exports as.
+ */
+private class MlDsaIosEphemeralSigner(
     override val publicKey: MlDsaPublicKey,
-    val keyBlob: NSData,
-) : PrivateKey.WithPublicKey {
-    override val sourceRepresentation = SourceRepresentationStorage()
-
-    override fun equals(other: Any?) = (this === other) || ((other is MlDsaIosPrivateKey) &&
-            (publicKey == other.publicKey) && keyBlob.toByteArray().contentEquals(other.keyBlob.toByteArray()))
-
-    override fun hashCode() = publicKey.hashCode()
-    override fun toString() = "MlDsaIosPrivateKey(${publicKey.parameterSet.jcaName})"
-}
-
-private class MlDsaIosEphemeralSigner(private val key: MlDsaIosPrivateKey) : Signer.WithExportableKey {
-    override val publicKey get() = key.publicKey
+    private val keyBlob: NSData,
+    private val seed: ByteArray,
+) : Signer.WithExportableKey {
     override val signatureAlgorithm get() = publicKey.signatureAlgorithm
     override val mayRequireUserUnlock = false
 
+    /** Exports the key with its seed (CryptoKit has no expanded-key representation) and its public key. */
     @SecretExposure
-    override suspend fun exportPrivateKey(): PrivateKey.WithPublicKey = key
+    override suspend fun exportPrivateKey(): MlDsaPrivateKey.WithPublicKey =
+        MlDsaPrivateKey.WithPublicKey(publicKey.parameterSet, seed, null, publicKey)
 
     override suspend fun sign(data: SignatureInput) = SignatureResult.make {
         require(data.format == null) { "Pure ML-DSA requires the original message" }
         val result = callShim("ML-DSA signing") { error ->
             SignumMlDsa.sign(
                 publicKey.parameterSet.cryptoKitId,
-                keyBlob = key.keyBlob,
+                keyBlob = keyBlob,
                 secureEnclave = false,
                 context = null,
                 message = data.collapsed().data.single().toNSData(),
@@ -133,6 +132,12 @@ private class MlDsaIosEphemeralSigner(private val key: MlDsaIosPrivateKey) : Sig
         MlDsaSignature(result.signature.toByteArray())
     }
 }
+
+/** A software CryptoKit key restored from [seed]; with [publicKey], CryptoKit checks that the seed generates it. */
+private fun importSeed(set: MlDsaParameterSet, seed: ByteArray, publicKey: MlDsaPublicKey?) =
+    callShim("ML-DSA key import") { error ->
+        SignumMlDsa.importSeed(set.cryptoKitId, seed = seed.toNSData(), publicKey = publicKey?.rawBytes?.toNSData(), error = error)
+    }
 
 private class MlDsaIosVerifier(
     override val signatureAlgorithm: MlDsaSignatureAlgorithm,
@@ -154,23 +159,54 @@ private class MlDsaIosVerifier(
     }
 }
 
-private object MlDsaIosSoftwareOperations : InMemoryKeysProvider, SignatureVerifierProvider {
+/**
+ * In-memory ML-DSA on iOS, with CryptoKit (iOS 26 and later): ephemeral keys, signers for [MlDsaPrivateKey]s,
+ * public-key derivation and verification.
+ *
+ * CryptoKit restores private keys only from their 32-byte seed, so keys must carry one (the RFC 9881 `seed` and `both`
+ * forms). In the `both` form, the expanded key is not used and cannot be checked against the seed. Keys with only the
+ * expanded key are unsupported ([UnsupportedCryptoException]): the seed cannot be recovered from it. Ephemeral keys
+ * export as [MlDsaPrivateKey.WithPublicKey] with their seed.
+ */
+private object MlDsaIosSoftwareOperations : InMemoryKeysProvider, SignatureVerifierProvider, MlDsaPublicKeyDerivationProvider {
     override suspend fun makeEphemeralSigner(config: EphemeralSignerConfiguration): Signer.WithExportableKey? {
         val set = config.mlDsa.v?.parameterSet ?: return null
         val key = callShim("ML-DSA key generation") { error ->
             SignumMlDsa.generate(set.cryptoKitId, accessControl = null, secureEnclave = false, error = error)
         }
-        return MlDsaIosEphemeralSigner(MlDsaIosPrivateKey(MlDsaPublicKey(set, key.publicKey.toByteArray()), key.keyBlob))
+        return key.toSigner(set)
     }
 
+    private fun SignumMlDsaKey.toSigner(set: MlDsaParameterSet) = MlDsaIosEphemeralSigner(
+        MlDsaPublicKey(set, publicKey.toByteArray()),
+        keyBlob,
+        checkNotNull(seed) { "CryptoKit returned a software ML-DSA key without a seed" }.toByteArray(),
+    )
+
+    /** Signs with [privateKey] if it carries a seed. CryptoKit checks that the seed generates the public key. */
     override suspend fun createSignerForKey(
         algorithm: SignatureAlgorithm,
         privateKey: PrivateKey.WithPublicKey,
         config: InMemorySignerConfiguration,
     ): Signer.WithExportableKey? {
-        if (algorithm !is MlDsaSignatureAlgorithm || privateKey !is MlDsaIosPrivateKey) return null
-        val _ = algorithm.requireMatchingKey(privateKey.publicKey)
-        return MlDsaIosEphemeralSigner(privateKey)
+        if (algorithm !is MlDsaSignatureAlgorithm || privateKey !is MlDsaPrivateKey) return null
+        val publicKey = algorithm.requireMatchingKey(privateKey.publicKey)
+        val seed = privateKey.seed ?: throw UnsupportedCryptoException(
+            "CryptoKit cannot import an ML-DSA private key without its seed (expanded-key-only form)"
+        )
+        val imported = importSeed(publicKey.parameterSet, seed, publicKey)
+        require(imported.publicKey.toByteArray().contentEquals(publicKey.rawBytes)) {
+            "The ML-DSA public key does not match the private key"
+        }
+        return imported.toSigner(publicKey.parameterSet)
+    }
+
+    /** Derives the public key from the seed; declines keys without one. */
+    override fun derivePublicKey(privateKey: MlDsaPrivateKey): MlDsaPublicKey? {
+        val seed = privateKey.seed ?: return null
+        val set = privateKey.parameterSet
+        if (!set.isSupportedByCryptoKit(secureEnclave = false)) return null
+        return MlDsaPublicKey(set, importSeed(set, seed, null).publicKey.toByteArray())
     }
 
     override suspend fun verifierFor(
@@ -307,5 +343,6 @@ internal object MlDsaIosOperations : IosKeychainOperationsProvider {
 internal actual fun installPlatformMlDsa() {
     ServiceLoader.register<InMemoryKeysProvider>(MlDsaIosSoftwareOperations)
     ServiceLoader.register<SignatureVerifierProvider>(MlDsaIosSoftwareOperations)
+    ServiceLoader.register<MlDsaPublicKeyDerivationProvider>(MlDsaIosSoftwareOperations)
     ServiceLoader.register<IosKeychainOperationsProvider>(MlDsaIosOperations)
 }

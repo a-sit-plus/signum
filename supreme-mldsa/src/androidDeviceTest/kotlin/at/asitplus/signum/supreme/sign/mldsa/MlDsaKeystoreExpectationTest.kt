@@ -44,12 +44,17 @@ private val expectKeystoreMlDsa: Boolean
 
 private const val TAG = "MlDsaKeystore"
 
-/** Fails if [provider] is any Bouncy Castle: ours (never registered globally) or Android's internal copy ("BC"). */
+/**
+ * Fails if [provider] is any Bouncy Castle: Supreme ML-DSA's own (never registered globally) or Android's internal,
+ * repackaged copy (registered as "BC").
+ *
+ * This suite exists to prove that Android's *own* ML-DSA works: key generation and signing in Android Keystore, and
+ * verification by the platform's JCA. If [platformVerify] were silently served by Bouncy Castle, the suite would pass on
+ * a device whose platform ML-DSA is missing or broken, and Signum's SPKI encoding would not be tested against the
+ * platform's decoder. This guards the test's own helper only; it constrains nothing in Supreme.
+ */
 private fun requireNotBouncyCastle(provider: Provider) {
-    val className = provider.javaClass.name
-    check(provider.name != "BC" && !className.startsWith("org.bouncycastle") && !className.contains(".bouncycastle.")) {
-        "Expected a platform provider, got ${provider.name} ($className)"
-    }
+    check(!provider.isBouncyCastle()) { "Expected a platform provider, got ${provider.name} (${provider.javaClass.name})" }
 }
 
 /**
@@ -86,7 +91,7 @@ private suspend fun keystoreRoundTrip(set: MlDsaParameterSet, backing: FeaturePr
         Log.i(TAG, "${set.jcaName} backing=$backing securityLevel=${signer.securityLevel} secureHardware=${signer.isInsideSecureHardware}")
 
         val signature = signer.sign(message).signature.shouldBeInstanceOf<MlDsaSignature>()
-        signature.rawBytes.size shouldBe set.signatureSize
+        signature.rawBytes.size shouldBe set.signatureLength.bytes.toInt()
         platformVerify(publicKey, message, signature) shouldBe true
         platformVerify(publicKey, message + 1, signature) shouldBe false
 
@@ -125,15 +130,22 @@ val MlDsaKeystoreExpectationTest by matrixSuite {
         Log.i(TAG, "sdk=${Build.VERSION.SDK_INT} fingerprint=${Build.FINGERPRINT} " +
                 "keymint5=${packageManager.hasSystemFeature(PackageManager.FEATURE_HARDWARE_KEYSTORE, 500)}")
         (Build.VERSION.SDK_INT >= ANDROID_MLDSA_MIN_SDK) shouldBe true
-        MlDsaParameterSet.entries.forEach { it.isSupportedByAndroidKeystore() shouldBe true }
     }
 
-    data("backing DISCOURAGED: keygen, sign, verify", MlDsaParameterSet.entries, nameFn = { _, it -> it.jcaName }) test { set ->
-        val _ = keystoreRoundTrip(set, DISCOURAGED, message)
+    data("Android Keystore reports support", MlDsaParameterSet.entries, nameFn = { it.jcaName }) test { set ->
+        set.isSupportedByAndroidKeystore() shouldBe true
     }
 
-    data("backing PREFERRED: keygen, sign, verify (software fallback allowed)", MlDsaParameterSet.entries, nameFn = { _, it -> it.jcaName }) test { set ->
-        val _ = keystoreRoundTrip(set, PREFERRED, message)
+    // Each test owns one Keystore key for its whole round trip (keygen, sign, platform verification, reload), so the
+    // round trip stays one test.
+    data(
+        "keygen, sign, verify with backing",
+        listOf(DISCOURAGED to "DISCOURAGED", PREFERRED to "PREFERRED (software fallback allowed)"),
+        nameFn = { it.second },
+    ) - { (backing, _) ->
+        data(MlDsaParameterSet.entries, nameFn = { it.jcaName }) test { set ->
+            val _ = keystoreRoundTrip(set, backing, message)
+        }
     }
 
     data("backing REQUIRED: secure hardware or a clean failure", MlDsaParameterSet.entries, nameFn = { _, it -> it.jcaName }) test { set ->

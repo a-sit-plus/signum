@@ -31,7 +31,18 @@ open class SigningKeyConfiguration internal constructor() : DSL.Data() {
 
     open class RSAConfiguration internal constructor() : AlgorithmSpecific() {
         companion object {
-            val F0 = BigInteger(3);
+            /**
+             * The public exponent 3. Generating keys with it is no longer allowed: it makes RSA fragile against
+             * implementation mistakes (e.g. missing or weak padding). Use [F4].
+             * Existing keys with this exponent still decode and verify.
+             */
+            @Deprecated(
+                "Generating RSA keys with public exponent 3 is not allowed; use F4",
+                ReplaceWith("SigningKeyConfiguration.RSAConfiguration.F4", "at.asitplus.signum.dsl.SigningKeyConfiguration"),
+            )
+            val F0 = BigInteger(3)
+
+            /** The public exponent 65537 (the fourth Fermat number), the default. */
             val F4 = BigInteger(65537)
         }
 
@@ -45,9 +56,14 @@ open class SigningKeyConfiguration internal constructor() : DSL.Data() {
         /** The bit size of the generated key. If not specified, defaults to 3072 bits. */
         var bits: Int = 3072
 
-        /** The public exponent to use. Defaults to F4.
-         * This is treated as advisory, and may be ignored by some platforms. */
+        /** The public exponent to use. Defaults to [F4]. Must be greater than 3: generating a key with a smaller
+         * exponent throws [IllegalArgumentException] on all platforms, before any key is generated.
+         * Otherwise, this is treated as advisory, and may be ignored by some platforms. */
         var publicExponent: BigInteger = F4
+
+        override fun validate() {
+            require(publicExponent > BigInteger(3)) { "RSA public exponent must be greater than 3, got $publicExponent" }
+        }
     }
 }
 

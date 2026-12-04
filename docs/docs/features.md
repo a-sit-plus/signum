@@ -139,17 +139,33 @@ signatures and ASN.1 formats on all data-module targets. Call `Signum.installInd
 from `at.asitplus.signum.indispensable` to install the formats.
 
 The module also provides `MlDsaPrivateKey` with PKCS#8 support for all three forms of RFC 9881 (seed,
-expanded key, or both).
+expanded key, or both), and `did:key` encoding of public keys (multicodecs `mldsa-65-pub` and `mldsa-87-pub`).
+RFC 9881 requires absent algorithm parameters; when decoding public keys, private keys and signature algorithms,
+an explicit ASN.1 `NULL` is accepted and treated exactly like absent parameters. Decoded values re-encode to the
+bytes they were decoded from, while newly constructed values encode absent parameters.
+
+ML-DSA-44 is not supported. It is standardized in FIPS 204 and not known to be broken, but it targets NIST
+security category 2, a security margin below what Signum targets; ML-DSA-65 and ML-DSA-87 target categories 3
+and 5. Signum does not recognize the ML-DSA-44 OID, so ML-DSA-44 keys and signatures decode like those of any
+other unsupported algorithm.
 
 `at.asitplus.signum:supreme-mldsa` adds signing and verification for both parameter sets on JVM,
 Android and iOS. `Signer.Ephemeral` creates software keys on all three. On the JVM and Android, software
 ML-DSA is backed by Bouncy Castle, which also imports PKCS#8 keys and derives their public keys; it is not
-registered as a global JCA provider. Android Keystore keys are signed natively: Android Keystore ML-DSA
-requires API 37, and hardware-backed signing requires KeyMint 5 or later. CryptoKit operations require iOS 26
-or later.
+registered as a global JCA provider. In-memory signing and key generation always use Bouncy Castle, so they
+behave the same on every JVM and Android version. Verification prefers the platform's own ML-DSA (Android 17 and
+later, JDK 24 and later) and falls back to Bouncy Castle. Android Keystore keys are signed natively, never by
+Bouncy Castle: Android Keystore ML-DSA requires API 37, and hardware-backed signing requires KeyMint 5 or later.
+CryptoKit operations require iOS 26 or later. CryptoKit restores private keys only from their seed: on iOS,
+`signerFor` and public-key derivation accept the RFC 9881 `seed` and `both` forms (the expanded key of the `both`
+form is not used), keys holding only the expanded key are unsupported, and ephemeral keys export with their seed.
 For JVM keystore persistence, select a PKCS#12 provider that supports ML-DSA key recovery, such as Bouncy Castle.
 Call `Signum.installSupremeMlDsa()` from `at.asitplus.signum.supreme` to install the formats and operations.
 The `mlDsa` signing-key option is in `at.asitplus.signum.dsl`.
+
+Both ML-DSA modules have their own version, separate from _Indispensable_ and _Supreme_: declare
+`at.asitplus.signum:indispensable-mldsa:<mldsaVersion>` or `at.asitplus.signum:supreme-mldsa:<mldsaVersion>`.
+Each ML-DSA release depends on the _Indispensable_ and _Supreme_ releases it was built against.
 
 For the ML-DSA data types alone, declare `indispensable-mldsa`. For the operations, declare `supreme-mldsa`:
 it brings `indispensable-mldsa` and _Supreme_ with it. Since _Supreme_ supports only JVM, Android and iOS,

@@ -14,6 +14,8 @@ import Security
   case unsupported = 2
   /// Anything else (invalid key blob, CryptoKit failure, ...).
   case failed = 3
+  /// An imported key is invalid, e.g. its seed does not belong to the given public key.
+  case invalidKey = 4
 }
 
 private let errorDomain = "at.asitplus.signum.supreme.mldsa"
@@ -49,11 +51,14 @@ private func mapError(_ error: Error, _ operation: String) -> NSError {
   /// Secure Enclave `dataRepresentation`, or the software key's `integrityCheckedRepresentation`.
   @objc public let keyBlob: Data
   @objc public let secureEnclave: Bool
+  /// The 32-byte FIPS 204 seed (`seedRepresentation`) of a software key; `nil` for Secure Enclave keys.
+  @objc public let seed: Data?
 
-  init(publicKey: Data, keyBlob: Data, secureEnclave: Bool) {
+  init(publicKey: Data, keyBlob: Data, secureEnclave: Bool, seed: Data?) {
     self.publicKey = publicKey
     self.keyBlob = keyBlob
     self.secureEnclave = secureEnclave
+    self.seed = seed
   }
 }
 
@@ -93,17 +98,21 @@ private func mapError(_ error: Error, _ operation: String) -> NSError {
       case (65, true):
         let key = try accessControl.map { try SecureEnclave.MLDSA65.PrivateKey(accessControl: $0) }
           ?? SecureEnclave.MLDSA65.PrivateKey()
-        return SignumMlDsaKey(publicKey: key.publicKey.rawRepresentation, keyBlob: key.dataRepresentation, secureEnclave: true)
+        return SignumMlDsaKey(publicKey: key.publicKey.rawRepresentation, keyBlob: key.dataRepresentation, secureEnclave: true, seed: nil)
       case (87, true):
         let key = try accessControl.map { try SecureEnclave.MLDSA87.PrivateKey(accessControl: $0) }
           ?? SecureEnclave.MLDSA87.PrivateKey()
-        return SignumMlDsaKey(publicKey: key.publicKey.rawRepresentation, keyBlob: key.dataRepresentation, secureEnclave: true)
+        return SignumMlDsaKey(publicKey: key.publicKey.rawRepresentation, keyBlob: key.dataRepresentation, secureEnclave: true, seed: nil)
       case (65, false):
         let key = try MLDSA65.PrivateKey()
-        return SignumMlDsaKey(publicKey: key.publicKey.rawRepresentation, keyBlob: key.integrityCheckedRepresentation, secureEnclave: false)
+        return SignumMlDsaKey(
+          publicKey: key.publicKey.rawRepresentation, keyBlob: key.integrityCheckedRepresentation, secureEnclave: false,
+          seed: key.seedRepresentation)
       case (87, false):
         let key = try MLDSA87.PrivateKey()
-        return SignumMlDsaKey(publicKey: key.publicKey.rawRepresentation, keyBlob: key.integrityCheckedRepresentation, secureEnclave: false)
+        return SignumMlDsaKey(
+          publicKey: key.publicKey.rawRepresentation, keyBlob: key.integrityCheckedRepresentation, secureEnclave: false,
+          seed: key.seedRepresentation)
       default:
         throw mlDsaError(.unsupported, "ML-DSA-\(parameterSet) is not supported")
       }
@@ -111,6 +120,38 @@ private func mapError(_ error: Error, _ operation: String) -> NSError {
       throw error
     } catch {
       throw mapError(error, "ML-DSA-\(parameterSet) key generation")
+    }
+  }
+
+  /// Restores a software key from its 32-byte FIPS 204 seed. With `publicKey` (raw FIPS 204 encoding), CryptoKit checks
+  /// that the seed generates it. An invalid seed or public key, or one that does not match, throws `invalidKey`.
+  @objc public class func importSeed(_ parameterSet: Int, seed: Data, publicKey: Data?) throws -> SignumMlDsaKey {
+    guard isSupported(parameterSet, secureEnclave: false) else {
+      throw mlDsaError(.unsupported, "ML-DSA-\(parameterSet) is not supported here")
+    }
+    guard #available(iOS 26.0, macOS 26.0, *) else { throw mlDsaError(.unsupported, "requires iOS 26") }
+    do {
+      switch parameterSet {
+      case 65:
+        let key = try MLDSA65.PrivateKey(
+          seedRepresentation: seed, publicKey: try publicKey.map { try MLDSA65.PublicKey(rawRepresentation: $0) })
+        return SignumMlDsaKey(
+          publicKey: key.publicKey.rawRepresentation, keyBlob: key.integrityCheckedRepresentation, secureEnclave: false,
+          seed: key.seedRepresentation)
+      case 87:
+        let key = try MLDSA87.PrivateKey(
+          seedRepresentation: seed, publicKey: try publicKey.map { try MLDSA87.PublicKey(rawRepresentation: $0) })
+        return SignumMlDsaKey(
+          publicKey: key.publicKey.rawRepresentation, keyBlob: key.integrityCheckedRepresentation, secureEnclave: false,
+          seed: key.seedRepresentation)
+      default:
+        throw mlDsaError(.unsupported, "ML-DSA-\(parameterSet) is not supported")
+      }
+    } catch let error as NSError where error.domain == errorDomain {
+      throw error
+    } catch {
+      throw mlDsaError(
+        .invalidKey, "ML-DSA-\(parameterSet) key import: the seed or public key is invalid, or they do not match", error)
     }
   }
 

@@ -18,13 +18,35 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Add `MlDsaPrivateKey` with RFC 9881 PKCS#8 support for the seed, expanded-key and combined forms.
       Decoded keys are `MlDsaPrivateKey.WithoutPublicKey`; attach a known public key with `withPublicKey(publicKey)`,
       or derive it with `withPublicKey()` through an `MlDsaPublicKeyDerivationProvider` (`supreme-mldsa` registers
-      one on the JVM and Android). Ephemeral signers on the JVM and Android export `MlDsaPrivateKey.WithPublicKey`,
+      one on the JVM, Android and iOS). Ephemeral signers on the JVM and Android export `MlDsaPrivateKey.WithPublicKey`,
       `signerFor` accepts it there, and JCA private keys convert to and from it.
     * Contribute ML-DSA-65 and ML-DSA-87 to `SignatureAlgorithm.entries`.
     * Reject ML-DSA signatures of the wrong length, and signature algorithm identifiers with parameters other than
       `NULL`, when parsing.
     * Use Signum names for the ML-DSA signing configuration and CryptoKit bridge, and `kind` for the iOS
       key metadata discriminator.
+    * Publish `indispensable-mldsa` and `supreme-mldsa` with their own version (`mldsaVersion`, starting at 0.1.0),
+      depending on the matching `indispensable` and `supreme` versions.
+    * Express `MlDsaParameterSet` sizes as `BitLength`: `publicKeyLength`, `signatureLength` and
+      `expandedPrivateKeyLength`.
+    * Encode and decode ML-DSA public keys as `did:key` (multicodecs `mldsa-65-pub` 0x1211 and `mldsa-87-pub` 0x1212,
+      with the raw FIPS 204 public key); add `MlDsaParameterSet.didCodec` and `MlDsaParameterSet.byDidCodec`.
+    * Accept ASN.1 `NULL` algorithm parameters like absent ones in ML-DSA SubjectPublicKeyInfo and PKCS#8, as for
+      signature algorithm identifiers, also for JCA keys. Decoded keys re-encode to the received bytes; other
+      parameter values are rejected.
+    * Verify ML-DSA signatures with the platform's ML-DSA where available (Android 17 and later, JDK 24 and later),
+      and with Bouncy Castle otherwise. In-memory signing and key generation stay on Bouncy Castle.
+    * Do not support ML-DSA-44 (NIST security category 2): its keys and signatures decode as unknown.
+    * Import and export ML-DSA private keys on iOS (CryptoKit, iOS 26 and later): `signerFor` accepts an
+      `MlDsaPrivateKey.WithPublicKey` with a seed (RFC 9881 `seed` or `both` form; CryptoKit checks that the seed
+      generates the public key, and the expanded key of the `both` form is not used), ephemeral signers export
+      `MlDsaPrivateKey.WithPublicKey` with the seed, and `MlDsaPrivateKey.WithoutPublicKey.withPublicKey()` derives the
+      public key from the seed. Keys with only the expanded key throw `UnsupportedCryptoException` on iOS, as CryptoKit
+      cannot restore a key without its seed.
+
+* Reject RSA key generation with a public exponent of 3 or less with `IllegalArgumentException` on all targets and
+  providers (**breaking**): use `SigningKeyConfiguration.RSAConfiguration.F4` (the default). Deprecate
+  `SigningKeyConfiguration.RSAConfiguration.F0`. Keys with such exponents still decode and verify.
 
 * Align COSEF/JOSEF authentication APIs (**breaking**):
     * Shared specialized-key conversion contracts and COSEF conversions return values directly and throw on failure; remove conversion-specific `getOrThrow()` calls

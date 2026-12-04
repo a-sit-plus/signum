@@ -45,6 +45,16 @@ class SignumConventionsPlugin : Plugin<Project> {
     }
 }
 
+/** The independently versioned families of Signum modules, with the `gradle.properties` key holding their version. */
+enum class VersionFamily(val property: String) {
+    /** The data modules: `indispensable*`. */
+    INDISPENSABLE("indispensableVersion"),
+    /** The cryptographic operations: `supreme`. */
+    SUPREME("supremeVersion"),
+    /** The post-quantum signature modules: `indispensable-mldsa` and `supreme-mldsa`. */
+    MLDSA("mldsaVersion"),
+}
+
 class SignumConventionsExtension(private val project: Project) {
     init {
         val indispensableVersion: String by project.extra
@@ -89,20 +99,21 @@ class SignumConventionsExtension(private val project: Project) {
     /** Declares the targets this module's documentation examples run on (default: JVM, iOS simulator, pixelAVD). */
     fun docsExampleTargets(vararg targets: DocsTarget) = project.docsExampleTargets(*targets)
 
-    var supreme: Boolean = false
-        get() {
-            return field
-        }
+    /**
+     * The version family this module is published with; each family reads its version from `gradle.properties`.
+     * Defaults to [VersionFamily.INDISPENSABLE].
+     */
+    var versionFamily: VersionFamily = VersionFamily.INDISPENSABLE
         set(value) {
-            if (!value) {
-                val indispensableVersion: String by project.extra
-                project.version = indispensableVersion
-            } else {
-                val supremeVersion: String by project.extra
-                project.version = supremeVersion
-            }
+            project.version = project.extra[value.property] as String
             field = value
+        }
 
+    /** Shorthand: `supreme = true` selects [VersionFamily.SUPREME], `false` [VersionFamily.INDISPENSABLE]. */
+    var supreme: Boolean
+        get() = versionFamily == VersionFamily.SUPREME
+        set(value) {
+            versionFamily = if (value) VersionFamily.SUPREME else VersionFamily.INDISPENSABLE
         }
 
     fun mavenPublish(name: String, description: String) = project.afterEvaluate {

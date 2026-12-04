@@ -7,6 +7,10 @@ import at.asitplus.signum.indispensable.sign.verify
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.indispensable.sign.signature
+import at.asitplus.signum.supreme.sign.SignerTarget
+import at.asitplus.signum.supreme.sign.TestSuites
+import at.asitplus.signum.supreme.sign.checkKeyRoundTrip
+import at.asitplus.signum.supreme.sign.signatureSuites
 import at.asitplus.testballoon.matrix.*
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.property.Arb
@@ -17,6 +21,12 @@ import io.kotest.property.arbitrary.string
 import kotlin.random.Random
 
 val AndroidKeyStoreProviderTests by matrixSuite {
+    signatureSuites("Create, sign, reload", TestSuites.REPRESENTATIVE, SignerTarget.ANDROID_KEYSTORE) { suite ->
+        "keys sign verifiably before and after reloading" {
+            AndroidKeyStoreProvider.checkKeyRoundTrip(suite)
+        }
+    }
+
     "Create attested keypair" {
         val alias = Arb.string(minSize = 32, maxSize = 32, Codepoint.az())
             .sample(RandomSource.default()).value

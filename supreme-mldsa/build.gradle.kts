@@ -14,7 +14,7 @@ signumConventions {
         name = "Signum Supreme ML-DSA",
         description = "Post-quantum signature operations for Signum Supreme",
     )
-    supreme = true
+    versionFamily = VersionFamily.MLDSA
 }
 
 // CryptoKit ML-DSA shim: CryptoKit is Swift-only, so a small @objc Swift library is compiled per SDK and consumed via
@@ -47,6 +47,25 @@ val mlDsaSwiftTasks = mapOf(
     }
 }
 
+// Cross-target ML-DSA fixtures. A JVM-only compilation (`fixtureGen`, sources in src/jvmFixtureGen) generates keys,
+// messages and signatures with Bouncy Castle, cross-checked by Supreme on the JVM, into a Kotlin source file that is part
+// of commonTest. So every target's test compilation (JVM, Android device, iOS) runs the generator first, and all targets
+// check the same data. The generator does not see commonTest, which would be a cycle; its output is stable (fixed
+// seeds, deterministic signatures), so the task is up to date unless the generator or its classpath changes.
+val mlDsaFixturesDir = layout.buildDirectory.dir("generated/mldsaFixtures/commonTest/kotlin")
+
+val generateMlDsaFixtures = tasks.register<JavaExec>("generateMlDsaFixtures") {
+    group = "verification"
+    description = "Generates the cross-target ML-DSA test fixtures (Kotlin source for commonTest)"
+    val fixtureGen = kotlin.jvm().compilations.getByName("fixtureGen")
+    classpath = files(fixtureGen.output.allOutputs, fixtureGen.runtimeDependencyFiles)
+    mainClass.set("at.asitplus.signum.supreme.sign.mldsa.fixtures.GenerateMlDsaFixturesKt")
+    val outputDir = mlDsaFixturesDir
+    outputs.dir(outputDir)
+    argumentProviders.add(CommandLineArgumentProvider { listOf(outputDir.get().asFile.absolutePath) })
+    doFirst { outputDir.get().asFile.deleteRecursively() }
+}
+
 // The iOS simulator grants keychain access only to binaries carrying these entitlements in their
 // `__TEXT,__entitlements` section (as Signum does for its own simulator tests). Without them, the Keychain-backed
 // ML-DSA tests fail with errSecNotAvailable / errSecMissingEntitlement.
@@ -72,7 +91,16 @@ val iosTestEntitlementsFile = layout.buildDirectory.file("tmp/iosSimTest.entitle
 }
 
 kotlin {
-    jvm()
+    jvm {
+        val jvmCompilations = compilations
+        jvmCompilations.create("fixtureGen") {
+            associateWith(jvmCompilations.getByName("main"))
+            defaultSourceSet.dependencies {
+                implementation(bouncycastle("bcprov", "jdk18on"))
+                implementation(coroutines())
+            }
+        }
+    }
     val iosTargets = if (disableAppleTargets) emptyList() else listOf(iosArm64(), iosSimulatorArm64())
     if (HostManager.hostIsMac) iosTargets.forEach { target ->
         val sdk = if (target.name == "iosArm64") "iphoneos" else "iphonesimulator"
@@ -91,6 +119,10 @@ kotlin {
     }
 
     sourceSets {
+        commonTest {
+            kotlin.srcDir(generateMlDsaFixtures)
+        }
+
         commonMain.dependencies {
             // supreme-mldsa alone brings the ML-DSA data types and Supreme with it.
             api(project(":indispensable-mldsa"))

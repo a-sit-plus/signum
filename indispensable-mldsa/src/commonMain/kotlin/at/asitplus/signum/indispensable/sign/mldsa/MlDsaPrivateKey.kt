@@ -9,7 +9,7 @@ import at.asitplus.signum.indispensable.SourceRepresentationStorage
  *
  * Deriving an ML-DSA public key runs ML-DSA key generation (FIPS 204 Algorithm 6), which needs an ML-DSA
  * implementation. _Indispensable ML-DSA_ has none, so [MlDsaPrivateKey.WithoutPublicKey.withPublicKey] asks the
- * registered providers. _Supreme ML-DSA_ registers one on the JVM.
+ * registered providers. _Supreme ML-DSA_ registers one on the JVM, Android and iOS (there for keys with a seed).
  */
 interface MlDsaPublicKeyDerivationProvider {
     /** Returns the public key of [privateKey], or `null` if this provider cannot derive it. */
@@ -38,8 +38,8 @@ sealed class MlDsaPrivateKey private constructor(
     init {
         require(seedBytes != null || expandedKeyBytes != null) { "An ML-DSA private key needs a seed, an expanded key, or both" }
         if (seedBytes != null) require(seedBytes.size == SEED_SIZE) { "ML-DSA seed must be $SEED_SIZE bytes" }
-        if (expandedKeyBytes != null) require(expandedKeyBytes.size == parameterSet.expandedPrivateKeySize) {
-            "${parameterSet.jcaName} expanded private key must be ${parameterSet.expandedPrivateKeySize} bytes"
+        if (expandedKeyBytes != null) require(parameterSet.expandedPrivateKeyLength.matchesBytes(expandedKeyBytes.size)) {
+            "${parameterSet.jcaName} expanded private key must be ${parameterSet.expandedPrivateKeyLength.bytes} bytes"
         }
     }
 

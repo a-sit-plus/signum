@@ -105,6 +105,12 @@ val <T: SignerConfiguration> SigningProviderSigningKeyConfigurationBase<T>.signe
 
 /** Base of the key configuration of persistent platform signing providers: algorithm choice and hardware protection. */
 open class PlatformSigningKeyConfigurationBase<SignerConfigurationT: PlatformSignerConfigurationBase> internal constructor(): SigningProviderSigningKeyConfigurationBase<SignerConfigurationT>() {
+    /** Resolves the RSA option eagerly, so that invalid RSA parameters fail before any provider touches the platform. */
+    override fun validate() {
+        super.validate()
+        val _ = rsa.v
+    }
+
     /** Requests an attestation of the generated key. Requires secure hardware (see [SecureHardwareConfiguration.backing]). */
     open class AttestationConfiguration internal constructor(): DSL.Data() {
         /** The server-provided attestation challenge */

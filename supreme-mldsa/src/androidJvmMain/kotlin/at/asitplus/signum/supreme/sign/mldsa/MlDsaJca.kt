@@ -37,7 +37,9 @@ import java.security.Signature as JcaSignature
 /**
  * The Bouncy Castle instance that backs software ML-DSA on the JVM and on Android.
  * It is used directly and never registered with `java.security.Security`, so it does not change the application's
- * provider list. A configured [JCAProviderRef] takes precedence for signing and key generation.
+ * provider list. In-memory signing and key generation always use it unless a [JCAProviderRef] is configured, so they
+ * behave identically on every JVM and Android version. Verification prefers the platform's ML-DSA and falls back to
+ * this instance (see [selectMlDsaVerification]).
  */
 internal val mlDsaBouncyCastleProvider: Provider by lazy { BouncyCastleProvider() }
 
@@ -114,7 +116,10 @@ internal fun JcaPrivateKey.toMlDsaPrivateKey(publicKey: MlDsaPublicKey): MlDsaPr
     return decoded.withPublicKey(publicKey)
 }
 
-/** Maps ML-DSA to and from the JCA, backed by Bouncy Castle on both the JVM and Android. */
+/**
+ * Maps ML-DSA to and from the JCA, backed by Bouncy Castle on both the JVM and Android.
+ * Signum's ML-DSA verifiers do not use [getJCASignatureInstance]; they select a provider platform-first.
+ */
 internal object MlDsaJcaMapping : JcaMappingProvider {
 
     override fun getJCASignatureInstance(algorithm: SignatureAlgorithm, jcaProviderRef: JCAProviderRef): JcaSignature? {

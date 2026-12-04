@@ -10,6 +10,7 @@ signumConventions {
         name = "Indispensable ML-DSA",
         description = "Kotlin Multiplatform post-quantum signature algorithms and formats",
     )
+    versionFamily = VersionFamily.MLDSA
 }
 
 kotlin {

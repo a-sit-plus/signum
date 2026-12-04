@@ -75,8 +75,29 @@ either through extra properties or through an environment variable.
   `MlDsaKeystoreExpectationTest` requires Keystore keygen, signing and platform verification without Bouncy Castle.
   Hardware is asserted only for `REQUIRED` backing. Any device with KeyMint 5 works the same way through
   `connectedAndroidDeviceTest`.
+* `supreme-mldsa`'s commonTest checks every target against the same ML-DSA fixtures (keys, messages, signatures and
+  expected outcomes). They are generated on the JVM by `:supreme-mldsa:generateMlDsaFixtures` (sources in
+  `supreme-mldsa/src/jvmFixtureGen`, Bouncy Castle cross-checked by Supreme) into
+  `build/generated/mldsaFixtures/commonTest`, which every test compilation of the module depends on.
 * Never combine full test runs with docs tasks in one Gradle invocation: docs tasks filter *all* test tasks to the
   examples (see [Documentation Examples](#documentation-examples)), and the build refuses the combination.
+
+### Writing Tests
+
+* Write suites with `matrixSuite` (`at.asitplus.testballoon.matrix`), not plain `testSuite`.
+* Parameter spaces (parameter sets, curves, digests, encodings) are data layers: `data("…", values, nameFn = { … })`
+  (or `values.asData(…)`) followed by `test { value -> … }` for one test per value, or `- { value -> … }` for a group.
+  Never create tests in a `forEach` loop, and always give `nameFn`, so that each case names its value.
+* Inputs from a wide space (messages, byte strings, key sizes, lengths, malformed encodings) are `property` tests with
+  an adequate `Arb` generator: `property("…", Arb.byteArray(…), iterations = …) test { input -> … }`. Pick iterations
+  that cover the space within a reasonable run time. Reusable custom `Arb`s (keys, encodings) live in
+  `internals-test`.
+* One behaviour per test. A block of unrelated assertions becomes nested, individually named tests
+  (`"decoded with NULL parameters" - { "equals the preset" { … }; "re-encodes with NULL" { … } }`). Setup shared by
+  the tests stays in the enclosing scope.
+* Names state the expected behaviour ("NULL parameters decode like absent parameters"), not the action
+  ("decode NULL parameters").
+* Skip what a target cannot do with a reason in the test name or a comment, rather than silently passing.
 
 ## API Conventions
 
@@ -281,9 +302,16 @@ Create a release branch and do the usual commits, i.e. setting the version numbe
 
 "Publish Indispensable" publishes the data modules, `indispensable-mldsa` included; "Publish Supreme" publishes
 `supreme` and `supreme-mldsa`, which depend on the Indispensable version in `gradle.properties`, so publish
-Indispensable first. "Publish" publishes everything, Indispensable first. All three publish one module per Gradle run, each into its own
-staging repository, as awesn1 does. Published `javadoc` jars only contain a README that links to the hosted API
-docs, so publishing never runs Dokka.
+Indispensable first. "Publish" publishes everything, Indispensable first. All three publish one module per Gradle run,
+each into its own staging repository, as awesn1 does. Published `javadoc` jars only contain a README that links to the
+hosted API docs, so publishing never runs Dokka.
+
+`gradle.properties` holds three versions: `indispensableVersion` for the data modules, `supremeVersion` for
+`supreme`, and `mldsaVersion` for both `indispensable-mldsa` and `supreme-mldsa`. A module selects its version
+family in the convention plugin (`signumConventions { versionFamily = VersionFamily.MLDSA }`; `supreme = true` is a
+shorthand for `VersionFamily.SUPREME`; the default is `VersionFamily.INDISPENSABLE`). The ML-DSA modules therefore
+publish under `mldsaVersion`, with dependencies on `indispensable` and `supreme` at their own versions. The publish
+dry run checks this with `.github/scripts/check-mldsa-publications.py`.
 
 Create a GPG key with `gpg --gen-key`, and export it with `gpg --keyring secring.gpg --export-secret-keys > ~/.gnupg/secring.gpg`. Be sure to publish it with `gpg --keyserver keyserver.ubuntu.com --send-keys <your-key-id>`. See also the information in the [Gradle docs](https://docs.gradle.org/current/userguide/signing_plugin.html).
 

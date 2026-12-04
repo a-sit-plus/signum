@@ -25,7 +25,8 @@ import at.asitplus.signum.indispensable.sign.mldsa.MlDsaPublicKeyDerivationProvi
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignature
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignatureAlgorithm
 import at.asitplus.signum.supreme.sign.SupremeEphemeralJvmSigner
-import at.asitplus.signum.supreme.sign.SupremeJVMVerifier
+import at.asitplus.signum.indispensable.sign.InvalidSignature
+import java.security.Provider
 import java.security.PrivateKey as JcaPrivateKey
 
 /**
@@ -45,17 +46,34 @@ class MlDsaJvmSigner internal constructor(
     override suspend fun exportPrivateKey(): MlDsaPrivateKey.WithPublicKey = jcaPrivateKey.toMlDsaPrivateKey(publicKey)
 }
 
-private class MlDsaJcaVerifier(
+/**
+ * Verifies ML-DSA signatures through the JCA: platform-first (see [selectMlDsaVerification]), Bouncy Castle otherwise.
+ * Fails fast on construction if no provider can verify with [publicKey].
+ */
+internal class MlDsaJcaVerifier(
     override val signatureAlgorithm: MlDsaSignatureAlgorithm,
     override val publicKey: MlDsaPublicKey,
     provider: JCAProviderRef,
-) : SupremeJVMVerifier(signatureAlgorithm, publicKey, provider) {
+) : SignatureVerifier {
+    private val verification = selectMlDsaVerification(publicKey, provider)
+
+    /** The JCA provider that verifies; exposed for tests. */
+    internal val jcaProvider: Provider get() = verification.provider
+
     override suspend fun verify(data: SignatureInput, sig: Signature): SignatureVerifier.Success {
-        return super.verify(data, signatureAlgorithm.requireValidSignature(sig))
+        val signature = signatureAlgorithm.requireValidSignature(sig)
+        require(data.format == null) { "Pre-hashed data (format=${data.format}) is incompatible with $signatureAlgorithm" }
+        val valid = verification.newSignature().run {
+            initVerify(verification.key)
+            data.data.forEach(::update)
+            verify(signature.rawBytes)
+        }
+        if (!valid) throw InvalidSignature("Signature is cryptographically invalid")
+        return SignatureVerifier.Success
     }
 }
 
-/** Verifies ML-DSA signatures through the configured JCA provider, or Bouncy Castle. */
+/** Verifies ML-DSA signatures through the configured JCA provider, the platform's ML-DSA, or Bouncy Castle. */
 internal object MlDsaJcaVerifierProvider : SignatureVerifierProvider {
     override suspend fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration): SignatureVerifier? {
         if (algorithm !is MlDsaSignatureAlgorithm) return null
