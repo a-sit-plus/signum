@@ -34,7 +34,8 @@ env:
 
 jobs:
   keystore-mldsa:
-    runs-on: ubuntu-latest
+    # Cuttlefish's apt packages do not install on Ubuntu 26.04 (ubuntu-latest): libxml2 and others are not resolvable.
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -42,6 +43,8 @@ jobs:
         uses: a-sit-plus/internal-workflows/.github/actions/common-setup@main
         with:
           enable-kvm: true
+      - name: Put the Android SDK's adb on the PATH
+        run: echo "${ANDROID_HOME:-/usr/local/lib/android/sdk}/platform-tools" >> "$GITHUB_PATH"
 
       - name: Install Cuttlefish host packages
         run: |
