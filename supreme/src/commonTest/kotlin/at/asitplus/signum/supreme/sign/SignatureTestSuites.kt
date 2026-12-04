@@ -154,8 +154,6 @@ data class RSATestSuite(
     override fun toString() = "RSA/$digest/$padding/${keySize}bit${if (isPreHashed) "/pre" else ""}"
     override val supportsPreHashing get() = true
     override val mismatchingAlgorithm: SignatureAlgorithm get() = EcdsaAlgorithm.withSHA256
-    override val certificateSkipReason
-        get() = if (digest == Digest.SHA1 && padding == RSAPadding.PSS) "SHA-1 PSS certificate signatures are not tested" else null
 
     override fun configure(it: SigningKeyConfiguration) {
         it.rsa {
