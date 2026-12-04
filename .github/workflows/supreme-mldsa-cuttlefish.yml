@@ -72,12 +72,15 @@ jobs:
           df -h "$CF_HOME"
 
       - name: Boot Cuttlefish
+        timeout-minutes: 20
         run: |
           cd "$CF_HOME"
-          # sudo -u re-reads the group list, so the memberships added above apply without a new login.
-          sudo -u "$USER" env HOME="$CF_HOME" ./bin/launch_cvd --daemon \
+          # sudo -u re-reads the group list, so the memberships added above apply without a new login. launch_cvd reads
+          # its parent's /proc/<ppid>/exe, which fails if the parent is root-owned sudo, so a user-owned bash sits in
+          # between (the trailing exit keeps bash from exec-ing launch_cvd in its place).
+          sudo -u "$USER" bash -c 'HOME="$1" ./bin/launch_cvd --daemon \
             --cpus=2 --memory_mb=4096 \
-            --start_webrtc=false --report_anonymous_usage_stats=n
+            --start_webrtc=false --report_anonymous_usage_stats=n; exit $?' launch "$CF_HOME"
           adb connect "$ADB_SERIAL"
           timeout 600 adb -s "$ADB_SERIAL" wait-for-device
           timeout 600 bash -c "until [ \"\$(adb -s $ADB_SERIAL shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 5; done"
@@ -86,6 +89,7 @@ jobs:
           adb devices -l
 
       - name: Run supreme-mldsa device tests, requiring Android Keystore ML-DSA
+        timeout-minutes: 45
         env:
           ANDROID_SERIAL: ${{ env.ADB_SERIAL }}
         run: >
@@ -94,9 +98,10 @@ jobs:
 
       - name: Collect logs
         if: ${{ !cancelled() }}
+        timeout-minutes: 5
         run: |
           mkdir -p "$RUNNER_TEMP/cf-logs"
-          adb -s "$ADB_SERIAL" logcat -d > "$RUNNER_TEMP/cf-logs/logcat.txt" || true
+          timeout 60 adb -s "$ADB_SERIAL" logcat -d > "$RUNNER_TEMP/cf-logs/logcat.txt" || true
           cp -rL "$CF_HOME/cuttlefish/instances/cvd-1/logs" "$RUNNER_TEMP/cf-logs/cvd" || true
 
       - name: Upload test reports and logs
@@ -111,5 +116,6 @@ jobs:
 
       - name: Stop Cuttlefish
         if: ${{ always() }}
+        timeout-minutes: 5
         run: |
-          cd "$CF_HOME" && sudo -u "$USER" env HOME="$CF_HOME" ./bin/stop_cvd || true
+          cd "$CF_HOME" && timeout 120 sudo -u "$USER" bash -c 'HOME="$1" ./bin/stop_cvd; exit $?' stop "$CF_HOME" || true
