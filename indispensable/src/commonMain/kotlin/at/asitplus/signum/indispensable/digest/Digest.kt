@@ -8,6 +8,7 @@ import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.WithSourceRepresentation
 import at.asitplus.signum.indispensable.installIndispensable
 import at.asitplus.signum.indispensable.misc.BitLength
+import at.asitplus.signum.indispensable.misc.getWithStreamingInput
 
 /** A digest (hash function) algorithm. */
 interface Digest : WithSourceRepresentation {
@@ -48,12 +49,26 @@ interface Asn1DigestAlgorithmProvider {
 // @Service
 /** Provider contract for computing digests. */
 interface DigestOperationProvider {
-    /** If the Digest in question is supported by this provider, return the digest value; otherwise, return null or throw */
+    /**
+     * If the [digest] in question is supported by this provider, return the digest value of the concatenation of
+     * [data]. Null and non-fatal exceptions decline the request.
+     *
+     * [data] may be one-shot or stream-backed. After obtaining its iterator, a provider failure ends the operation.
+     * Returning null or throwing [UnsupportedCryptoException] at that point causes an [IllegalStateException].
+     */
     suspend fun doDigest(digest: Digest, data: Sequence<ByteArray>): ByteArray?
 }
 
-/** Computes this digest over the concatenation of [data], as determined by the loaded [DigestOperationProvider]s. */
+/**
+ * Computes this digest over the concatenation of [data], as determined by the loaded [DigestOperationProvider]s.
+ *
+ * A provider may decline only before obtaining the iterator for [data].
+ * @throws at.asitplus.signum.UnsupportedCryptoException if no provider supports this digest
+ * @throws IllegalStateException if a provider declines after obtaining the iterator
+ */
 suspend fun Digest.digest(data: Sequence<ByteArray>): ByteArray =
-    ServiceLoader.load<DigestOperationProvider>().get(this) { doDigest(it, data) }
+    ServiceLoader.load<DigestOperationProvider>().getWithStreamingInput(this, data, "Digest computation") { digest, input ->
+        doDigest(digest, input)
+    }
 /** Computes this digest over [data]. */
 suspend fun Digest.digest(data: ByteArray) = digest(sequenceOf(data))

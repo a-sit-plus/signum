@@ -547,7 +547,7 @@ The operations are a signer and a verifier. Both are small, because the factorie
 
 1. The entire "hash function": the top bit of the first byte of the data (a negative `Byte` has its top bit set). Its digest is one bit wide, so about half of all messages collide with each other. The remaining bits of the message are, cryptographically speaking, decoration.
 2. A signer that can export its key. The signer's key is also its public key, so exporting is not much of a leak.
-3. `sign` is a `suspend` function, so asynchronous work can go here. `SignatureResult.make` turns an exception into a failure result, instead of throwing it.
+3. `sign` is a `suspend` function, so asynchronous work can go here. `SignatureResult.make` turns a user-initiated cancellation into a failure result, instead of throwing it.
 4. This scheme refuses pre-hashed input: it needs the data's first bit, and a one-bit digest would have been of little help anyway.
 5. **The entire signing algorithm**: XOR the message bit with the key bit. Anyone who sees one message and its signature learns the key: one bit in, one bit out, zero bits of secrecy left.
 6. Exporting key material requires the `SecretExposure` opt-in, which makes such call sites easy to find. It is rather a formality here, since the secret is a single bit.
@@ -688,7 +688,7 @@ The signer wraps a cryptography-kotlin key:
 3. A software key never needs the user to unlock anything.
 4. The loaded key is cached here.
 5. The key is loaded on first use, and remembered afterwards.
-6. `SignatureResult.make` turns exceptions into a failure result, instead of throwing them.
+6. `SignatureResult.make` turns a user-initiated cancellation into a failure result, instead of throwing it.
 7. WebCrypto produces raw r‖s signatures. The digest is looked up in the signature algorithm, and the input is flattened into one array.
 8. The raw signature is converted to a semantic `EcdsaSignature`.
 9. Exporting the key needs the `SecretExposure` opt-in.
@@ -728,7 +728,7 @@ The provider itself implements both interfaces:
 12. Key generation is a `suspend` call, which is fine, because `makeEphemeralSigner` is a `suspend` function, too.
 13. The public key is converted by round-tripping it through its DER encoding.
 14. The signer uses the curve's native digest (SHA-256 for P-256, SHA-384 for P-384, ...). The key pair exists already, so the loader simply returns it.
-15. Factories are synchronous. They validate and wire things up. The `SecretExposure` opt-in is needed, because encoding the private key exposes it.
+15. This factory only validates and wires things up, although it could suspend. The `SecretExposure` opt-in is needed, because encoding the private key exposes it.
 16. The digest is only checked here, so that the factory declines right away instead of failing on the first `sign`.
 17. The key is encoded to PKCS#8 DER right away.
 18. The asynchronous key import is deferred to the signer's first `sign`...
@@ -780,7 +780,7 @@ A signer for an existing key is created synchronously. The import happens on the
 --8<-- "at/asitplus/signum/examples/ck/CryptographyKotlinProviderExample.kt:ck-existing-key"
 ```
 
-1. `privateKey` is the key exported above. The typed `EcdsaAlgorithm.signerFor` casts to a signer that also supports ECDH, which this one does not. Hence, the generic `SignatureAlgorithm.signerFor` is used. The call is synchronous.
+1. `privateKey` is the key exported above. The typed `EcdsaAlgorithm.signerFor` casts to a signer that also supports ECDH, which this one does not. Hence, the generic `SignatureAlgorithm.signerFor` is used.
 2. Signing works on bytes.
 3. The key is imported on the first `sign`.
 

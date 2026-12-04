@@ -13,8 +13,14 @@ sealed interface SignatureResult<out T: Signature> {
     @JvmInline value class Failure(val problem: UserInitiatedCancellation): SignatureResult<Nothing>
 
     companion object {
+        /**
+         * Runs [fn] and wraps its outcome: a returned signature becomes [Success], a thrown
+         * [UserInitiatedCancellation] becomes [Failure]. Any other exception, including coroutine cancellation,
+         * propagates unchanged. Checking for cancellation is up to [fn]: a signer that dismisses a user prompt because
+         * its caller was cancelled reports that as cancellation, not as [UnlockFailed].
+         */
         inline fun <SigT: Signature> make(fn: ()->SigT): SignatureResult<SigT> =
-            try {Success(fn()) }
+            try { Success(fn()) }
             catch (x: UserInitiatedCancellation) { Failure(x) }
     }
 }

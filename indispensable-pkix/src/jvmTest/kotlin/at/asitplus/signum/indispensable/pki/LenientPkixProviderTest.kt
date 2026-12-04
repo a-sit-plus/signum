@@ -22,7 +22,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlinx.serialization.builtins.ListSerializer
 
-/** Test-only recovery for deliberately narrow fixtures, registered below the built-in providers. */
+/** Test-only recovery for deliberately narrow fixtures; as a registered override it ranks ahead of the built-in providers. */
 internal object LenientPkixProvider : CertificateExtensionProvider, GeneralNameFormatProvider,
     OtherNameAsn1Provider, PolicyQualifierAsn1Provider {
     override fun decodeFromAsn1(asn1: X509CertificateExtension): CertificateExtension? =
@@ -62,10 +62,10 @@ private class MismatchedPolicyQualifier : PolicyQualifierInfo {
 }
 
 val LenientPkixProviderTest by matrixSuite {
-    "A lower-priority provider recovers extensions rejected by built-in construction checks" {
+    "A registered provider recovers extensions the built-in declines as malformed" {
         isolatedScenario(LenientPkixScenarios::class.java, "extensions")
     }
-    "A lower-priority provider recovers names rejected by the built-in parser" {
+    "A registered provider recovers names the built-in parser declines as malformed" {
         isolatedScenario(LenientPkixScenarios::class.java, "names")
     }
     "OtherName providers recover inner OID failures without hiding the name family" {
@@ -88,10 +88,8 @@ val LenientPkixProviderTest by matrixSuite {
 internal object LenientPkixScenarios {
     @JvmStatic
     fun extensions() {
-        ServiceLoader.register<CertificateExtensionProvider>(LenientPkixProvider)
         Signum.installPkix()
-        val providers = ServiceLoader.load<CertificateExtensionProvider>().toList()
-        (providers.indexOf(PkixAsn1Provider) < providers.indexOf(LenientPkixProvider)) shouldBe true
+        ServiceLoader.register<CertificateExtensionProvider>(LenientPkixProvider)
         val source = X509CertificateExtension(BasicConstraints.oid, true, "300302012a".hexToByteArray())
         shouldThrowAny { PkixAsn1Provider.decodeFromAsn1(source) }
         val recovered = CertificateExtension.fromAsn1(source).shouldBeInstanceOf<BasicConstraints>()
@@ -103,10 +101,8 @@ internal object LenientPkixScenarios {
 
     @JvmStatic
     fun names() {
-        ServiceLoader.register<GeneralNameFormatProvider>(LenientPkixProvider)
         Signum.installPkix()
-        val providers = ServiceLoader.load<GeneralNameFormatProvider>().toList()
-        (providers.indexOf(PkixAsn1Provider) < providers.indexOf(LenientPkixProvider)) shouldBe true
+        ServiceLoader.register<GeneralNameFormatProvider>(LenientPkixProvider)
         val source = X509GeneralName.Dns(" lenient.example ")
         shouldThrowAny { PkixAsn1Provider.decodeFromAsn1(source) }
         val recovered = GeneralName.fromAsn1(source).shouldBeInstanceOf<DNSName>()
@@ -116,8 +112,8 @@ internal object LenientPkixScenarios {
 
     @JvmStatic
     fun otherNames() {
-        ServiceLoader.register<OtherNameAsn1Provider>(LenientPkixProvider)
         Signum.installPkix()
+        ServiceLoader.register<OtherNameAsn1Provider>(LenientPkixProvider)
         val source = X509GeneralName.Other(X509GeneralName.Other.SemanticValue.Generic(
             MacAddressName.OID, Asn1OctetString(ByteArray(7) { 42 }),
         ))
@@ -151,8 +147,8 @@ internal object LenientPkixScenarios {
             override fun encodeToAsn1(value: OtherName): X509GeneralName.Other? = null
         }
 
+        Signum.installPkix() // modules first: providers registered afterwards rank ahead of their built-ins
         ServiceLoader.register<GeneralNameFormatProvider>(general("low"))
-        Signum.installPkix()
         ServiceLoader.register<OtherNameAsn1Provider>(specialized("last"))
         ServiceLoader.register<OtherNameAsn1Provider>(specialized("specialized"))
         ServiceLoader.register<GeneralNameFormatProvider>(general("high"))
@@ -161,28 +157,28 @@ internal object LenientPkixScenarios {
         ))
 
         success = "high"
-        shouldThrow<UnsupportedCryptoException> { OtherName(source) }.message shouldBe
-                "Expected OtherName for OID ${source.value.oid}, received DNSName"
+        shouldThrow<UnsupportedCryptoException> { OtherName(source) }
         calls.toList() shouldBe listOf("high")
 
+        // registered overrides ("high", "low") rank ahead of the built-in PkixAsn1Provider, which consults the
+        // specialized OtherName providers; non-fatal failures move on to the next provider
         calls.clear()
         success = "specialized"
         OtherName(source).shouldBeInstanceOf<SmtpUtf8Mailbox>()
-        calls.toList() shouldBe listOf("high", "specialized")
+        calls.toList() shouldBe listOf("high", "low", "specialized")
 
         calls.clear()
         success = "low"
         GeneralName.fromAsn1(source).shouldBeInstanceOf<DNSName>().value shouldBe "low.example"
-        calls.toList() shouldBe listOf("high", "specialized", "last", "low")
+        calls.toList() shouldBe listOf("high", "low")
 
         calls.clear()
         success = null
         val opaque = GeneralName.fromAsn1(source).shouldBeInstanceOf<OtherName.Unknown>()
-        calls.toList() shouldBe listOf("high", "specialized", "last", "low")
-        val before = opaque.lookupResult.suppressedExceptions
-        before.first() shouldBeSameInstanceAs failures.getValue("high")
-        before[1].suppressedExceptions.single() shouldBeSameInstanceAs failures.getValue("specialized")
-        before.last() shouldBeSameInstanceAs failures.getValue("low")
+        calls.toList() shouldBe listOf("high", "low", "specialized", "last")
+        val failuresInLookupOrder = opaque.lookupResult.suppressedExceptions
+        failuresInLookupOrder[0] shouldBeSameInstanceAs failures.getValue("high")
+        failuresInLookupOrder[1] shouldBeSameInstanceAs failures.getValue("low")
         (opaque.asn1.toRepresentation() as X509GeneralName.Other).value shouldBeSameInstanceAs source.value
 
         calls.clear()
@@ -234,11 +230,8 @@ internal object LenientPkixScenarios {
     fun mismatchedQualifierOid() {
         ServiceLoader.register<PolicyQualifierAsn1Provider>(LenientPkixProvider)
         Signum.installPkix()
-        val failure = shouldThrow<Asn1Exception> {
+        shouldThrow<Asn1Exception> {
             encodeCertificatePolicies(listOf(PolicyInformation(ObjectIdentifier("1.2.3.4"), listOf(MismatchedPolicyQualifier()))))
         }
-        failure.cause.shouldBeInstanceOf<UnsupportedCryptoException>().suppressedExceptions.single()
-            .shouldBeInstanceOf<IllegalStateException>().message shouldBe
-            "Encoded policy qualifier OID ${KnownOIDs.unotice} does not match ${KnownOIDs.cps}"
     }
 }

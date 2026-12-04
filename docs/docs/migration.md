@@ -171,13 +171,13 @@ The third column states what happens to code that still uses the old name: it ei
 | `EphemeralKey` and its `signer()` / `exportPrivateKey()` | `Signer.Ephemeral` creates one signer; see [EphemeralKey](#ephemeralkey) | Breaks |
 | `Signer.Ephemeral` returning `KmmResult<Signer>` | Suspending `Signer.Ephemeral` returning `Signer.WithExportableKey` | Compiles without `getOrThrow()`, from a coroutine |
 | `EphemeralSigningKeyConfiguration` and related configuration types | `EphemeralSignerConfiguration` in `at.asitplus.signum.dsl` | Breaks |
-| `SignatureAlgorithm.signerFor(CryptoPrivateKey.WithPublicKey<*>)` | `signerFor(PrivateKey.WithPublicKey)` returning `Signer.WithExportableKey` | Compiles without `getOrThrow()`. Update the import |
+| `SignatureAlgorithm.signerFor(CryptoPrivateKey.WithPublicKey<*>)` | Suspending `signerFor(PrivateKey.WithPublicKey)` returning `Signer.WithExportableKey` | Compiles without `getOrThrow()`, from a coroutine. Update the import |
 | Supreme `Verifier` | `SignatureVerifier` | Breaks |
 | `Verifier.EC` / `.RSA` | `EcdsaVerifier` / `RsaVerifier` | Breaks. The deprecated aliases `SignatureVerifier.ECDSA` / `.RSA` compile |
 | `PlatformVerifier`, `KotlinVerifier` and their configuration | Provider selection through `VerifierConfiguration`; see [Verifier Configuration](#verifier-configuration) | Breaks |
-| `SignatureAlgorithm.verifierFor(…)` in Supreme | `verifierFor(…)` in `…indispensable.sign`, returning `SignatureVerifier` | Compiles without `getOrThrow()`. Update the import |
+| `SignatureAlgorithm.verifierFor(…)` in Supreme | Suspending `verifierFor(…)` in `…indispensable.sign`, returning `SignatureVerifier` | Compiles without `getOrThrow()`, from a coroutine. Update the import |
 | `SignatureAlgorithm.platformVerifierFor(…)` | `verifierFor(…)` | Deprecated, forwards to `verifierFor` |
-| `Signer.makeVerifier` / `makePlatformVerifier` | `makeVerifier` with `VerifierConfiguration`. `makePlatformVerifier` was removed | `makeVerifier` compiles. Update the import |
+| `Signer.makeVerifier` / `makePlatformVerifier` | Suspending `makeVerifier` with `VerifierConfiguration`. `makePlatformVerifier` was removed | `makeVerifier` compiles from a coroutine. Update the import |
 | `SignatureResult` with `Success`, `Failure` and `Error` in `…supreme` | `SignatureResult` with `Success` and `Failure` in `…indispensable.sign`. Unexpected failures throw | Deprecated alias `…supreme.SignatureResult`. Branches on `Error` break |
 | `UserInitiatedCancellationReason` and `UnlockFailed` in `…supreme` | `UserInitiatedCancellation` and `UnlockFailed` in `…indispensable.sign` | `UserInitiatedCancellationReason` breaks. Deprecated aliases `…supreme.UserInitiatedCancellation` and `…supreme.UnlockFailed` |
 | `InvalidSignature` in `…supreme.sign` | `InvalidSignature` in `…indispensable.sign` | Deprecated alias |
@@ -1181,7 +1181,8 @@ See [Protected-Header Retention](indispensable-cosef.md#protected-header-retenti
 
 ## Platform Notes
 
-* On Android, a throwing `initKeyGenSpec` is treated as a provider decline, and failed key generation rolls back the entries it created.
+* Implementations of `JavaKeyStoreOperationsProvider` must add `suspend` to `createKeyPair` and `getJKSSigner`.
+* On Android, failed key creation rolls back the entries it created.
 * The iOS Keychain continues to find and delete legacy bundle-id-tagged keys created before Supreme 0.14.0. Apps and extensions sharing an access group must coordinate concurrent creation of the same alias. Failed key creation is rolled back.
 * `@SignumInternals` marks declarations that are public only for technical reasons and requires an explicit opt-in. PKIX validators use `@ExperimentalPkiApi`.
 * `@Throws(Throwable::class)` is added to codec and conversion functions, so that Swift and Objective-C callers can observe thrown failures.

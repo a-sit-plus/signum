@@ -166,7 +166,7 @@ import at.asitplus.signum.indispensable.Signature as SignumSignature
         /* (3)! */ return CursorySigner(CursoryPrivateKey(CursoryPublicKey(options.bit ?: kotlin.random.Random.nextBoolean())))
     }
 
-    override fun createSignerForKey(
+    override suspend fun createSignerForKey(
         algorithm: SignatureAlgorithm, privateKey: PrivateKey.WithPublicKey, config: InMemorySignerConfiguration
     ): Signer.WithExportableKey? {
         /* (4)! */ if (algorithm != CursorySignatureScheme) return null
@@ -174,7 +174,7 @@ import at.asitplus.signum.indispensable.Signature as SignumSignature
         return CursorySigner(privateKey)
     }
 
-    override fun verifierFor(
+    override suspend fun verifierFor(
         algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration
     ): SignatureVerifier? =
         /* (6)! */ if (algorithm == CursorySignatureScheme) CursoryVerifier(key as CursoryPublicKey) else null
@@ -194,16 +194,15 @@ import at.asitplus.signum.indispensable.Signature as SignumSignature
 
 @OptIn(SecretExposure::class)
 val CursorySignatureExample by testSuite {
+    // --8<-- [start:ext-cursory-register-call]
+    /* (1)! */ Signum.installCursory()
+    // --8<-- [end:ext-cursory-register-call]
 
     test("ext-cursory-register: the scheme becomes a known signature algorithm") {
-        // --8<-- [start:ext-cursory-register-call]
-        /* (1)! */ Signum.installCursory()
-        // --8<-- [end:ext-cursory-register-call]
         SignatureAlgorithm.entries.contains(CursorySignatureScheme) shouldBe true
     }
 
     test("ext-cursory-formats: algorithm, keys and signatures round-trip through ASN.1") {
-        Signum.installCursory()
         // --8<-- [start:ext-cursory-asn1]
         /* (1)! */ val algorithm = SignatureAlgorithm.fromAsn1(CursorySignatureScheme.asn1.toDer())
         /* (2)! */ algorithm shouldBe CursorySignatureScheme
@@ -225,7 +224,6 @@ val CursorySignatureExample by testSuite {
     }
 
     test("ext-cursory-sign: ephemeral signer, verifier and tampering") {
-        Signum.installCursory()
         // --8<-- [start:ext-cursory-sign]
         /* (1)! */ val signer = Signer.Ephemeral { cursory { bit = true } }
         /* (2)! */ val data = byteArrayOf(0x80.toByte())
@@ -242,7 +240,6 @@ val CursorySignatureExample by testSuite {
     }
 
     test("ext-cursory-certificate: an X.509 certificate signed with the cursory scheme") {
-        Signum.installCursory()
         // --8<-- [start:ext-cursory-certificate]
         /* (1)! */ val signer = Signer.Ephemeral { cursory { bit = false } }
         /* (2)! */ val name = Name.fromString("CN=Cursory Test,C=AT")

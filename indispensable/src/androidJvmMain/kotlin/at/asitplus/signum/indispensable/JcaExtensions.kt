@@ -1,9 +1,12 @@
+@file:OptIn(at.asitplus.signum.SignumInternals::class)
+
 package at.asitplus.signum.indispensable
 
 import at.asitplus.awesn1.toAsn1Integer
 import at.asitplus.awesn1.toJavaBigInteger
 import at.asitplus.signum.HazardousMaterials
 import at.asitplus.signum.ServiceLoader
+import at.asitplus.signum.Signum
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.JCAProviderRef
 import at.asitplus.signum.dsl.Of
@@ -56,6 +59,10 @@ internal val RsaAlgorithm.Parameters.PssPadded.jcaPSSParams : PSSParameterSpec g
     )
 }
 
+/**
+ * Maps Signum values to and from JCA types.
+ * See [ServiceLoader] for lookup and diagnostic behaviour.
+ */
 interface JcaMappingProvider {
     /**
      * Should return a pre-configured JCA [MessageDigest] instance for this recognized digest, ready for
@@ -66,13 +73,8 @@ interface JcaMappingProvider {
     /**
      * Should return a pre-configured JCA [JCASignature] instance for this recognized algorithm, ready for
      * [JCASignature.initSign]/[JCASignature.initVerify]. This allows integration into Supreme's signer providers.
-     * - If the algorithm is not recognized, the provider should return `null`.
-     * - If the algorithm is recognized but its particular configuration is unsupported by the JCA, the provider should throw [UnsupportedCryptoException].
-     * - If the provider does not wish to implement mapping this algorithm for the JCA, it can choose to return `null`, allowing fall-through.
-     *
-     * The [jcaProviderRef], if non-`null`, should be respected and passed to the JCA.
-     * If the provided algorithm is unsupported by the provider in question, the JCA may then throw [NoSuchAlgorithmException].
-     * This is intended. The [SignatureAlgorithm.getJCASignatureInstance] wrapper will map this to [UnsupportedCryptoException].
+     * Return `null` for algorithms this provider does not map. Respect [jcaProviderRef] when asking the JCA
+     * for an instance. A [NoSuchAlgorithmException] lets the next mapping provider try.
      */
     fun getJCASignatureInstance(algorithm: SignatureAlgorithm, jcaProviderRef: JCAProviderRef): JCASignature? { return null }
 
@@ -103,10 +105,10 @@ interface JcaMappingProvider {
     /** Maps this JCA PublicKey instance to a PublicKey. */
     fun jcaPublicKeyToPublicKey(publicKey: JCAPublicKey): PublicKey? { return null }
 
-    /** Maps this PrivateKey to a JCA PrivateKey instance. */
+    /** Maps a Signum private key to JCA. */
     fun privateKeyToJcaPrivateKey(privateKey: PrivateKey): JCAPrivateKey? { return null }
 
-    /** Maps this JCA PrivateKey instance to a PrivateKey. */
+    /** Maps a JCA private key to Signum. */
     fun jcaPrivateKeyToPrivateKey(privateKey: JCAPrivateKey): PrivateKey.WithPublicKey? { return null }
 
     /** Resolves a JCA curve name, or returns null when the provider does not recognize it. */
@@ -243,15 +245,9 @@ private inline fun <reified Key, Result : Any> mapTypedEcKey(
     key: Key,
     mapping: JcaMappingProvider.(Key) -> Result?,
 ): Result {
-    val providers = ServiceLoader.load<JcaMappingProvider>()
-    if (providers.none()) IndispensableJcaExtensionProvider.mapping(key)?.let { return it }
-    // Registered providers take precedence. If all of them decline (e.g. only an add-on is registered because the
-    // built-ins were never installed), still try the built-in NIST mapping before failing.
-    return try {
-        providers.get(key, mapping)
-    } catch (failure: UnsupportedCryptoException) {
-        IndispensableJcaExtensionProvider.mapping(key) ?: throw failure
-    }
+    // A JCA key can be mapped before anything triggered the lazy installation.
+    Signum.installIndispensable()
+    return ServiceLoader.load<JcaMappingProvider>().get(key, mapping)
 }
 
 /** Converts this key to a JCA [ECPublicKey]. */
@@ -312,10 +308,12 @@ fun EcdsaPrivateKey.toJcaPrivateKey(): ECPrivateKey =
     mapTypedEcKey(this) { privateKeyToJcaPrivateKey(it) as? ECPrivateKey }
 
 /** Converts this key to a JCA RSA private key. */
-fun RsaPrivateKey.toJcaPrivateKey() =
-    KeyFactory.getInstance("RSA")
-        .generatePrivate(PKCS8EncodedKeySpec(this@toJcaPrivateKey.asn1.toDer()))
-            as java.security.interfaces.RSAPrivateKey
+fun RsaPrivateKey.toJcaPrivateKey(): java.security.interfaces.RSAPrivateKey {
+    val factory = KeyFactory.getInstance("RSA")
+    return redactProviderFailure("Cannot import JCA RSA private key") {
+        factory.generatePrivate(PKCS8EncodedKeySpec(asn1.toDer())) as java.security.interfaces.RSAPrivateKey
+    }
+}
 
 /** Converts this JCA key to a [PrivateKey]. */
 fun JCAPrivateKey.toPrivateKey() =
@@ -328,7 +326,9 @@ fun ECPrivateKey.toPrivateKey(): EcdsaPrivateKey.WithPublicKey =
 
 /** Converts this JCA key to an [RsaPrivateKey]. */
 fun java.security.interfaces.RSAPrivateKey.toPrivateKey(): RsaPrivateKey =
-    RsaPrivateKey.fromAsn1(encoded)
+    redactProviderFailure("Cannot decode JCA RSA private key") {
+        RsaPrivateKey.fromAsn1(requireNotNull(encoded))
+    }
 
 @Deprecated("Use toPublicKey() instead", ReplaceWith("this.toPublicKey()", "at.asitplus.signum.indispensable.toPublicKey"))
 fun java.security.interfaces.ECPublicKey.toCryptoPublicKey(): EcdsaPublicKey = toPublicKey()

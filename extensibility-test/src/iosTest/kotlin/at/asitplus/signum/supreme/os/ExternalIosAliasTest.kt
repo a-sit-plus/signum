@@ -97,7 +97,7 @@ private object ExternalSha224Provider :
         if (algorithm === ExternalSha224) EcdsaSignature.fromRawSignatureValue(sigBytes).withCurve(ECCurve.SECP_256_R_1)
         else null
 
-    override fun verifierFor(
+    override suspend fun verifierFor(
         algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration,
     ): SignatureVerifier? {
         if (algorithm !== ExternalSha224 || key !is EcdsaPublicKey) return null
@@ -115,6 +115,9 @@ private val PlatformSigningKeyConfigurationBase<*>.opaqueP256
     get() = _algSpecific.option("external.opaque.p256", ::OpaqueOptions)
 
 private val opaqueAlgorithmMetadata = JsonPrimitive("external.opaque.p256")
+
+/** Aliases with this prefix make [ExternalOpaqueProvider.generateOpaqueKey] fail after it claimed the request. */
+private const val OPAQUE_GENERATION_FAILURE = "external-ios-opaque-genfail-"
 
 private fun privateKeyFromBlob(blob: ByteArray): OwnedCFValue<SecKeyRef> = memScoped {
     OwnedCFValue(corecall {
@@ -162,6 +165,7 @@ private object ExternalOpaqueProvider : IosKeychainOperationsProvider {
         alias: String, config: IosSigningKeyConfiguration, accessControl: SecAccessControlRef,
     ): IosOpaqueKey? {
         config.opaqueP256.v ?: return null
+        check(!alias.startsWith(OPAQUE_GENERATION_FAILURE)) { "opaque backend failed" }
         lastAccessControl = accessControl
         return memScoped {
             val key = OwnedCFValue(corecall {
@@ -276,9 +280,9 @@ val ExternalIosAliasTest by matrixSuite {
             (loaded === created) shouldBe false
             loaded.publicKey shouldBe created.publicKey
             loaded.signatureAlgorithm shouldBe ExternalSha224
-            val verifier = ExternalSha224.verifierFor(loaded.publicKey) {
-                SupremeCCVerifierProvider.verifierFor(ExternalSha224, loaded.publicKey, this) shouldBe null
-            }
+            lateinit var config: VerifierConfiguration
+            val verifier = ExternalSha224.verifierFor(loaded.publicKey) { config = this }
+            SupremeCCVerifierProvider.verifierFor(ExternalSha224, loaded.publicKey, config) shouldBe null
             val signature = loaded.sign(message).signature
             verifier.verify(message, signature) shouldBe SignatureVerifier.Success
             shouldThrow<InvalidSignature> { verifier.verify(byteArrayOf(4, 5, 6), signature) }
@@ -375,6 +379,30 @@ val ExternalIosAliasTest by matrixSuite {
             }
             shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
             provider.createSigningKey(alias) { opaqueP256 {} }.shouldBeInstanceOf<ExternalOpaqueSigner>()
+        } finally {
+            provider.deleteSigningKey(alias)
+        }
+    }
+
+    "opaque generation failure leaves no alias" {
+        val provider = PlatformSigningProvider
+        val alias = OPAQUE_GENERATION_FAILURE + Uuid.random()
+        try {
+            shouldThrow<UnsupportedCryptoException> { provider.createSigningKey(alias) { opaqueP256 {} } }
+            shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
+        } finally {
+            provider.deleteSigningKey(alias)
+        }
+    }
+
+    "PREFERRED backing accepts an opaque key outside the Secure Enclave" {
+        val provider = PlatformSigningProvider
+        val alias = "external-ios-opaque-preferred-${Uuid.random()}"
+        try {
+            provider.createSigningKey(alias) {
+                opaqueP256 {}
+                hardware { backing = PREFERRED }
+            }.shouldBeInstanceOf<ExternalOpaqueSigner>()
         } finally {
             provider.deleteSigningKey(alias)
         }

@@ -29,7 +29,8 @@ import at.asitplus.signum.supreme.AppLifecycleMonitor
 import com.ionspin.kotlin.bignum.integer.base63.toJavaBigInteger
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.*
-import kotlinx.coroutines.channels.Channel
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import java.security.*
 import java.security.PrivateKey
 import java.security.cert.CertificateFactory
@@ -75,14 +76,11 @@ private inline fun <reified E> resolveOption(what: String, valid: Array<String>,
         }
     }
 
-/** Marks a provider's [AndroidKeyStoreOperationsProvider.initKeyGenSpec] declining by throwing. */
-internal class KeyGenerationDeclined(cause: Throwable) : UnsupportedCryptoException(cause.message, cause)
-
 // @Service
 /**
  * Extension point of the [AndroidKeyStoreProvider]: decides how key pairs are generated in the Android Key Store and
  * which [AndroidKeystoreSigner] wraps a stored key. Implementations are discovered through the [ServiceLoader].
- * Returning `null` (or, for [initKeyGenSpec], throwing) declines a request, so that the next provider is tried.
+ * A null result or a non-fatal exception lets the next provider try. Clean up any side effects before declining.
  */
 interface AndroidKeyStoreOperationsProvider {
     /** Whether the JCA [algorithm] returned by [initKeyGenSpec] supports StrongBox. */
@@ -96,18 +94,12 @@ interface AndroidKeyStoreOperationsProvider {
      *
      * If you override this function, [initKeyGenSpec] becomes unused and can be dummied out
      *
-     * Return `null` (without side effects) to decline [config], so that the next provider is tried.
-     * Any exception thrown from here aborts key creation; Signum then removes whatever entry was created for [alias].
-     * (The default implementation treats an exception from [initKeyGenSpec] as a decline, see there.)
+     * A null result or a non-fatal failure lets the next provider try. Overrides must remove any entry they
+     * created for [alias] before declining.
      */
     @OptIn(SignumInternals::class)
     fun generateKeyPair(alias: String, config: AndroidSigningKeyConfiguration): KeyPair? {
-        // discovery: initKeyGenSpec is side-effect-free, so both null and a thrown exception decline the request
-        val (algorithm, builder) = try {
-            initKeyGenSpec(alias, config)
-        } catch (failure: Throwable) {
-            throw KeyGenerationDeclined(failure.nonFatalOrThrow())
-        } ?: return null
+        val (algorithm, builder) = initKeyGenSpec(alias, config) ?: return null
         val strongBoxSupported = supportsStrongBox(algorithm)
         val strongBoxPreference = config.hardware.v?.strongBox
         if (!strongBoxSupported && strongBoxPreference == REQUIRED)
@@ -161,8 +153,7 @@ interface AndroidKeyStoreOperationsProvider {
     /**
      * Set up a [KeyGenParameterSpec.Builder] for the configured algorithm-specific key configuration, if supported.
      * Returns the `algorithm` string for [KeyPairGenerator.getInstance] and the partially-built `Builder`.
-     * If unsupported, should throw or return `null`; either way, the next provider is tried. This function must
-     * therefore not have side effects.
+     * Return null for unsupported configurations. This function must have no side effects.
      *
      * Implementations should only handle algorithm-specific setup, i.e., [java.security.spec.AlgorithmParameterSpec],
      * digests, paddings, etc., as appropriate for the implemented algorithm. Certificate/attestation setup is handled
@@ -303,21 +294,8 @@ object AndroidKeyStoreProvider:
         val config = DSL.resolve(::AndroidSigningKeyConfiguration, configure)
         // The alias did not exist above, so any entry present after a failure below was created by this call.
         try {
-            // Declines (null, or a throwing initKeyGenSpec) select the next provider; any other failure is terminal.
-            val declines = mutableListOf<Pair<String, Throwable?>>()
-            val generated = ServiceLoader.load<AndroidKeyStoreOperationsProvider>().firstNotNullOfOrNull { provider ->
-                try {
-                    provider.generateKeyPair(alias, config)
-                        .also { if (it == null) declines += Pair(provider::class.simpleName ?: "<anonymous>", null) }
-                } catch (declined: KeyGenerationDeclined) {
-                    declines += Pair(provider::class.simpleName ?: "<anonymous>", declined.cause)
-                    null
-                }
-            }
-            if (generated == null) throw UnsupportedCryptoException(
-                "No Android Keystore provider supports the key configuration for $alias" + declines.joinToString("") {
-                    (name, cause) -> "\n- $name: ${cause?.message ?: "declined"}" }
-            ).apply { declines.forEach { (_, cause) -> cause?.let(::addSuppressed) } }
+            val _ = ServiceLoader.load<AndroidKeyStoreOperationsProvider>()
+                .get(config) { generateKeyPair(alias, it) }
 
             val signer = getSignerForKey(alias, config.signer.v)
             config.hardware.v?.let { hw ->
@@ -397,13 +375,13 @@ abstract class AndroidKeystoreSigner protected constructor(
 
     final override val mayRequireUserUnlock: Boolean get() = this.needsAuthentication
 
-    private sealed interface AuthResult {
-        @JvmInline value class Success(val result: AuthenticationResult): AuthResult
-        data class Error(val code: Int, val message: String): AuthResult
-    }
-
+    /**
+     * Shows the biometric prompt and suspends until the user authenticates.
+     * Cancelling the calling coroutine dismisses the prompt.
+     *
+     * @throws UnlockFailed if authentication fails or is dismissed by the user
+     */
     protected suspend fun attemptBiometry(config: DSL.ConfigStack<AndroidUnlockPromptConfiguration>, forSpecificKey: CryptoObject?) {
-        val channel = Channel<AuthResult>(capacity = Channel.RENDEZVOUS)
         val effectiveContext = config.getProperty(
             AndroidUnlockPromptConfiguration::explicitContext,
             checker = AndroidUnlockPromptConfiguration::hasExplicitContext, default = {
@@ -415,45 +393,48 @@ abstract class AndroidKeystoreSigner protected constructor(
             is FragmentContext.OfActivity -> ContextCompat.getMainExecutor(effectiveContext.activity)
             is FragmentContext.OfFragment -> ContextCompat.getMainExecutor(effectiveContext.fragment.context)
         }
-        executor.asCoroutineDispatcher().let(::CoroutineScope).launch {
-            val promptInfo = BiometricPrompt.PromptInfo.Builder().apply {
-                setTitle(config.getProperty(
-                    AndroidUnlockPromptConfiguration::_message,
-                    default = UnlockPromptConfiguration.defaultMessage))
-                setNegativeButtonText(config.getProperty(
-                    AndroidUnlockPromptConfiguration::_cancelText,
-                    default = UnlockPromptConfiguration.defaultCancelText))
-                config.getProperty(AndroidUnlockPromptConfiguration::_subtitle,null)?.let(this::setSubtitle)
-                config.getProperty(AndroidUnlockPromptConfiguration::_description,null)?.let(this::setDescription)
-                config.getProperty(AndroidUnlockPromptConfiguration::_allowedAuthenticators,null)?.let(this::setAllowedAuthenticators)
-                config.getProperty(AndroidUnlockPromptConfiguration::_confirmationRequired,null)?.let(this::setConfirmationRequired)
-            }.build()
-            val siphon = object: BiometricPrompt.AuthenticationCallback() {
-                private fun send(v: AuthResult) {
-                    executor.asCoroutineDispatcher().let(::CoroutineScope).launch { channel.send(v) }
-                }
-                override fun onAuthenticationSucceeded(result: AuthenticationResult) {
-                    send(AuthResult.Success(result))
-                }
-                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                    send(AuthResult.Error(errorCode, errString.toString()))
-                }
-                override fun onAuthenticationFailed() {
-                    config.forEach { it.invalidBiometryCallback?.invoke() }
+        suspendCancellableCoroutine { cont ->
+            executor.asCoroutineDispatcher().let(::CoroutineScope).launch {
+                try {
+                    val promptInfo = BiometricPrompt.PromptInfo.Builder().apply {
+                        setTitle(config.getProperty(
+                            AndroidUnlockPromptConfiguration::_message,
+                            default = UnlockPromptConfiguration.defaultMessage))
+                        setNegativeButtonText(config.getProperty(
+                            AndroidUnlockPromptConfiguration::_cancelText,
+                            default = UnlockPromptConfiguration.defaultCancelText))
+                        config.getProperty(AndroidUnlockPromptConfiguration::_subtitle,null)?.let(this::setSubtitle)
+                        config.getProperty(AndroidUnlockPromptConfiguration::_description,null)?.let(this::setDescription)
+                        config.getProperty(AndroidUnlockPromptConfiguration::_allowedAuthenticators,null)?.let(this::setAllowedAuthenticators)
+                        config.getProperty(AndroidUnlockPromptConfiguration::_confirmationRequired,null)?.let(this::setConfirmationRequired)
+                    }.build()
+                    val siphon = object: BiometricPrompt.AuthenticationCallback() {
+                        override fun onAuthenticationSucceeded(result: AuthenticationResult) {
+                            if (cont.isActive) cont.resume(Unit)
+                        }
+                        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                            if (cont.isActive) cont.resumeWithException(UnlockFailed("$errString (code $errorCode)"))
+                        }
+                        override fun onAuthenticationFailed() {
+                            config.forEach { it.invalidBiometryCallback?.invoke() }
+                        }
+                    }
+                    val prompt = when (effectiveContext) {
+                        is FragmentContext.OfActivity -> BiometricPrompt(effectiveContext.activity, executor, siphon)
+                        is FragmentContext.OfFragment -> BiometricPrompt(effectiveContext.fragment, executor, siphon)
+                    }
+                    cont.invokeOnCancellation {
+                        executor.execute { prompt.cancelAuthentication() }
+                    }
+                    if (!cont.isActive) return@launch
+                    when (forSpecificKey) {
+                        null -> prompt.authenticate(promptInfo)
+                        else -> prompt.authenticate(promptInfo, forSpecificKey)
+                    }
+                } catch (e: Throwable) {
+                    if (cont.isActive) cont.resumeWithException(e)
                 }
             }
-            val prompt = when (effectiveContext) {
-                is FragmentContext.OfActivity -> BiometricPrompt(effectiveContext.activity, executor, siphon)
-                is FragmentContext.OfFragment -> BiometricPrompt(effectiveContext.fragment, executor, siphon)
-            }
-            when (forSpecificKey) {
-                null -> prompt.authenticate(promptInfo)
-                else -> prompt.authenticate(promptInfo, forSpecificKey)
-            }
-        }
-        when (val result = channel.receive()) {
-            is AuthResult.Success -> return
-            is AuthResult.Error -> throw UnlockFailed("${result.message} (code ${result.code})")
         }
     }
 

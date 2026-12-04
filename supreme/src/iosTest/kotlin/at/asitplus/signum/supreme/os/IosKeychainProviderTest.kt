@@ -3,6 +3,20 @@
 package at.asitplus.signum.supreme.os
 
 import at.asitplus.signum.dsl.IosSignerConfiguration
+import at.asitplus.signum.dsl.IosSignerSigningConfiguration
+import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
+import at.asitplus.signum.indispensable.sign.SignatureInput
+import at.asitplus.signum.indispensable.sign.SignatureResult
+import at.asitplus.signum.indispensable.sign.UnlockFailed
+import at.asitplus.signum.indispensable.sign.sign
+import at.asitplus.signum.indispensable.parseSecKeySignature
+import at.asitplus.signum.supreme.CFCryptoOperationFailed
+import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
+import platform.CoreFoundation.CFStringRef
+import platform.Security.errSecUserCanceled
 import at.asitplus.signum.dsl.signer
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.digest.Digest
@@ -94,5 +108,48 @@ val IosKeychainProviderTest by matrixSuite {
                 IosKeychainProvider.deleteSigningKey(alias)
             }
         }
+    }
+
+    "An unlock that fails while signing" - {
+        "is reported as UnlockFailed when the caller is still active" {
+            val signer = UnlockFailingSigner(cancelCaller = null)
+            signer.sign(byteArrayOf(1, 2, 3)).shouldBeInstanceOf<SignatureResult.Failure>()
+                .problem.shouldBeInstanceOf<UnlockFailed>()
+        }
+
+        "is reported as cancellation when the caller was cancelled, i.e. the prompt was dismissed" {
+            val caller = Job()
+            val signer = UnlockFailingSigner(cancelCaller = caller)
+            shouldThrow<CancellationException> {
+                withContext(caller) { signer.sign(byteArrayOf(1, 2, 3)) }
+            }
+        }
+    }
+
+}
+
+
+/**
+ * A signer that needs authentication for every use and whose native operation fails like a dismissed unlock prompt
+ * (`errSecUserCanceled`). If [cancelCaller] is set, it is cancelled first, as when the caller is cancelled while the
+ * prompt is showing: the signer then invalidates the prompt, and the native call fails this way.
+ */
+private class UnlockFailingSigner(private val cancelCaller: Job?) : IosSigner(
+    "unlock-failing",
+    IosKeyMetadata(
+        attestation = null,
+        rawUnlockTimeout = Duration.ZERO,
+        algSpecific = Json.encodeToJsonElement(IosKeyAlgSpecificMetadata.ECDSA(setOf(Digest.SHA256))),
+    ),
+    IosSignerConfiguration(),
+) {
+    override val publicKey: EcdsaPublicKey = with(EcdsaPublicKey) { ECCurve.SECP_256_R_1.generator.asPublicKey() }
+    override val secKeyType: CFStringRef? get() = null
+    override val signatureAlgorithm = EcdsaAlgorithm.withSHA256
+    override fun bytesToSignature(sigBytes: ByteArray) = signatureAlgorithm.parseSecKeySignature(sigBytes)
+
+    override suspend fun signNative(data: SignatureInput, signingConfig: IosSignerSigningConfiguration): ByteArray {
+        cancelCaller?.cancel()
+        throw CFCryptoOperationFailed("sign", errSecUserCanceled)
     }
 }

@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalForeignApi::class)
+@file:OptIn(ExperimentalForeignApi::class, at.asitplus.signum.SignumInternals::class)
 
 package at.asitplus.signum.supreme.sign
 
@@ -122,23 +122,25 @@ object SupremeIosInMemoryKeysProvider : InMemoryKeysProvider {
         }
     }
 
-    override fun createSignerForKey(
+    override suspend fun createSignerForKey(
         algorithm: SignatureAlgorithm,
         privateKey: PrivateKey.WithPublicKey,
         config: InMemorySignerConfiguration
     ): Signer.WithExportableKey? =
         when (algorithm) {
             is EcdsaAlgorithm -> {
-                require(privateKey is EcdsaPrivateKey.WithPublicKey)
-                    { "Trying to use a non-ECDSA private key (${privateKey::class.simpleName}) with $algorithm" }
+                require(privateKey.publicKey is EcdsaPublicKey) { "Trying to use a non-ECDSA private key (${privateKey::class.simpleName}) with $algorithm" }
+                if (privateKey !is EcdsaPrivateKey.WithPublicKey) return null
                 if (!privateKey.curve.isBuiltIn) return null
                 require(algorithm.matchesRequiredCurve(privateKey.curve)) { "ECDSA requires ${algorithm.requiredCurve}, key uses ${privateKey.curve}" }
-                SupremeIosEphemeralSigner.EC(privateKey.toSecKey(), privateKey.publicKey, algorithm)
+                val imported = redactProviderFailure("Cannot import EC private key for signing") { privateKey.toSecKey() }
+                SupremeIosEphemeralSigner.EC(imported, privateKey.publicKey, algorithm)
             }
             is RsaAlgorithm -> {
-                require(privateKey is RsaPrivateKey)
-                    { "Trying to use a non-RSA private key (${privateKey::class.simpleName}) with $algorithm" }
-                SupremeIosEphemeralSigner.RSA(privateKey.toSecKey(), privateKey.publicKey, algorithm)
+                require(privateKey.publicKey is RsaPublicKey) { "Trying to use a non-RSA private key (${privateKey::class.simpleName}) with $algorithm" }
+                if (privateKey !is RsaPrivateKey) return null
+                val imported = redactProviderFailure("Cannot import RSA private key for signing") { privateKey.toSecKey() }
+                SupremeIosEphemeralSigner.RSA(imported, privateKey.publicKey, algorithm)
             }
             else -> null
         }

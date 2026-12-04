@@ -20,7 +20,7 @@ sealed interface Encryptor {
      * @throws IllegalArgumentException if [data] is longer than the key's modulus
      */
     @Throws(Throwable::class)
-    fun encrypt(data: ByteArray): ByteArray
+    suspend fun encrypt(data: ByteArray): ByteArray
 
 
     /** An [Encryptor] for RSA. */
@@ -48,7 +48,7 @@ internal constructor(
 
     private val config = DSL.resolve(::PlatformEncryptorConfiguration, configure)
 
-    override fun encrypt(data: ByteArray): ByteArray {
+    override suspend fun encrypt(data: ByteArray): ByteArray {
         require(data.size.toUInt() * 8u <= publicKey.n.bitLength())
         return encryptRSAImpl(algorithm, publicKey, data, config)
     }

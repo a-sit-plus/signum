@@ -19,42 +19,59 @@ import at.asitplus.signum.supreme.os.JavaKeyStoreOperationsProvider
 import at.asitplus.signum.supreme.os.SupremeJKSOperationsProvider
 import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.asContextElement
+import kotlinx.coroutines.withContext
 import java.security.PrivateKey
 
 // --8<-- [start:ext-keystore-jks]
-class RecordingJksProvider : JavaKeyStoreOperationsProvider { /* (1)! */
+/* (1)! */ class RecordingJksProvider : JavaKeyStoreOperationsProvider {
     val created = mutableListOf<SignatureAlgorithm>()
     val loaded = mutableListOf<String>()
 
-    override fun createKeyPair(config: JKSSigningKeyConfiguration) =
-        SupremeJKSOperationsProvider.createKeyPair(config)?.also { (algorithm, _) -> created += algorithm } /* (2)! */
+    /* (2)! */ override suspend fun createKeyPair(config: JKSSigningKeyConfiguration) =
+        SupremeJKSOperationsProvider.createKeyPair(config)?.also { (algorithm, _) -> created += algorithm }
 
-    override fun getJKSSigner(
+    override suspend fun getJKSSigner(
         jcaPrivateKey: PrivateKey, alias: String, config: JKSSignerConfiguration, attestation: SelfAttestation,
     ): JKSSigner? =
         SupremeJKSOperationsProvider.getJKSSigner(jcaPrivateKey, alias, config, attestation)?.also { loaded += alias }
 }
 // --8<-- [end:ext-keystore-jks]
 
-val JksProviderExamples by testSuite {
-    test("ext-keystore-jks: a Java key store operations provider sees key creation and signer loading") {
-        Signum.installSupreme()
-        val recorder = RecordingJksProvider()
-        // --8<-- [start:ext-keystore-jks-register]
-        ServiceLoader.register<JavaKeyStoreOperationsProvider>(recorder)
-        // --8<-- [end:ext-keystore-jks-register]
-        // --8<-- [start:ext-keystore-jks-use]
-        val keystore = JKSProvider.Ephemeral()
-        val created = keystore.createSigningKey("example") { ec { } } /* (1)! */
-        val loaded = keystore.getSignerForKey("example") /* (2)! */
+private fun registerRecorder(recorder: JavaKeyStoreOperationsProvider) {
+    // --8<-- [start:ext-keystore-jks-register]
+    ServiceLoader.register<JavaKeyStoreOperationsProvider>(recorder)
+    // --8<-- [end:ext-keystore-jks-register]
+}
 
-        val signature = loaded.sign("signed through a recorded provider".encodeToByteArray()).signature
-        // --8<-- [end:ext-keystore-jks-use]
-        recorder.created shouldBe listOf(EcdsaAlgorithm.withSHA256)
-        recorder.loaded shouldBe listOf("example", "example")
-        loaded.alias shouldBe "example"
-        loaded.publicKey shouldBe created.publicKey
-        loaded.signatureAlgorithm.verifierFor(loaded.publicKey)
-            .verify("signed through a recorded provider".encodeToByteArray(), signature)
+private val activeRecorder = ThreadLocal<RecordingJksProvider>()
+
+val JksProviderExamples by testSuite {
+    Signum.installSupreme()
+    registerRecorder(object : JavaKeyStoreOperationsProvider {
+        override suspend fun createKeyPair(config: JKSSigningKeyConfiguration) = activeRecorder.get()?.createKeyPair(config)
+
+        override suspend fun getJKSSigner(
+            jcaPrivateKey: PrivateKey, alias: String, config: JKSSignerConfiguration, attestation: SelfAttestation,
+        ) = activeRecorder.get()?.getJKSSigner(jcaPrivateKey, alias, config, attestation)
+    })
+
+    test("ext-keystore-jks: a Java key store operations provider sees key creation and signer loading") {
+        val recorder = RecordingJksProvider()
+        withContext(activeRecorder.asContextElement(recorder)) {
+            // --8<-- [start:ext-keystore-jks-use]
+            val keystore = JKSProvider.Ephemeral()
+            /* (1)! */ val created = keystore.createSigningKey("example") { ec { } }
+            /* (2)! */ val loaded = keystore.getSignerForKey("example")
+
+            val signature = loaded.sign("signed through a recorded provider".encodeToByteArray()).signature
+            // --8<-- [end:ext-keystore-jks-use]
+            recorder.created shouldBe listOf(EcdsaAlgorithm.withSHA256)
+            recorder.loaded shouldBe listOf("example", "example")
+            loaded.alias shouldBe "example"
+            loaded.publicKey shouldBe created.publicKey
+            loaded.signatureAlgorithm.verifierFor(loaded.publicKey)
+                .verify("signed through a recorded provider".encodeToByteArray(), signature)
+        }
     }
 }

@@ -1,5 +1,6 @@
 package at.asitplus.signum.examples.supreme
 
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.PREFERRED
 import at.asitplus.signum.dsl.attestation
 import at.asitplus.signum.dsl.ec
@@ -66,8 +67,10 @@ val AndroidKeyStoreExamples by testSuite {
         try {
             // The pixelAVD image (aosp-atd) does not support lock screens, and Android refuses to create keys that
             // require user authentication without one. On a device with a secure lock screen this call succeeds.
-            val failure = shouldThrow<InvalidAlgorithmParameterException> { generateKeyWithProtection(alias) }
-            failure.cause.shouldBeInstanceOf<IllegalStateException>().message!! shouldContain "Secure lock screen must be enabled"
+            val failure = shouldThrow<UnsupportedCryptoException> { generateKeyWithProtection(alias) }
+            val diagnostic = failure.cause as? UnsupportedCryptoException ?: failure
+            diagnostic.suppressedExceptions.single().shouldBeInstanceOf<InvalidAlgorithmParameterException>()
+                .cause.shouldBeInstanceOf<IllegalStateException>().message!! shouldContain "Secure lock screen must be enabled"
             shouldThrow<NoSuchElementException> { AndroidKeyStoreProvider.getSignerForKey(alias) }
 
             // everything else of the snippet works on the AVD: no StrongBox there, so PREFERRED falls back to the TEE

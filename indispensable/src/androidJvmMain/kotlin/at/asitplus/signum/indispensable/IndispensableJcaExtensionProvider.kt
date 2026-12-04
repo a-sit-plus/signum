@@ -1,6 +1,10 @@
+@file:OptIn(at.asitplus.signum.SignumInternals::class)
+
 package at.asitplus.signum.indispensable
 
 import at.asitplus.awesn1.ObjectIdentifier
+import at.asitplus.awesn1.crypto.Pkcs8PrivateKeyInfo
+import at.asitplus.signum.Signum
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.JCAProviderRef
 import at.asitplus.signum.dsl.JCAProviderRefO
@@ -30,10 +34,13 @@ object FallbackToDERFormat : JcaMappingProvider {
             PublicKey.fromAsn1(publicKey.encoded)
         else null
 
-    override fun jcaPrivateKeyToPrivateKey(privateKey: JCAPrivateKey): PrivateKey.WithPublicKey? =
-        if (privateKey.format?.equals("PKCS#8", ignoreCase = true) == true)
-            PrivateKey.fromAsn1(privateKey.encoded) as? PrivateKey.WithPublicKey
-        else null
+    override fun jcaPrivateKeyToPrivateKey(privateKey: JCAPrivateKey): PrivateKey.WithPublicKey? {
+        return redactProviderFailure("Cannot decode JCA PKCS#8 private key") {
+            if (privateKey.format?.equals("PKCS#8", ignoreCase = true) != true) return null
+            val encoded = privateKey.encoded ?: return null
+            PrivateKey.fromAsn1(encoded) as? PrivateKey.WithPublicKey
+        }
+    }
 }
 
 private fun sigGetInstance(alg: String, provider: JCAProviderRef): JCASignature =
@@ -146,7 +153,8 @@ object IndispensableJcaExtensionProvider : JcaMappingProvider {
     }
 
     private fun ECPublicKey.toBuiltInPublicKey(): EcdsaPublicKey {
-        val spki = SubjectPublicKeyInfo.getInstance(ASN1Sequence.getInstance(encoded))
+        val bytes = encoded ?: throw UnsupportedCryptoException("JCA EC key has no encoding")
+        val spki = SubjectPublicKeyInfo.getInstance(ASN1Sequence.getInstance(bytes))
         val curveOid = spki.algorithm.parameters as? ASN1ObjectIdentifier
             ?: throw UnsupportedCryptoException("Expected a named JCA EC curve")
         val oid = ObjectIdentifier(curveOid.id)
@@ -155,10 +163,17 @@ object IndispensableJcaExtensionProvider : JcaMappingProvider {
         return EcdsaPublicKey.fromUncompressed(curve, w.affineX.toByteArray(), w.affineY.toByteArray())
     }
 
-    private fun EcdsaPrivateKey.toBuiltInJcaPrivateKey(): ECPrivateKey =
-        KeyFactory.getInstance("EC").generatePrivate(PKCS8EncodedKeySpec(asn1.toDer())) as ECPrivateKey
+    private fun EcdsaPrivateKey.toBuiltInJcaPrivateKey(): ECPrivateKey {
+        val factory = KeyFactory.getInstance("EC")
+        return redactProviderFailure("Cannot import JCA EC private key") {
+            factory.generatePrivate(PKCS8EncodedKeySpec(asn1.toDer())) as ECPrivateKey
+        }
+    }
 
-    private fun ECPrivateKey.toBuiltInPrivateKey(): EcdsaPrivateKey.WithPublicKey =
-        EcdsaPrivateKey.fromAsn1(encoded) as? EcdsaPrivateKey.WithPublicKey
-            ?: throw UnsupportedCryptoException("Missing named curve in JCA EC private key")
+    private fun ECPrivateKey.toBuiltInPrivateKey(): EcdsaPrivateKey.WithPublicKey? =
+        redactProviderFailure("Cannot decode JCA EC private key") {
+            val bytes = encoded ?: return null
+            val source = Signum.Der.decodeFromByteArray(Pkcs8PrivateKeyInfo.serializer(), bytes)
+            IndispensableAsn1PrivateKeyFormatsProvider.decodeFromAsn1(source) as? EcdsaPrivateKey.WithPublicKey
+        }
 }

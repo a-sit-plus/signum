@@ -26,7 +26,7 @@ private val externalCurve = object : ShortWeierstrassCurve by builtInCurve {
 }
 
 private object ExternalCurveVerifierProvider : SignatureVerifierProvider {
-    override fun verifierFor(
+    override suspend fun verifierFor(
         algorithm: SignatureAlgorithm,
         key: PublicKey,
         config: VerifierConfiguration,
@@ -67,9 +67,9 @@ val ExternalCurveSelectionTest by matrixSuite {
         )
         externalCurve.coordinateLength shouldBe builtInCurve.coordinateLength
         val algorithm = EcdsaAlgorithm(Digest.SHA256, externalCurve)
-        val verifier = algorithm.verifierFor(publicKey) {
-            SupremeKotlinVerifierProvider.verifierFor(algorithm, publicKey, this) shouldBe null
-        }
+        lateinit var config: VerifierConfiguration
+        val verifier = algorithm.verifierFor(publicKey) { config = this }
+        SupremeKotlinVerifierProvider.verifierFor(algorithm, publicKey, config) shouldBe null
         val message = byteArrayOf(1, 2, 3)
         val signature = EcdsaAlgorithm.withSHA256.signerFor(builtInPrivateKey).sign(message).signature
         verifier.publicKey shouldBe publicKey
@@ -80,7 +80,7 @@ val ExternalCurveSelectionTest by matrixSuite {
         shouldThrow<UnsupportedCryptoException> { Signer.Ephemeral { ec { curve = externalCurve } } }
     }
 
-    "built-in ECDSA operations enforce the requested curve identity" {
+    "built-in ECDSA operations reject a key on another curve than the algorithm requires" {
         for (wrongCurve in listOf(externalCurve, ECCurve.SECP_384_R_1)) {
             val mismatched = EcdsaAlgorithm(Digest.SHA256, wrongCurve)
             shouldThrow<UnsupportedCryptoException> { mismatched.verifierFor(builtInPrivateKey.publicKey) }

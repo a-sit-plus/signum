@@ -51,7 +51,7 @@ val RsaSsaPssRoundTripTest by matrixSuite {
                 }
 
                 val privateKey = runBlocking { key.exportPrivateKey() }
-                val signer = rsaInstance.signerFor(privateKey)
+                val signer = runBlocking { rsaInstance.signerFor(privateKey) }
                 signer.signatureAlgorithm shouldBe rsaInstance
 
                 compact("random payloads for RSA-PSS") - {

@@ -52,16 +52,20 @@ sealed class WellKnownDigest(
 
 private fun nullOrNull(it: Asn1Element?) = (it == null) || (it == Asn1Null)
 
-/** Built-in [Asn1DigestAlgorithmProvider] for the well-known digests. */
+/**
+ * Built-in [Asn1DigestAlgorithmProvider] for the well-known digests. Returns `null` for unknown OIDs; a known OID with
+ * parameters other than absent or NULL throws [IllegalArgumentException].
+ */
 object IndispensableDigestsAlgorithmProviderAsn1: Asn1DigestAlgorithmProvider {
     override fun encodeToAsn1(value: Digest): X509AlgorithmIdentifier? =
         (value as? WellKnownDigest)?.let { X509AlgorithmIdentifier(it.oid, null) }
 
     override fun decodeFromAsn1(algorithmIdentifier: X509AlgorithmIdentifier): Digest? {
+        val known = WellKnownDigest.entries.firstOrNull { it.oid == algorithmIdentifier.oid } ?: return null
         // parameters must be either absent (kotlin null) or NULL (ASN.1 null)
         // canonical: absent
-        require(nullOrNull(algorithmIdentifier.parameters))
-        return WellKnownDigest.entries.firstOrNull { it.oid == algorithmIdentifier.oid }?.let {
+        require(nullOrNull(algorithmIdentifier.parameters)) { "Unexpected digest algorithm parameters" }
+        return known.let {
             /** copy with independent source representation */
             when (it) {
                 is WellKnownDigest.SHA1 -> WellKnownDigest.SHA1()
@@ -73,19 +77,21 @@ object IndispensableDigestsAlgorithmProviderAsn1: Asn1DigestAlgorithmProvider {
     }
 }
 
-/** Built-in [Asn1MACAlgorithmProvider] for HMAC. */
+/**
+ * Built-in [Asn1MACAlgorithmProvider] for HMAC. Returns `null` for unknown OIDs; a known OID with parameters other than
+ * absent or NULL throws [IllegalArgumentException].
+ */
 object IndispensableHMACProvider: Asn1MACAlgorithmProvider {
     override fun encodeToAsn1(value: MessageAuthenticationCode): X509AlgorithmIdentifier? =
         (value as? HMAC)?.let { X509AlgorithmIdentifier(it.oid, Asn1Null) }
 
     override fun decodeFromAsn1(algorithmIdentifier: X509AlgorithmIdentifier): MessageAuthenticationCode? {
+        val known = WellKnownDigest.entries.asSequence().map(HMAC::byDigest)
+            .firstOrNull { it.oid == algorithmIdentifier.oid } ?: return null
         // permissive: parameters must be either absent (kotlin null) or NULL (ASN.1 null)
         // canonical: ASN.1 null
-        require(nullOrNull(algorithmIdentifier.parameters))
-        return WellKnownDigest.entries.asSequence().map(HMAC::byDigest)
-            .firstOrNull { it.oid == algorithmIdentifier.oid }?.let {
-                /** copy with independent source representation */
-                HMAC(it.digest, it.oid)
-            }
+        require(nullOrNull(algorithmIdentifier.parameters)) { "Unexpected HMAC algorithm parameters" }
+        /** copy with independent source representation */
+        return HMAC(known.digest, known.oid)
     }
 }

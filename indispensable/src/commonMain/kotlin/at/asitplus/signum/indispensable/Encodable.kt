@@ -10,7 +10,7 @@ import at.asitplus.signum.internals.ImplementationError
 /** Concrete instantiation of [WithSourceRepresentation] interfaces need to provide a
  * default-constructed instance of this class as an override.
  * It is used as a backing field by [SignumEncodingHelpers.encodeTo] and [SignumEncodingHelpers.decodeFrom],
- * to enable byte-for-byte round-tripping. */
+ * to enable byte-for-byte round-tripping. Its string representation identifies the source type. */
 class SourceRepresentationStorage {
     /** This should NEVER be touched outside of createFrom/convertTo, or all bets are off. */
     @SignumInternals
@@ -18,7 +18,7 @@ class SourceRepresentationStorage {
     override fun hashCode() = x.hashCode()
     override fun equals(other: Any?) = (other is SourceRepresentationStorage) && (x == other.x)
     infix fun presentAndEquals(other: SourceRepresentationStorage) = (x != null) && this == other
-    override fun toString() = x.toString()
+    override fun toString() = x?.let { it::class.simpleName ?: "<anonymous>" } ?: "<no source>"
 }
 
 /** A semantic class that may retain the representation it was decoded from, so that it can be re-encoded in that form. */

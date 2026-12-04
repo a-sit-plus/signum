@@ -22,10 +22,10 @@ import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.security.KeyPair
-import java.security.NoSuchAlgorithmException
 import java.security.PrivateKey
 import java.security.spec.ECGenParameterSpec
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.seconds
 
 private class ExternalTeeConfiguration : DSL.Data()
@@ -33,6 +33,8 @@ private val AndroidSigningKeyConfiguration.externalTee get() =
     _algSpecific.option("EXT_TEST_TEE_ECDSA", ::ExternalTeeConfiguration)
 
 private const val UNSUPPORTED_TEST_ALGORITHM = "SIGNUM_UNSUPPORTED_TEST_ALGORITHM"
+/** Aliases with this prefix make [ExternalTeeProvider.initKeyGenSpec] fail. */
+private const val SPEC_FAILURE = "spec-failure-"
 
 private object ExternalTeeProvider : AndroidKeyStoreOperationsProvider {
     @OptIn(at.asitplus.signum.SignumInternals::class)
@@ -42,6 +44,7 @@ private object ExternalTeeProvider : AndroidKeyStoreOperationsProvider {
         alias: String,
         config: AndroidSigningKeyConfiguration,
     ): Pair<String, KeyGenParameterSpec.Builder>? {
+        check(!alias.startsWith(SPEC_FAILURE)) { "external spec construction failed" }
         if (config.externalTee.v == null) return null
         val algorithm = if (alias.startsWith("external-tee-generation-failure-")) UNSUPPORTED_TEST_ALGORITHM
         else KeyProperties.KEY_ALGORITHM_EC
@@ -70,9 +73,11 @@ private object ExternalTeeProvider : AndroidKeyStoreOperationsProvider {
     }
 }
 
+/** Sits between [ExternalTeeProvider] and the built-in; records which aliases reached it, then declines. */
 private object FallbackProbeProvider : AndroidKeyStoreOperationsProvider by SupremeAndroidKeyStoreOperationsProvider {
+    val reached: MutableSet<String> = ConcurrentHashMap.newKeySet()
     override fun generateKeyPair(alias: String, config: AndroidSigningKeyConfiguration): KeyPair? {
-        check(!alias.startsWith("external-tee-generation-failure-")) { "generation fell through after an error" }
+        reached += alias
         return null
     }
 }
@@ -138,16 +143,31 @@ val AndroidProviderReuseTests by matrixSuite {
         shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
     }
 
-    "generation failures retain their diagnostic" {
+    "an unsupported generation algorithm reaches the next provider and rolls back the alias on exhaustion" {
         val alias = "external-tee-generation-failure-" + UUID.randomUUID()
-        val error = shouldThrow<NoSuchAlgorithmException> {
-            provider.createSigningKey(alias) {
-                externalTee {}
-                hardware { strongBox = PREFERRED }
+        try {
+            shouldThrow<UnsupportedCryptoException> {
+                provider.createSigningKey(alias) {
+                    externalTee {}
+                    hardware { strongBox = PREFERRED }
+                }
             }
+            (alias in FallbackProbeProvider.reached) shouldBe true
+            shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
+        } finally {
+            provider.deleteSigningKey(alias)
         }
-        error.message.orEmpty().contains(UNSUPPORTED_TEST_ALGORITHM) shouldBe true
-        shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
+    }
+
+    "a failure in initKeyGenSpec lets another provider create the key" {
+        val alias = SPEC_FAILURE + UUID.randomUUID()
+        try {
+            val created = provider.createSigningKey(alias)
+            (alias in FallbackProbeProvider.reached) shouldBe true
+            provider.getSignerForKey(alias).publicKey shouldBe created.publicKey
+        } finally {
+            provider.deleteSigningKey(alias)
+        }
     }
 
     "TEE-only keys reject REQUIRED StrongBox before generation" {
@@ -165,7 +185,7 @@ val AndroidProviderReuseTests by matrixSuite {
         }
     }
 
-    "signer construction failure rolls back the new alias" {
+    "signer lookup exhaustion rolls back the new alias" {
         val alias = "external-tee-signer-failure-" + UUID.randomUUID()
         try {
             shouldThrow<UnsupportedCryptoException> {

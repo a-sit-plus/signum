@@ -397,10 +397,10 @@ private object CertificateAddon : InMemoryKeysProvider, SignatureVerifierProvide
     override val knownAlgorithms: Iterable<SignatureAlgorithm>
         get() = listOf(MlDsa87, EcdsaAlgorithm(Digest.SHA256, brainpool))
 
-    override fun createKeyPair(config: JKSSigningKeyConfiguration): Pair<SignatureAlgorithm, java.security.KeyPair>? =
+    override suspend fun createKeyPair(config: JKSSigningKeyConfiguration): Pair<SignatureAlgorithm, java.security.KeyPair>? =
         config.mlDsa87.v?.let { MlDsa87 to KeyPairGenerator.getInstance(ML_DSA_87, bc).generateKeyPair() }
 
-    override fun getJKSSigner(
+    override suspend fun getJKSSigner(
         jcaPrivateKey: JcaPrivateKey,
         alias: String,
         config: JKSSignerConfiguration,
@@ -415,14 +415,14 @@ private object CertificateAddon : InMemoryKeysProvider, SignatureVerifierProvide
 
     override suspend fun makeEphemeralSigner(config: EphemeralSignerConfiguration) = null
 
-    override fun createSignerForKey(
+    override suspend fun createSignerForKey(
         algorithm: SignatureAlgorithm, privateKey: PrivateKey.WithPublicKey, config: InMemorySignerConfiguration,
     ): BcSigner? {
         val key = privateKey as? BcPrivateKey ?: return null
         return jcaName(algorithm, key.publicKey)?.let { BcSigner(algorithm, key, it) }
     }
 
-    override fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration): SignatureVerifier? {
+    override suspend fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration): SignatureVerifier? {
         if (algorithm === MlDsa87 && key is MlDsaPublicKey) {
             return ExternalMlDsaJksVerifier(algorithm, key, config.jvm.v.provider)
         }

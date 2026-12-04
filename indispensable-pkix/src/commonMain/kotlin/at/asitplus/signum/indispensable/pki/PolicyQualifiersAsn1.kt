@@ -8,7 +8,10 @@ import at.asitplus.signum.indispensable.pki.extn.*
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 
-/** ASN.1 adapters for understood qualifier OIDs; unrecognized payloads retain their original source. */
+/**
+ * ASN.1 adapters for certificate policy qualifiers. Return `null` for unrecognised OIDs and throw for
+ * a malformed payload under a recognised OID. Unsupported values retain their original encoding.
+ */
 interface PolicyQualifierAsn1Provider {
     fun decodeFromAsn1(value: Asn1PolicyQualifier): PolicyQualifierInfo?
     fun encodeToAsn1(value: PolicyQualifierInfo): Asn1PolicyQualifier?

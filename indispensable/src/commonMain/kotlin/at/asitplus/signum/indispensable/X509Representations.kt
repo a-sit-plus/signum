@@ -2,6 +2,7 @@
 
 package at.asitplus.signum.indispensable
 
+import at.asitplus.nonFatalOrThrow
 import at.asitplus.awesn1.*
 import at.asitplus.awesn1.crypto.*
 import at.asitplus.awesn1.crypto.pki.*
@@ -34,6 +35,7 @@ import com.ionspin.kotlin.bignum.integer.BigInteger
 import kotlinx.io.Sink
 import kotlinx.io.Source
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromHexString
 import kotlinx.serialization.serializer
 import kotlin.experimental.ExperimentalTypeInference
@@ -387,10 +389,55 @@ val KeyAgreementPublicValue.Companion.fromAsn1 get() =
 val PrivateKey.asn1 get() =
     asn1EncodersWith(Asn1PrivateKeyFormatProvider::encodeToAsn1)
 
-val PrivateKey.Companion.fromAsn1 get() =
-    asn1DecodersWith(Pkcs8PrivateKeyInfo.Companion, Asn1PrivateKeyFormatProvider::decodeFromAsn1, PrivateKey::Unknown)
-        .withAlternativePemDecoder(RsaPrivateKey.fromAsn1.PKCS1)
-        .withAlternativePemDecoder(EcdsaPrivateKey.fromAsn1.SEC1)
+/** Decodes PKCS#8 or a legacy RSA or EC PEM. Unsupported PKCS#8 keys retain their original encoding. */
+val PrivateKey.Companion.fromAsn1: Asn1EncodingHelpers.Asn1Decoders.WithPEM<Pkcs8PrivateKeyInfo, PrivateKey>
+    get() = PrivateKeyAsn1Decoder
+
+private object PrivateKeyAsn1Decoder : Asn1EncodingHelpers.Asn1Decoders.WithPEM<Pkcs8PrivateKeyInfo, PrivateKey> {
+    private val fromModel = decodeWith(Asn1PrivateKeyFormatProvider::decodeFromAsn1, PrivateKey::Unknown)
+    private val decoder = Asn1EncodingHelpers.Asn1DecodersImpl(fromModel, Pkcs8PrivateKeyInfo.serializer())
+
+    override fun invoke(asn1Representation: Pkcs8PrivateKeyInfo) = fromModel(asn1Representation)
+    override fun invoke(asn1Element: Asn1Element) = redactDecode { decoder(asn1Element) }
+    override fun invoke(derBytes: ByteArray) = redactDecode { decoder(derBytes) }
+    override fun invoke(derSource: Source, limit: Long) = redactDecode { decoder(derSource, limit) }
+    override fun fromHexString(derHexBytes: String) = redactDecode { decoder.fromHexString(derHexBytes) }
+
+    override fun invoke(pemEncoded: String): PrivateKey {
+        val blocks = readPem(pemEncoded)
+        require(blocks.size == 1) { "Multiple PEM blocks found in string" }
+        return decodePem(blocks.single())
+    }
+
+    override fun list(pemEncoded: String): Iterable<PrivateKey> =
+        readPem(pemEncoded).map(::decodePem)
+
+    private fun readPem(pemEncoded: String): List<PemBlock> =
+        redactProviderFailure("Malformed private key PEM") { PemBlock.decodeAllFromPem(pemEncoded) }
+
+    private fun decodePem(block: PemBlock): PrivateKey {
+        if (block.headers.any()) throw Asn1Exception("Expected empty PEM headers")
+        return when (block.pemLabel) {
+            Pkcs8PrivateKeyInfo.PEM_LABEL_PRIVATE_KEY -> invoke(block.payload)
+            Pkcs8PrivateKeyInfo.PEM_LABEL_RSA_PRIVATE_KEY ->
+                redactDecode { RsaPrivateKey.fromAsn1.PKCS1(block.payload) }
+            Pkcs8PrivateKeyInfo.PEM_LABEL_EC_PRIVATE_KEY ->
+                redactDecode { EcdsaPrivateKey.fromAsn1.SEC1(block.payload) }
+            else -> throw IllegalArgumentException("Unexpected PEM label for a private key")
+        }
+    }
+
+    private inline fun <T> redactDecode(decode: () -> T): T = try {
+        decode()
+    } catch (failure: Throwable) {
+        val message = "Malformed private key encoding"
+        throw when (failure.nonFatalOrThrow()) {
+            is SerializationException -> SerializationException(message)
+            is Asn1Exception -> Asn1Exception(message)
+            else -> IllegalArgumentException(message)
+        }
+    }
+}
 
 private class X509UnparsedSignature : AbstractSignature {
     override val sourceRepresentation = SourceRepresentationStorage()

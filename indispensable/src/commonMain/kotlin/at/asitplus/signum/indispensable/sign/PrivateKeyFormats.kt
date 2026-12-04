@@ -1,3 +1,5 @@
+@file:OptIn(at.asitplus.signum.SignumInternals::class)
+
 package at.asitplus.signum.indispensable.sign
 
 import at.asitplus.awesn1.*
@@ -227,7 +229,11 @@ sealed class EcdsaPrivateKey private constructor(
 internal fun positive(value: BigInteger): Asn1Integer.Positive =
     value.toAsn1Integer() as Asn1Integer.Positive
 
-/** Built-in [Asn1PrivateKeyFormatProvider] for RSA and ECDSA keys. ECDSA keys that carry their public key are handled for built-in curves only. */
+/**
+ * Built-in PKCS#8 provider for RSA and ECDSA on built-in curves.
+ * Returns `null` for algorithms and curves it does not handle. A handled key that is malformed throws
+ * without exposing private input or parser diagnostics.
+ */
 object IndispensableAsn1PrivateKeyFormatsProvider : Asn1PrivateKeyFormatProvider {
     override fun encodeToAsn1(value: PrivateKey): Pkcs8PrivateKeyInfo? = when (value) {
         is RsaPrivateKey -> value.asn1.toRepresentation()
@@ -237,13 +243,19 @@ object IndispensableAsn1PrivateKeyFormatsProvider : Asn1PrivateKeyFormatProvider
     }
 
     override fun decodeFromAsn1(privateKeyInfo: Pkcs8PrivateKeyInfo) : PrivateKey? {
-        require(privateKeyInfo.version == Pkcs8PrivateKeyInfo.Version.V1) { "PKCS#8 Private Key VERSION must be 1" }
+        require(privateKeyInfo.version == Pkcs8PrivateKeyInfo.Version.V1) { "PKCS#8 private key version must be 1" }
         return when (privateKeyInfo.algorithmOid) {
-            RsaPrivateKey.oid -> RsaPrivateKey.fromAsn1(privateKeyInfo)
+            RsaPrivateKey.oid -> redactProviderFailure("Malformed RSA private key") { RsaPrivateKey.fromAsn1(privateKeyInfo) }
             EcdsaPrivateKey.oid -> {
-                val curveOid = (privateKeyInfo.algorithmParameters as? Asn1Primitive)?.let(ObjectIdentifier::decodeFromTlv)
-                if (curveOid != null && BuiltInECCurve.entries.none { it.oid == curveOid }) null
-                else EcdsaPrivateKey.fromAsn1(privateKeyInfo)
+                when (val parameters = privateKeyInfo.algorithmParameters) {
+                    null -> Unit // SEC1 may name the curve inside the key body.
+                    is Asn1Primitive -> {
+                        val oid = redactProviderFailure("Malformed EC private key curve") { ObjectIdentifier.decodeFromTlv(parameters) }
+                        if (BuiltInECCurve.entries.none { it.oid == oid }) return null
+                    }
+                    else -> return null // explicit curve parameters belong to other providers
+                }
+                redactProviderFailure("Malformed EC private key") { EcdsaPrivateKey.fromAsn1(privateKeyInfo) }
             }
             else -> null
         }

@@ -32,10 +32,11 @@ object ServiceLoader {
         final override fun equals(other: Any?) = (other is UnknownShim) && (this::class == other::class) && (sourceRepresentation == other.sourceRepresentation)
         final override fun hashCode() = this::class.hashCode() * 31 + sourceRepresentation.hashCode()
         final override fun toString() = "Failed to parse ($sourceRepresentation)"
-        protected val fails : Nothing get() = throw lookupResult
+        protected val fails: Nothing get() = throw lookupResult
     }
 
     class ServiceProviders<out T: Any>(@PublishedApi internal val className: String, private val inner: Iterable<T>): Iterable<T> by inner {
+        /** Returns the first provider result or throws [UnsupportedCryptoException] with the collected failures. */
         inline fun <reified KeyT, ResultT> get(what: KeyT, loadBlock: T.(KeyT)->(ResultT?)): ResultT {
             if (what is UnknownShim) throw what.lookupResult
             val failures = mutableListOf<Pair<String, Throwable?>>()
@@ -49,18 +50,15 @@ object ServiceLoader {
                     failures.add(Pair(provider::class.simpleName ?: "<anonymous>", e.nonFatalOrThrow()))
                 }
             }
-            val sb = StringBuilder("No loaded $className is able to handle $what.")
+            val sb = StringBuilder("No loaded $className supports the requested ${KeyT::class.simpleName ?: "value"}.")
             for ((provider, failure) in failures) {
                 sb.append('\n')
                 sb.append("- $provider reports: ")
-                if (failure == null) sb.append("<no explicit error; it likely did not recognize the ${KeyT::class.simpleName}>")
+                if (failure == null) sb.append("<no explicit error>")
                 else {
-                    val failureMessage = failure.message
-                    if (failureMessage.isNullOrEmpty()) sb.append("<it threw ${failure::class.simpleName} with no message>")
-                    else {
-                        val lines = failureMessage.lineSequence().iterator()
-                        sb.append(lines.next())
-                        lines.forEach { sb.append("\n  ").append(it) }
+                    sb.append(failure::class.simpleName ?: "Throwable")
+                    failure.message?.takeIf { it.isNotEmpty() }?.let {
+                        sb.append(": ").append(it.lineSequence().joinToString(" "))
                     }
                 }
             }

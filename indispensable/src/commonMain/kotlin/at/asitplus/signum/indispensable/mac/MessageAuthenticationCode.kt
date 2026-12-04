@@ -10,6 +10,7 @@ import at.asitplus.signum.indispensable.WithSourceRepresentation
 import at.asitplus.signum.indispensable.installIndispensable
 import at.asitplus.signum.indispensable.misc.BitLength
 import at.asitplus.signum.indispensable.misc.bit
+import at.asitplus.signum.indispensable.misc.getWithStreamingInput
 
 /** A message authentication code algorithm. */
 interface MessageAuthenticationCode : WithSourceRepresentation {
@@ -49,10 +50,19 @@ interface MessageAuthenticationCode : WithSourceRepresentation {
     }
 }
 
-/** Computes this MAC over the concatenation of [msg] using [key], as determined by the loaded [MessageAuthenticationCodeOperationProvider]s. */
+/**
+ * Computes this MAC over the concatenation of [msg] using [key], as determined by the loaded
+ * [MessageAuthenticationCodeOperationProvider]s.
+ *
+ * A provider may decline only before obtaining the iterator for [msg].
+ * @throws UnsupportedCryptoException if no provider supports this MAC
+ * @throws IllegalStateException if a provider declines after obtaining the iterator
+ */
 suspend fun MessageAuthenticationCode.mac(key: ByteArray, msg: Sequence<ByteArray>): ByteArray =
     ServiceLoader.load<MessageAuthenticationCodeOperationProvider>()
-        .get(this@mac) { doMAC(it, key, msg) }
+        .getWithStreamingInput(this, msg, "MAC computation") { mac, input ->
+            doMAC(mac, key, input)
+        }
 /** Computes this MAC over [msg] using [key]. */
 suspend fun MessageAuthenticationCode.mac(key: ByteArray, msg: ByteArray) = mac(key, sequenceOf(msg))
 /** Computes this MAC over the concatenation of [msg] using [key]. */
@@ -82,6 +92,12 @@ interface Asn1MACAlgorithmProvider {
 // @Service
 /** Provider contract for computing message authentication codes. */
 interface MessageAuthenticationCodeOperationProvider {
-    /** If the [mac] is recognized, perform the MAC operation with the given [key] and [message] */
+    /**
+     * If the [mac] is recognised, perform the MAC operation with the given [key] and [message].
+     * Null and non-fatal exceptions decline the request.
+     *
+     * [message] may be one-shot or stream-backed. After obtaining its iterator, a provider failure ends the operation.
+     * Returning null or throwing [UnsupportedCryptoException] at that point causes an [IllegalStateException].
+     */
     suspend fun doMAC(mac: MessageAuthenticationCode, key: ByteArray, message: Sequence<ByteArray>): ByteArray?
 }

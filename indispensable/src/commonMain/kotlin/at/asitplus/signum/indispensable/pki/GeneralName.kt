@@ -18,7 +18,10 @@ interface GeneralName : WithSourceRepresentation {
     companion object
 }
 
-/** Provider contract for converting [GeneralName]s to and from their ASN.1 form. Functions return `null` if the provider does not support the value. */
+/**
+ * Converts [GeneralName]s to and from ASN.1. Return `null` for unsupported values and throw when a
+ * recognised payload is malformed.
+ */
 interface GeneralNameFormatProvider {
     fun decodeFromAsn1(generalName: X509GeneralName): GeneralName?
     fun encodeToAsn1(generalName: GeneralName): X509GeneralName?

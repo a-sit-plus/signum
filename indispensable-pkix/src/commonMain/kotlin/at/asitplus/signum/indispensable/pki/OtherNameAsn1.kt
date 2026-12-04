@@ -7,7 +7,10 @@ import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.encodeWith
 import at.asitplus.signum.indispensable.pki.x500.*
 
-/** ASN.1 adapters for the open OtherName family, selected by its inner OID. */
+/**
+ * ASN.1 adapters for [OtherName], selected by its inner OID. Return `null` for unrecognised OIDs
+ * and throw for a malformed payload under a recognised OID.
+ */
 interface OtherNameAsn1Provider {
     fun decodeFromAsn1(value: X509GeneralName.Other): OtherName?
     fun encodeToAsn1(value: OtherName): X509GeneralName.Other?

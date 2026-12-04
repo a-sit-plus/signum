@@ -90,7 +90,7 @@ object CursorySignatureScheme : SignatureAlgorithm {
     }
 }
 val EphemeralSignerConfiguration.cursory get() =
-    _algSpecific.option("CURSORY", CursorySignatureScheme.Key::Config)
+    _algSpecific.option("CURSORY-EXTENSIBILITY-TEST", CursorySignatureScheme.Key::Config)
 
 object CursorySignatureSchemeProvider :
     Asn1SignatureAlgorithmProvider, InMemoryKeysProvider, Asn1PublicKeyFormatProvider, Asn1PrivateKeyFormatProvider,
@@ -132,7 +132,7 @@ object CursorySignatureSchemeProvider :
             v.overrideKey ?: CryptoRand.nextBytes(ByteArray(1)).hasHighest)
     }
 
-    override fun createSignerForKey(
+    override suspend fun createSignerForKey(
         algorithm: SignatureAlgorithm,
         privateKey: PrivateKey.WithPublicKey,
         config: InMemorySignerConfiguration
@@ -159,7 +159,7 @@ object CursorySignatureSchemeProvider :
 
     override fun decodeFromDidKey(codec: UVarInt, keyBytes: ByteArray) = null
 
-    override fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration): SignatureVerifier? {
+    override suspend fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration): SignatureVerifier? {
         return if (algorithm == CursorySignatureScheme) (key as CursorySignatureScheme.Key) else null
     }
 

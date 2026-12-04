@@ -11,13 +11,19 @@ import at.asitplus.signum.indispensable.SignumEncodingHelpers.decodeWith
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.fromAsn1
 
-/** Provider contract for converting [AttributeTypeAndValue]s to and from their ASN.1 form. Functions return `null` if the provider does not support the value. */
+/**
+ * Converts [AttributeTypeAndValue]s to and from ASN.1. Return `null` for unsupported values and throw when a
+ * recognised payload is malformed.
+ */
 interface AttributeTypeAndValueAsn1Provider {
     fun decodeFromAsn1(value: X500AttributeTypeAndValue): AttributeTypeAndValue?
     fun encodeToAsn1(value: AttributeTypeAndValue): X500AttributeTypeAndValue?
 }
 
-/** Provider contract for converting [CsrAttribute]s to and from their ASN.1 form. Functions return `null` if the provider does not support the value. */
+/**
+ * Converts [CsrAttribute]s to and from ASN.1. Return `null` for unsupported values and throw when a
+ * recognised payload is malformed.
+ */
 interface CsrAttributeAsn1Provider {
     fun decodeFromAsn1(value: Pkcs10CsrAttribute): CsrAttribute?
     fun encodeToAsn1(value: CsrAttribute): Pkcs10CsrAttribute?
@@ -30,15 +36,18 @@ internal fun decodeAsn1Attribute(source: X500AttributeTypeAndValue): AttributeTy
         { wire, failure -> AttributeTypeAndValue.Unknown(wire.oid, wire, failure) },
     )(source)
 
-/** [AttributeTypeAndValueAsn1Provider] for text-valued attributes. */
+/**
+ * [AttributeTypeAndValueAsn1Provider] for text-valued attributes. Returns `null` for OIDs it does not handle; a
+ * handled OID with an unreadable string throws.
+ */
+@OptIn(SignumInternals::class)
 object AttributeAsn1Provider : AttributeTypeAndValueAsn1Provider {
     override fun decodeFromAsn1(value: X500AttributeTypeAndValue) =
         decodeFromAsn1(value.oid, value.value)
 
     fun decodeFromAsn1(oid: ObjectIdentifier, value: Asn1Element): AttributeTypeAndValue? {
         if (encoderFor(oid) == null) return null
-        val str = Asn1String.decodeFromTlv(value.asPrimitive())
-        return TextAttributeTypeAndValue(oid, str.value)
+        return TextAttributeTypeAndValue(oid, Asn1String.decodeFromTlv(value.asPrimitive()).value)
     }
 
     override fun encodeToAsn1(value: AttributeTypeAndValue): X500AttributeTypeAndValue? {
@@ -74,7 +83,7 @@ object AttributeAsn1Provider : AttributeTypeAndValueAsn1Provider {
     }
 }
 
-/** [CsrAttributeAsn1Provider] for the [ExtensionRequest] attribute. */
+/** [CsrAttributeAsn1Provider] for the [ExtensionRequest] attribute. A malformed attribute throws. */
 object ExtensionRequestCsrProvider : CsrAttributeAsn1Provider {
     override fun decodeFromAsn1(value: Pkcs10CsrAttribute): CsrAttribute? =
         if (value.oid == CsrAttribute.EXTENSION_REQUEST_OID)

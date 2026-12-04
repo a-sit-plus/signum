@@ -21,7 +21,7 @@ import platform.Security.errSecVerifyFailed
 
 /** Built-in [SignatureVerifierProvider] for iOS: ECDSA on built-in curves and RSA, using the Security framework. */
 object SupremeCCVerifierProvider : SignatureVerifierProvider {
-    override fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration) = when(algorithm) {
+    override suspend fun verifierFor(algorithm: SignatureAlgorithm, key: PublicKey, config: VerifierConfiguration) = when(algorithm) {
         is EcdsaAlgorithm -> {
             require (key is EcdsaPublicKey)
                 { "Attempt to create ECDSA ($algorithm) verifier using non-ECDSA public key ($key)"}

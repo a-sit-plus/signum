@@ -16,7 +16,11 @@ import kotlinx.serialization.decodeFromByteArray
 import kotlinx.serialization.encodeToByteArray
 import kotlin.jvm.JvmSynthetic
 
-/** ASN.1 is one representation of the PKIX types; dispatch uses the existing provider mechanism. */
+/**
+ * Built-in ASN.1 adapter for PKIX extensions and general names. It returns `null` for unrecognised
+ * values and throws for malformed recognised payloads. Direct decoding of an unsupported OtherName
+ * produces [OtherName.Unknown], which retains the source and the specialized lookup failure.
+ */
 object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvider {
     override fun decodeFromAsn1(asn1: X509CertificateExtension): CertificateExtension? {
         return with(asn1) {

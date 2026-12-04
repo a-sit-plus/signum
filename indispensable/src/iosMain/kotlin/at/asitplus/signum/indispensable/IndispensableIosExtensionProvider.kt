@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalForeignApi::class)
+@file:OptIn(ExperimentalForeignApi::class, at.asitplus.signum.SignumInternals::class)
 
 package at.asitplus.signum.indispensable
 
@@ -157,10 +157,13 @@ object IndispensableIosExtensionProvider : IosMappingProvider {
             val (keyType, keySize, keyBytes) = when (key) {
                 is EcdsaPrivateKey.WithPublicKey -> {
                     if (!key.curve.isBuiltIn) return null
-                    Triple(kSecAttrKeyTypeECSECPrimeRandom, key.curve.coordinateLength.bits.toInt(), key.publicKey.iosEncoded+key.privateKeyBytes)
+                    val bytes = redactProviderFailure("Cannot encode iOS EC private key") { key.publicKey.iosEncoded + key.privateKeyBytes }
+                    Triple(kSecAttrKeyTypeECSECPrimeRandom, key.curve.coordinateLength.bits.toInt(), bytes)
                 }
-                is RsaPrivateKey ->
-                    Triple(kSecAttrKeyTypeRSA, key.publicKey.bits.number.toInt(), key.asn1.pkcs1.toDer())
+                is RsaPrivateKey -> {
+                    val bytes = redactProviderFailure("Cannot encode iOS RSA private key") { key.asn1.pkcs1.toDer() }
+                    Triple(kSecAttrKeyTypeRSA, key.publicKey.bits.number.toInt(), bytes)
+                }
                 else -> return null
             }
             val attr = createCFDictionary {
@@ -169,9 +172,9 @@ object IndispensableIosExtensionProvider : IosMappingProvider {
                 kSecAttrKeyType mapsTo keyType
                 kSecAttrKeySizeInBits mapsTo keySize
             }
-            return corecall {
-                SecKeyCreateWithData(keyBytes.toNSData().giveToCF(), attr, error)
-            }.adopt()
+            return redactProviderFailure("Cannot import iOS private key") {
+                corecall { SecKeyCreateWithData(keyBytes.toNSData().giveToCF(), attr, error) }.adopt()
+            }
         }
     }
 
@@ -187,9 +190,10 @@ object IndispensableIosExtensionProvider : IosMappingProvider {
                     EcdsaPrivateKey::iosDecodeInternal
                 else -> return null
             }
-            return corecall {
+            val bytes = corecall {
                 SecKeyCopyExternalRepresentation(key, error)
-            }.takeFromCF<NSData>().toByteArray().let(ctor)
+            }.takeFromCF<NSData>().toByteArray()
+            return redactProviderFailure("Cannot decode iOS private key") { ctor(bytes) }
         }
     }
 }

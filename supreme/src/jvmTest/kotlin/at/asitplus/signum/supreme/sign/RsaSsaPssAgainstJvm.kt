@@ -51,7 +51,7 @@ val RsaSsaPssAgainstJvm by matrixSuite {
                 }
 
                 val privateKey = runBlocking { key.exportPrivateKey() }
-                val signer = rsaInstance.signerFor(privateKey)
+                val signer = runBlocking { rsaInstance.signerFor(privateKey) }
                 signer.signatureAlgorithm shouldBe rsaInstance
 
                 val data = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)

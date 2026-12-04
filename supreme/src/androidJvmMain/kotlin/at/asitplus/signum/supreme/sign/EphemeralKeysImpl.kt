@@ -1,3 +1,5 @@
+@file:OptIn(at.asitplus.signum.SignumInternals::class)
+
 package at.asitplus.signum.supreme.sign
 
 import at.asitplus.signum.dsl.EphemeralEcdsaConfiguration
@@ -137,25 +139,25 @@ object SupremeJVMInMemoryKeysProvider : InMemoryKeysProvider {
             else -> null
         }
 
-    override fun createSignerForKey(
+    override suspend fun createSignerForKey(
         algorithm: SignatureAlgorithm,
         privateKey: PrivateKey.WithPublicKey,
         config: InMemorySignerConfiguration
     ): Signer.WithExportableKey? =
         when (algorithm) {
             is RsaAlgorithm -> {
-                require(privateKey is at.asitplus.signum.indispensable.sign.RsaPrivateKey)
-                    { "Trying to use a non-RSA private key (${privateKey::class.simpleName}) with $algorithm" }
-                return SupremeEphemeralJvmSigner.RSA(
-                    privateKey.toJcaPrivateKey(), config.jvm.v.provider, privateKey.publicKey, algorithm)
+                require(privateKey.publicKey is RsaPublicKey) { "Trying to use a non-RSA private key (${privateKey::class.simpleName}) with $algorithm" }
+                if (privateKey !is at.asitplus.signum.indispensable.sign.RsaPrivateKey) return null
+                val imported = redactProviderFailure("Cannot import RSA private key for signing") { privateKey.toJcaPrivateKey() }
+                return SupremeEphemeralJvmSigner.RSA(imported, config.jvm.v.provider, privateKey.publicKey, algorithm)
             }
             is EcdsaAlgorithm -> {
-                require(privateKey is EcdsaPrivateKey.WithPublicKey)
-                    { "Trying to use a non-ECDSA private key (${privateKey::class.simpleName}) with $algorithm" }
+                require(privateKey.publicKey is EcdsaPublicKey) { "Trying to use a non-ECDSA private key (${privateKey::class.simpleName}) with $algorithm" }
+                if (privateKey !is EcdsaPrivateKey.WithPublicKey) return null
                 if (!privateKey.curve.isBuiltIn) return null
                 require(algorithm.matchesRequiredCurve(privateKey.curve)) { "ECDSA requires ${algorithm.requiredCurve}, key uses ${privateKey.curve}" }
-                return SupremeEphemeralJvmSigner.EC(
-                    privateKey.toJcaPrivateKey(), config.jvm.v.provider, privateKey.publicKey, algorithm)
+                val imported = redactProviderFailure("Cannot import EC private key for signing") { privateKey.toJcaPrivateKey() }
+                return SupremeEphemeralJvmSigner.EC(imported, config.jvm.v.provider, privateKey.publicKey, algorithm)
             }
             else -> null
         }

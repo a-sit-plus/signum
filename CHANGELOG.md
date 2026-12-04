@@ -11,7 +11,15 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * Remove the unused `kotlinx-datetime` exports from Signum XCFrameworks (**breaking**)
 * Move `InvalidSignature` from Supreme (`at.asitplus.signum.supreme.sign`) to Indispensable (`at.asitplus.signum.indispensable.sign`), so that all signature verifiers, including third-party providers, share one failure type; a deprecated typealias remains in Supreme
 * publish javadoc redirect to save space
-* make all provider functions suspend
+* Make all provider functions `suspend`, so that providers can be backed by asynchronous or remote services (**breaking**):
+    * `InMemoryKeysProvider.createSignerForKey` and `SignatureVerifierProvider.verifierFor` are `suspend`; third-party implementations must add the `suspend` modifier to their overrides
+    * `SignatureAlgorithm.signerFor`, `EcdsaAlgorithm.signerFor` and `RsaAlgorithm.signerFor` are `suspend`
+    * `SignatureAlgorithm.verifierFor`, `SpecializedSignatureAlgorithm.verifierFor`, `Signer.makeVerifier`, `Certificate.verifier`, `TbsCertificate.verifier`, `CertificationRequest.verifier` and the deprecated `platformVerifierFor` are `suspend`
+    * Supreme: `Encryptor.encrypt` (asymmetric) is `suspend`, like `Decryptor.decrypt`
+* Support coroutine cancellation when signing (from [#474](https://github.com/a-sit-plus/signum/pull/474) by AlonsoFloo):
+    * Indispensable exposes `kotlinx-coroutines-core` as an API dependency on all targets
+    * Android Keystore: cancelling `sign`, `keyAgreement` or `trySetupUninterruptedSigning` dismisses an open biometric prompt
+    * iOS Keychain: cancelling `sign`, `keyAgreement` or `trySetupUninterruptedSigning` dismisses an open unlock prompt and throws `CancellationException`, not `UnlockFailed`; the cancelled authentication context is not reused
 * iOS Keychain:
     * Continue looking up, detecting duplicates of, and deleting legacy bundle-id-tagged keys created before Supreme 0.14.0. New keys use bundle-id-free tags for sharing across app extensions.
     * External providers can supply keys the Keychain cannot hold as a `SecKey` (e.g. CryptoKit Secure Enclave ML-DSA) through `IosKeychainOperationsProvider.generateOpaqueKey`, reusing Supreme's alias lifecycle, access control, unlock prompts and reuse, and App Attest binding
@@ -98,7 +106,11 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Let each `AESDefinition` enumerate its own instances and aggregate presets at the root. Skip providers that fail non-fatally while contributing `entries`.
     * Compare ECDSA required curves by identity in equality, matching curve selection
     * Add `SignatureAlgorithm.equalsCryptographically` and `cryptographicHashCode`, which ignore format-specific metadata such as an ECDSA required curve. Certificates and CSRs compare and hash their signature algorithms this way, so values signed with a curve-bound signer equal their decoded X.509 form, and decoded `TbsCertificate`s can be signed and verified with curve-bound signers and verifiers
-    * On Android, treat a throwing `initKeyGenSpec` as a provider decline, keep generation errors terminal, and roll back entries left by failed generation
+    * Try the next provider after a null result or a non-fatal failure. Collect failures in lookup order on exhaustion, identify requests by type, and render opaque values using type metadata only. `UnsupportedCryptoException` opts out of coroutine stack-trace recovery, so the collected failures stay attached when it crosses coroutine boundaries.
+    * Stop digest and MAC lookup on a failure after the input iterator has been obtained.
+    * Preserve unsupported PKCS#8 as byte-exact `PrivateKey.Unknown` values.
+    * Roll back Android Key Store entries left by failed key creation.
+    * Make `JavaKeyStoreOperationsProvider.createKeyPair` and `getJKSSigner` suspending (**breaking**). Add `suspend` to overrides. JKS publishes an alias after key creation and signer resolution succeed, and concurrent creates for the alias preserve the first successful entry.
     * Provider registration must not race with provider lookups
 * Provider-backed `entries` (**breaking**):
     * Remove the `Enumerable` marker interface. `Enumeration<out T>` now means "currently known values" (built-ins plus registered providers' contributions, not exhaustive), returns `Set<T>`, and may be provider-backed
@@ -114,6 +126,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * kotlinx.serialization 1.13.0
     * kotlinx.io 0.9.3
     * bignum 0.4.0
+    * Ktor 3.6.1 for the remote-provider tests
 
 ## 3.26.0 / 0.16.0
 * Fix StrongBox `PREFERRED` actually preferring strongbox, which is now the default for HW-backed keys on Android
@@ -129,6 +142,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Ktor 3.5.1
     * TestBalloon 1.0.1-K2.4.0
     * TestBalloon Addons 0.16.0
+    * KmmResult 2.0.0
 
 ## 3.25.0 (Supreme unaffected)
  * Add `challenge` to `JsonWebToken`, used in [OAuth 2.0 Attestation-Based Client Authentication](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-attestation-based-client-auth-10)

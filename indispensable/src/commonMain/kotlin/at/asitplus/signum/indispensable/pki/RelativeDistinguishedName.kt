@@ -157,14 +157,14 @@ interface AttributeTypeAndValue : Identifiable, WithSourceRepresentation {
             return this.split(regex, limit = 2)
         }
 
-        /** constructs an ATV from type-value string form (e.g., `CN=Alice`) */
+        /** Constructs an attribute from a string like `CN=Alice`. */
         fun fromString(str: String) = catchingUnwrappedAs(a = ::UnsupportedCryptoException) {
             val parts = str.splitFirstUnescaped( '=')
             if (parts.size != 2) throw Asn1Exception("Invalid ATV string: $str")
             fromString(parts[0], parts[1])
         }.getOrThrow()
 
-        /** constructs an ATV from a type-value pair */
+        /** Constructs an attribute from a type-value pair. */
         fun fromString(type: String, value: String): AttributeTypeAndValue = catchingUnwrappedAs(a = ::UnsupportedCryptoException) {
             // covered options:
             // oid=kotlinstring

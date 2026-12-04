@@ -16,7 +16,7 @@ interface KDF {
 // @Service
 /** Provider contract for performing key derivation. */
 interface KDFOperationProvider {
-    /** If the [KDF] in question is supported by this provider, perform it; otherwise, return null or throw */
+    /** Derives the key. A null result or a non-fatal exception lets the next provider try. */
     suspend fun deriveKey(kdf: KDF, salt: ByteArray, ikm: ByteArray, derivedKeyLength: BitLength): ByteArray?
 }
 
