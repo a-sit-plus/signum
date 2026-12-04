@@ -72,7 +72,7 @@ Otherwise they decode as generic values.
 1. Registers all built-in typed extensions, names and attributes. This must happen before anything is parsed.
 2. `BasicConstraints` is encoded to DER and decoded again as a generic `CertificateExtension`. With PKIX installed, the result is a `BasicConstraints` instance.
 
-Custom providers register afterwards. The built-in installation does not register any contextual serializers, because semantic classes need none.
+Custom providers register afterwards.
 The same call is needed in a program that signs certificates with _Supreme_: call `Signum.installSupreme()` as well.
 See [Extensibility](extensibility.md#registration-and-ordering) for the registry and its startup order.
 

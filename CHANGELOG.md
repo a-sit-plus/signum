@@ -131,7 +131,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * kotlinx.serialization 1.13.0
     * kotlinx.io 0.9.3
     * bignum 0.4.0
-* COSE messages modeled after _Indispensable Josef_ (**breaking**), building on Srdjan Stjepanovic's contributions in PRs [#506](https://github.com/a-sit-plus/signum/pull/506) and [#507](https://github.com/a-sit-plus/signum/pull/507); all 29 original commits remain individually attributed beneath the rewrite.
+* COSE messages modeled after _Indispensable Josef_ (**breaking**), building on Srdjan Stjepanovic's contributions in PRs [#506](https://github.com/a-sit-plus/signum/pull/506) and [#507](https://github.com/a-sit-plus/signum/pull/507)
     * `CoseHeader` is an interface. Applications define one annotated model per header, covering both buckets; reusable `X5ChainSerializer` and `CriticalHeadersSerializer` handle special properties. `EmptyCoseHeader` is the header without parameters
     * Add `CoseHeaderWrapped<H>`, mirroring `JwsHeaderWrapped`: a header with the labels placed in the unprotected bucket (`unprotectedLabels`); `fromParts` decodes the union of received buckets
     * Add raw messages `CoseSign1.Raw`, `CoseMac0.Raw` and `CoseSign.Raw` (with `CoseSign.SignatureRaw`), which hold unprotected headers as `CborRaw`. `Raw(bytes)` (accepting an outer COSE tag) and `encodeToByteArray()` are byte-exact, including unprotected parameters no model declares; `getPayload()` decodes the payload
@@ -140,17 +140,8 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Add `CoseSigner` (`sign1`, `sign`) and `CoseMacCreator` (`mac0`), taking a header with `unprotectedLabels` or a `CoseHeaderWrapped`; `COSE_Sign` keeps ordered signatures, separate body and signature headers, and one serialized payload
     * Retain received protected/payload bytes for authentication and typed reserialization, including detached versus attached-empty payloads. Typed payload creation keeps the legacy tag-24 policy
     * Check both buckets over all labels, including undeclared ones: reject duplicate labels, bucket overlaps, non-protected or dangling `crit` references, `IV` with `Partial IV`, algorithm/curve/key-ID mismatches, and unprocessed critical parameters before signing
-    * Use upstream kotlinx.serialization 1.13.0 and Kotlin 2.4.21. No fork repository or CBOR tree backend is required
     * Add `CwtClaims` for application-owned CWT implementations; `CborWebToken` implements it
-    * Remove the legacy signed/MAC factories, `CoseSigned`, `CoseMac`, `CoseBytes`, `CoseInput` and `CoseHeaderSerializer`. Compatibility implementations live only in test fixtures. See the [migration guide](https://a-sit-plus.github.io/signum/cosef-migration/)
-* Dependency Updates:
-    * Kotlin 2.4.21
-    * Bouncy Castle 1.87
-    * multibase 1.4.1
-    * kotlinx.serialization 1.13.0
-    * kotlinx.io 0.9.3
-    * bignum 0.4.0
-    * Ktor 3.6.1 for the remote-provider tests
+    * Remove the legacy signed/MAC factories, `CoseSigned`, `CoseMac`, `CoseBytes`, `CoseInput` and `CoseHeaderSerializer`. See the [migration guide](https://a-sit-plus.github.io/signum/migration/#cose-indispensable-cosef)
 
 ## 3.26.0 / 0.16.0
 * Fix StrongBox `PREFERRED` actually preferring strongbox, which is now the default for HW-backed keys on Android

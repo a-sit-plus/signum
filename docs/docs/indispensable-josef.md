@@ -21,7 +21,7 @@ access to headers and payloads.
 ## Using it in your Projects
 
 This library was built for [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html). Currently, it targets the JVM, Android,
-Apple platforms, JS and Wasm (Node.js), Linux, and Windows (MinGW). Android Native targets are added when the NDK is available.
+Apple platforms, JS and Wasm (Node.js), Linux, and Windows (MinGW).
 
 Simply declare the dependency `at.asitplus.signum:indispensable-josef:4.0.0` to get going.
 Signing needs a signing provider such as [_Supreme_](supreme.md), which is not pulled in transitively.
@@ -49,8 +49,8 @@ representations is explained in [Indispensable](indispensable.md#semantic-data-c
 | JWE header and encrypted value | `JweHeader`, `JweEncrypted` (compact serialization) | Keeps the received protected-header bytes in its own wire fields |
 | JWT claims | Application class implementing `JwtPayload`, encoded as JWS payload JSON | No |
 
-**A JWK retains no source.** Converting a key to a `JsonWebKey` and back does not remember the JWK, and decoding JOSE JSON does not fill the
-semantic source slot. The one thing that survives is the `kid`, which is carried over as the key's `jwkId`.
+**A JWK retains no source.** Converting a key to a `JsonWebKey` and back does not remember the JWK, and a key decoded from a JWK
+retains no source. The one thing that survives is the `kid`, which is carried over as the key's `jwkId`.
 The JWS and JWE wire types are different: they keep the received bytes, because signatures must verify over exactly what was received.
 
 ## Key Design Principles
@@ -233,11 +233,11 @@ fail before signing. Header members and placement are preserved without filling 
 supplied model. Header serializers must preserve the supplied algorithm, key ID, and public key.
 
 Headers are protected by default. Set `unprotectedHeaderMembers` for flattened signing or use wrapped headers for
-general signing. General signing validates all headers before signing and preserves their order. Payloads are serialized
-once per operation. Compact and flattened signing accept explicit payload and header serializers; general signing only
-needs a payload serializer because wrapped headers already cache their serialized fragments.
+general signing. General signing validates all headers before signing and preserves their order.
+Compact and flattened signing accept explicit payload and header serializers; general signing only
+needs a payload serializer, because wrapped headers carry their own.
 
-Signing retains the supplied typed payload and headers and the signer-produced signatures without reparsing them.
+Signing retains the supplied typed payload and headers and the signer-produced signatures.
 The wire data retains the serialized bytes used for signing; mutable input objects remain shared with the returned views.
 
 To verify a signature, use the stored input and signature pairs:
@@ -258,8 +258,7 @@ Check the header's `alg` against the algorithm you expect before verifying!
 Wire objects retain opaque headers and algorithms. Typed decoding supports EC and RSA signatures; it rejects other
 algorithms. Header decoding checks that `crit` is protected, nonempty, unique, and references present protected parameters.
 Signing additionally requires `processCritical = { name -> ... }` to accept every critical parameter. After decoding,
-applications must process critical semantics before accepting a verified message. Signing validates serialized authentication
-fields without invoking the custom header serializer's `deserialize()` method.
+applications must process critical semantics before accepting a verified message.
 
 For complete workflows, see [Issue and Verify a JWT](examples.md#issue-and-verify-a-jwt) and
 [Multi-Signer JWS](examples.md#multi-signer-jws).

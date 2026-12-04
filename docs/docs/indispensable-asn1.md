@@ -29,8 +29,7 @@ awesn1 started out as Signum's ASN.1 engine and has since grown up:
 
 ## Feature Comparison
 
-Every public declaration of `indispensable-asn1` and `indispensable-oids` 3.26.0 was looked up in the awesn1 0.10.1
-sources. Rows are grouped by the headings of the old page.
+The table maps every public feature of `indispensable-asn1` and `indispensable-oids` 3.26.0 to awesn1 0.10.1.
 
 | Feature (3.26.0) | awesn1 home | awesn1 docs | Status |
 |------------------|-------------|-------------|--------|

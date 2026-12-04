@@ -153,7 +153,7 @@ val CoseExamples by testSuite {
 
         // --8<-- [start:cose-sign1-buckets]
         val signed = CoseSigner(signer).sign1(
-            header = WalletHeader(
+            header = AppHeader(
                 algorithm = signer.signatureAlgorithm.toCoseAlgorithm(),
                 walletVersion = 2,
                 profile = "basic",
@@ -163,7 +163,7 @@ val CoseExamples by testSuite {
             /* (1)! */ unprotectedLabels = setOf(CoseHeaderLabel.Numeric(4)),
         )
         val bytes = signed.encodeToByteArray()
-        /* (2)! */ val received = CoseSign1<WalletHeader, ByteArray>(bytes)
+        /* (2)! */ val received = CoseSign1<AppHeader, ByteArray>(bytes)
         // --8<-- [end:cose-sign1-buckets]
         received.header.walletVersion shouldBe 2
         received.header.profile shouldBe "basic"

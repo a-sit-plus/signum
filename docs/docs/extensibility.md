@@ -196,16 +196,16 @@ Signum separates what a value means from how it is encoded. These four terms are
 
 - A **semantic class** is what a value means, independent of its encoding (for example `PublicKey`, `Signature`, `SignatureAlgorithm`, `Digest`, `CertificateExtension`, `GeneralName`).
 - A **representation** is an encoded form of a semantic value.
-- A **wire model** is a serializable format class, such as an awesn1 model (`X509AlgorithmIdentifier`, `X509CertificateExtension`), `JwsRaw` or `CoseBytes`.
+- A **wire model** is a serializable format class, such as an awesn1 model (`X509AlgorithmIdentifier`, `X509CertificateExtension`), `JwsRaw` or `CoseSign1.Raw`.
 - A **platform type** is a JCA or `SecKey` object. Platform types are never called representations.
 
-In this release, only _Indispensable_ and _Indispensable PKIX_ follow this design, with the shared source-representation machinery described below. _Indispensable Josef_ and _Indispensable Cosef_ do not: decoding a JOSE or COSE structure does not write the semantic source slot, and they keep received bytes in their own wire models instead.
+In this release, only _Indispensable_ and _Indispensable PKIX_ follow this design, with the shared source-representation machinery described below. _Indispensable Josef_ and _Indispensable Cosef_ do not: a value decoded from a JOSE or COSE structure retains no source representation. They keep received bytes in their own wire models instead.
 
 ASN.1 is the representation Signum ships with: awesn1 wire models, TLV elements and DER, plus PEM for types whose wire model has a PEM label. `toPem()` and `fromAsn1(pem)` exist only for those types.
 
 Semantic types implement `WithSourceRepresentation`. Each instance supplies a backing
 `SourceRepresentationStorage`, which holds its original decoded model when one exists. The model's
-concrete type identifies its representation; there is no separate format-key enum or source pair.
+concrete type identifies its representation.
 `sourceFormat` exposes the retained model's type name, or `<no source>` for a constructed value.
 
 Use `SignumEncodingHelpers.decodeFrom` / `encodeTo` for explicit conversions, or `decodeWith` /
@@ -215,10 +215,9 @@ Signum's ASN.1 and PEM helpers use `Signum.Der`. Its `maxInputLength` constrains
 including nested byte decoding; it does not constrain encoded output or re-check the byte size of an
 already-parsed TLV element.
 
-A decoded value retains its source wire model, and encoding it to the same model type returns that model. DER and PEM are serialized from the retained model; for the tested fixtures, this reproduces the received bytes.
+A decoded value retains its source wire model, and encoding it to the same model type returns that model. DER and PEM are serialized from the retained model.
 Encoding to another format is computed fresh, never cached, and leaves the retained source unchanged.
 Programmatically constructed values have empty storage, even after encoding. Copies of a decoded value drop its source.
-Getters and serializers do not cache generated models.
 
 Equality compares meaning, not retained bytes. Keep storage out of semantic `equals` and `hashCode`.
 
@@ -232,7 +231,7 @@ Unknown or malformed values become unknown carriers. They keep the value and the
 Conversions to and from JWK, COSE_Key and platform types (JCA, `SecKey`) exist as well, but they retain no source and are computed on demand.
 
 Keep format-specific tags on serializable wire models and select their serializers explicitly at codec
-boundaries. Semantic classes require no contextual ASN.1 registration. C509 is not implemented yet.
+boundaries. Semantic classes require no contextual ASN.1 registration.
 
 ### Writing Your Own Representation
 
@@ -311,7 +310,7 @@ decline fails with `IllegalStateException` and the sequence stays with the curre
 digest and MAC providers, including one-shot and stream-backed inputs.
 
 Digest and MAC identifiers convert through their ASN.1 providers. Use `.asn1.toDer()` and
-`fromAsn1(...)`; no contextual serializer registration is needed for the semantic classes.
+`fromAsn1(...)`.
 
 Implement `KDFOperationProvider`.
 Your KDF identifier should implement `KDF`.
@@ -711,8 +710,6 @@ selection rules. This also applies to an application-owned remote HSM store.
     device-owner authentication policy on the context through `preAuthenticateOpaque`. Override `preAuthenticateOpaque`
     (or `trySetupUninterruptedSigning`) to perform an authenticated native operation instead.
 
-The extensibility tests in the `extensibility-test` module exercise creation, fresh signer lookup, signing, verification and deletion for these adapters, including a software P-256 key as the stand-in for an opaque key on iOS.
-
 Define one DSL extension property on `PlatformSigningKeyConfigurationBase<*>._algSpecific` for your algorithm (see [DSL Extensibility](#dsl-extensibility)) and use it across the platform providers. Add a signer-option extension only when the signer needs additional configuration. This lets common code select the same algorithm on each platform.
 
 ## Platform Mappings
@@ -793,7 +790,6 @@ A custom extension implements `CertificateExtension`, including its OID, critica
 A `CertificateExtensionProvider` converts between that semantic type and `X509CertificateExtension`.
 Register it with `ServiceLoader.register<CertificateExtensionProvider>(MyExtensionProvider)`; return `null` for unsupported types or OIDs.
 Throw when the body of a recognised OID is malformed.
-No separate extension registry or contextual semantic serializer is required.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/ext/PkixProviderExamples.kt:ext-pkix-extension"
@@ -852,8 +848,8 @@ name for RFC 2253 output. `decoderFor` returns a constructor for a supported OID
 runs inside provider dispatch, so a deliberate decline lets lower-priority providers try the same input.
 The ASN.1 text adapter uses this same service; each provider can decline an OID before its payload is read.
 
-The core provider supplies standard names, aliases, and generic text attributes without a descriptor
-registry or initializing `Signum.Der` for text construction. Provider-only registration also works after earlier name lookups or DER use.
+The core provider supplies standard names, aliases, and generic text attributes; text construction does not
+initialize `Signum.Der`. Provider-only registration also works after earlier name lookups or DER use.
 Unknown dotted OIDs with supplied text become generic `TextAttributeTypeAndValue` values, with empty
 source storage. RFC 4514 `#` hex values remain explicitly encoded ASN.1 and go through ASN.1 decoding.
 
@@ -863,13 +859,13 @@ instance that retains the source representation.
 
 To retry a previously unknown value after adding a provider, decode its retained source representation.
 
-The core name types have no `isValid` member. RDN construction checks only structure, so names and
-certificates can retain uninterpreted attributes. Basic semantic constructor checks remain in place;
+RDN construction checks only structure, so names and
+certificates can retain uninterpreted attributes. Semantic constructors perform basic checks;
 certificate-path validation belongs to separate validators.
 
 Encoding back to the source format preserves its representation, including invalid payloads. Conversion
-to another format requires a supporting provider. Certificate serial-number parsing remains lenient,
-while programmatic serial-number construction remains strict.
+to another format requires a supporting provider. Certificate serial-number parsing is lenient,
+while programmatic serial-number construction is strict.
 
 `PolicyQualifierAsn1Provider` and `CsrAttributeAsn1Provider` extend policy qualifiers and certification request attributes in the same way.
 Certificate validation is a different matter: it has [interfaces only](#current-limitations).
@@ -879,7 +875,7 @@ Certificate validation is a different matter: it has [interfaces only](#current-
 Most generic structures in Signum are configured using DSL notation, for example `Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }`.
 
 This is realized using our DSL data structures.
-(For those interested, refer to `ConfigurationDSL.kt`.)
+(For those interested, refer to [`ConfigurationDSL.kt`](https://github.com/a-sit-plus/signum/blob/main/indispensable/src/commonMain/kotlin/at/asitplus/signum/dsl/ConfigurationDSL.kt).)
 
 For extensibility purposes, the DSL operates using extension properties.
 Some extension points ask you to define your own algorithm-specific options.
@@ -921,5 +917,5 @@ Keep this in mind when you name your blocks.
   You could place the same property, with or without a backing field, inside the DSL class itself.
   Note that the classes returned from `childOrNull` etc. are only accessors into the underlying generic storage defined on `DSL.Data` itself.
   Only generic accessors (the objects you call `.option` on) hold their own storage and need backing fields.
-  Refer to `ConfigurationDSL.kt` and the `DSLInheritanceDemonstration`/`DSLVarianceDemonstration` test sources if you wish to customize your DSL data structures fully.
+  Refer to [`ConfigurationDSL.kt`](https://github.com/a-sit-plus/signum/blob/main/indispensable/src/commonMain/kotlin/at/asitplus/signum/dsl/ConfigurationDSL.kt) and the [`DSLInheritanceDemonstration`](https://github.com/a-sit-plus/signum/blob/main/supreme/src/commonTest/kotlin/at/asitplus/signum/supreme/dsl/DSLInheritanceDemonstration.kt)/[`DSLVarianceDemonstration`](https://github.com/a-sit-plus/signum/blob/main/supreme/src/commonTest/kotlin/at/asitplus/signum/supreme/dsl/DSLVarianceDemonstration.kt) test sources if you wish to customize your DSL data structures fully.
   You can retrieve the configured structure using `.v` on the accessor, for example inside `JavaKeyStoreOperationsProvider.getJKSSigner`, to select the `SignatureAlgorithm` based on the key and the configuration.

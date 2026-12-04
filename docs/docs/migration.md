@@ -1071,6 +1071,9 @@ signing through a signer object, and raw messages with typed views on top that k
 | `toCoseAlgorithm()` returned a `KmmResult` and was also defined for `DataIntegrityAlgorithm`s. | `toCoseAlgorithm()` returns the `CoseAlgorithm` directly. The `DataIntegrityAlgorithm` variants were removed, and the new `Digest.toCoseAlgorithm()` returns a `CoseAlgorithm.Hash`. |
 | `CoseAlgorithm` implemented `Enumerable`. | `Enumerable` is gone, and `entries` is a `Set`. |
 | `ECCurve.toCoseCurve()` covered every curve. | `ECCurve.toCoseCurve()` throws an `UnsupportedCryptoException` for curves without a COSE mapping, such as third-party curves. |
+| `SpecializedPublicKey.toPublicKey()` and `SpecializedSymmetricKey.toSymmetricKey()` of `CoseKey` and `JsonWebKey` returned `KmmResult`s. | Both return the key and throw on invalid, missing or unsupported parameters. Cryptographic equality of a key that cannot be converted is `false`. |
+| `CoseSigner` kept one signer per algorithm. | It keeps every registered signer and selects among those with the same algorithm by key ID. See [Key Selection](indispensable-cosef.md#key-selection). |
+| ECDSA signatures were decoded independently of the curve. | The curve-specific ESP algorithms check the signature length against their curve. The generic ES algorithms do not, so verify with the curve of the key you trust. |
 | `at.asitplus.signum.indispensable.cosef.InstantLongSerializer` | Deprecated. It delegates to `at.asitplus.signum.indispensable.io.InstantLongSerializer`, which decodes every RFC 8392 NumericDate, including floating-point values. |
 
 ### Received Protected Headers
@@ -1082,6 +1085,9 @@ Signatures and MACs cover the protected header bytes, so these bytes are now kep
 * `encodeToByteArray()` writes the received message unchanged, including unprotected parameters your model does not declare, so forwarding a message no longer breaks its signature or loses parameters.
 
 See [Protected-Header Retention](indispensable-cosef.md#protected-header-retention) for an example.
+
+Messages that were valid before keep their encoding: byte-array payloads, tag-24 payloads, empty protected headers, external AAD, and the
+distinction between attached and detached payloads are unchanged. The read-only COSE views are covariant, and typed views have structural equality.
 
 ### Creating COSE_Sign1
 
@@ -1173,8 +1179,6 @@ See [Protected-Header Retention](indispensable-cosef.md#protected-header-retenti
 
     1. `toCoseKey()` returns the COSE key directly.
     2. `toPublicKey()` returns the key directly and throws on failure.
-
-[COSE Header Buckets](cosef-migration.md) covers the new design in depth: placement, detached payloads, byte preservation, critical parameters and multiple signatures.
 
 <!-- migration:jc:end -->
 

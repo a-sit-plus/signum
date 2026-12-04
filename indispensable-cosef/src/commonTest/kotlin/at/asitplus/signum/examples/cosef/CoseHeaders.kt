@@ -26,7 +26,7 @@ import kotlinx.serialization.cbor.CborLabel
 
 // --8<-- [start:cose-header-buckets]
 @Serializable
-data class WalletHeader(
+data class AppHeader(
     @CborLabel(1) override val algorithm: CoseAlgorithm,
     /* (1)! */ @CborLabel(-65537) val walletVersion: Int,
     /* (2)! */ @SerialName("profile") val profile: String,

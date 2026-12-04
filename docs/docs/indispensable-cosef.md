@@ -45,7 +45,7 @@ types of _Indispensable_.
 | `CoseSign1`, `CoseSign`, `CoseMac0` | none; these are COSE wire models | The received message (`raw`), byte-exact |
 | `CoseHeader` implementations, `CoseHeaderWrapped`, `CborWebToken` | none; these are COSE wire models | No |
 
-Decoding a COSE structure never populates the semantic source slot, and converting a `CoseKey` to a `PublicKey` retains nothing
+A value decoded from a COSE structure retains no source representation, and converting a `CoseKey` to a `PublicKey` retains nothing
 of the COSE_Key it came from. What _is_ retained is the received message: signatures and MACs are computed over its protected-header
 and payload bytes, and forwarding it must not lose parameters; see [Protected-Header Retention](#protected-header-retention) below.
 How semantic types relate to their representations is explained in [Indispensable](indispensable.md#semantic-data-classes-vs-representations)
@@ -118,7 +118,8 @@ header without parameters. Models can carry private parameters, with an integer 
 3. The key ID only helps selecting the key. The example below leaves it unprotected, so the signature does not cover it.
 
 Signing and decoding check both buckets against RFC 9052 over **all** of their labels, including those your model does not declare:
-no label twice in a bucket or in both buckets, and `crit` only in the protected one, referring to parameters present there.
+no label twice in a bucket or in both buckets, `crit` only in the protected one, referring to parameters present there, and not
+`IV` together with `Partial IV`. Header labels are integers or text strings.
 
 ## COSE_Sign1
 
@@ -151,13 +152,17 @@ To place parameters in the unprotected bucket, name their labels:
 ```
 
 1. The key ID (label 4) goes into the unprotected bucket; all other parameters stay protected. A `CoseHeaderWrapped` can be passed instead of header and labels.
-2. Decoding combines both buckets into one `WalletHeader`. `unprotectedLabels` tells you which parameters were unprotected.
+2. Decoding combines both buckets into one `AppHeader`. `unprotectedLabels` tells you which parameters were unprotected.
 
 `sign1` also takes `externalAad`, and `detached = true` creates a structure without payload. The created view then holds the payload bytes to transport
 externally in `detachedPayload`, and verification requires `signatureInput(detachedPayload = …)`. External AAD must be supplied for verification exactly as on creation.
+An attached empty byte string stays attached, and passing detached payload bytes for an attached message is rejected.
 
 &rarr; For a complete walkthrough with CWT claims and a certificate in the protected header, see
 [COSE_Sign1 as a CWT](examples.md#cose_sign1-as-a-cwt).
+
+`CwtClaims` defines the common CWT claims, like `JwtPayload` in _Indispensable Josef_. Implement it in your own claims model and narrow the
+`cwtClaims` property of your header model to that type. `CborWebToken` implements it as well. Payloads that are no CWT need not implement it.
 
 ### Raw and Typed Views
 
@@ -173,6 +178,12 @@ model and the payload type:
 
 `Raw(bytes)` and `encodeToByteArray()` are byte-exact, for raw messages and typed views alike: a forwarded message keeps its protected header,
 its payload and its unprotected header, including parameters your model does not declare and their encoding.
+Messages are written untagged; an outer COSE tag (18, 17 or 98) is accepted when parsing. A new empty protected header is written as an empty
+byte string, and a received one is kept as it was, whether it is an empty byte string or an encoded empty map.
+
+`sign1(header, payload, payloadSerializer, headerSerializer, …)` and `typed(payloadSerializer, headerSerializer)` take explicit serializers, in the
+same order as `JwsSigner` and `JwsFlattened.Raw.typed`. To embed a typed view in your own serializable classes, create its serializer with
+`CoseTypedSerializerTemplate` from the header and payload serializers.
 
 !!! warning
     Embedded inline in another serializable class (through `coseCompliantSerializer`), a COSE message is decoded and encoded by kotlinx-serialization,
@@ -180,6 +191,10 @@ its payload and its unprotected header, including parameters your model does not
     header are lost, and its encoding is normalized. The protected header and the payload stay byte-exact, so signatures and MACs still verify.
 
 ### Payloads of Unknown Structure
+
+When signing, a `ByteArray` payload is used as it is, a `CborRaw` payload is written verbatim, and any other payload is CBOR-encoded, wrapped in a
+byte string and tagged with 24. Re-serializing a typed view reuses the original payload bytes instead of encoding the decoded value again.
+For the date claims of your own CWT models, use `InstantLongSerializer`, which reads both integer and floating-point NumericDates.
 
 The payload type is usually known in advance. When it is not, decode the payload as `CborRaw`: a read-only view of a single CBOR data item that keeps
 its exact bytes and all of its tags, which is also how raw messages hold the unprotected header. Typed payloads are decoded deterministically: a byte string tagged with 24 (embedded CBOR, which is how
@@ -207,9 +222,26 @@ A `COSE_Sign` carries several signatures over the same payload, each with its ow
 3. The type arguments are the body header model, the signature header model, and the payload type. The signatures keep their order.
 4. `signatureInput(index)` builds the `Sig_structure` with context `Signature` for the signature at `index`. `trustedKeys` are the signers' public keys.
 
+All signatures share one serialization of the payload. Even with a single signature, a `COSE_Sign` is not a `COSE_Sign1`: its signature input uses
+the context `Signature` and five elements, while `COSE_Sign1` uses `Signature1` and four. The typed view interprets every signature when it is
+created, so a signature without an algorithm or with a malformed encoding fails right there; the raw message stays available for inspection and
+forwarding.
+
+### Key Selection
+
+`CoseSigner` keeps every signer you register, including several for the same algorithm. The algorithm and the key ID (`kid`) in the header select one:
+an exact key ID match takes precedence over signers without a key ID, and several exact matches are ambiguous. Without an exact match, a key ID is
+allowed only for a sole compatible signer that has no key ID of its own. Several compatible signers need a key ID that tells them apart, and unknown
+or conflicting key IDs are rejected before anything is signed. A signer's key ID is `publicKey.coseKid` where available, and key IDs are compared
+by their bytes. `CoseMacCreator` compares a supplied key ID with its own, if one is configured.
+
+!!! info
+    A key ID only selects a key. It is no trust anchor: whether a key is trusted is up to your application.
+
 ## Headers
 
-Header parameters are properties of your header models. A few of them deserve a closer look.
+Header parameters are properties of your header models. Content types, critical labels and certificate hashes have their own types,
+`CoseContentType`, `CoseHeaderLabel` and `CoseCertificateHash`, which carry their serializers. A few parameters deserve a closer look.
 
 ### x5chain
 
@@ -293,6 +325,7 @@ They are used to rebuild the signature or MAC input, for serialization, and for 
 
 `COSE_Mac0` works just like `COSE_Sign1`, but with a symmetric key and a MAC instead of a signature: `CoseMacCreator` takes the MAC algorithm and the key,
 and its `mac0` function creates the structure from a header and its placement. On the receiving side, decode the bytes as `CoseMac0` and compare the tag recomputed over `macInput()`.
+Check the tag with the algorithm and key you trust, not the ones the message names, before you use its content.
 
 &rarr; See [COSE_Mac0](examples.md#cose_mac0) for the complete flow.
 
@@ -303,7 +336,7 @@ and its `mac0` function creates the structure from a header and its placement. O
 ## Migrating
 
 Header models with explicit placement replace `CoseSigned`, `CoseMac` and the `CoseHeader` data class of earlier versions.
-The [migration guide](migration.md#cose-indispensable-cosef) compares both APIs, and [COSE Header Buckets](cosef-migration.md) covers the design and its boundaries in depth.
+The [migration guide](migration.md#cose-indispensable-cosef) compares both APIs.
 
 ## Examples
 

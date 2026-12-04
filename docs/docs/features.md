@@ -6,7 +6,6 @@ hide:
 # Signum Feature Matrix
 
 This page contains feature matrices, providing a detailed summary of what is and isn't supported.
-Every entry is backed by the sources of this release.
 
 ## Targets
 
