@@ -13,10 +13,16 @@ import io.matthewnelson.encoding.base16.Base16
 import io.matthewnelson.encoding.base64.Base64
 import io.matthewnelson.encoding.core.Decoder.Companion.decodeToByteArray
 import kotlinx.serialization.builtins.ByteArraySerializer
+import java.math.BigInteger
+import java.security.AlgorithmParameters
+import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.PublicKey
 import java.security.cert.CertificateFactory
 import java.security.spec.ECGenParameterSpec
+import java.security.spec.ECParameterSpec
+import java.security.spec.ECPoint
+import java.security.spec.ECPublicKeySpec
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import kotlin.random.Random
@@ -48,8 +54,25 @@ private val eudiwStatusListCwt = (
                 "ZcPHC3OYFRhYQH7yBmD6FZxd4AQulNQiOemIg3Ov7Onnj7I/ta3KBRNHGRI3zz12gM9mxeH5ZLh1BpLthMAIe2skglSeZo+TPCc="
         ).decodeToByteArray(Base64())
 
-private fun CoseSigned<*>.verify(publicKey: PublicKey): Boolean =
-    (protectedHeader.algorithm as CoseAlgorithm.Signature).algorithm.getJCASignatureInstance().run {
+/** Public key `11` (P-256) of the COSE working group examples. */
+private fun coseWgPublicKey(): PublicKey {
+    fun coordinate(base64Url: String) =
+        BigInteger(1, base64Url.decodeToByteArray(Base64 { encodeToUrlSafe = true; padEncoded = false }))
+
+    val parameters = AlgorithmParameters.getInstance("EC").apply { init(ECGenParameterSpec("secp256r1")) }
+        .getParameterSpec(ECParameterSpec::class.java)
+    val point = ECPoint(
+        coordinate("usWxHK2PmfnHKwXPS54m0kTcGJ90UiglWiGahtagnv8"),
+        coordinate("IBOL-C3BttVivg-lSreASjpkttcsz-1rb7btKLv8EX4"),
+    )
+    return KeyFactory.getInstance("EC").generatePublic(ECPublicKeySpec(point, parameters))
+}
+
+private fun CoseSigned<*>.verify(
+    publicKey: PublicKey,
+    algorithm: CoseAlgorithm = protectedHeader.algorithm.shouldNotBeNull(),
+): Boolean =
+    (algorithm as CoseAlgorithm.Signature).algorithm.getJCASignatureInstance().run {
         initVerify(publicKey)
         update(prepareCoseSignatureInput())
         verify(signature.jcaSignatureBytes)
@@ -107,6 +130,43 @@ val CoseProtectedHeaderVerificationTest by matrixSuite {
         cose.prepareCoseMacInput() shouldBe macStructure
         mac.doFinal(cose.prepareCoseMacInput()) shouldBe cose.tag
         cose.serialize(ByteArraySerializer()) shouldBe input
+    }
+
+    // https://github.com/cose-wg/Examples/blob/master/sign1-tests/sign-pass-01.json
+    "COSE WG sign1 example with an empty map as protected header (h'a0') verifies" {
+        // tag 18, then the array with the protected header encoded as 41A0
+        val input = cbor(
+            "D28441A0A201260442313154546869732069732074686520636F6E74656E742E584087DB0D2E5571843B78AC33ECB2830DF7" +
+                    "B6E0A4D5B7376DE336B23C591C90C425317E56127FBE04370097CE347087B233BF722B64072BEB4486BDA4031D27244F"
+        )
+
+        val cose = CoseSigned.deserialize(ByteArraySerializer(), input)
+
+        cose.wireFormat.rawProtectedHeader shouldBe cbor("A0")
+        // ToBeSign_hex of the example: body_protected is h'' (40)
+        cose.prepareCoseSignatureInput() shouldBe
+                cbor("846A5369676E617475726531404054546869732069732074686520636F6E74656E742E")
+        cose.verify(coseWgPublicKey(), CoseAlgorithm.Signature.ES256) shouldBe true
+        cose.serialize(ByteArraySerializer()) shouldBe input.drop(1).toByteArray()
+    }
+
+    // https://github.com/cose-wg/Examples/blob/master/mac0-tests/mac-pass-01.json
+    "COSE WG MAC0 example with an empty map as protected header (h'a0') verifies" {
+        val key = cbor("849B57219DAE48DE646D07DBB533566E976686457C1491BE3A76DCEA6C427188")
+        // tag 17, then the array with the protected header encoded as 41A0
+        val input = cbor(
+            "D18441A0A1010554546869732069732074686520636F6E74656E742E5820176DCE14C1E57430C13658233F41DC89AA4FA0FF" +
+                    "9B8783F23B0EF51CA6B026BC"
+        )
+
+        val cose = CoseMac.deserialize(ByteArraySerializer(), input)
+
+        cose.wireFormat.rawProtectedHeader shouldBe cbor("A0")
+        // ToMac_hex of the example: protected is h'' (40)
+        cose.prepareCoseMacInput() shouldBe cbor("84644D414330404054546869732069732074686520636F6E74656E742E")
+        val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(key, "HmacSHA256")) }
+        mac.doFinal(cose.prepareCoseMacInput()) shouldBe cose.tag
+        cose.serialize(ByteArraySerializer()) shouldBe input.drop(1).toByteArray()
     }
 
     "EUDIW status list CWT verifies" {

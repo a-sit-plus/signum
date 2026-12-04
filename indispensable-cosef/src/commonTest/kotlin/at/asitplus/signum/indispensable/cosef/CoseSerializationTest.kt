@@ -466,15 +466,16 @@ val CoseSerializationTest by matrixSuite {
         CoseMac.deserialize(ByteArraySerializer(), cose.serialize(ByteArraySerializer())) shouldBe cose
     }
 
-    "Empty protected header encoded as map is retained" {
+    "Empty protected header encoded as map is retained, but authenticated as zero-length byte string" {
         // protected header h'A0' instead of h''
         val input = "8441A0A10139010054${payloadHex}43626172".decodeToByteArray(Base16())
 
         val cose = CoseSigned.deserialize(ByteArraySerializer(), input)
         cose.protectedHeader shouldBe CoseHeader()
         cose.wireFormat.rawProtectedHeader shouldBe byteArrayOf(0xA0.toByte())
+        // RFC 9052 Section 4.4: no protected attributes means a zero-length byte string (40)
         cose.prepareCoseSignatureInput().encodeToString(Base16Strict).uppercase() shouldBe
-                "846A5369676E61747572653141A04054${payloadHex}"
+                "846A5369676E617475726531404054${payloadHex}"
         cose.serialize(ByteArraySerializer()) shouldBe input
     }
 

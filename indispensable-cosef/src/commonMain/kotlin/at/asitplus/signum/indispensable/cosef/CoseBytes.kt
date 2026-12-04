@@ -29,6 +29,8 @@ data class CoseBytes internal constructor(
      * These bytes are used for the `Sig_structure`/`MAC_structure` and for serialization, as required by
      * [RFC 9052 Section 4.4](https://www.rfc-editor.org/rfc/rfc9052.html#section-4.4): re-encoding the parsed
      * [protectedHeader] does not necessarily reproduce the authenticated bytes (e.g. due to a different key order).
+     * The one exception is an empty map (`h'a0'`): it is retained here and serialized as received, but it enters the
+     * `Sig_structure`/`MAC_structure` as a zero-length byte string, as the same section requires.
      *
      * When creating a new object (see [CoseSigned.create], [CoseMac.create]), this is the encoding of [protectedHeader].
      */
@@ -66,7 +68,12 @@ data class CoseBytes internal constructor(
     ): ByteArray = toCoseInput(externalAad, detachedPayload, "MAC0")
 
     /**
-     * Uses [rawProtectedHeader] (and not a re-encoding of [protectedHeader]) as `body_protected`.
+     * Uses [rawProtectedHeader] (and not a re-encoding of [protectedHeader]) as `body_protected`, unless it is an
+     * empty map: without protected attributes,
+     * [RFC 9052 Section 4.4](https://www.rfc-editor.org/rfc/rfc9052.html#section-4.4) (and
+     * [Section 6.3](https://www.rfc-editor.org/rfc/rfc9052.html#section-6.3) for MACs) requires a zero-length byte
+     * string, while recipients must also accept `h'a0'`
+     * ([Section 3](https://www.rfc-editor.org/rfc/rfc9052.html#section-3)).
      *
      * @param detachedPayload only to be set when [payload] is null, i.e. it is transported externally,
      * as it ignores the [payload] member
@@ -77,7 +84,7 @@ data class CoseBytes internal constructor(
         contextString: String
     ): ByteArray = CoseInputBytes(
         contextString = contextString,
-        protectedHeader = rawProtectedHeader,
+        protectedHeader = if (rawProtectedHeader.contentEquals(EMPTY_MAP)) byteArrayOf() else rawProtectedHeader,
         externalAad = externalAad,
         payload = if (detachedPayload != null) {
             require(payload == null)
@@ -130,6 +137,9 @@ data class CoseBytes internal constructor(
             coseCompliantSerializer.decodeFromByteArray(it)
     }
 }
+
+/** CBOR encoding of an empty map. */
+private val EMPTY_MAP = byteArrayOf(0xA0.toByte())
 
 /**
  * `Sig_structure`/`MAC_structure` with an already encoded protected header,

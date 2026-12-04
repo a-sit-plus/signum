@@ -33,7 +33,8 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * COSE: `ECCurve.toCoseCurve()` throws `UnsupportedCryptoException` for curves without a COSE identifier
 * COSE: Retain the protected header bytes of deserialized `CoseSigned`/`CoseMac` as received
     * Use them for `prepareCoseSignatureInput()`/`prepareCoseMacInput()` and for serialization, instead of re-encoding the parsed `CoseHeader`, as required by RFC 9052 Section 4.4
-    * Fixes verification of objects whose protected header is encoded differently than Signum would encode it (e.g. other key order, `h'a0'` instead of `h''`), as well as signatures breaking after a deserialize/serialize round trip
+    * Fixes verification of objects whose protected header is encoded differently than Signum would encode it (e.g. other key order), as well as signatures breaking after a deserialize/serialize round trip
+    * A protected header received as an empty map (`h'a0'`) is retained and serialized as is, but enters the `Sig_structure`/`MAC_structure` as a zero-length byte string, as required by RFC 9052 Section 4.4, so that signatures and MACs of such senders verify (#570)
     * Add `CoseBytes.rawProtectedHeader`; `CoseBytes` equality now compares these bytes instead of the parsed header
     * `CoseBytes.protectedHeader` is parsed from `rawProtectedHeader`; `CoseSigned`/`CoseMac` expose `protectedHeader` and `unprotectedHeader` as getters delegating to `wireFormat` (**breaking** for destructuring, as their `componentN()` functions change)
 * COSE: Add `CborRaw`, a read-only, byte-exact view of a single CBOR data item that retains all tags, for data of unknown structure

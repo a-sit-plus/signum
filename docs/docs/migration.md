@@ -1072,7 +1072,7 @@ What changed are some header value types, how received protected headers are han
 Signatures and MACs cover the protected header bytes, so these bytes are now kept exactly as they were received:
 
 * `wireFormat.rawProtectedHeader` holds the received bytes.
-* `prepareCoseSignatureInput()` and `prepareCoseMacInput()` build the input from these bytes, as RFC 9052, Section 4.4, requires. Signum 3.x re-encoded the parsed header instead, so verification failed for senders that encode their headers differently, for example in a different member order.
+* `prepareCoseSignatureInput()` and `prepareCoseMacInput()` build the input from these bytes, as RFC 9052, Section 4.4, requires (an empty map, `h'a0'`, counts as a zero-length byte string). Signum 3.x re-encoded the parsed header instead, so verification failed for senders that encode their headers differently, for example in a different member order.
 * `serialize(…)` writes the received bytes unchanged, so forwarding a message no longer breaks its signature.
 
 See [Protected-Header Retention](indispensable-cosef.md#protected-header-retention) for an example.
