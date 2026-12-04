@@ -519,7 +519,7 @@ The cursory scheme is a deliberately silly signature scheme, built only to show 
 It is, as the name suggests, not secure in the slightest: one bit of key, one bit of signature, and an attacker who needs nothing more than a coin toss.
 It is registered as a custom provider and then behaves like any other algorithm: signing, verification, ASN.1 and X.509 all work.
 Please do not protect anything you care about with it, not even a single bit.
-JOSE and COSE have closed algorithm sets, so a custom scheme cannot be used there; see [Current Limitations](extensibility.md#current-limitations).
+A COSE structure additionally needs a [COSE provider](extensibility.md#cose), which this example does not include. JOSE has a closed algorithm set; see [Current Limitations](extensibility.md#current-limitations).
 
 The scheme's types come first: an algorithm, a signature, a public key and a private key. Each semantic class carries its own source storage.
 

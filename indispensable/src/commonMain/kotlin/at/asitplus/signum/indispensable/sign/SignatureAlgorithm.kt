@@ -51,6 +51,7 @@ interface SignatureAlgorithm : WithSourceRepresentation {
         init { Signum.installIndispensable() }
 
         /** Currently known signature algorithms, as contributed by registered [Asn1SignatureAlgorithmProvider]s. */
+        @OptIn(SignumInternals::class)
         override val entries: Set<SignatureAlgorithm>
             get() = providerEntries<Asn1SignatureAlgorithmProvider, _> { knownAlgorithms }
 

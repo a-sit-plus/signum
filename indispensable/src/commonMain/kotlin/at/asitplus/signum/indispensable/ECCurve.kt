@@ -3,6 +3,7 @@ package at.asitplus.signum.indispensable
 import at.asitplus.awesn1.*
 import at.asitplus.signum.Enumeration
 import at.asitplus.signum.Signum
+import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.providerEntries
 import at.asitplus.signum.indispensable.digest.Digest
@@ -41,6 +42,7 @@ interface ECCurve : Identifiable {
         }
 
         /** Currently known curves: built-ins plus curves contributed by registered [ECCurveProvider]s. */
+        @OptIn(SignumInternals::class)
         override val entries: Set<ECCurve>
             get() = providerEntries<ECCurveProvider, _> { curves }
 

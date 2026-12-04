@@ -171,6 +171,27 @@ sealed class CoseKeyParams : SpecializedPublicKey {
     }
 
 
+    /**
+     * Parameters of keys of the "AKP" (algorithm key pair, `kty` 7) key type of
+     * [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964.html), which carry the public key as a single opaque value and
+     * are interpreted according to [CoseKey.algorithm]. Signum uses these parameters for every key type contributed by
+     * a [CoseKeyFormatProvider]; none of its built-in key types does.
+     *
+     * As the parameters alone do not determine a public key, convert the whole [CoseKey] using [CoseKey.toPublicKey].
+     */
+    data class AkpParams(
+        val pub: ByteArray? = null,
+        val priv: ByteArray? = null,
+    ) : CoseKeyParams() {
+        override fun equals(other: Any?) =
+            this === other || (other is AkpParams && pub.contentEquals(other.pub) && priv.contentEquals(other.priv))
+
+        override fun hashCode() = 31 * pub.contentHashCode() + priv.contentHashCode()
+
+        override fun toPublicKey(): PublicKey =
+            throw IllegalArgumentException("AKP parameters do not determine a public key, use CoseKey.toPublicKey()")
+    }
+
     data class SymmKeyParams(
         val k: ByteArray,
     ) : CoseKeyParams() {

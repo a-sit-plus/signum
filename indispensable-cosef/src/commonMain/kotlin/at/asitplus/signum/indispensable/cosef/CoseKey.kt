@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.cosef
 
+import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.cosef.io.Base16Strict
@@ -10,6 +11,7 @@ import at.asitplus.signum.indispensable.mac.MessageAuthenticationCode
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
+import at.asitplus.signum.indispensable.sign.RsaAlgorithm
 import at.asitplus.signum.indispensable.sign.RsaPublicKey
 import at.asitplus.signum.indispensable.symmetric.*
 import com.ionspin.kotlin.bignum.integer.Sign
@@ -99,10 +101,19 @@ data class CoseKey(
 
     /**
      * Converts this key to a [PublicKey]. More details in [CoseKeyParams.RsaParams.toPublicKey],
-     * [CoseKeyParams.EcYBoolParams.toPublicKey] or [CoseKeyParams.EcYByteArrayParams.toPublicKey]
+     * [CoseKeyParams.EcYBoolParams.toPublicKey] or [CoseKeyParams.EcYByteArrayParams.toPublicKey].
+     * Keys of types other than EC2, RSA and symmetric ones are converted by the registered [CoseKeyFormatProvider]s.
+     *
+     * @throws IllegalArgumentException if the parameters of a built-in key type are missing or invalid.
+     * @throws UnsupportedCryptoException if no provider can convert a key of a contributed type.
      */
     override fun toPublicKey(): PublicKey =
-        requireNotNull(keyParams) { "No public key parameters!" }.toPublicKey().apply { coseKid = keyId }
+        when (type) {
+            CoseKeyType.EC2, CoseKeyType.RSA, CoseKeyType.SYMMETRIC ->
+                requireNotNull(keyParams) { "No public key parameters!" }.toPublicKey()
+
+            else -> ServiceLoader.load<CoseKeyFormatProvider>().get(type) { toPublicKey(this@CoseKey) }
+        }.apply { coseKid = keyId }
 
 
     @Deprecated("To be removed in next release")
@@ -182,9 +193,13 @@ fun SymmetricKey<*>.toCoseKey(
 
 
 /**
- * Converts a [PublicKey] to a [CoseKey].
- * If [algorithm] is not set the key can be used for any algorithm with the same key type (RFC 8152).
+ * Converts a [PublicKey] to a [CoseKey]. Keys other than EC and RSA are converted by the registered
+ * [CoseKeyFormatProvider]s.
+ *
+ * If [algorithm] is not set the key can be used for any algorithm with the same key type (RFC 8152). Providers may set
+ * it nonetheless, e.g. for the AKP key type, which requires it.
  * @throws IllegalArgumentException for invalid key type and algorithm pairs
+ * @throws UnsupportedCryptoException if the key has no COSE representation for [algorithm]
  */
 @Throws(Throwable::class)
 fun PublicKey.toCoseKey(
@@ -217,7 +232,9 @@ fun PublicKey.toCoseKey(
             }
 
         is RsaPublicKey ->
-            if ((algorithm != null) && (algorithm !in listOf(
+            if ((algorithm != null) &&
+                !(algorithm is CoseAlgorithm.Signature.Custom && algorithm.algorithm is RsaAlgorithm) &&
+                (algorithm !in listOf(
                     CoseAlgorithm.Signature.PS256,
                     CoseAlgorithm.Signature.PS384,
                     CoseAlgorithm.Signature.PS512,
@@ -237,7 +254,9 @@ fun PublicKey.toCoseKey(
                     keyId = keyId,
                     algorithm = algorithm
                 )
-        else -> throw UnsupportedCryptoException("COSE/JOSE providerize TODO")
+        else -> ServiceLoader.load<CoseKeyFormatProvider>()
+            .get(this) { toCoseKey(it, algorithm) }
+            .copy(keyId = keyId)
     }
 
 
@@ -499,6 +518,49 @@ object CoseKeySerializer : KSerializer<CoseKey> {
 
     }
 
+    /** Key types contributed by a [CoseKeyFormatProvider], see [CoseKeyParams.AkpParams]. */
+    @Serializable
+    private class CoseAkpKeySerialContainer(
+        @CborLabel(1)
+        @SerialName("kty")
+        val type: CoseKeyType,
+        @CborLabel(2)
+        @SerialName("kid")
+        @ByteString
+        val keyId: ByteArray? = null,
+        @CborLabel(3)
+        @SerialName("alg")
+        val algorithm: CoseAlgorithm? = null,
+        @CborLabel(4)
+        @SerialName("key_ops")
+        val operations: Array<CoseKeyOperation>? = null,
+        @CborLabel(5)
+        @SerialName("Base IV")
+        @ByteString
+        val baseIv: ByteArray? = null,
+        @CborLabel(-1)
+        @SerialName("pub")
+        @ByteString
+        val pub: ByteArray? = null,
+        @CborLabel(-2)
+        @SerialName("priv")
+        @ByteString
+        val priv: ByteArray? = null,
+    ) : SerialContainer {
+        constructor(src: CoseKey) : this(
+            type = src.type,
+            keyId = src.keyId,
+            algorithm = src.algorithm,
+            operations = src.operations,
+            baseIv = src.baseIv,
+            pub = (src.keyParams as CoseKeyParams.AkpParams).pub,
+            priv = src.keyParams.priv,
+        )
+
+        override fun toCoseKey() =
+            CoseKey(type, keyId, algorithm, operations, baseIv, CoseKeyParams.AkpParams(pub, priv))
+    }
+
     override val descriptor: SerialDescriptor
         get() = UncompressedCompoundCoseKeySerialContainer.serializer().descriptor
 
@@ -572,7 +634,7 @@ object CoseKeySerializer : KSerializer<CoseKey> {
                                 if (currentType != null) {
                                     val deser = when (currentType) {
                                         CoseKeyType.EC2 -> CoseEllipticCurveSerializer
-                                        CoseKeyType.RSA, CoseKeyType.SYMMETRIC -> ByteArraySerializer()
+                                        else -> ByteArraySerializer()
                                     }
                                     nKCrv = decodeNullableSerializableElement(
                                         mapDescriptor,
@@ -676,6 +738,19 @@ object CoseKeySerializer : KSerializer<CoseKey> {
                 ).toCoseKey()
             }
 
+            else -> {
+                if (y != null || isCompressed || d != null)
+                    throw SerializationException("Unsupported COSE key parameters for key type $decodedType")
+                CoseAkpKeySerialContainer(
+                    decodedType,
+                    keyId,
+                    alg,
+                    keyOps,
+                    baseIv,
+                    nKCrv?.let { it as? ByteArray ?: throw SerializationException("COSE key parameter pub is no byte string") },
+                    xOrE,
+                ).toCoseKey()
+            }
         }
     }
 
@@ -689,6 +764,11 @@ object CoseKeySerializer : KSerializer<CoseKey> {
             is CoseKeyParams.SymmKeyParams -> encoder.encodeSerializableValue(
                 CoseSymmKeySerialContainer.serializer(),
                 CoseSymmKeySerialContainer(value)
+            )
+
+            is CoseKeyParams.AkpParams -> encoder.encodeSerializableValue(
+                CoseAkpKeySerialContainer.serializer(),
+                CoseAkpKeySerialContainer(value)
             )
 
             else -> encoder.encodeSerializableValue(
