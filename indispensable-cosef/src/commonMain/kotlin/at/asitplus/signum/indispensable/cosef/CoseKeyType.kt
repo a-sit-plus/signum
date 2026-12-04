@@ -1,5 +1,7 @@
 package at.asitplus.signum.indispensable.cosef
 
+import at.asitplus.signum.Enumeration
+
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -9,11 +11,43 @@ import at.asitplus.signum.indispensable.cosef.io.decodeIntExact
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
+/**
+ * COSE key type (`kty`), see the [COSE Key Types registry](https://www.iana.org/assignments/cose/cose.xhtml#key-type)
+ * and RFC 9053 Section 7. Values are compared by identity; [entries] lists all of them.
+ */
 @Serializable(with = CoseKeyTypeSerializer::class)
-enum class CoseKeyType(val value: Int) {
-    EC2(2),
-    RSA(3),
-    SYMMETRIC(4)
+class CoseKeyType private constructor(
+    /** The name of this key type, as the former enum constant. */
+    val name: String,
+    /** The COSE `kty` value. */
+    val value: Int,
+) {
+    override fun toString(): String = name
+
+    companion object : Enumeration<CoseKeyType> {
+        /** Elliptic curve keys with x and y coordinate (RFC 9053 Section 7.1.1). */
+        val EC2 = CoseKeyType("EC2", 2)
+
+        /** RSA keys (RFC 8230 Section 4). */
+        val RSA = CoseKeyType("RSA", 3)
+
+        /** Symmetric keys (RFC 9053 Section 7.3). */
+        val SYMMETRIC = CoseKeyType("SYMMETRIC", 4)
+
+        override val entries: Set<CoseKeyType> by lazy { linkedSetOf(EC2, RSA, SYMMETRIC) }
+
+        @Deprecated("CoseKeyType is no longer an enum", ReplaceWith("entries.toTypedArray()"))
+        fun values(): Array<CoseKeyType> = entries.toTypedArray()
+
+        @Deprecated(
+            "CoseKeyType is no longer an enum",
+            ReplaceWith(
+                "entries.firstOrNull { it.name == name } ?: throw IllegalArgumentException(\"No CoseKeyType named \$name\")"
+            )
+        )
+        fun valueOf(name: String): CoseKeyType =
+            entries.firstOrNull { it.name == name } ?: throw IllegalArgumentException("No CoseKeyType named $name")
+    }
 }
 
 object CoseKeyTypeSerializer : KSerializer<CoseKeyType> {

@@ -20,10 +20,6 @@ interface Signature : WithSourceRepresentation, AbstractSignature {
 
     override fun withSignatureAlgorithm(signatureAlgorithm: SignatureAlgorithm) = this
 
-    // TODO: providerize this; the names do not need to be preserved
-    val joseBytes: ByteArray get() = TODO("providerize JOSE/COSE for generic provider-provided signature types")
-    val coseBytes: ByteArray get() = joseBytes
-
     val humanReadableString: String get() = "${this::class.simpleName ?: "Signature"}(signature=${this@Signature.asn1.toTlv().prettyPrint()})"
 
     @Deprecated(message = "Signature types migrated out of Signature as part of providerization",

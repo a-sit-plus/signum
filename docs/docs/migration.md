@@ -150,7 +150,7 @@ The third column states what happens to code that still uses the old name: it ei
 | `CryptoSignature` | `Signature` | Deprecated alias |
 | `CryptoSignature.EC` / `.RSA` | `EcdsaSignature` / `RsaSignature` | Breaks. The deprecated aliases `Signature.EC` / `.RSA` compile |
 | `CryptoSignature.EC.fromRawBytes`, `parseFromJca` and `parseFromJcaP1363` | `EcdsaSignature.fromP1363Bytes` and `EcdsaSignature.fromRawSignatureValue` | Breaks. The deprecated `EcdsaSignature.fromRawBytes`, `parseFromJca` and `parseFromJcaP1363` compile |
-| `CryptoSignature.RawByteEncodable` / `.NotRawByteEncodable` / `.rawByteArray` | `Signature.joseBytes` and `.coseBytes`, `EcdsaSignature.DefiniteLength.p1363Bytes` and `RsaSignature.rawBytes` | Breaks |
+| `CryptoSignature.RawByteEncodable` / `.NotRawByteEncodable` / `.rawByteArray` | The extension properties `Signature.joseBytes` (import from `at.asitplus.signum.indispensable.josef`) and `Signature.coseBytes` (from `…indispensable.cosef`), `EcdsaSignature.DefiniteLength.p1363Bytes` and `RsaSignature.rawBytes` | Breaks |
 | `CryptoSignature.CryptoSignatureSerializer` | None. Keys and signatures are not kotlinx-serializable | Breaks |
 | `SpecializedCryptoPublicKey` / `toCryptoPublicKey()` | `SpecializedPublicKey` / `toPublicKey()` | Deprecated alias and member. `toCryptoPublicKey()` no longer returns a `KmmResult` |
 | `CryptoPrivateKey.fromIosEncoded(…)` | `SecKeyRef?.toPrivateKey()` on iOS | Deprecated `PrivateKey.fromIosEncoded`, which throws instead of returning a `KmmResult` |
@@ -909,7 +909,13 @@ _Indispensable Josef_ was reworked around typed JWS views. In short:
 | `JsonWebKey.fromIosEncoded(…)` | Removed. Use `PublicKey.toJsonWebKey()`. |
 | `JsonWebKey.curve` used the serializer of `ECCurve`. | `JsonWebKey.curve` uses `JwkCurveSerializer`, which knows P-256, P-384 and P-521 only. Encoding a JWK on any other curve throws. |
 | `ES256`, `ES384` and `ES512` mapped to ECDSA without a curve. | `ES256`, `ES384` and `ES512` map to `EcdsaAlgorithm`s bound to P-256, P-384 and P-521, as RFC 7518 requires. Compare algorithms with `equalsCryptographically`. |
-| JOSE algorithms implemented `Enumerable`, and `entries` was a `Collection`. | `Enumerable` is gone, and `entries` is a `Set`. |
+| JOSE algorithms implemented `Enumerable`, and `entries` was a `Collection`. | `Enumerable` is gone, and `entries` is a `Set`. `JwsAlgorithm.entries`, `JwsAlgorithm.Signature.entries` and `JsonWebAlgorithm.entries` are computed on each access from the registered providers, MAC and JWE algorithms first. |
+| `JwsAlgorithm`, `JwsAlgorithm.Signature`, `.EC`, `.RSA`, `.MAC` and `JweAlgorithm` were sealed, so `when` over them could be exhaustive. | They are open, since JWS signature algorithms come from providers (see [JOSE and COSE](extensibility.md#jose-and-cose)). Add an `else` branch to `when`. Values are compared by identity. |
+| `JweEncryption` and `JwkType` were enums. | They are classes with the same constants and `name` on their companion. `values()` and `valueOf()` are deprecated in favour of `entries`; `ordinal`, `Comparable`, `EnumSet`/`EnumMap` and exhaustive `when` are gone. |
+| `JweAlgorithm`s were equal if their identifiers were, so `JweAlgorithm.UNKNOWN("A128KW")` equalled `JweAlgorithm.A128KW`. | Known algorithms compare by identity. `UNKNOWN` only equals another `UNKNOWN` with the same identifier. |
+| `SignatureAlgorithm.toJwsAlgorithm()` returned a `KmmResult<JwsAlgorithm>`. | It returns `JwsAlgorithm.Signature` and throws `UnsupportedCryptoException` for algorithms without a JWS identifier. |
+| `JwsAlgorithmSerializer` threw `NoSuchElementException` for unknown identifiers. | It throws `SerializationException`. |
+| `JwsAlgorithm.Signature.digest` | Deprecated. Use `algorithm.preHashedSignatureFormat`. |
 | `JweAlgorithm.Symmetric.algorithm` and `JweEncryption.algorithm` had three type parameters. | They have two. |
 | `JweEncrypted.deserialize(…)` returned a `KmmResult`. | It returns the value and throws on failure. |
 | `JweEncryption.text` | Deprecated. Use `identifier`. |
@@ -1048,7 +1054,7 @@ Parsing never verified the signature, and still does not. Verify it with `signat
 
 _Indispensable Cosef_ follows the reworked JOSE module: header models owned by your application with explicit placement of their parameters,
 signing through a signer object, and raw messages with typed views on top that keep the received bytes. `CoseSigned`, `CoseMac`, `CoseBytes`, `CoseInput` and the `prepare`, `create`, `serialize` flow are gone.
-`CoseKey` and `CoseAlgorithm` keep their structure; only `KmmResult` is gone there.
+`CoseKey` keeps its structure; only `KmmResult` is gone there. `CoseAlgorithm` and the COSE key types are no longer sealed or enums (see the table below).
 
 ### Changed Types and Functions
 
@@ -1069,7 +1075,9 @@ signing through a signer object, and raw messages with typed views on top that k
 | `CryptoPublicKey.toCoseKey(…)`, `CoseKey.toCryptoPublicKey()`, `CoseKey.fromDid(…)` and `CoseKey.fromCoordinates(…)` returned `KmmResult`s. | `PublicKey.toCoseKey(…)`, `CoseKey.toPublicKey()`, `CoseKey.fromDid(…)` and `CoseKey.fromCoordinates(…)` return the value and throw on failure. |
 | `CoseKey.fromIosEncoded(…)` | Removed. Use `PublicKey.toCoseKey()`. |
 | `toCoseAlgorithm()` returned a `KmmResult` and was also defined for `DataIntegrityAlgorithm`s. | `toCoseAlgorithm()` returns the `CoseAlgorithm` directly. The `DataIntegrityAlgorithm` variants were removed, and the new `Digest.toCoseAlgorithm()` returns a `CoseAlgorithm.Hash`. |
-| `CoseAlgorithm` implemented `Enumerable`. | `Enumerable` is gone, and `entries` is a `Set`. |
+| `CoseAlgorithm` implemented `Enumerable`. | `Enumerable` is gone, and `entries` is a `Set`. `CoseAlgorithm.entries`, `DataIntegrity.entries` and `Signature.entries` are computed on each access from the registered providers, the algorithms that are not provider-based first. |
+| `CoseAlgorithm` and its families (`Signature`, `MAC`, `SymmetricEncryption`, `Hash`, `HPKE`, …) and `CoseKeyParams` were sealed, so `when` over them could be exhaustive. | They are open, since COSE signature algorithms come from providers (see [JOSE and COSE](extensibility.md#jose-and-cose)). Add an `else` branch to `when`. Values are compared by identity. |
+| `CoseKeyType`, `CoseEllipticCurve` and `CoseKeyOperation` were enums. | They are classes with the same constants and `name` on their companion. `values()` and `valueOf()` are deprecated in favour of `entries`; `ordinal`, `Comparable`, `EnumSet`/`EnumMap` and exhaustive `when` are gone. |
 | `ECCurve.toCoseCurve()` covered every curve. | `ECCurve.toCoseCurve()` throws an `UnsupportedCryptoException` for curves without a COSE mapping, such as third-party curves. |
 | `SpecializedPublicKey.toPublicKey()` and `SpecializedSymmetricKey.toSymmetricKey()` of `CoseKey` and `JsonWebKey` returned `KmmResult`s. | Both return the key and throw on invalid, missing or unsupported parameters. Cryptographic equality of a key that cannot be converted is `false`. |
 | `CoseSigner` kept one signer per algorithm. | It keeps every registered signer and selects among those with the same algorithm by key ID. See [Key Selection](indispensable-cosef.md#key-selection). |

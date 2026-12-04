@@ -16,12 +16,15 @@ interface JsonWebAlgorithm {
     val identifier: String
 
     companion object : Enumeration<JsonWebAlgorithm> {
-        // Cached because this set is static (closed) and never changes at runtime.
-        // If this type is ever opened to providers, this must become a computed getter (e.g. via providerEntries),
-        // since provider registration stays mutable after first access.
-        override val entries: Set<JsonWebAlgorithm> by lazy {
-            JwsAlgorithm.entries + JweAlgorithm.entries
-        }
+        /**
+         * Currently known algorithms: the families that are not provider-based first ([JwsAlgorithm.MAC.entries],
+         * [JweAlgorithm.entries]), then [JwsAlgorithm.Signature.entries]. Computed on each access.
+         */
+        override val entries: Set<JsonWebAlgorithm>
+            get() = LinkedHashSet<JsonWebAlgorithm>(JwsAlgorithm.MAC.entries).apply {
+                addAll(JweAlgorithm.entries)
+                addAll(JwsAlgorithm.Signature.entries)
+            }
     }
 
     /** An algorithm identifier that is neither a known [JwsAlgorithm] nor a known [JweAlgorithm]. */
@@ -31,14 +34,16 @@ interface JsonWebAlgorithm {
     }
 }
 
-/** Serializes a [JsonWebAlgorithm] as its [JsonWebAlgorithm.identifier]; unrecognized identifiers are decoded as [JsonWebAlgorithm.UNKNOWN]. */
+/**
+ * Serializes a [JsonWebAlgorithm] as its [JsonWebAlgorithm.identifier]. Decoding searches [JsonWebAlgorithm.entries]
+ * (MAC and JWE algorithms before signature algorithms); unrecognized identifiers are decoded as [JsonWebAlgorithm.UNKNOWN].
+ */
 object JwaSerializer : KSerializer<JsonWebAlgorithm> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("JwaSerializer", PrimitiveKind.STRING)
 
     override fun deserialize(decoder: Decoder): JsonWebAlgorithm {
         val decoded = decoder.decodeString()
-        return JwsAlgorithm.entries.firstOrNull { it.identifier == decoded }
-            ?: JweAlgorithm.entries.firstOrNull { it.identifier == decoded }
+        return JsonWebAlgorithm.entries.firstOrNull { it.identifier == decoded }
             ?: JsonWebAlgorithm.UNKNOWN(decoded)
     }
 

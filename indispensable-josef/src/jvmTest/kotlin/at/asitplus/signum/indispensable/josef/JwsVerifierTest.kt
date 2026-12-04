@@ -185,4 +185,34 @@ val JwsVerifierTest by matrixSuite {
             verifier.verify(changedUnprotected.signatureInputs[index], signature) shouldBe SignatureVerifier.Success
         }
     }
+
+    "RSA signatures not exactly as long as the modulus decode but do not verify" - {
+        data(
+            listOf<Pair<String, (ByteArray) -> ByteArray?>>(
+                "zero-prefixed" to { byteArrayOf(0) + it },
+                "short (leading zero byte stripped)" to { if (it[0] == 0.toByte()) it.copyOfRange(1, it.size) else null },
+            ),
+            nameFn = { it.first },
+        ) test { (_, change) ->
+            val signer = Signer.Ephemeral {
+                rsa {
+                    bits = 2048
+                    digest = Digest.SHA256
+                    padding = RsaAlgorithm.Padding.PKCS1
+                }
+            }
+            val jwsSigner = JwsSigner(listOf(signer))
+            // A short signature needs a signature value with a leading zero byte; search the payloads for one.
+            val (wire, changed) = generateSequence(0) { it + 1 }.take(20_000).firstNotNullOf { index ->
+                val wire = jwsSigner.signFlattened(
+                    SigningHeader(algorithm = JwsAlgorithm.Signature.RS256), SigningPayload("alice-$index"),
+                ).raw
+                change(wire.plainSignature)?.let { wire to it }
+            }
+            val decoded = wire.copy(plainSignature = changed).decodeForVerification()
+
+            decoded.signature.joseBytes shouldBe changed
+            shouldThrow<InvalidSignature> { signer.makeVerifier().verify(decoded.signatureInput, decoded.signature) }
+        }
+    }
 }

@@ -56,6 +56,7 @@ markdown_extensions:
       dedent_subsections: true
       base_path:
         - ../examples-cryptography-kotlin/src/jsTest/kotlin
+        - ../cosef-mldsa/src/supremeTest/kotlin
         - ../extensibility-test/src/androidDeviceTest/kotlin
         - ../extensibility-test/src/commonTest/kotlin
         - ../extensibility-test/src/iosTest/kotlin
@@ -66,6 +67,7 @@ markdown_extensions:
         - ../indispensable/src/commonTest/kotlin
         - ../indispensable/src/iosTest/kotlin
         - ../indispensable/src/jvmTest/kotlin
+        - ../josef-mldsa/src/supremeTest/kotlin
         - ../supreme/src/androidDeviceTest/kotlin
         - ../supreme/src/commonTest/kotlin
         - ../supreme/src/iosTest/kotlin

@@ -425,7 +425,7 @@ fun PublicKey.toJsonWebKey(keyId: String? = this.jwkId): JsonWebKey =
                 e = e.magnitude
             )
 
-        else -> throw UnsupportedCryptoException("COSE/JOSE providerize TODO")
+        else -> throw UnsupportedCryptoException("No JWK representation for ${this::class.simpleName} (only EC and RSA keys are supported)")
     }
 
 /**

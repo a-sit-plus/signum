@@ -2,6 +2,7 @@ import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.cosef.CborWebToken
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
 import at.asitplus.signum.indispensable.cosef.CoseSign1
+import at.asitplus.signum.indispensable.cosef.coseBytes
 import at.asitplus.signum.indispensable.cosef.EmptyCoseHeader
 import at.asitplus.signum.indispensable.cosef.legacy.CoseHeader
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer

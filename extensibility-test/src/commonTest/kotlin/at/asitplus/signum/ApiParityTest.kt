@@ -235,6 +235,41 @@ val ApiParityTest by matrixSuite {
         signer.calls shouldBe 1
     }
 
+    "decoded JWS and COSE signatures" - {
+        suspend fun jws() = JwsCompact<JoseHeader, String>(
+            JwsSigner(listOf(Signer.Ephemeral { ec {} })).signCompact(JoseHeader(JwsAlgorithm.Signature.ES256), "payload").toString()
+        )
+        suspend fun cose() = CoseSign1<CoseAppHeader, ByteArray>(
+            CoseSigner(Signer.Ephemeral { ec {} }).sign1(CoseAppHeader(CoseAlgorithm.Signature.ES256), byteArrayOf(1)).encodeToByteArray()
+        )
+
+        "retain their format-specific signature value as source" {
+            jws().signature.sourceFormat shouldBe "JwsSignatureValue"
+            cose().signature.sourceFormat shouldBe "CoseSignatureValue"
+        }
+        "re-encode to the received bytes" {
+            jws().let { it.signature.joseBytes shouldBe it.raw.plainSignature }
+            cose().let { it.signature.coseBytes shouldBe it.raw.plainSignature }
+        }
+        "encode to the other format identically, since both use IEEE P1363" {
+            jws().let { it.signature.coseBytes shouldBe it.raw.plainSignature }
+            cose().let { it.signature.joseBytes shouldBe it.raw.plainSignature }
+        }
+    }
+
+    "both mappings reject algorithms without an identifier with UnsupportedCryptoException" - {
+        data(
+            listOf(
+                "ECDSA with SHA-1" to EcdsaAlgorithm(Digest.SHA1),
+                "RSA-PSS with an empty salt" to RsaAlgorithm(RsaAlgorithm.Parameters.PssPadded(Digest.SHA256, saltLength = 0u)),
+            ),
+            nameFn = { it.first },
+        ) - { (_, algorithm) ->
+            "JOSE" { shouldThrow<UnsupportedCryptoException> { algorithm.toJwsAlgorithm() } }
+            "COSE" { shouldThrow<UnsupportedCryptoException> { algorithm.toCoseAlgorithm() } }
+        }
+    }
+
     "both selectors reject an incompatible public key before signing" {
         val ec = Signer.Ephemeral { ec {} }
         val incompatible = ObservedSigner(object : Signer by ec {

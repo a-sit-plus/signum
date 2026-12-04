@@ -51,7 +51,7 @@ class CoseHeaderWrapped<out H : CoseHeader> private constructor(
          * zero-length byte string.
          *
          * @throws IllegalArgumentException if the buckets violate RFC 9052, or [serializer] does not reproduce the
-         * algorithm, key ID or critical parameters of [header]
+         * algorithm identifier, key ID or critical parameters of [header]
          */
         @Throws(IllegalArgumentException::class, SerializationException::class)
         operator fun <H : CoseHeader> invoke(
@@ -64,7 +64,10 @@ class CoseHeaderWrapped<out H : CoseHeader> private constructor(
             val (unprotected, protected) = encoded.labelledEntries().partition { it.label in unprotectedLabels }
             val protectedBytes = if (protected.isEmpty()) byteArrayOf() else protected.toMapBytes()
             val wrapped = fromParts(serializer, protectedBytes, CborRaw.deserialize(unprotected.toMapBytes()), serialFormat)
-            require(wrapped.header.algorithm == header.algorithm && wrapped.header.kid.contentEquals(header.kid) &&
+            // Algorithms are compared by identifier: a provider may shadow a built-in identifier, in which case the
+            // header decodes to the shadow, while the identifier on the wire is unchanged.
+            require(wrapped.header.algorithm?.coseValue == header.algorithm?.coseValue &&
+                    wrapped.header.kid.contentEquals(header.kid) &&
                     wrapped.header.criticalHeaders == header.criticalHeaders) { "Header serializer changed authentication parameters" }
             return wrapped
         }
