@@ -29,19 +29,16 @@ class KotlinEcdsaVerifier
     /**
      * Verifies [sig] over [data].
      *
-     * @throws InvalidSignature if the signature is invalid
-     * @throws IllegalArgumentException if [sig] is not an ECDSA signature or does not fit the key's curve
+     * @throws InvalidSignature if the signature is invalid, including if it does not fit the key's curve
+     * @throws IllegalArgumentException if [sig] is not an ECDSA signature
      */
     override suspend fun verify(data: SignatureInput, sig: Signature): SignatureVerifier.Success {
         require(sig is EcdsaSignature)
             { "Attempted to validate ${sig::class.simpleName} signature using EC public key" }
+        requireSignatureFitsCurve(sig)
 
         val curve = publicKey.curve
 
-        when (sig) {
-            is EcdsaSignature.DefiniteLength -> require(sig.scalarByteLength == curve.scalarLength.bytes)
-            is EcdsaSignature.IndefiniteLength -> { val _ = sig.withCurve(curve) /* validate */ }
-        }
         if (!((sig.r > 0) && (sig.r < curve.order))) {
             throw InvalidSignature("r is not in [1,n-1] (r=${sig.r}, n=${curve.order})")
         }

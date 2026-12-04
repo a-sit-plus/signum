@@ -50,7 +50,13 @@ abstract class SupremeJVMVerifier(algorithm: SignatureAlgorithm, key: PublicKey,
         : SupremeJVMVerifier(signatureAlgorithm, publicKey.also {
             it.curve.requireBuiltIn()
             require(signatureAlgorithm.matchesRequiredCurve(it.curve)) { "ECDSA requires ${signatureAlgorithm.requiredCurve}, key uses ${it.curve}" }
-        }, provider), at.asitplus.signum.indispensable.sign.EcdsaVerifier
+        }, provider), at.asitplus.signum.indispensable.sign.EcdsaVerifier {
+        /** Rejects signatures that do not fit the key's curve (e.g. zero-padded scalars), which the JCA cannot see. */
+        override suspend fun verify(data: SignatureInput, sig: Signature): SignatureVerifier.Success {
+            requireSignatureFitsCurve(sig)
+            return super.verify(data, sig)
+        }
+    }
 
     class Rsa(override val signatureAlgorithm: RsaAlgorithm, override val publicKey: RsaPublicKey, provider: JCAProviderRef)
         : SupremeJVMVerifier(signatureAlgorithm, publicKey, provider), at.asitplus.signum.indispensable.sign.RsaVerifier

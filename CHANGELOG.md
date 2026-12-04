@@ -130,6 +130,11 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * DSL types move to `at.asitplus.signum.dsl`, and the DSL accessors (`ec`, `rsa`, `hardware`, `purposes`, …) are extension properties that need to be imported from there
     * `Signum.installSupreme()` must be called before using any Supreme operation
     * `JKSProvider` is now also available on Android
+    * Fix ECDSA verification on JVM, Android and iOS accepting zero-padded IEEE P1363 signatures (e.g. a curveless COSE
+      `ES256` signature with 33-byte scalars): every built-in ECDSA verifier now throws `InvalidSignature` for an
+      `EcdsaSignature.DefiniteLength` whose scalar length differs from the key curve's, and for an
+      `EcdsaSignature.IndefiniteLength` whose scalars do not fit the curve. The Kotlin verifier threw
+      `IllegalArgumentException` in these cases
 * Add the `@SignumInternals` opt-in for declarations that are only public for technical reasons
 * Remove `JsonWebKey.fromIosEncoded`, `CoseKey.fromIosEncoded` and the deprecated `at.asitplus.signum.indispensable.josef.io.InstantLongSerializer`
 * Provider selection and algorithm extensibility:
