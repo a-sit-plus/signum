@@ -188,7 +188,12 @@ class SignumConventionsExtension(private val project: Project) {
     }
 
 
-    fun android(namespace: String, minSdkOverride: Int? = null) {
+    /**
+     * Configures the Android target. [deviceApiLevel] is the API level of the `pixelAVD` managed device that runs the
+     * module's device tests (`pixelAVDAndroidDeviceTest`); raise it for modules that test platform features of newer
+     * Android versions.
+     */
+    fun android(namespace: String, minSdkOverride: Int? = null, deviceApiLevel: Int = DEFAULT_DEVICE_API_LEVEL) {
         if (!project.hasAndroidSdk()) {
             project.logger.lifecycle(">> Android SDK not setup. Disabling Android targets!")
             return
@@ -212,7 +217,7 @@ class SignumConventionsExtension(private val project: Project) {
                         localDevices {
                             create("pixelAVD").apply {
                                 device = "Pixel 9 Pro" //more ram for more tests
-                                apiLevel = 35
+                                apiLevel = deviceApiLevel
                                 systemImageSource = "aosp-atd"
                             }
                         }
@@ -241,6 +246,9 @@ class SignumConventionsExtension(private val project: Project) {
     }
 }
 
+
+/** API level of the `pixelAVD` managed device, unless a module overrides it in `android(...)`. */
+const val DEFAULT_DEVICE_API_LEVEL = 35
 
 fun Project.signumConventions(init: SignumConventionsExtension.() -> Unit) {
     SignumConventionsExtension(this).init()

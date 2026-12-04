@@ -65,7 +65,16 @@ either through extra properties or through an environment variable.
   with Kotest assertions.
 * Run a module's JVM tests with `./gradlew :<module>:jvmTest`, everything with `./gradlew allTests`.
 * Android device tests run on the `pixelAVD` managed device (`pixelAVDAndroidDeviceTest`); they need KVM or a Mac
-  with virtualization and are slow. iOS tests (`iosSimulatorArm64Test`) need macOS.
+  with virtualization and are slow. `pixelAVD` runs API 35 (`aosp-atd`); a module can raise the level with
+  `android(…, deviceApiLevel = …)`. `supreme-mldsa` uses API 37, the first level with Android Keystore ML-DSA.
+  iOS tests (`iosSimulatorArm64Test`) need macOS.
+* The API 37 emulator has KeyMint 4, but Android Keystore ML-DSA needs KeyMint 5, so `supreme-mldsa`'s Keystore tests
+  skip there. The workflow `.github/workflows/supreme-mldsa-cuttlefish.yml` boots an Android 17 Cuttlefish device on
+  GitHub and runs `:supreme-mldsa:connectedAndroidDeviceTest` with
+  `-Pandroid.testInstrumentationRunnerArguments.signumExpectKeystoreMlDsa=true`. With that flag,
+  `MlDsaKeystoreExpectationTest` requires Keystore keygen, signing and platform verification without Bouncy Castle.
+  Hardware is asserted only for `REQUIRED` backing. Any device with KeyMint 5 works the same way through
+  `connectedAndroidDeviceTest`.
 * Never combine full test runs with docs tasks in one Gradle invocation: docs tasks filter *all* test tasks to the
   examples (see [Documentation Examples](#documentation-examples)), and the build refuses the combination.
 

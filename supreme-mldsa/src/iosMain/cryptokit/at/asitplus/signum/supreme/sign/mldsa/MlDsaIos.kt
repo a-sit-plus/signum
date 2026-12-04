@@ -2,11 +2,11 @@
 
 package at.asitplus.signum.supreme.sign.mldsa
 
+import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.DISCOURAGED
-import at.asitplus.signum.dsl.DSLConfigureFn
 import at.asitplus.signum.dsl.EphemeralSignerConfiguration
 import at.asitplus.signum.dsl.InMemorySignerConfiguration
 import at.asitplus.signum.dsl.IosSignerConfiguration
@@ -96,11 +96,18 @@ private inline fun <T : Any> callShim(operation: String, block: (kotlinx.cintero
             ?: IllegalStateException("$operation failed without an error"))
     }
 
+/** A software CryptoKit key. Compares by public key and key bytes; [toString] renders no key material. */
 private class MlDsaIosPrivateKey(
     override val publicKey: MlDsaPublicKey,
     val keyBlob: NSData,
 ) : PrivateKey.WithPublicKey {
     override val sourceRepresentation = SourceRepresentationStorage()
+
+    override fun equals(other: Any?) = (this === other) || ((other is MlDsaIosPrivateKey) &&
+            (publicKey == other.publicKey) && keyBlob.toByteArray().contentEquals(other.keyBlob.toByteArray()))
+
+    override fun hashCode() = publicKey.hashCode()
+    override fun toString() = "MlDsaIosPrivateKey(${publicKey.parameterSet.jcaName})"
 }
 
 private class MlDsaIosEphemeralSigner(private val key: MlDsaIosPrivateKey) : Signer.WithExportableKey {
@@ -189,7 +196,7 @@ internal data class MlDsaIosKeyMetadata(
     companion object {
         const val KIND = "ml-dsa"
         fun from(element: JsonElement?): MlDsaIosKeyMetadata? = element?.let {
-            runCatching { Json.decodeFromJsonElement<MlDsaIosKeyMetadata>(it) }.getOrNull()?.takeIf { it.kind == KIND }
+            catchingUnwrapped { Json.decodeFromJsonElement<MlDsaIosKeyMetadata>(it) }.getOrNull()?.takeIf { it.kind == KIND }
         }
     }
 }
@@ -211,39 +218,43 @@ class IosMlDsaSigner internal constructor(
 
     override fun bytesToSignature(sigBytes: ByteArray): Signature = MlDsaSignature(sigBytes)
 
-    private suspend fun signWithShim(message: ByteArray, signingConfig: IosSignerSigningConfiguration): ByteArray {
+    /**
+     * Restores the key with [context] and signs [message] with it, checking that the restored key matches [publicKey].
+     * Cancelled or failed authentication throws [UnlockFailed].
+     */
+    private suspend fun signWithContext(message: ByteArray, context: LAContext?): ByteArray {
         val blob = loadOpaqueKeyBlob()
-        return withUnlockContext(signingConfig) { context: LAContext? ->
-            // The shim's header only forward-declares LAContext; both names denote the same Objective-C class.
-            @Suppress("CAST_NEVER_SUCCEEDS")
-            val shimContext = context as objcnames.classes.LAContext?
-            val result = callShim("ML-DSA signing") { error ->
-                SignumMlDsa.sign(
-                    publicKey.parameterSet.cryptoKitId,
-                    keyBlob = blob.toNSData(),
-                    secureEnclave = isSecureEnclaveKey,
-                    context = shimContext,
-                    message = message.toNSData(),
-                    error = error,
-                )
-            }
-            check(result.publicKey.toByteArray().contentEquals(publicKey.rawBytes)) {
-                "The stored ML-DSA key for alias $alias does not match its public key"
-            }
-            result.signature.toByteArray()
+        // The shim's header only forward-declares LAContext; both names denote the same Objective-C class.
+        @Suppress("CAST_NEVER_SUCCEEDS")
+        val shimContext = context as objcnames.classes.LAContext?
+        val result = callShim("ML-DSA signing") { error ->
+            SignumMlDsa.sign(
+                publicKey.parameterSet.cryptoKitId,
+                keyBlob = blob.toNSData(),
+                secureEnclave = isSecureEnclaveKey,
+                context = shimContext,
+                message = message.toNSData(),
+                error = error,
+            )
         }
+        check(result.publicKey.toByteArray().contentEquals(publicKey.rawBytes)) {
+            "The stored ML-DSA key for alias $alias does not match its public key"
+        }
+        return result.signature.toByteArray()
     }
 
     @SignumInternals
-    override suspend fun signNative(data: SignatureInput, signingConfig: IosSignerSigningConfiguration): ByteArray {
-        return signWithShim(data.collapsed().data.single(), signingConfig)
-    }
+    override suspend fun signNative(data: SignatureInput, signingConfig: IosSignerSigningConfiguration): ByteArray =
+        withUnlockContext(signingConfig) { context: LAContext? -> signWithContext(data.collapsed().data.single(), context) }
 
-    override suspend fun trySetupUninterruptedSigning(configure: DSLConfigureFn<IosSignerSigningConfiguration>) {
-        if (needsAuthentication && !needsAuthenticationForEveryUse) {
-            // Signing (which runs inside withUnlockContext) records the authentication for reuse.
-            val _ = sign(SignatureInput(byteArrayOf()), configure)
-        }
+    /**
+     * Authenticates ahead of time by performing an authenticated native operation: a Secure Enclave ML-DSA key may
+     * require a factor that the device-owner policy does not cover. The signature is discarded; a failed or cancelled
+     * authentication throws [UnlockFailed], and Supreme records the authentication for reuse only on success.
+     */
+    @SignumInternals
+    override suspend fun preAuthenticateOpaque(context: LAContext) {
+        val _ = signWithContext(byteArrayOf(), context)
     }
 }
 

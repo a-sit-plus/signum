@@ -30,7 +30,7 @@ private class MlDsaJksSigner(
     override fun parseFromJca(bytes: ByteArray): Signature = MlDsaSignature(bytes)
 
     @SecretExposure
-    override suspend fun exportPrivateKey(): PrivateKey.WithPublicKey = MlDsaJcaPrivateKey(jcaPrivateKey, publicKey)
+    override suspend fun exportPrivateKey(): PrivateKey.WithPublicKey = jcaPrivateKey.toMlDsaPrivateKey(publicKey)
 }
 
 /** Java key store support for `createSigningKey(alias) { mlDsa { } }` on the JVM. */
@@ -48,9 +48,10 @@ internal object MlDsaJksOperations : JavaKeyStoreOperationsProvider {
     ): JKSSigner? {
         val key = attestation.certificate.publicKey as? MlDsaPublicKey ?: return null
         val signingKey = if (config.provider == JCAProviderRef.None) {
-            val converted = MlDsaJvmPrivateKeyMapping.jcaPrivateKeyToPrivateKey(jcaPrivateKey) ?: return null
-            require(converted.publicKey == key) { "Stored ML-DSA private key does not match the certificate for $alias" }
-            converted.jcaPrivateKey
+            // The keystore may hand back a provider-neutral key; Bouncy Castle signs with its own key type.
+            val converted = jcaPrivateKey.toBcMlDsaKey() ?: return null
+            require(converted.mlDsaPublicKey == key) { "Stored ML-DSA private key does not match the certificate for $alias" }
+            converted
         } else jcaPrivateKey
         return MlDsaJksSigner(signingKey, config.provider, key, alias, attestation)
     }

@@ -12,9 +12,17 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
   add-on when both `indispensable-mldsa` and `supreme` are declared in a supported source set.
     * Compare ML-DSA signature algorithms by parameter set. Preserve explicit ASN.1 `NULL` parameters
       when round-tripping parsed signature identifiers and omit parameters for newly constructed algorithms.
-    * Add ML-DSA verification on Android and iOS, ephemeral signing on the JVM and iOS, and JVM
-      JCA private-key conversion for ML-DSA. Use the same strict ML-DSA public-key decoding for JCA
-      keys and ASN.1 inputs.
+    * Add ML-DSA verification and ephemeral signing on the JVM, Android and iOS. The JVM and Android
+      share one in-memory implementation backed by Bouncy Castle, which `supreme-mldsa` now also depends on
+      for Android. Use the same strict ML-DSA public-key decoding for JCA keys and ASN.1 inputs.
+    * Add `MlDsaPrivateKey` with RFC 9881 PKCS#8 support for the seed, expanded-key and combined forms.
+      Decoded keys are `MlDsaPrivateKey.WithoutPublicKey`; attach a known public key with `withPublicKey(publicKey)`,
+      or derive it with `withPublicKey()` through an `MlDsaPublicKeyDerivationProvider` (`supreme-mldsa` registers
+      one on the JVM and Android). Ephemeral signers on the JVM and Android export `MlDsaPrivateKey.WithPublicKey`,
+      `signerFor` accepts it there, and JCA private keys convert to and from it.
+    * Contribute ML-DSA-65 and ML-DSA-87 to `SignatureAlgorithm.entries`.
+    * Reject ML-DSA signatures of the wrong length, and signature algorithm identifiers with parameters other than
+      `NULL`, when parsing.
     * Use Signum names for the ML-DSA signing configuration and CryptoKit bridge, and `kind` for the iOS
       key metadata discriminator.
 

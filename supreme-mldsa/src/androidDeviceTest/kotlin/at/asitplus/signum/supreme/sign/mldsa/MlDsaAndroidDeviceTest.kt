@@ -9,33 +9,40 @@ import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.attestation
 import at.asitplus.signum.dsl.hardware
 import at.asitplus.signum.dsl.mlDsa
+import at.asitplus.signum.indispensable.PrivateKey
 import at.asitplus.signum.indispensable.PublicKey
+import at.asitplus.signum.indispensable.SecretExposure
+import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.sign.InvalidSignature
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaParameterSet
+import at.asitplus.signum.indispensable.sign.mldsa.MlDsaPrivateKey
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaPublicKey
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignature
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignatureAlgorithm
 import at.asitplus.signum.indispensable.sign.SignatureVerifier
 import at.asitplus.signum.indispensable.sign.Signer
 import at.asitplus.signum.indispensable.sign.makeVerifier
+import at.asitplus.signum.indispensable.sign.sign
 import at.asitplus.signum.indispensable.sign.signature
+import at.asitplus.signum.indispensable.sign.signerFor
 import at.asitplus.signum.indispensable.sign.verifierFor
 import at.asitplus.signum.indispensable.sign.verify
-import at.asitplus.signum.indispensable.toJcaPublicKey
 import at.asitplus.signum.supreme.installSupremeMlDsa
 import at.asitplus.signum.supreme.os.AndroidKeyStoreProvider
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import org.bouncycastle.jce.provider.BouncyCastleProvider
+import java.security.KeyFactory
 import java.security.KeyPairGenerator
-import java.security.Security
+import java.security.spec.X509EncodedKeySpec
 import java.security.Signature as JcaSignature
 import kotlin.random.Random
 
 /**
- * Android Keystore signing and Signum verification, cross-checked against the platform JCA.
+ * Android Keystore signing, in-memory signing and Signum verification, cross-checked against the platform JCA.
  */
 val MlDsaAndroidDeviceTest by matrixSuite {
     Signum.installSupremeMlDsa()
@@ -49,20 +56,28 @@ val MlDsaAndroidDeviceTest by matrixSuite {
         }
     }
 
-    data("ephemeral ML-DSA is unavailable on Android", MlDsaParameterSet.entries, nameFn = { _, it -> it.jcaName }) test { set ->
-        shouldThrow<UnsupportedCryptoException> { Signer.Ephemeral { mlDsa { parameterSet = set } } }
+    data("ephemeral ML-DSA signs, exports and re-imports", MlDsaParameterSet.entries, nameFn = { _, it -> it.jcaName }) test { set ->
+        val algorithm = MlDsaSignatureAlgorithm[set]
+        val signer = Signer.Ephemeral { mlDsa { parameterSet = set } }
+        signer.signatureAlgorithm shouldBe algorithm
+        val signature = signer.sign(message).signature.shouldBeInstanceOf<MlDsaSignature>()
+        signer.makeVerifier().verify(message, signature) shouldBe SignatureVerifier.Success
+
+        @OptIn(SecretExposure::class)
+        val exported = signer.shouldBeInstanceOf<Signer.WithExportableKey>().exportPrivateKey()
+            .shouldBeInstanceOf<MlDsaPrivateKey.WithPublicKey>()
+        val reimported = PrivateKey.fromAsn1(exported.asn1.toDer()).shouldBeInstanceOf<MlDsaPrivateKey.WithoutPublicKey>()
+        val restored = algorithm.signerFor(reimported.withPublicKey())
+        restored.publicKey shouldBe signer.publicKey
+        signer.makeVerifier().verify(message, restored.sign(message).signature) shouldBe SignatureVerifier.Success
     }
 
     data("verifies signatures from outside the Keystore", MlDsaParameterSet.entries, nameFn = { _, it -> it.jcaName }) test { set ->
         val algorithm = MlDsaSignatureAlgorithm[set]
-        if (Security.getProviders("KeyFactory.ML-DSA").isNullOrEmpty()) {
-            val publicKey = MlDsaPublicKey(set, ByteArray(set.publicKeySize))
-            shouldThrow<UnsupportedCryptoException> { algorithm.verifierFor(publicKey) }
-            return@test
-        }
-        // Generate independently via the platform JCA so this verifies public keys without KeyMint.
-        val pair = KeyPairGenerator.getInstance(set.jcaName).generateKeyPair()
-        val signature = JcaSignature.getInstance(set.jcaName).run {
+        // Generate independently with the JCA so this verifies public keys without KeyMint.
+        val bc = BouncyCastleProvider()
+        val pair = KeyPairGenerator.getInstance(set.jcaName, bc).generateKeyPair()
+        val signature = JcaSignature.getInstance(set.jcaName, bc).run {
             initSign(pair.private)
             update(message)
             MlDsaSignature(sign())
@@ -98,8 +113,10 @@ val MlDsaAndroidDeviceTest by matrixSuite {
             val signature = signer.sign(message).signature.shouldBeInstanceOf<MlDsaSignature>()
             signature.rawBytes.size shouldBe set.signatureSize
             signer.makeVerifier().verify(message, signature) shouldBe SignatureVerifier.Success
+            // Cross-check with the platform's own ML-DSA implementation.
+            val platformKey = KeyFactory.getInstance("ML-DSA").generatePublic(X509EncodedKeySpec(publicKey.asn1.toDer()))
             JcaSignature.getInstance("ML-DSA").run {
-                initVerify(publicKey.toJcaPublicKey()); update(message); verify(signature.rawBytes)
+                initVerify(platformKey); update(message); verify(signature.rawBytes)
             } shouldBe true
         } finally {
             catchingUnwrapped { AndroidKeyStoreProvider.deleteSigningKey(alias) }.getOrDefault(Unit)

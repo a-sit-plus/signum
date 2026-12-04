@@ -9,7 +9,6 @@ import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.AndroidSignerConfiguration
 import at.asitplus.signum.dsl.AndroidSigningKeyConfiguration
-import at.asitplus.signum.dsl.JCAProviderRef
 import at.asitplus.signum.dsl.mlDsa
 import at.asitplus.signum.indispensable.AndroidKeystoreAttestation
 import at.asitplus.signum.indispensable.PublicKey
@@ -20,7 +19,6 @@ import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignature
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignatureAlgorithm
 import at.asitplus.signum.supreme.os.AndroidKeyStoreOperationsProvider
 import at.asitplus.signum.supreme.os.AndroidKeystoreSigner
-import java.security.KeyPair
 import java.security.PrivateKey
 
 /** First Android API level with ML-DSA in the Android Keystore (Android 17). */
@@ -75,10 +73,7 @@ internal object MlDsaAndroidKeyStoreOperations : AndroidKeyStoreOperationsProvid
     }
 }
 
-internal actual fun generateMlDsaKeyPair(set: MlDsaParameterSet, provider: JCAProviderRef): KeyPair =
-    throw UnsupportedCryptoException("Create ${set.jcaName} signing keys through AndroidKeyStoreProvider")
-
 internal actual fun installPlatformMlDsa() {
-    installJcaMlDsa(defaultProvider = null)
+    installJcaMlDsa()
     ServiceLoader.register<AndroidKeyStoreOperationsProvider>(MlDsaAndroidKeyStoreOperations)
 }

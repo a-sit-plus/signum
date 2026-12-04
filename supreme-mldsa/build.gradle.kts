@@ -10,7 +10,8 @@ plugins {
 }
 
 signumConventions {
-    android("at.asitplus.signum.supreme.mldsa", 30)
+    // Android Keystore ML-DSA needs API 37, so the device tests run there; the module itself supports API 30+.
+    android("at.asitplus.signum.supreme.mldsa", 30, deviceApiLevel = 37)
     mavenPublish(
         name = "Signum Supreme ML-DSA",
         description = "Post-quantum signature operations for Signum Supreme",
@@ -101,7 +102,8 @@ kotlin {
             kotlin.srcDir(if (HostManager.hostIsMac) "src/iosMain/cryptokit" else "src/iosMain/nocryptokit")
         }
 
-        jvmMain.dependencies {
+        // Software ML-DSA (in-memory signing, PKCS#8 import, public-key derivation) on both the JVM and Android.
+        getByName("androidJvmMain").dependencies {
             implementation(bouncycastle("bcprov", "jdk18on"))
         }
     }

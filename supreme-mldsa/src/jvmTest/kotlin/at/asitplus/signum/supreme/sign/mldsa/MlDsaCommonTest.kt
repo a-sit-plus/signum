@@ -7,7 +7,9 @@ import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.dsl.mlDsa
 import at.asitplus.signum.dsl.rsa
 import at.asitplus.signum.indispensable.ECCurve
+import at.asitplus.signum.indispensable.PrivateKey
 import at.asitplus.signum.indispensable.PublicKey
+import at.asitplus.signum.indispensable.SecretExposure
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.pki.Certificate
@@ -17,6 +19,8 @@ import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
 import at.asitplus.signum.indispensable.sign.SignatureVerifier
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaParameterSet
+import at.asitplus.signum.indispensable.sign.Signer
+import at.asitplus.signum.indispensable.sign.mldsa.MlDsaPrivateKey
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaPublicKey
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignature
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignatureAlgorithm
@@ -53,6 +57,9 @@ private val bc = BouncyCastleProvider()
 
 private fun bcKeyPair(set: MlDsaParameterSet) = KeyPairGenerator.getInstance(set.jcaName, bc).generateKeyPair()
 
+private suspend fun generatedKey(set: MlDsaParameterSet): MlDsaPrivateKey.WithPublicKey =
+    PrivateKey.fromAsn1(bcKeyPair(set).private.encoded).shouldBeInstanceOf<MlDsaPrivateKey.WithoutPublicKey>().withPublicKey()
+
 val MlDsaCommonTest by matrixSuite {
     Signum.installSupremeMlDsa()
     val message = "signum ml-dsa".encodeToByteArray()
@@ -83,11 +90,14 @@ val MlDsaCommonTest by matrixSuite {
             override fun getFormat() = "X.509"
             override fun getEncoded() = withNull
         }
+        // The ML-DSA mapping recognises the OID and rejects the key instead of declining it;
+        // the registry then falls back to an unknown key.
+        shouldThrowAny { MlDsaJcaMapping.jcaPublicKeyToPublicKey(jdkStyle) }
         (jdkStyle.toPublicKey() is MlDsaPublicKey) shouldBe false
     }
 
     data("sign and verify", MlDsaParameterSet.entries, nameFn = { _, it -> it.jcaName }) test { set ->
-        val key = MlDsaJcaPrivateKey.generate(set)
+        val key = generatedKey(set)
         val algorithm = MlDsaSignatureAlgorithm[set]
         val signature = algorithm.signerFor(key).sign(message).signature.shouldBeInstanceOf<MlDsaSignature>()
         signature.rawBytes.size shouldBe set.signatureSize
@@ -106,9 +116,9 @@ val MlDsaCommonTest by matrixSuite {
 
     data("JCA private key import and use", MlDsaParameterSet.entries, nameFn = { _, it -> it.jcaName }) test { set ->
         val pair = bcKeyPair(set)
-        val key = pair.private.toPrivateKey().shouldBeInstanceOf<MlDsaJcaPrivateKey>()
+        val key = pair.private.toPrivateKey().shouldBeInstanceOf<MlDsaPrivateKey.WithPublicKey>()
         key.publicKey shouldBe pair.public.toPublicKey()
-        key.toJcaPrivateKey() shouldBe pair.private
+        key.toJcaPrivateKey().encoded.contentEquals(pair.private.encoded) shouldBe true
         val algorithm = MlDsaSignatureAlgorithm[set]
         val signature = algorithm.signerFor(key).sign(message).signature
         algorithm.verifierFor(key.publicKey).verify(message, signature) shouldBe SignatureVerifier.Success
@@ -123,7 +133,7 @@ val MlDsaCommonTest by matrixSuite {
     }
 
     data("self-signed certificate parses in JDK and verifies with BC", MlDsaParameterSet.entries, nameFn = { _, it -> it.jcaName }) test { set ->
-        val key = MlDsaJcaPrivateKey.generate(set)
+        val key = generatedKey(set)
         val signer = MlDsaSignatureAlgorithm[set].signerFor(key)
         val name = Name.fromString("CN=Signum ML-DSA")
         val start = Instant.parse("2026-01-01T00:00:00Z")
@@ -147,6 +157,51 @@ val MlDsaCommonTest by matrixSuite {
         val jdk = CertificateFactory.getInstance("X.509").generateCertificate(der.inputStream()) as X509Certificate
         jdk.verify(key.publicKey.toJcaPublicKey(), bc)
         jdk.sigAlgOID shouldBe set.oid.toString()
+    }
+
+    data("PKCS#8 interoperates with BouncyCastle", MlDsaParameterSet.entries, nameFn = { _, it -> it.jcaName }) test { set ->
+        val pair = bcKeyPair(set)
+        // BC writes the RFC 9881 `both` form without a public key.
+        val decoded = PrivateKey.fromAsn1(pair.private.encoded).shouldBeInstanceOf<MlDsaPrivateKey.WithoutPublicKey>()
+        decoded.seed shouldNotBe null
+        decoded.expandedKey shouldNotBe null
+        decoded.asn1.toDer().contentEquals(pair.private.encoded) shouldBe true
+        // Supreme ML-DSA derives the public key with BC.
+        val key = decoded.withPublicKey()
+        key.publicKey shouldBe pair.public.toPublicKey()
+
+        // Seed-only and expanded-only forms import into BC and sign.
+        val algorithm = MlDsaSignatureAlgorithm[set]
+        listOf(
+            MlDsaPrivateKey.WithoutPublicKey(set, decoded.seed, null),
+            MlDsaPrivateKey.WithoutPublicKey(set, null, decoded.expandedKey),
+        ).forEach { form ->
+            val withPublicKey = form.withPublicKey()
+            withPublicKey.publicKey shouldBe key.publicKey
+            val signature = algorithm.signerFor(withPublicKey).sign(message).signature
+            JcaSignature.getInstance(set.jcaName, bc).run {
+                initVerify(pair.public); update(message); verify((signature as MlDsaSignature).rawBytes)
+            } shouldBe true
+        }
+    }
+
+    data("exported ephemeral keys round trip through PKCS#8", MlDsaParameterSet.entries, nameFn = { _, it -> it.jcaName }) test { set ->
+        val signer = Signer.Ephemeral { mlDsa { parameterSet = set } }
+            .shouldBeInstanceOf<Signer.WithExportableKey>()
+        @OptIn(SecretExposure::class)
+        val exported = signer.exportPrivateKey().shouldBeInstanceOf<MlDsaPrivateKey.WithPublicKey>()
+        exported.publicKey shouldBe signer.publicKey
+        val reimported = PrivateKey.fromAsn1(exported.asn1.toDer()).shouldBeInstanceOf<MlDsaPrivateKey.WithoutPublicKey>()
+        reimported shouldBe exported
+        val algorithm = MlDsaSignatureAlgorithm[set]
+        val signature = algorithm.signerFor(reimported.withPublicKey()).sign(message).signature
+        algorithm.verifierFor(signer.publicKey).verify(message, signature) shouldBe SignatureVerifier.Success
+    }
+
+    data("a private key with a foreign public key is rejected", MlDsaParameterSet.entries, nameFn = { _, it -> it.jcaName }) test { set ->
+        val key = PrivateKey.fromAsn1(bcKeyPair(set).private.encoded).shouldBeInstanceOf<MlDsaPrivateKey.WithoutPublicKey>()
+        val foreign = bcKeyPair(set).public.toPublicKey().shouldBeInstanceOf<MlDsaPublicKey>()
+        shouldThrowAny { MlDsaSignatureAlgorithm[set].signerFor(key.withPublicKey(foreign)) }
     }
 
     test("DSL option selects ML-DSA and deselects EC and RSA") {

@@ -8,6 +8,7 @@ import at.asitplus.signum.indispensable.sign.mldsa.MlDsaAsn1Provider
 private val initializeMlDsa by lazy {
     Signum.installIndispensable()
     ServiceLoader.register<Asn1PublicKeyFormatProvider>(MlDsaAsn1Provider)
+    ServiceLoader.register<Asn1PrivateKeyFormatProvider>(MlDsaAsn1Provider)
     ServiceLoader.register<Asn1SignatureAlgorithmProvider>(MlDsaAsn1Provider)
     ServiceLoader.register<SignatureFormatProvider>(MlDsaAsn1Provider)
 }
