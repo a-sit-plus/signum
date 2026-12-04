@@ -58,6 +58,9 @@ jobs:
           # What a reboot would otherwise do: load the vsock/net modules and bring up the host network.
           sudo modprobe vhost_vsock vhost_net || true
           sudo systemctl restart cuttlefish-host-resources || true
+          # Ubuntu 24.04 lets AppArmor block unprivileged user namespaces, which crosvm's minijail sandbox needs
+          # ("unshare(CLONE_NEWNS) failed: Operation not permitted", then VIRTUAL_DEVICE_BOOT_FAILED).
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
       - name: Download Cuttlefish build ${{ env.CF_BUILD_ID }}
         run: |
@@ -80,6 +83,7 @@ jobs:
           # between (the trailing exit keeps bash from exec-ing launch_cvd in its place).
           sudo -u "$USER" bash -c 'HOME="$1" ./bin/launch_cvd --daemon \
             --cpus=2 --memory_mb=4096 \
+            --gpu_mode=guest_swiftshader --enable_sandbox=false \
             --start_webrtc=false --report_anonymous_usage_stats=n; exit $?' launch "$CF_HOME"
           adb connect "$ADB_SERIAL"
           timeout 600 adb -s "$ADB_SERIAL" wait-for-device
