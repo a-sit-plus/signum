@@ -38,4 +38,3 @@ agp = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 
 [plugins]
 asp = { id = "at.asitplus.gradle.conventions", version.ref = "asp" }
-modulator = { id = "at.asitplus.gradle.modulator", version = "0.1.0" }

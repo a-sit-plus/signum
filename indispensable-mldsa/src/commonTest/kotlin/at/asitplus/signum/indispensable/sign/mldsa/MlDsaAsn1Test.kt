@@ -38,6 +38,11 @@ val MlDsaAsn1Test by testSuite {
             Signature(algorithm, signature.asn1.toRepresentation()) shouldBe signature
         }
 
+        test("${set.jcaName} signatures render their ASN.1 encoding, like other signatures") {
+            val signature = MlDsaSignature(ByteArray(set.signatureSize) { it.toByte() })
+            signature.toString() shouldBe "MlDsaSignature(signature=${signature.asn1.toTlv().prettyPrint()})"
+        }
+
         test("${set.jcaName} signature algorithms retain independent ASN.1 sources") {
             val preset = MlDsaSignatureAlgorithm[set]
             val withoutParameters = Signum.Der.encodeToByteArray(X509AlgorithmIdentifier.serializer(), set.algorithmIdentifier)

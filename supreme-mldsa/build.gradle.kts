@@ -1,12 +1,10 @@
 import at.asitplus.gradle.*
-import at.asitplus.gradle.modulator.carrier
 import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
 import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
 import org.jetbrains.kotlin.konan.target.HostManager
 
 plugins {
     id("at.asitplus.signum.buildlogic")
-    alias(libs.plugins.modulator)
 }
 
 signumConventions {
@@ -94,8 +92,9 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            carrier(project(":indispensable-mldsa"))
-            carrier(project(":supreme"))
+            // supreme-mldsa alone brings the ML-DSA data types and Supreme with it.
+            api(project(":indispensable-mldsa"))
+            api(project(":supreme"))
         }
 
         if (!disableAppleTargets) iosMain {

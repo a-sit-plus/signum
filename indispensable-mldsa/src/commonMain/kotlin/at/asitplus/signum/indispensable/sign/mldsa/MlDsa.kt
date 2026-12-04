@@ -13,6 +13,7 @@ import at.asitplus.awesn1.crypto.X509AlgorithmIdentifier
 import at.asitplus.awesn1.crypto.X509SignatureValue
 import at.asitplus.awesn1.encoding.Asn1
 import at.asitplus.awesn1.encoding.parse
+import at.asitplus.catchingUnwrapped
 import at.asitplus.io.UVarInt
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.indispensable.Asn1PrivateKeyFormatProvider
@@ -125,7 +126,9 @@ class MlDsaSignature(rawBytes: ByteArray) : Signature {
     val rawBytes: ByteArray get() = raw.copyOf()
 
     override val sourceRepresentation = SourceRepresentationStorage()
-    override val humanReadableString: String get() = "MlDsaSignature(${raw.size} bytes)"
+    /** The ASN.1 encoding, pretty-printed like other signatures; only the size if no ML-DSA format is installed. */
+    override val humanReadableString: String
+        get() = catchingUnwrapped { super.humanReadableString }.getOrElse { "MlDsaSignature(${raw.size} bytes)" }
 
     override fun equals(other: Any?) = (this === other) || ((other is MlDsaSignature) && raw.contentEquals(other.raw))
     override fun hashCode() = raw.contentHashCode()

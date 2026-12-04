@@ -9,8 +9,11 @@ class AndroidKeymasterConfiguration internal constructor(): PlatformSigningKeyCo
     /**
      * Whether to back this key with a StrongBox secure element.
      * - [REQUIRED]: use StrongBox; key generation fails if the device lacks StrongBox or the algorithm/params are unsupported.
-     * - [PREFERRED] (default): use StrongBox if available and it supports the requested algorithm/params,
-     *   otherwise transparently fall back to the TEE.
+     * - [PREFERRED] (default): use StrongBox if available and every StrongBox supports the requested algorithm and
+     *   parameters (EC on P-256 or RSA 2048 with public exponent 65537, with SHA-256 or no digest), otherwise
+     *   transparently fall back to the device's default security level: the TEE, or software if the device has no
+     *   TEE and `backing` allows it. Some StrongBox implementations create keys outside these parameters and then
+     *   fail to use them, so [PREFERRED] never relies on them.
      *   (This default applies only if a `hardware {}` block is configured; without one, StrongBox is not used.)
      * - [DISCOURAGED]: do not use StrongBox.
      * @see FeaturePreference

@@ -25,21 +25,16 @@ jobs:
       TESTBALLOON_VERSION_OVERRIDE: ${{ inputs.testballoon-version }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           submodules: recursive
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: 26.4.1
-      - name: Set up Homebrew
-        id: set-up-homebrew
-        uses: Homebrew/actions/setup-homebrew@master
-      - name: Install deps
-        run: brew install cairo freetype libffi libjpeg libpng zlib
       - name: Publish to project-local repo
         run: ./gradlew clean publishAllPublicationsToLocalRepository
         env:
@@ -51,9 +46,7 @@ jobs:
           ORG_GRADLE_PROJECT_sonatypePassword: ${{ secrets.PUBLISH_SONATYPE_PASSWORD }}
 
       - name: Verify the ML-DSA publications
-        run: |
-          python3 .github/scripts/check-mldsa-publications.py repo gradle.properties
-          ./gradlew -p .github/fixtures/mldsa-consumer :consumer:compileKotlinJvm :consumer:compileKotlinJs :consumer:linkDebugFrameworkIosArm64 :consumer:linkDebugFrameworkIosSimulatorArm64
+        run: python3 -I .github/scripts/check-mldsa-publications.py repo gradle.properties
 
       - name: List published Maven-local artifacts
         if: success() || failure()        # always run so the table appears even if publish failed
@@ -81,42 +74,10 @@ jobs:
                 echo "| \`$module\` | \`$version\` | \`$filename\` |" >> "$GITHUB_STEP_SUMMARY"
               done
 
-  android-examples:
-    # Docs examples on the pixelAVD managed device; macOS runners cannot run the emulator
-    name: Docs examples - pixelAVD
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    env:
-      CI: true
-    steps:
-      - name: Common setup
-        uses: a-sit-plus/internal-workflows/.github/actions/common-setup@main
-        with:
-          enable-kvm: true
-      - name: Run documentation examples on pixelAVD
-        run: ./gradlew docsExamplesPixelAVDAndroidDeviceTest
-
-  deploy-docs:
-    needs: android-examples
-    runs-on: macos-latest
-    env:
-      KOTLIN_VERSION_ENV: ${{ inputs.kotlin-version }}
-      TESTBALLOON_VERSION_OVERRIDE: ${{ inputs.testballoon-version }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: 3.x
-      - run: pip install mkdocs-material==9.5.40
-      - run: pip install 'mkdocs-material[imaging]==9.5.40'
-      - name: Build Dokka HTML
-        run: |
-          export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib
-          ./gradlew mkDocsSite -Psignum.docs.androidDeviceExamplesVerified=true
+  docs:
+    # Builds the docs as the publish workflows do, without deploying them.
+    uses: ./.github/workflows/publish-pages-only.yml
+    with:
+      deploy: false
+      kotlin-version: ${{ inputs.kotlin-version }}
+      testballoon-version: ${{ inputs.testballoon-version }}

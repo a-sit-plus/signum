@@ -8,8 +8,8 @@ at the cost of introducing breaking changes**
 See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for how to upgrade from Signum 3.x / Supreme 0.x.
 
 * Add ML-DSA-65 and ML-DSA-87 formats on all Indispensable targets via `indispensable-mldsa` and
-  signature operations for JVM, Android and iOS via `supreme-mldsa`. Modulator resolves the operations
-  add-on when both `indispensable-mldsa` and `supreme` are declared in a supported source set.
+  signature operations for JVM, Android and iOS via `supreme-mldsa`, which brings `indispensable-mldsa`
+  and `supreme` with it.
     * Compare ML-DSA signature algorithms by parameter set. Preserve explicit ASN.1 `NULL` parameters
       when round-tripping parsed signature identifiers and omit parameters for newly constructed algorithms.
     * Add ML-DSA verification and ephemeral signing on the JVM, Android and iOS. The JVM and Android
@@ -95,6 +95,9 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * Extend provider contracts for custom curves, ECDH and signature verification. Allow external symmetric and asymmetric encryption algorithm types with their own operations.
 * Add ordered provider dispatch for PKIX `OtherName` values and retain unrecognized ASN.1 values as generic DER data
 * Expose the iOS authentication timeout in the signing configuration
+* Android Keystore: StrongBox `PREFERRED` keeps keys out of StrongBox (TEE, or software if `backing` allows) unless every StrongBox supports them (EC on P-256 or
+  RSA 2048 with public exponent 65537, with SHA-256 or no digest). StrongBox may create other keys and then refuse to
+  use them, as Titan M2 does for SHA-512 RSA signing. Use `REQUIRED` to put such keys into StrongBox anyway
 * Rename public signing and verification types to remove redundant `Crypto` prefixes
 * Reshape the core data types (**breaking**; deprecated typealiases remain where noted):
     * `CryptoPublicKey`, `CryptoPrivateKey` and `CryptoSignature` become the interfaces `PublicKey`, `PrivateKey` and `Signature`, with `EcdsaPublicKey`/`RsaPublicKey`, `EcdsaPrivateKey`/`RsaPrivateKey` and `EcdsaSignature`/`RsaSignature` in `at.asitplus.signum.indispensable.sign` (deprecated typealiases remain). Keys and signatures are no longer kotlinx-serializable

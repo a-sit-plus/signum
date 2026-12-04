@@ -279,9 +279,11 @@ Create a release branch and do the usual commits, i.e. setting the version numbe
 
 ## Publishing
 
-Use the full publication workflow for ML-DSA releases. Modulator records the exact versions of
-`indispensable-mldsa`, `supreme` and `supreme-mldsa` in the two carrier publications. Cut fresh
-Indispensable and Supreme versions for a new matched release so both carriers point to the same bridge.
+"Publish Indispensable" publishes the data modules, `indispensable-mldsa` included; "Publish Supreme" publishes
+`supreme` and `supreme-mldsa`, which depend on the Indispensable version in `gradle.properties`, so publish
+Indispensable first. "Publish" publishes everything, Indispensable first. All three publish one module per Gradle run, each into its own
+staging repository, as awesn1 does. Published `javadoc` jars only contain a README that links to the hosted API
+docs, so publishing never runs Dokka.
 
 Create a GPG key with `gpg --gen-key`, and export it with `gpg --keyring secring.gpg --export-secret-keys > ~/.gnupg/secring.gpg`. Be sure to publish it with `gpg --keyserver keyserver.ubuntu.com --send-keys <your-key-id>`. See also the information in the [Gradle docs](https://docs.gradle.org/current/userguide/signing_plugin.html).
 

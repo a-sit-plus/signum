@@ -151,11 +151,10 @@ For JVM keystore persistence, select a PKCS#12 provider that supports ML-DSA key
 Call `Signum.installSupremeMlDsa()` from `at.asitplus.signum.supreme` to install the formats and operations.
 The `mlDsa` signing-key option is in `at.asitplus.signum.dsl`.
 
-Declare `supreme-mldsa` directly or apply the [Modulator](https://github.com/a-sit-plus/modulator)
-plugin to the consuming Kotlin Multiplatform subproject. Modulator 0.1.0 resolves `supreme-mldsa`
-when the matching `indispensable-mldsa` and `supreme` dependencies are both declared as `api` or both
-as `implementation` in the same source set. Use a source set covering only JVM, Android or iOS targets
-for this pair if the project also targets platforms such as JS or Wasm.
+For the ML-DSA data types alone, declare `indispensable-mldsa`. For the operations, declare `supreme-mldsa`:
+it brings `indispensable-mldsa` and _Supreme_ with it. Since _Supreme_ supports only JVM, Android and iOS,
+declare `supreme-mldsa` in a source set covering only those targets if the project also targets platforms such
+as JS or Wasm.
 
 ## Data Structures and Formats
 
