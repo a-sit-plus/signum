@@ -13,13 +13,14 @@ import at.asitplus.signum.indispensable.josef.JwsSignatureAlgorithmProvider
 import at.asitplus.signum.indispensable.josef.JwsSigner
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import at.asitplus.signum.indispensable.josef.joseBytes
-import at.asitplus.signum.indispensable.josef.toJsonWebKey
 import at.asitplus.signum.indispensable.josef.toJwsAlgorithm
+import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
 import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignature
 import at.asitplus.signum.indispensable.sourceFormat
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -42,6 +43,10 @@ private fun jwkAlgorithm(identifier: String) =
 /** Decoding, encoding, identifiers and signer selection of the JOSE ML-DSA bridge; no cryptography involved. */
 val MlDsaJwsTest by matrixSuite {
     Signum.installJosefMlDsa()
+
+    "the provider claims no algorithm other than ML-DSA" {
+        MlDsaJwsSignatureAlgorithms.encodeToJws(EcdsaAlgorithm.withSHA256).shouldBeNull()
+    }
 
     "installJosefMlDsa" - {
         "is idempotent: the provider is registered once" {
@@ -70,6 +75,9 @@ val MlDsaJwsTest by matrixSuite {
             }
             "are what toJwsAlgorithm maps the ML-DSA algorithm to" {
                 case.signatureAlgorithm.toJwsAlgorithm() shouldBeSameInstanceAs case.jwsAlgorithm
+            }
+            "are claimed by the provider for the ML-DSA algorithm" {
+                MlDsaJwsSignatureAlgorithms.encodeToJws(case.signatureAlgorithm) shouldBeSameInstanceAs case.jwsAlgorithm
             }
             "decode from JsonWebKey.alg to the stored value" {
                 jwkAlgorithm(case.identifier) shouldBeSameInstanceAs case.jwsAlgorithm
@@ -198,27 +206,6 @@ val MlDsaJwsTest by matrixSuite {
                     }
                 }
             }
-        }
-    }
-
-    // AKP keys (RFC 9964 Section 3) are out of scope: ML-DSA keys have no JsonWebKey form.
-    "jwk headers (AKP keys are not supported)" - {
-        "an ML-DSA public key has no JsonWebKey form" {
-            shouldThrow<UnsupportedCryptoException> {
-                fixedMlDsaSigner(parameterSetCases.first().set).publicKey.toJsonWebKey()
-            }
-        }
-        "the RFC 9964 AKP JWK decodes without a key type" {
-            joseCompliantSerializer.decodeFromString(JsonWebKey.serializer(), rfc9964Figure4AkpJwk).type shouldBe null
-        }
-        "a header carrying the RFC 9964 AKP JWK fails before signing, since the JWK has no public key" {
-            val jwk = joseCompliantSerializer.decodeFromString(JsonWebKey.serializer(), rfc9964Figure4AkpJwk)
-            val case = parameterSetCases.single { it.identifier == "ML-DSA-65" }
-            val signer = CountingSigner(fixedMlDsaSigner(case.set))
-            shouldThrow<IllegalArgumentException> {
-                JwsSigner(listOf(signer)).signCompact(TestHeader(case.jwsAlgorithm, jsonWebKey = jwk), payload)
-            }.message shouldBe "Illegal key type"
-            signer.calls shouldBe 0
         }
     }
 }

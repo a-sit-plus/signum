@@ -173,11 +173,11 @@ val ApiParityTest by matrixSuite {
             coseCompliantSerializer.encodeToByteArray(coseCompliantSerializer.decodeFromByteArray<CoseKey>(bytes)) shouldBe bytes
         }
         val invalid: SpecializedPublicKey = JsonWebKey()
-        shouldThrow<IllegalArgumentException> { invalid.toPublicKey() }
+        shouldThrow<UnsupportedCryptoException> { invalid.toPublicKey() }
         invalid.equalsCryptographically(keys.first().publicKey) shouldBe false
         keys.first().publicKey.equalsCryptographically(invalid) shouldBe false
         invalid.equalsCryptographically(keys.first().publicKey.toCoseKey()) shouldBe false
-        shouldThrow<IllegalArgumentException> { CoseKey(CoseKeyType.EC2, keyParams = null).toPublicKey() }
+        shouldThrow<UnsupportedCryptoException> { CoseKey(CoseKeyType.EC2, keyParams = null).toPublicKey() }
         shouldThrow<IllegalArgumentException> { CoseKeyParams.SymmKeyParams(byteArrayOf(1)).toPublicKey() }
         shouldThrow<IllegalArgumentException> { CoseKeyParams.EcYBoolParams().toPublicKey() }
         shouldThrow<IllegalArgumentException> { keys.first().publicKey.toCoseKey(CoseAlgorithm.Signature.RS256) }

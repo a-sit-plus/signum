@@ -1,7 +1,7 @@
 //adapted from this public domain code: https://github.com/asyncant/sha256-kt/blob/master/src/commonTest/kotlin/com/asyncant/crypto/sha256JvmTest.kt
 package at.asitplus.signum.indispensable.josef
 
-import at.asitplus.signum.indispensable.josef.io.sha256
+import at.asitplus.signum.internals.sha256
 import at.asitplus.testballoon.matrix.*
 import io.kotest.matchers.shouldBe
 import de.infix.testBalloon.framework.core.TestConfig

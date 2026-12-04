@@ -92,7 +92,7 @@ internal object JoseEntriesInitializationScenarios {
     }
     @JvmStatic fun installJosefFirst() { Signum.installJosef(); verify() }
     @JvmStatic fun jweEncryptionFirst() { JweEncryption.entries.size shouldBe 6; verify() }
-    @JvmStatic fun jwkTypeFirst() { JwkType.entries.size shouldBe 3; verify() }
+    @JvmStatic fun jwkTypeFirst() { JwkType.entries.size shouldBe 4; verify() }
 
     /**
      * Documented outcome: a provider registered before the first JOSE lookup is older than the built-in provider,

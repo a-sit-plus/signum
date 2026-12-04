@@ -83,7 +83,8 @@ class CoseMac0<out H : CoseHeader, out P> internal constructor(
 
         /**
          * The `MAC_structure` with context `MAC0` (RFC 9052, Section 6.3), built from the received protected header
-         * bytes. [detachedPayload] must be set exactly if the payload is detached.
+         * bytes (an empty map, `h'A0'`, as the zero-length byte string, see [COSE]). [detachedPayload] must be set
+         * exactly if the payload is detached.
          */
         fun macInput(externalAad: ByteArray = byteArrayOf(), detachedPayload: ByteArray? = null): ByteArray =
             COSE.mac0StructureInput(plainProtectedHeader, externalAad, authenticationPayload(plainPayload, detachedPayload))

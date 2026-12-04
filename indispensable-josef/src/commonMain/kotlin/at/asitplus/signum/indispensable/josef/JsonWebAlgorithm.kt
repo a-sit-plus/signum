@@ -27,9 +27,14 @@ interface JsonWebAlgorithm {
             }
     }
 
-    /** An algorithm identifier that is neither a known [JwsAlgorithm] nor a known [JweAlgorithm]. */
+    /**
+     * An algorithm identifier that is neither a known [JwsAlgorithm] nor a known [JweAlgorithm]. Equal to another
+     * [UNKNOWN] with the same identifier.
+     */
     @Serializable(with = JwaSerializer::class)
     class UNKNOWN(override val identifier: String) : JsonWebAlgorithm {
+        override fun equals(other: Any?) = (other is UNKNOWN) && (identifier == other.identifier)
+        override fun hashCode() = identifier.hashCode()
         override fun toString() = "Unknown JWA (identifier='$identifier')"
     }
 }

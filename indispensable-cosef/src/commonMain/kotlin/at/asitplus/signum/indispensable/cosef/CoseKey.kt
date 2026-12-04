@@ -13,7 +13,7 @@ import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.indispensable.sign.RsaAlgorithm
 import at.asitplus.signum.indispensable.sign.RsaPublicKey
 import at.asitplus.signum.indispensable.symmetric.*
-import com.ionspin.kotlin.bignum.integer.Sign
+import at.asitplus.signum.internals.sha256
 import io.matthewnelson.encoding.core.Decoder.Companion.decodeToByteArray
 import io.matthewnelson.encoding.core.Encoder.Companion.encodeToString
 import kotlinx.serialization.*
@@ -99,11 +99,93 @@ data class CoseKey(
     }
 
     /**
-     * Converts this key to a [PublicKey]. More details in [CoseKeyParams.RsaParams.toPublicKey],
-     * [CoseKeyParams.EcYBoolParams.toPublicKey] or [CoseKeyParams.EcYByteArrayParams.toPublicKey]
+     * The public key of this COSE key, decoded by the registered [CosePublicKeyFormatProvider]s. The result retains
+     * this COSE key as its source representation, so [PublicKey.coseKey] returns it unchanged, and carries its `kid`
+     * as [coseKid].
+     *
+     * @throws UnsupportedCryptoException if no provider decodes this key. A malformed key of a supported kind (e.g. an
+     * EC2 key without `x`) is reported the same way, with the provider's exception as diagnostic.
      */
-    override fun toPublicKey(): PublicKey =
-        requireNotNull(keyParams) { "No public key parameters!" }.toPublicKey().apply { coseKid = keyId }
+    override fun toPublicKey(): PublicKey = decodeCosePublicKey(this)
+
+    /**
+     * A copy of this key with the required parameters only, as the COSE Key Thumbprint hashes them
+     * ([RFC 9679 Section 4](https://www.rfc-editor.org/rfc/rfc9679#section-4)): `kty` and the key parameters, plus
+     * `alg` for AKP keys ([RFC 9964 Section 6](https://www.rfc-editor.org/rfc/rfc9964#section-6)). An EC2 key with a
+     * compressed point is decompressed, as RFC 9679 Section 4.2 requires.
+     *
+     * @throws IllegalArgumentException if a required parameter is missing
+     */
+    @Throws(Throwable::class)
+    fun toMinimalCoseKey(): CoseKey = when (type) {
+        CoseKeyType.EC2 -> {
+            val params = keyParams as? CoseKeyParams.EcKeyParams<*>
+                ?: throw IllegalArgumentException("An EC2 key requires EC key parameters")
+            val uncompressed = when (params) {
+                is CoseKeyParams.EcYByteArrayParams -> params
+                is CoseKeyParams.EcYBoolParams -> (params.toPublicKey() as EcdsaPublicKey).let {
+                    CoseKeyParams.EcYByteArrayParams(curve = params.curve, x = it.xBytes, y = it.yBytes)
+                }
+                else -> throw IllegalArgumentException("Unsupported EC key parameters ${params::class.simpleName}")
+            }
+            CoseKey(
+                type = CoseKeyType.EC2,
+                keyParams = CoseKeyParams.EcYByteArrayParams(
+                    curve = requireNotNull(uncompressed.curve) { "An EC2 key requires crv" },
+                    x = requireNotNull(uncompressed.x) { "An EC2 key requires x" },
+                    y = requireNotNull(uncompressed.y) { "An EC2 key requires y" },
+                )
+            )
+        }
+
+        CoseKeyType.RSA -> {
+            val params = keyParams as? CoseKeyParams.RsaParams
+                ?: throw IllegalArgumentException("An RSA key requires RSA key parameters")
+            CoseKey(
+                type = CoseKeyType.RSA,
+                keyParams = CoseKeyParams.RsaParams(
+                    n = requireNotNull(params.n) { "An RSA key requires n" },
+                    e = requireNotNull(params.e) { "An RSA key requires e" },
+                )
+            )
+        }
+
+        CoseKeyType.SYMMETRIC -> CoseKey(
+            type = CoseKeyType.SYMMETRIC,
+            keyParams = keyParams as? CoseKeyParams.SymmKeyParams
+                ?: throw IllegalArgumentException("A symmetric key requires k")
+        )
+
+        CoseKeyType.AKP -> CoseKey(
+            type = CoseKeyType.AKP,
+            algorithm = requireNotNull(algorithm) { "An AKP key requires alg" },
+            keyParams = keyParams as? CoseKeyParams.AkpParams
+                ?: throw IllegalArgumentException("An AKP key requires pub")
+        )
+
+        else -> throw IllegalArgumentException("No required parameters are defined for key type $type")
+    }
+
+    /**
+     * The SHA-256 COSE Key Thumbprint of this key ([RFC 9679 Section 3](https://www.rfc-editor.org/rfc/rfc9679#section-3)):
+     * the hash of the deterministically encoded [toMinimalCoseKey]. Use it as a `kid` or as the `ckt` member of a CWT
+     * confirmation claim (RFC 9679 Section 5.6).
+     *
+     * @throws IllegalArgumentException if a required parameter is missing, or the key type defines none
+     */
+    @Throws(Throwable::class)
+    fun coseKeyThumbprint(): ByteArray = coseCompliantSerializer.encodeToByteArray(toMinimalCoseKey()).sha256()
+
+    /**
+     * The SHA-256 COSE Key Thumbprint of this key as a URI
+     * ([RFC 9679 Section 5.7](https://www.rfc-editor.org/rfc/rfc9679#section-5.7)):
+     * `urn:ietf:params:oauth:ckt:sha-256:` followed by the base64url-encoded [coseKeyThumbprint].
+     *
+     * @throws IllegalArgumentException if a required parameter is missing, or the key type defines none
+     */
+    @Throws(Throwable::class)
+    fun coseKeyThumbprintUri(): String =
+        "urn:ietf:params:oauth:ckt:sha-256:" + coseKeyThumbprint().encodeToString(Base64UrlStrict)
 
 
     @Deprecated("To be removed in next release")
@@ -119,17 +201,19 @@ data class CoseKey(
         fun deserialize(it: ByteArray) =
             coseCompliantSerializer.decodeFromByteArray<CoseKey>(it)
 
+        /** The COSE key of the public key in the DID [input]. */
         @Throws(Throwable::class)
         fun fromDid(input: String): CoseKey =
-            PublicKey.fromDid(input).toCoseKey()
+            PublicKey.fromDid(input).coseKey
 
+        /** The COSE key of the EC public key with the coordinates [x] and [y] on [curve]. */
         @Throws(Throwable::class)
         fun fromCoordinates(
             curve: CoseEllipticCurve,
             x: ByteArray,
             y: ByteArray,
         ): CoseKey =
-            EcdsaPublicKey.fromUncompressed(curve.toEcCurve(), x, y).toCoseKey()
+            EcdsaPublicKey.fromUncompressed(curve.toEcCurve(), x, y).coseKey
 
         fun forMacKey(
             algorithm: MessageAuthenticationCode,
@@ -183,57 +267,36 @@ fun SymmetricKey<*>.toCoseKey(
 
 
 /**
- * Converts a [PublicKey] to a [CoseKey].
- * If [algorithm] is not set the key can be used for any algorithm with the same key type (RFC 9052 Section 7.1).
- * @throws IllegalArgumentException for invalid key type and algorithm pairs (an EC key needs an ECDSA algorithm, an
- * RSA key an RSA algorithm)
- * @throws UnsupportedCryptoException for key types without a COSE key mapping
+ * Converts a [PublicKey] to a [CoseKey]: [coseKey], with [keyId] as `kid` and [algorithm] as `alg`.
+ * If [algorithm] is not set, the key keeps the `alg` of [coseKey] (if any); without one, it can be used for any
+ * algorithm of its key type (RFC 9052 Section 7.1).
+ *
+ * @throws IllegalArgumentException if [algorithm] does not fit the key: it differs from an `alg` the key already has
+ * (such as the `alg` of an AKP key), or it is no ECDSA algorithm for an EC2 key or no RSA algorithm for an RSA key
+ * @throws UnsupportedCryptoException if no [CosePublicKeyFormatProvider] encodes this key
  */
+@Deprecated(
+    "Use the COSE key representation coseKey, which retains the COSE key a key was decoded from; set kid and alg with copy",
+    ReplaceWith("coseKey.copy(algorithm = algorithm, keyId = keyId)", "at.asitplus.signum.indispensable.cosef.coseKey")
+)
 @Throws(Throwable::class)
 fun PublicKey.toCoseKey(
     algorithm: CoseAlgorithm.Signature? = null,
     keyId: ByteArray? = this.coseKid
-): CoseKey =
-    when (this) {
-        is EcdsaPublicKey ->
-            if ((algorithm != null) && (algorithm.algorithm !is EcdsaAlgorithm))
-                throw IllegalArgumentException("Algorithm and Key Type mismatch")
-            else {
-                val keyParams = if (this.preferCompressedRepresentation) {
-                    CoseKeyParams.EcYBoolParams(
-                        curve = curve.toCoseCurve(),
-                        x = xBytes,
-                        y = (this.yCompressed == Sign.POSITIVE)
-                    )
-                } else
-                    CoseKeyParams.EcYByteArrayParams(
-                        curve = curve.toCoseCurve(),
-                        x = xBytes,
-                        y = yBytes
-                    )
-                CoseKey(
-                    keyParams = keyParams,
-                    type = CoseKeyType.EC2,
-                    keyId = keyId,
-                    algorithm = algorithm
-                )
-            }
-
-        is RsaPublicKey ->
-            if ((algorithm != null) && (algorithm.algorithm !is RsaAlgorithm))
-                throw IllegalArgumentException("Algorithm and Key Type mismatch")
-            else
-                CoseKey(
-                    keyParams = CoseKeyParams.RsaParams(
-                        n = n.magnitude,
-                        e = e.magnitude
-                    ),
-                    type = CoseKeyType.RSA,
-                    keyId = keyId,
-                    algorithm = algorithm
-                )
-        else -> throw UnsupportedCryptoException("${this::class.simpleName} has no COSE key mapping")
+): CoseKey {
+    val key = coseKey
+    val existing = key.algorithm
+    if (algorithm != null) {
+        val fits = when {
+            existing != null -> existing.coseValue == algorithm.coseValue
+            key.type === CoseKeyType.EC2 -> algorithm.algorithm is EcdsaAlgorithm
+            key.type === CoseKeyType.RSA -> algorithm.algorithm is RsaAlgorithm
+            else -> false
+        }
+        if (!fits) throw IllegalArgumentException("Algorithm and Key Type mismatch")
     }
+    return key.copy(algorithm = algorithm ?: existing, keyId = keyId)
+}
 
 
 private const val COSE_KID = "coseKid"
@@ -345,6 +408,43 @@ object CoseKeySerializer : KSerializer<CoseKey> {
 
     private interface SerialContainer {
         fun toCoseKey(): CoseKey
+    }
+
+    /** An AKP public key (RFC 9964 Section 3), for encoding only: `alg` and `pub` are required. */
+    @Serializable
+    private class CoseAkpKeySerialContainer(
+        @CborLabel(1)
+        @SerialName("kty")
+        val type: CoseKeyType,
+        @CborLabel(2)
+        @SerialName("kid")
+        @ByteString
+        val keyId: ByteArray? = null,
+        @CborLabel(3)
+        @SerialName("alg")
+        val algorithm: CoseAlgorithm,
+        @CborLabel(4)
+        @SerialName("key_ops")
+        val operations: Array<CoseKeyOperation>? = null,
+        @CborLabel(5)
+        @SerialName("Base IV")
+        @ByteString
+        val baseIv: ByteArray? = null,
+        @CborLabel(-1)
+        @SerialName("pub")
+        @ByteString
+        val pub: ByteArray,
+    ) {
+        constructor(src: CoseKey) : this(
+            type = src.type.also {
+                if (it !== CoseKeyType.AKP) throw SerializationException("AKP key parameters require kty AKP, not $it")
+            },
+            keyId = src.keyId,
+            algorithm = src.algorithm ?: throw SerializationException("An AKP key requires alg (RFC 9964 Section 3)"),
+            operations = src.operations,
+            baseIv = src.baseIv,
+            pub = (src.keyParams as CoseKeyParams.AkpParams).pub,
+        )
     }
 
 
@@ -567,7 +667,7 @@ object CoseKeySerializer : KSerializer<CoseKey> {
                                 if (currentType != null) {
                                     val deser = when (currentType) {
                                         CoseKeyType.EC2 -> CoseEllipticCurveSerializer
-                                        CoseKeyType.RSA, CoseKeyType.SYMMETRIC -> ByteArraySerializer()
+                                        CoseKeyType.RSA, CoseKeyType.SYMMETRIC, CoseKeyType.AKP -> ByteArraySerializer()
                                         else -> throw UnsupportedCryptoException("Unsupported COSE key type $currentType")
                                     }
                                     nKCrv = decodeNullableSerializableElement(
@@ -672,12 +772,33 @@ object CoseKeySerializer : KSerializer<CoseKey> {
                 ).toCoseKey()
             }
 
+            CoseKeyType.AKP -> {
+                if (xOrE != null) throw SerializationException("Private AKP keys (label -2) are not supported")
+                if (y != null || yBool != null || d != null)
+                    throw SerializationException("An AKP key has no parameters -3 or -4")
+                CoseKey(
+                    type = decodedType,
+                    keyId = keyId,
+                    algorithm = alg ?: throw SerializationException("An AKP key requires alg (RFC 9964 Section 3)"),
+                    operations = keyOps,
+                    baseIv = baseIv,
+                    keyParams = CoseKeyParams.AkpParams(
+                        pub = nKCrv as? ByteArray ?: throw SerializationException("An AKP key requires pub (label -1)"),
+                    ),
+                )
+            }
+
             else -> throw UnsupportedCryptoException("Unsupported COSE key type $decodedType")
         }
     }
 
     override fun serialize(encoder: Encoder, value: CoseKey) {
         when (value.keyParams) {
+            is CoseKeyParams.AkpParams -> encoder.encodeSerializableValue(
+                CoseAkpKeySerialContainer.serializer(),
+                CoseAkpKeySerialContainer(value)
+            )
+
             is CoseKeyParams.EcYBoolParams -> encoder.encodeSerializableValue(
                 CompressedCompoundCoseKeySerialContainer.serializer(),
                 CompressedCompoundCoseKeySerialContainer(value)

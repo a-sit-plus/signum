@@ -25,7 +25,9 @@ import at.asitplus.testballoon.matrix.matrixSuite
 import com.ionspin.kotlin.bignum.integer.BigInteger
 import com.ionspin.kotlin.bignum.integer.toBigInteger
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.kotest.property.Arb
@@ -211,6 +213,14 @@ val JwsSignatureProviderTest by matrixSuite {
             joseCompliantSerializer.decodeFromString(JwaSerializer, "\"FOO\"")
                 .shouldBeInstanceOf<JsonWebAlgorithm.UNKNOWN>().identifier shouldBe "FOO"
         }
+        "decode to values equal to each other" {
+            joseCompliantSerializer.decodeFromString(JwaSerializer, "\"FOO\"") shouldBe
+                    joseCompliantSerializer.decodeFromString(JwaSerializer, "\"FOO\"")
+        }
+        "decode to values that differ for different identifiers" {
+            joseCompliantSerializer.decodeFromString(JwaSerializer, "\"FOO\"") shouldNotBe
+                    joseCompliantSerializer.decodeFromString(JwaSerializer, "\"BAR\"")
+        }
     }
 
     "toJwsAlgorithm" - {
@@ -224,8 +234,20 @@ val JwsSignatureProviderTest by matrixSuite {
         ) test { (digest, expected) ->
             EcdsaAlgorithm(digest).toJwsAlgorithm() shouldBeSameInstanceAs expected
         }
+        data(builtIns, nameFn = { "maps the algorithm of ${it.algorithm.identifier} to it" }) test { case ->
+            case.algorithm.algorithm.toJwsAlgorithm() shouldBeSameInstanceAs case.algorithm
+        }
         data(unmappable, nameFn = { "rejects ${it.first}" }) test { (_, algorithm) ->
             shouldThrow<UnsupportedCryptoException> { algorithm.toJwsAlgorithm() }
+        }
+    }
+
+    "the built-in provider" - {
+        data(builtIns, nameFn = { "claims the algorithm of ${it.algorithm.identifier} as ${it.algorithm.identifier}" }) test { case ->
+            IndispensableJwsSignatureAlgorithms.encodeToJws(case.algorithm.algorithm) shouldBeSameInstanceAs case.algorithm
+        }
+        data(unmappable, nameFn = { "declines ${it.first}" }) test { (_, algorithm) ->
+            IndispensableJwsSignatureAlgorithms.encodeToJws(algorithm).shouldBeNull()
         }
     }
 

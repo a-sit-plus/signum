@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.josef
 
+import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
 import at.asitplus.signum.indispensable.sign.Signer
@@ -173,7 +174,7 @@ class JwsSigner(signers: List<Signer>) {
         require(candidates.size == 1) { "Expected one signer matching the JWS algorithm, curve, and key ID" }
         val signer = candidates.single()
         wireKey?.let { key ->
-            require(key.toPublicKey() == signer.publicKey) {
+            require(catchingUnwrapped { key.toPublicKey() }.getOrNull() == signer.publicKey) {
                 "Signer public key does not match the JWS header JWK"
             }
         }

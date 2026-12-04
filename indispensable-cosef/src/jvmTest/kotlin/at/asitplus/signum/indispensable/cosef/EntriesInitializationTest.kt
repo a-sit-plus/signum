@@ -120,7 +120,7 @@ internal object CoseEntriesInitializationScenarios {
         }
         CoseAlgorithm.entries.size shouldBe 42
         CoseAlgorithm.Signature.entries.toList() shouldBe IndispensableCoseSignatureAlgorithms.knownCoseAlgorithms.toList()
-        CoseKeyType.entries.size shouldBe 3
+        CoseKeyType.entries.size shouldBe 4
         CoseKeyOperation.entries.size shouldBe 10
         CoseEllipticCurve.entries.size shouldBe 3
         CoseAlgorithm.Signature.entries.forEach { (it.algorithm as Any?) shouldNotBe null }

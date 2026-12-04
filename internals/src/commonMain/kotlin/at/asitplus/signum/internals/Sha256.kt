@@ -8,9 +8,10 @@
  * Like the original C implementation, this code is released into the public domain.
  *
  * ***************************************************************************************************************** */
-package at.asitplus.signum.indispensable.josef.io
+package at.asitplus.signum.internals
 
-internal fun ByteArray.sha256(): ByteArray {
+/** The SHA-256 digest of these bytes (FIPS 180-4), for thumbprints in modules without a crypto provider. */
+fun ByteArray.sha256(): ByteArray {
     val ctx = Sha256Ctx()
     sha256Update(ctx, this)
     return sha256Final(ctx)

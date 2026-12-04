@@ -78,10 +78,6 @@ internal val rfc9964SupportedFigures
         Rfc9964JoseExample(5, "ML-DSA-87", RFC9964_FIGURE_5_JWS, RFC9964_FIGURE_5_RAW_PUBLIC_KEY),
     )
 
-/** The AKP JWK of RFC 9964 Figure 4, without its private key. */
-internal val rfc9964Figure4AkpJwk
-    get() = """{"kid":"$RFC9964_FIGURE_4_JWK_KID","kty":"AKP","alg":"ML-DSA-65","pub":"$RFC9964_FIGURE_4_JWK_PUB"}"""
-
 /** A signer that returns a fixed signature: enough for signer selection, no key material involved. */
 internal class FixedSigner(
     override val signatureAlgorithm: SignatureAlgorithm,

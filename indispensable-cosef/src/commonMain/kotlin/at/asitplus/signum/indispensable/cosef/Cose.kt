@@ -17,16 +17,48 @@ import kotlinx.serialization.cbor.Cbor
 import kotlinx.serialization.cbor.CborArray
 import kotlinx.serialization.encodeToByteArray
 
-/** Authentication structures use received protected and payload bytes, never re-encoded typed views. */
+/**
+ * Authentication structures use the received protected header and payload bytes, never re-encoded typed views.
+ *
+ * The one exception is an empty protected header received as an empty map (`h'A0'`). The structures carry it as the
+ * zero-length byte string. RFC 9052 Section 3 lets senders use either encoding for an empty protected bucket and has
+ * recipients accept both. RFC 9052 Sections 4.4 and 6.3 put a zero-length byte string into the structure when there
+ * are no protected attributes. The cose-wg reference examples (`sign-pass-01`, `mac-pass-01`) read the rules the
+ * same way. On the wire, the received `h'A0'` is kept as it is.
+ */
 object COSE {
+    /**
+     * The `Sig_structure` with context `Signature1` (RFC 9052 Section 4.4) for a `COSE_Sign1`.
+     * [plainProtectedHeader] is the content of the protected header byte string; an empty map (`h'A0'`) is
+     * authenticated as the zero-length byte string.
+     */
     fun sign1StructureInput(plainProtectedHeader: ByteArray, externalAad: ByteArray = byteArrayOf(), payload: ByteArray) =
-        coseCompliantSerializer.encodeToByteArray(CoseStructure("Signature1", plainProtectedHeader, externalAad, payload))
+        coseCompliantSerializer.encodeToByteArray(
+            CoseStructure("Signature1", plainProtectedHeader.authenticatedProtected(), externalAad, payload)
+        )
 
+    /**
+     * The `MAC_structure` with context `MAC0` (RFC 9052 Section 6.3) for a `COSE_Mac0`. [plainProtectedHeader] is the
+     * content of the protected header byte string; an empty map (`h'A0'`) is authenticated as the zero-length byte
+     * string.
+     */
     fun mac0StructureInput(plainProtectedHeader: ByteArray, externalAad: ByteArray = byteArrayOf(), payload: ByteArray) =
-        coseCompliantSerializer.encodeToByteArray(CoseStructure("MAC0", plainProtectedHeader, externalAad, payload))
+        coseCompliantSerializer.encodeToByteArray(
+            CoseStructure("MAC0", plainProtectedHeader.authenticatedProtected(), externalAad, payload)
+        )
 
+    /**
+     * The `Sig_structure` with context `Signature` (RFC 9052 Section 4.4) for one signature of a `COSE_Sign`.
+     * [bodyProtected] and [signerProtected] are the contents of the protected header byte strings of the body and of
+     * the signature; an empty map (`h'A0'`) in either is authenticated as the zero-length byte string.
+     */
     fun signStructureInput(bodyProtected: ByteArray, signerProtected: ByteArray, externalAad: ByteArray = byteArrayOf(), payload: ByteArray) =
-        coseCompliantSerializer.encodeToByteArray(CoseSignStructure("Signature", bodyProtected, signerProtected, externalAad, payload))
+        coseCompliantSerializer.encodeToByteArray(
+            CoseSignStructure(
+                "Signature", bodyProtected.authenticatedProtected(), signerProtected.authenticatedProtected(),
+                externalAad, payload
+            )
+        )
 
     /**
      * Decodes [plainSignature] for the signature algorithm of [header] (or of [fallbackHeader], if [header] has none)
@@ -66,6 +98,13 @@ private data class CoseSignStructure(
     @ByteString val externalAad: ByteArray,
     @ByteString val payload: ByteArray,
 )
+
+/**
+ * The protected header bytes as an authentication structure carries them: as received, except that an empty map
+ * (`h'A0'`) becomes the zero-length byte string (see [COSE]).
+ */
+private fun ByteArray.authenticatedProtected(): ByteArray =
+    if (size == 1 && this[0] == 0xA0.toByte()) byteArrayOf() else this
 
 internal fun authenticationPayload(attached: ByteArray?, detached: ByteArray?): ByteArray =
     if (attached != null) {

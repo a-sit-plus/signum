@@ -60,6 +60,22 @@ internal class ListingProvider(private val values: List<CoseAlgorithm.Signature>
     override fun parseCoseSignature(signatureAlgorithm: SignatureAlgorithm, signature: CoseSignatureValue): Signature? = null
 }
 
+/**
+ * Lists [listed] and claims what [claim] returns; parses nothing itself. The vararg form lists values and claims each
+ * value's algorithm, like a provider whose signers should emit them.
+ */
+internal class ClaimingProvider(
+    private val listed: List<CoseAlgorithm.Signature>,
+    private val claim: (SignatureAlgorithm) -> CoseAlgorithm.Signature?,
+) : CoseSignatureAlgorithmProvider {
+    constructor(vararg values: CoseAlgorithm.Signature) :
+            this(values.toList(), { a -> values.firstOrNull { it.algorithm == a } })
+
+    override val knownCoseAlgorithms: Iterable<CoseAlgorithm.Signature> get() = listed
+    override fun encodeToCose(value: SignatureAlgorithm): CoseAlgorithm.Signature? = claim(value)
+    override fun parseCoseSignature(signatureAlgorithm: SignatureAlgorithm, signature: CoseSignatureValue): Signature? = null
+}
+
 /** A signer that reports [algorithm] (and optionally [key]) but signs with [delegate]. */
 internal class RebadgedSigner(
     private val delegate: Signer,
@@ -308,12 +324,30 @@ val CoseSignatureProviderIsolationTest by matrixSuite(matrixConfig { execution =
             "are excluded from the signature entries" { scenario("reservedExcludedFromSignatureEntries", identifier) }
             "are excluded from the data integrity entries" { scenario("reservedExcludedFromDataIntegrity", identifier) }
             "are unreachable by toCoseAlgorithm" { scenario("reservedUnmapped", identifier) }
+            "are unreachable by toCoseAlgorithm even when claimed" { scenario("reservedClaimUnmapped", identifier) }
         }
     }
     "a provider reusing built-in algorithms under other identifiers" - {
         listOf("beforeFirstTouch", "afterInstall").asData(nameFn = { "registered $it" }) - { order ->
             "keeps the mapping of the built-in algorithms" { scenario("reuseKeepsMapping", order) }
             "decodes its own identifiers" { scenario("reuseDecodesOwnIdentifiers", order) }
+        }
+    }
+    "encoding resolves the newest provider claiming an algorithm, as decoding does" - {
+        "a provider claiming curveless ECDSA with SHA-256 under its own identifier" - {
+            "takes over curveless ECDSA with SHA-256" { scenario("claimedCurvelessTakesOver") }
+            "leaves P-256-bound ECDSA, which it does not claim, on ESP256" { scenario("claimedCurvelessLeavesBound") }
+            "emits an identifier that decodes to its value" { scenario("claimedCurvelessRoundTrips") }
+            "is overridden by the built-ins when registered before the first COSE lookup" {
+                scenario("claimedCurvelessBeforeFirstTouch")
+            }
+        }
+        "of two providers claiming an algorithm, the newer one wins" { scenario("newestClaimWins") }
+        "a provider failing to claim lets an older one claim" { scenario("failingClaimFallsThrough") }
+        "an algorithm that is only listed has no COSE algorithm" { scenario("listedOnlyIsNotEmitted") }
+        "a claim of an identifier that no provider lists is rejected" { scenario("unlistedClaimRejected") }
+        "a claim whose identifier decodes to another algorithm fails rather than falling through" {
+            scenario("incompatibleClaimRejected")
         }
     }
     "an ESP256 shadow of -9 on another curve" - {
@@ -466,6 +500,81 @@ internal object CoseSignatureProviderScenarios {
     @JvmStatic fun reservedUnmapped(identifier: String) {
         val claim = reservedClaim(identifier)
         shouldThrow<UnsupportedCryptoException> { claim.algorithm.toCoseAlgorithm() }
+    }
+
+    @JvmStatic fun reservedClaimUnmapped(identifier: String) {
+        val claims = claim(
+            CoseAlgorithm.Signature(-16, EcdsaAlgorithm(Digest.SHA1)),
+            CoseAlgorithm.Signature(5, RsaAlgorithm(RsaAlgorithm.Parameters.PssPadded(Digest.SHA1))),
+        )
+        val claimed = claims.single { it.coseValue == identifier.toInt() }
+        shouldThrow<UnsupportedCryptoException> { claimed.algorithm.toCoseAlgorithm() }
+    }
+
+    private fun claim(vararg values: CoseAlgorithm.Signature): List<CoseAlgorithm.Signature> {
+        Signum.installCosef()
+        ServiceLoader.register<CoseSignatureAlgorithmProvider>(ClaimingProvider(*values))
+        return values.toList()
+    }
+
+    private fun claimDirectly(claim: (SignatureAlgorithm) -> CoseAlgorithm.Signature?) {
+        Signum.installCosef()
+        ServiceLoader.register<CoseSignatureAlgorithmProvider>(ClaimingProvider(emptyList(), claim))
+    }
+
+    /** ECDSA with SHA-1 and no required curve: no built-in identifier. */
+    private val ecdsaSha1 get() = EcdsaAlgorithm(Digest.SHA1)
+
+    private fun curvelessClaim() = CoseAlgorithm.Signature(-65010, EcdsaAlgorithm.withSHA256)
+
+    @JvmStatic fun claimedCurvelessTakesOver() {
+        val claimed = claim(curvelessClaim()).single()
+        EcdsaAlgorithm.withSHA256.toCoseAlgorithm() shouldBeSameInstanceAs claimed
+    }
+
+    @JvmStatic fun claimedCurvelessLeavesBound() {
+        val _ = claim(curvelessClaim())
+        EcdsaAlgorithm(Digest.SHA256, ECCurve.SECP_256_R_1).toCoseAlgorithm() shouldBeSameInstanceAs CoseAlgorithm.Signature.ESP256
+    }
+
+    @JvmStatic fun claimedCurvelessRoundTrips() {
+        val claimed = claim(curvelessClaim()).single()
+        roundTrip(EcdsaAlgorithm.withSHA256.toCoseAlgorithm()) shouldBeSameInstanceAs claimed
+    }
+
+    // documented outcome: the lazily installed built-ins are registered later, so they take precedence
+    @JvmStatic fun claimedCurvelessBeforeFirstTouch() {
+        ServiceLoader.register<CoseSignatureAlgorithmProvider>(ClaimingProvider(curvelessClaim()))
+        EcdsaAlgorithm.withSHA256.toCoseAlgorithm() shouldBeSameInstanceAs CoseAlgorithm.Signature.ES256
+    }
+
+    @JvmStatic fun newestClaimWins() {
+        val _ = claim(CoseAlgorithm.Signature(-65011, ecdsaSha1))
+        val newer = claim(CoseAlgorithm.Signature(-65012, ecdsaSha1)).single()
+        ecdsaSha1.toCoseAlgorithm() shouldBeSameInstanceAs newer
+    }
+
+    @JvmStatic fun failingClaimFallsThrough() {
+        val older = claim(CoseAlgorithm.Signature(-65011, ecdsaSha1)).single()
+        claimDirectly { throw IllegalStateException("unavailable") }
+        ecdsaSha1.toCoseAlgorithm() shouldBeSameInstanceAs older
+    }
+
+    @JvmStatic fun listedOnlyIsNotEmitted() {
+        val _ = register(CoseAlgorithm.Signature(-65011, ecdsaSha1))
+        shouldThrow<UnsupportedCryptoException> { ecdsaSha1.toCoseAlgorithm() }
+    }
+
+    @JvmStatic fun unlistedClaimRejected() {
+        val unlisted = CoseAlgorithm.Signature(-65011, ecdsaSha1)
+        claimDirectly { a -> unlisted.takeIf { a == ecdsaSha1 } }
+        shouldThrow<UnsupportedCryptoException> { ecdsaSha1.toCoseAlgorithm() }
+    }
+
+    @JvmStatic fun incompatibleClaimRejected() {
+        val _ = claim(CoseAlgorithm.Signature(-65011, ecdsaSha1))
+        claimDirectly { a -> CoseAlgorithm.Signature.RS256.takeIf { a == ecdsaSha1 } }
+        shouldThrow<UnsupportedCryptoException> { ecdsaSha1.toCoseAlgorithm() }
     }
 
     private fun registerReuse(order: String) {

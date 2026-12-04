@@ -4,6 +4,7 @@ import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.installIndispensableMlDsa
+import at.asitplus.signum.indispensable.josef.JwkPublicKeyFormatProvider
 import at.asitplus.signum.indispensable.josef.JwsAlgorithm
 import at.asitplus.signum.indispensable.josef.JwsSignatureAlgorithmProvider
 import at.asitplus.signum.indispensable.josef.JwsSignatureValue
@@ -23,9 +24,8 @@ import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignatureAlgorithm
  * exactly the signature length of the algorithm's parameter set; anything else is rejected.
  *
  * `"ML-DSA-44"` is not supported (see [at.asitplus.signum.indispensable.sign.mldsa.MlDsaParameterSet]): a JWS
- * carrying it is rejected like any other unknown algorithm. AKP keys
- * ([RFC 9964 Section 3](https://www.rfc-editor.org/rfc/rfc9964#section-3)) are not supported either, so ML-DSA
- * public keys cannot be converted to or from a `JsonWebKey`.
+ * carrying it is rejected like any other unknown algorithm. ML-DSA public keys convert to and from AKP JWKs through
+ * [MlDsaJwkFormat].
  *
  * Registered by [Signum.installJosefMlDsa], which must be called before ML-DSA JWS are signed or decoded.
  */
@@ -40,6 +40,10 @@ object MlDsaJwsSignatureAlgorithms : JwsSignatureAlgorithmProvider {
     /** [ML_DSA_65] and [ML_DSA_87]. */
     override val knownJwsAlgorithms: Iterable<JwsAlgorithm.Signature>
         get() = listOf(ML_DSA_65, ML_DSA_87)
+
+    /** Claims ML-DSA-65 and ML-DSA-87 as [ML_DSA_65] and [ML_DSA_87]; declines any other algorithm. */
+    override fun encodeToJws(value: SignatureAlgorithm): JwsAlgorithm.Signature? =
+        knownJwsAlgorithms.firstOrNull { it.algorithm == value }
 
     /**
      * Parses the raw FIPS 204 signature in [signature] for an [MlDsaSignatureAlgorithm]; returns `null` for any other
@@ -99,14 +103,16 @@ private val initializeJosefMlDsa by lazy {
     Signum.installJosef()
     Signum.installIndispensableMlDsa()
     ServiceLoader.register<JwsSignatureAlgorithmProvider>(MlDsaJwsSignatureAlgorithms)
+    ServiceLoader.register<JwkPublicKeyFormatProvider>(MlDsaJwkFormat)
 }
 
 /**
  * Installs ML-DSA for JOSE ([RFC 9964](https://www.rfc-editor.org/rfc/rfc9964)): calls [Signum.installJosef] and
- * [Signum.installIndispensableMlDsa], then registers [MlDsaJwsSignatureAlgorithms]. Lazy and idempotent.
+ * [Signum.installIndispensableMlDsa], then registers [MlDsaJwsSignatureAlgorithms] and the AKP key format
+ * [MlDsaJwkFormat]. Lazy and idempotent.
  *
  * Nothing installs this implicitly, also not for applications that only verify: call it before signing or decoding
- * an ML-DSA JWS. Until then, `"ML-DSA-65"` and `"ML-DSA-87"` are unknown JWS algorithms (and decode as
+ * an ML-DSA JWS or JWK. Until then, `"ML-DSA-65"` and `"ML-DSA-87"` are unknown JWS algorithms (and decode as
  * [at.asitplus.signum.indispensable.josef.JsonWebAlgorithm.UNKNOWN] in a `JsonWebKey`'s `alg`).
  */
 fun Signum.installJosefMlDsa() {

@@ -34,7 +34,13 @@ class CoseKeyType private constructor(
         /** Symmetric keys (RFC 9053 Section 7.3). */
         val SYMMETRIC = CoseKeyType("SYMMETRIC", 4)
 
-        override val entries: Set<CoseKeyType> by lazy { linkedSetOf(EC2, RSA, SYMMETRIC) }
+        /**
+         * Algorithm key pairs (RFC 9964 Section 3): the key is [CoseKeyParams.AkpParams.pub], in the format the key's
+         * [CoseKey.algorithm] defines, which is required.
+         */
+        val AKP = CoseKeyType("AKP", 7)
+
+        override val entries: Set<CoseKeyType> by lazy { linkedSetOf(EC2, RSA, SYMMETRIC, AKP) }
 
         @Deprecated("CoseKeyType is no longer an enum", ReplaceWith("entries.toTypedArray()"))
         fun values(): Array<CoseKeyType> = entries.toTypedArray()

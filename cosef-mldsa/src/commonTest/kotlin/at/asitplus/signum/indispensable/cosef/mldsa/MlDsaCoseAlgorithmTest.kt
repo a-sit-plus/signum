@@ -90,6 +90,9 @@ val MlDsaCoseAlgorithmTest by matrixSuite {
         "are what the ML-DSA signature algorithm maps to" {
             MlDsaSignatureAlgorithm[case.parameterSet].toCoseAlgorithm() shouldBeSameInstanceAs case.algorithm
         }
+        "are claimed by the provider for the ML-DSA signature algorithm" {
+            MlDsaCoseSignatureAlgorithms.encodeToCose(MlDsaSignatureAlgorithm[case.parameterSet]) shouldBeSameInstanceAs case.algorithm
+        }
         "decode as the alg of a CoseKey" {
             coseCompliantSerializer.decodeFromByteArray(CoseKey.serializer(), coseKeyWithAlg(case.coseValue))
                 .algorithm shouldBeSameInstanceAs case.algorithm
@@ -159,6 +162,9 @@ val MlDsaCoseAlgorithmTest by matrixSuite {
     "the provider" - {
         "lists exactly ML-DSA-65 and ML-DSA-87" {
             MlDsaCoseSignatureAlgorithms.knownCoseAlgorithms.map { it.coseValue } shouldContainExactly listOf(-49, -50)
+        }
+        "claims no algorithm other than ML-DSA" {
+            MlDsaCoseSignatureAlgorithms.encodeToCose(EcdsaAlgorithm.withSHA256).shouldBeNull()
         }
         "declines algorithms other than ML-DSA" {
             MlDsaCoseSignatureAlgorithms.parseCoseSignature(EcdsaAlgorithm.withSHA256, CoseSignatureValue(ByteArray(64)))

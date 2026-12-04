@@ -3,8 +3,10 @@
 package at.asitplus.signum.indispensable.cosef
 
 import at.asitplus.signum.Enumeration
+import at.asitplus.signum.Signum
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.*
+import at.asitplus.signum.indispensable.SignumEncodingHelpers.encodeWith
 import at.asitplus.signum.indispensable.cosef.io.decodeIntExact
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.mac.HMAC
@@ -381,28 +383,32 @@ object CoseHashAlgorithmSerializer : KSerializer<CoseAlgorithm.Hash> {
 }
 
 /**
- * The COSE signature algorithm that signers of this algorithm emit.
+ * The COSE signature algorithm that signers of this algorithm emit: its COSE representation.
  *
- * Providers add identifiers but never change the identifier an already mapped algorithm encodes to:
- * - **Identifier:** the [CoseAlgorithm.Signature.coseValue] of the first value whose `algorithm == this`, searching
- *   [IndispensableCoseSignatureAlgorithms.knownCoseAlgorithms] first, then the other registered
- *   [CoseSignatureAlgorithmProvider]s in registration order (oldest first), skipping identifiers of non-providerized
- *   families. So a curveless ECDSA algorithm maps to `ES256`/`ES384`/`ES512` and a curve-bound one on its NIST curve to
- *   `ESP256`/`ESP384`/`ESP512`
- *   ([RFC 9864](https://www.rfc-editor.org/rfc/rfc9864.html#name-elliptic-curve-digital-sign)), regardless of later registrations.
- * - **Value:** exactly what decoding that identifier yields (the first [CoseAlgorithm.Signature.entries] match), so a
- *   provider that shadows a built-in identifier is what signers emit, too.
+ * Resolved like decoding, newest provider first: the registered [CoseSignatureAlgorithmProvider]s are asked through
+ * [CoseSignatureAlgorithmProvider.encodeToCose], and the first one claiming this algorithm determines the identifier.
+ * A `null` result or a non-fatal failure lets the next provider try. The built-in provider claims the built-in value
+ * whose `algorithm` equals this one, so a curveless ECDSA algorithm maps to `ES256`/`ES384`/`ES512` and a curve-bound
+ * one on its NIST curve to `ESP256`/`ESP384`/`ESP512`
+ * ([RFC 9864](https://www.rfc-editor.org/rfc/rfc9864.html#name-elliptic-curve-digital-sign)).
  *
- * @throws UnsupportedCryptoException if no identifier matches, or if the value decoding yields is not
+ * The value returned is what decoding the claimed identifier yields (the first [CoseAlgorithm.Signature.entries]
+ * match), since only the identifier goes on the wire. A provider registered later can therefore shadow a built-in
+ * identifier such as `-7` for decoding and encoding alike.
+ *
+ * @throws UnsupportedCryptoException if no provider claims this algorithm, if the claimed identifier is not a known
+ * COSE signature algorithm, or if the value decoding it yields is not
  * [cryptographically equal][SignatureAlgorithm.equalsCryptographically] to this algorithm or (for ECDSA with a
  * required curve) does not admit that curve. This includes non-default RSA-PSS parameters.
  */
 @Throws(Throwable::class)
 fun SignatureAlgorithm.toCoseAlgorithm(): CoseAlgorithm.Signature {
-    val identifier = coseSignatureIdentifierOf(this)
-        ?: throw UnsupportedCryptoException("$this has no COSE algorithm mapping")
+    Signum.installCosef()
+    val identifier = encodeWith<CoseSignatureAlgorithmProvider, CoseAlgorithm.Signature, SignatureAlgorithm> {
+        encodeToCose(it)
+    }.coseValue
     val value = CoseAlgorithm.Signature.entries.firstOrNull { it.coseValue == identifier }
-        ?: throw UnsupportedCryptoException("COSE algorithm $identifier for $this is not a known signature algorithm")
+        ?: throw UnsupportedCryptoException("COSE algorithm $identifier, claimed for $this, is not a known COSE signature algorithm")
     if (!value.algorithm.equalsCryptographically(this))
         throw UnsupportedCryptoException("COSE algorithm $identifier decodes to ${value.algorithm}, which differs from $this")
     if (this is EcdsaAlgorithm) {

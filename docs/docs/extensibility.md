@@ -543,19 +543,23 @@ to the App Attest key. Use a separate proof of possession for the public key in 
 
 ## JOSE and COSE
 
-_Indispensable Josef_ and _Indispensable Cosef_ ask providers about signature algorithms: which identifiers exist, and how a
-signature value is parsed and encoded. Implement `JwsSignatureAlgorithmProvider` for JWS and `CoseSignatureAlgorithmProvider`
-for COSE. Everything else about your scheme (signers, verifiers, ASN.1 formats) stays with the core providers described in
-[Signatures](#signatures).
+_Indispensable Josef_ and _Indispensable Cosef_ ask providers about signature algorithms: which identifiers exist, which
+identifier the signers of an algorithm emit, and how a signature value is parsed and encoded. Implement
+`JwsSignatureAlgorithmProvider` for JWS and `CoseSignatureAlgorithmProvider` for COSE. Everything else about your scheme
+(signers, verifiers, ASN.1 formats) stays with the core providers described in [Signatures](#signatures).
 
 - `knownJwsAlgorithms` and `knownCoseAlgorithms` list your identifiers, as `JwsAlgorithm.Signature(identifier, algorithm)` and
   `CoseAlgorithm.Signature(coseValue, algorithm)`. They feed `JwsAlgorithm.Signature.entries` and `CoseAlgorithm.Signature.entries`.
   Algorithm values are compared by identity: create each value once, keep it in your provider, and hand out that instance.
+- `encodeToJws(SignatureAlgorithm)` and `encodeToCose(SignatureAlgorithm)` claim the identifier that signers of an algorithm
+  emit: return one of your listed values for your algorithms and `null` for any other. They default to `null`, so an
+  identifier that is only listed decodes, but no signer emits it.
 - `parseJwsSignature` and `parseCoseSignature` receive the `SignatureAlgorithm` and the signature value (`JwsSignatureValue`,
   `CoseSignatureValue`). Return `null` for algorithms that are not yours, and throw if the bytes are malformed for yours.
   Construct a fresh `Signature` directly from the bytes and check their length. Do not go through `X509SignatureValue`, whose
   content is DER for ECDSA: JOSE and COSE require the IEEE P1363 form.
-- `encodeToJws` and `encodeToCose` encode your signatures and return `null` for any other. They default to `null`.
+- `encodeToJws(Signature)` and `encodeToCose(Signature)` encode your signature values and return `null` for any other
+  signature. They default to `null`.
 
 A signature decoded from a JWS or COSE structure retains its `JwsSignatureValue` or `CoseSignatureValue` as source, so
 `joseBytes` and `coseBytes` reproduce the received bytes. Encoding it to another format is computed by the providers.
@@ -569,17 +573,18 @@ The cursory scheme from [A Cursory Signature Scheme](#a-cursory-signature-scheme
 1. One object implements the JWS and the COSE provider. The member names do not clash, so it can implement the core ASN.1 format providers as well (delegated to the `CursoryFormats` from above).
 2. A JWS `alg` value of your own. Use a collision-resistant name, or one registered with IANA, for a real scheme.
 3. A COSE algorithm identifier from the private-use range (below -65536).
-4. The identifiers become known through these lists. Return the same instances on every access.
-5. Parsing is keyed on the `SignatureAlgorithm`, so the JWS and COSE parsers can share the code.
-6. Encoding returns `null` for signatures of other schemes, so that other providers get their turn.
-7. Anything that is not the cursory scheme is declined.
-8. A cursory signature value is exactly one byte. Anything else is malformed, and throwing reports it.
+4. The identifiers become known through these lists, so that they decode. Return the same instances on every access.
+5. Claiming the scheme makes its signers emit these identifiers: `toJwsAlgorithm()` and `toCoseAlgorithm()` ask the newest provider first. Any other algorithm is declined with `null`.
+6. Parsing is keyed on the `SignatureAlgorithm`, so the JWS and COSE parsers can share the code.
+7. Encoding a signature value returns `null` for signatures of other schemes, so that other providers get their turn.
+8. Anything that is not the cursory scheme is declined.
+9. A cursory signature value is exactly one byte. Anything else is malformed, and throwing reports it.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/ext/CursoryJoseCoseExample.kt:ext-cursory-jose-cose-register"
 ```
 
-1. Install the built-in JWS and COSE providers first, so that yours are registered after them and take precedence when decoding.
+1. Install the built-in JWS and COSE providers first, so that yours are registered after them and take precedence.
 2. Each provider interface is registered separately.
 3. The install function is lazy and idempotent, following the `Signum.installXxx()` convention.
 
@@ -616,12 +621,14 @@ Decoding an identifier yields the first match in `entries`, i.e. the value of th
 left out of `JwsAlgorithm.Signature.entries` and `CoseAlgorithm.Signature.entries`, so a signature provider cannot take them over.
 An identifier no provider lists fails to decode in a JWS or COSE header with a `SerializationException`; as the `alg` of a `JsonWebKey`, it decodes to `JsonWebAlgorithm.UNKNOWN`.
 
-The way back, `toJwsAlgorithm()` and `toCoseAlgorithm()`, deliberately departs from [Registration and Ordering](#registration-and-ordering):
-it looks for the first value whose `algorithm` equals the `SignatureAlgorithm` in the built-ins first, and then in the other
-providers in registration order, oldest first. JOSE maps curveless ECDSA to `ES256`, `ES384` or `ES512` by digest (RFC 7518 Section 3.4).
-This way, a provider that adds an identifier for an existing algorithm (say, RFC 8812's `ES256K` or RFC 9864's `ESP256` in JOSE) never changes the
-`alg` that existing signers emit. The value returned is what decoding that identifier yields, and it must be cryptographically
-equal to the algorithm and admit its required curve; otherwise, the mapping throws `UnsupportedCryptoException`.
+The way back, `toJwsAlgorithm()` and `toCoseAlgorithm()`, follows [Registration and Ordering](#registration-and-ordering) as well:
+the newest provider whose `encodeToJws` or `encodeToCose` claims the `SignatureAlgorithm` determines the identifier. The built-ins
+claim their own values, and JOSE claims curveless ECDSA as `ES256`, `ES384` or `ES512` by digest (RFC 7518 Section 3.4).
+A provider that adds another identifier for an existing algorithm (say, RFC 9864's `ESP256` in JOSE) lists it, but declines to
+claim the algorithm, so the `alg` that existing signers emit stays the same. Claiming the algorithm switches its signers to the new
+identifier. The value returned is what decoding the claimed identifier yields, so encoding and decoding agree. It must be
+cryptographically equal to the algorithm and admit its required curve; otherwise, the mapping throws `UnsupportedCryptoException`
+instead of asking older providers.
 
 A provider registered after the built-ins can **shadow** a built-in identifier, such as `ES256` or `-7`. This follows the same
 trust model as overrides of curves, OIDs and verifiers in _Indispensable_, and it has consequences:

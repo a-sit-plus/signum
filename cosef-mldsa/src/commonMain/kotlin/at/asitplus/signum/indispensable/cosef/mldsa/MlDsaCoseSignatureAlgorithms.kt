@@ -4,6 +4,7 @@ import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
+import at.asitplus.signum.indispensable.cosef.CosePublicKeyFormatProvider
 import at.asitplus.signum.indispensable.cosef.CoseSignatureAlgorithmProvider
 import at.asitplus.signum.indispensable.cosef.CoseSignatureValue
 import at.asitplus.signum.indispensable.cosef.installCosef
@@ -24,9 +25,8 @@ import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignatureAlgorithm
  * set; anything else is rejected.
  *
  * `ML-DSA-44` (`-48`) is not supported (see [at.asitplus.signum.indispensable.sign.mldsa.MlDsaParameterSet]): a COSE
- * structure carrying it is rejected like any other unknown algorithm. AKP keys
- * ([RFC 9964 Section 3](https://www.rfc-editor.org/rfc/rfc9964#section-3)) are not supported either, so ML-DSA
- * public keys cannot be converted to or from a `CoseKey`.
+ * structure carrying it is rejected like any other unknown algorithm. ML-DSA public keys convert to and from AKP COSE
+ * keys through [MlDsaCoseKeyFormat].
  *
  * Registered by [Signum.installCosefMlDsa], which must be called before ML-DSA COSE structures are signed or decoded.
  */
@@ -41,6 +41,10 @@ object MlDsaCoseSignatureAlgorithms : CoseSignatureAlgorithmProvider {
     /** [ML_DSA_65] and [ML_DSA_87]. */
     override val knownCoseAlgorithms: Iterable<CoseAlgorithm.Signature>
         get() = listOf(ML_DSA_65, ML_DSA_87)
+
+    /** Claims ML-DSA-65 and ML-DSA-87 as [ML_DSA_65] and [ML_DSA_87]; declines any other algorithm. */
+    override fun encodeToCose(value: SignatureAlgorithm): CoseAlgorithm.Signature? =
+        knownCoseAlgorithms.firstOrNull { it.algorithm == value }
 
     /**
      * Parses the raw FIPS 204 signature in [signature] for an [MlDsaSignatureAlgorithm]; returns `null` for any other
@@ -100,11 +104,13 @@ private val initializeCosefMlDsa by lazy {
     Signum.installCosef()
     Signum.installIndispensableMlDsa()
     ServiceLoader.register<CoseSignatureAlgorithmProvider>(MlDsaCoseSignatureAlgorithms)
+    ServiceLoader.register<CosePublicKeyFormatProvider>(MlDsaCoseKeyFormat)
 }
 
 /**
  * Installs ML-DSA for COSE ([RFC 9964](https://www.rfc-editor.org/rfc/rfc9964)): calls [Signum.installCosef] and
- * [Signum.installIndispensableMlDsa], then registers [MlDsaCoseSignatureAlgorithms]. Lazy and idempotent.
+ * [Signum.installIndispensableMlDsa], then registers [MlDsaCoseSignatureAlgorithms] and the AKP key format
+ * [MlDsaCoseKeyFormat]. Lazy and idempotent.
  *
  * Nothing installs this implicitly, also not for applications that only verify: call it before signing or decoding
  * an ML-DSA COSE structure. Until then, `-49` and `-50` are unknown COSE algorithms, and decoding them (e.g. as the

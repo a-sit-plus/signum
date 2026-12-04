@@ -668,17 +668,18 @@ next to its ASN.1 formats (see [JOSE and COSE](extensibility.md#jose-and-cose) f
 1. One object implements the JWS and the COSE provider. The member names do not clash, so it can implement the core ASN.1 format providers as well (delegated to the `CursoryFormats` from above).
 2. A JWS `alg` value of your own. Use a collision-resistant name, or one registered with IANA, for a real scheme.
 3. A COSE algorithm identifier from the private-use range (below -65536).
-4. The identifiers become known through these lists. Return the same instances on every access.
-5. Parsing is keyed on the `SignatureAlgorithm`, so the JWS and COSE parsers can share the code.
-6. Encoding returns `null` for signatures of other schemes, so that other providers get their turn.
-7. Anything that is not the cursory scheme is declined.
-8. A cursory signature value is exactly one byte. Anything else is malformed, and throwing reports it.
+4. The identifiers become known through these lists, so that they decode. Return the same instances on every access.
+5. Claiming the scheme makes its signers emit these identifiers: `toJwsAlgorithm()` and `toCoseAlgorithm()` ask the newest provider first. Any other algorithm is declined with `null`.
+6. Parsing is keyed on the `SignatureAlgorithm`, so the JWS and COSE parsers can share the code.
+7. Encoding a signature value returns `null` for signatures of other schemes, so that other providers get their turn.
+8. Anything that is not the cursory scheme is declined.
+9. A cursory signature value is exactly one byte. Anything else is malformed, and throwing reports it.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/ext/CursoryJoseCoseExample.kt:ext-cursory-jose-cose-register"
 ```
 
-1. Install the built-in JWS and COSE providers first, so that yours are registered after them and take precedence when decoding.
+1. Install the built-in JWS and COSE providers first, so that yours are registered after them and take precedence.
 2. Each provider interface is registered separately.
 3. The install function is lazy and idempotent, following the `Signum.installXxx()` convention.
 

@@ -7,9 +7,7 @@ import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.SecretExposure
 import at.asitplus.signum.indispensable.SpecializedPublicKey
-import at.asitplus.signum.indispensable.isBuiltIn
 import at.asitplus.signum.indispensable.requireBuiltIn
-import at.asitplus.awesn1.Asn1Integer
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
 import at.asitplus.signum.indispensable.io.ByteArrayBase64UrlSerializer
@@ -17,10 +15,9 @@ import at.asitplus.signum.indispensable.io.CertificateChainBase64Serializer
 import at.asitplus.signum.indispensable.josef.io.JwkCurveSerializer
 import at.asitplus.signum.indispensable.josef.io.JwsCertificateSerializer
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
-import at.asitplus.signum.indispensable.josef.io.sha256
+import at.asitplus.signum.internals.sha256
 import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
-import at.asitplus.signum.indispensable.sign.RsaPublicKey
 import at.asitplus.signum.indispensable.symmetric.*
 import io.matthewnelson.encoding.core.Encoder.Companion.encodeToString
 import kotlinx.serialization.SerialName
@@ -112,6 +109,14 @@ data class JsonWebKey(
     val n: ByteArray? = null,
 
     /**
+     * Set for AKP keys only: the public key, in the format defined by [algorithm]
+     * ([RFC 9964 Section 3](https://www.rfc-editor.org/rfc/rfc9964#section-3)).
+     */
+    @SerialName("pub")
+    @Serializable(with = ByteArrayBase64UrlSerializer::class)
+    val pub: ByteArray? = null,
+
+    /**
      * The "use" (public key use) parameter identifies the intended use of
      * the public key.  The "use" parameter is employed to indicate whether
      * a public key is used for encrypting data or verifying the signature
@@ -194,15 +199,17 @@ data class JsonWebKey(
 ) : SpecializedPublicKey, SpecializedSymmetricKey {
 
     /**
-     * Thumbprint in the form of `urn:ietf:params:oauth:jwk-thumbprint:sha256:DEADBEEF`
+     * The SHA-256 JWK Thumbprint ([RFC 7638](https://www.rfc-editor.org/rfc/rfc7638)) of this key as a URI
+     * ([RFC 9278](https://www.rfc-editor.org/rfc/rfc9278)): `urn:ietf:params:oauth:jwk-thumbprint:sha-256:` followed
+     * by the base64url-encoded digest. It hashes the required members only ([toMinimalJsonWebKey]).
      *
-     * See [RFC9278](https://www.rfc-editor.org/rfc/rfc9278.html)
+     * Throws [IllegalArgumentException] for a key type without a defined set of required members (an unknown or
+     * missing `kty`), and for an AKP key without `alg` or `pub`.
      */
     val jwkThumbprint: String by lazy {
-        val jsonEncoded = Json.encodeToString(catchingUnwrapped { toMinimalJsonWebKey() }.getOrNull() ?: this)
-        val thumbprint = jsonEncoded
+        val thumbprint = Json.encodeToString(toMinimalJsonWebKey())
             .encodeToByteArray().sha256().encodeToString(Base64UrlStrict)
-        "urn:ietf:params:oauth:jwk-thumbprint:sha256:${thumbprint}"
+        "urn:ietf:params:oauth:jwk-thumbprint:sha-256:${thumbprint}"
     }
 
 
@@ -219,6 +226,7 @@ data class JsonWebKey(
                 " y=${y?.encodeToString(Base64UrlStrict)}," +
                 " n=${n?.encodeToString(Base64UrlStrict)}," +
                 " e=${e?.encodeToString(Base64UrlStrict)}," +
+                " pub=${pub?.encodeToString(Base64UrlStrict)}," +
                 " k=${k?.encodeToString(Base64UrlStrict)}," +
                 " publicKeyUse=$publicKeyUse," +
                 " keyOperations=$keyOperations," +
@@ -258,6 +266,10 @@ data class JsonWebKey(
             if (other.k == null) return false
             if (!k.contentEquals(other.k)) return false
         } else if (other.k != null) return false
+        if (pub != null) {
+            if (other.pub == null) return false
+            if (!pub.contentEquals(other.pub)) return false
+        } else if (other.pub != null) return false
         if (publicKeyUse != other.publicKeyUse) return false
         if (keyOperations != other.keyOperations) return false
         if (algorithm != other.algorithm) return false
@@ -284,6 +296,7 @@ data class JsonWebKey(
         result = 31 * result + (n?.contentHashCode() ?: 0)
         result = 31 * result + (e?.contentHashCode() ?: 0)
         result = 31 * result + (k?.contentHashCode() ?: 0)
+        result = 31 * result + (pub?.contentHashCode() ?: 0)
         result = 31 * result + (publicKeyUse?.hashCode() ?: 0)
         result = 31 * result + (keyOperations?.hashCode() ?: 0)
         result = 31 * result + (algorithm?.hashCode() ?: 0)
@@ -295,36 +308,19 @@ data class JsonWebKey(
     }
 
     /**
-     * @throws IllegalArgumentException if the key type or its parameters are invalid.
+     * The public key of this JWK, decoded by the registered [JwkPublicKeyFormatProvider]s. The result retains this JWK
+     * as its source representation, so [PublicKey.jsonWebKey] returns it unchanged, and carries its `kid` as [jwkId].
+     *
+     * @throws UnsupportedCryptoException if no provider decodes this key. A malformed key of a supported kind (e.g. an
+     * EC key without `y`) is reported the same way, with the provider's exception as diagnostic.
      */
-    override fun toPublicKey(): PublicKey =
-        when (type) {
-            JwkType.EC -> {
-                val curve = curve ?: throw IllegalArgumentException("Missing or invalid curve")
-                EcdsaPublicKey.fromUncompressed(
-                    curve = curve.requireBuiltIn(),
-                    x = x ?: throw IllegalArgumentException("Missing x-coordinate"),
-                    y = y ?: throw IllegalArgumentException("Missing y-coordinate")
-                ).apply { jwkId = keyId }
-            }
-
-            JwkType.RSA -> {
-                RsaPublicKey(
-                    n = Asn1Integer.fromUnsignedByteArray(
-                        n ?: throw IllegalArgumentException("Missing modulus n")
-                    ),
-                    e = Asn1Integer.fromUnsignedByteArray(
-                        e ?: throw IllegalArgumentException("Missing or invalid exponent e")
-                    )
-                ).apply { jwkId = keyId }
-            }
-
-            else -> throw IllegalArgumentException("Illegal key type")
-        }
+    override fun toPublicKey(): PublicKey = decodeJwkPublicKey(this)
 
     /**
      * @return a copy of this key with the minimal required members as listed in
-     * [RFC7638 3.2](https://www.rfc-editor.org/rfc/rfc7638.html#section-3.2)
+     * [RFC7638 3.2](https://www.rfc-editor.org/rfc/rfc7638.html#section-3.2), and for AKP keys in
+     * [RFC 9964 Section 6](https://www.rfc-editor.org/rfc/rfc9964#section-6) (`alg`, `kty`, `pub`)
+     * @throws IllegalArgumentException for an unknown key type, or an AKP key without `alg` or `pub`
      */
     @Throws(Throwable::class)
     fun toMinimalJsonWebKey(): JsonWebKey =
@@ -332,6 +328,11 @@ data class JsonWebKey(
             JwkType.EC -> JsonWebKey(type = JwkType.EC, curve = curve, x = x, y = y)
             JwkType.RSA -> JsonWebKey(type = JwkType.RSA, n = n, e = e)
             JwkType.SYM -> JsonWebKey(type = JwkType.SYM, k = k)
+            JwkType.AKP -> JsonWebKey(
+                algorithm = requireNotNull(algorithm) { "An AKP key requires alg" },
+                type = JwkType.AKP,
+                pub = requireNotNull(pub) { "An AKP key requires pub" },
+            )
             else -> throw IllegalArgumentException("Illegal key type")
         }
 
@@ -345,13 +346,15 @@ data class JsonWebKey(
         fun deserialize(it: String): JsonWebKey =
             joseCompliantSerializer.decodeFromString<JsonWebKey>(it)
 
+        /** The JWK of the public key in the DID [input], with [input] as `kid`. */
         @Throws(Throwable::class)
         fun fromDid(input: String): JsonWebKey =
-            PublicKey.fromDid(input).also { it.jwkId = input }.toJsonWebKey()
+            PublicKey.fromDid(input).jsonWebKey.copy(keyId = input)
 
+        /** The JWK of the EC public key with the coordinates [x] and [y] on the built-in [curve]. */
         @Throws(Throwable::class)
         fun fromCoordinates(curve: ECCurve, x: ByteArray, y: ByteArray): JsonWebKey =
-            EcdsaPublicKey.fromUncompressed(curve.requireBuiltIn(), x, y).toJsonWebKey()
+            EcdsaPublicKey.fromUncompressed(curve.requireBuiltIn(), x, y).jsonWebKey
     }
 
     /**
@@ -399,34 +402,14 @@ val SymmetricKey<*>.jsonWebKeyBytes
         }
 
 /**
- * Converts a [PublicKey] to a [JsonWebKey]
+ * Converts a [PublicKey] to a [JsonWebKey] with [keyId] as `kid`: [jsonWebKey] with its `kid` replaced.
+ * @throws UnsupportedCryptoException if no [JwkPublicKeyFormatProvider] encodes this key
  */
-fun PublicKey.toJsonWebKey(keyId: String? = this.jwkId): JsonWebKey =
-    when (this) {
-        is EcdsaPublicKey -> {
-            if (!curve.isBuiltIn) {
-                throw UnsupportedCryptoException("Custom curves are unsupported by JWK public key conversion")
-            }
-            JsonWebKey(
-                type = JwkType.EC,
-                keyId = keyId,
-                curve = curve,
-                x = xBytes,
-                y = yBytes
-            )
-        }
-
-
-        is RsaPublicKey ->
-            JsonWebKey(
-                type = JwkType.RSA,
-                keyId = keyId,
-                n = n.magnitude,
-                e = e.magnitude
-            )
-
-        else -> throw UnsupportedCryptoException("No JWK representation for ${this::class.simpleName} (only EC and RSA keys are supported)")
-    }
+@Deprecated(
+    "Use the JWK representation jsonWebKey, which retains the JWK a key was decoded from; set kid with copy",
+    ReplaceWith("jsonWebKey.copy(keyId = keyId)", "at.asitplus.signum.indispensable.josef.jsonWebKey")
+)
+fun PublicKey.toJsonWebKey(keyId: String? = this.jwkId): JsonWebKey = jsonWebKey.copy(keyId = keyId)
 
 /**
  * Converts a [at.asitplus.signum.indispensable.symmetric.SymmetricKey] to a [JsonWebKey]

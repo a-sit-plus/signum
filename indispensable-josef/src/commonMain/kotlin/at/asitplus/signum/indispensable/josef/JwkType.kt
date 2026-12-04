@@ -30,9 +30,14 @@ class JwkType private constructor(
         val RSA = JwkType("RSA", "RSA")
         /** Symmetric keys ([RFC 7518 Section 6.4](https://www.rfc-editor.org/rfc/rfc7518#section-6.4)). */
         val SYM = JwkType("SYM", "oct")
+        /**
+         * Algorithm key pairs ([RFC 9964 Section 3](https://www.rfc-editor.org/rfc/rfc9964#section-3)): the key is
+         * [JsonWebKey.pub], in the format its [JsonWebKey.algorithm] defines, which is required.
+         */
+        val AKP = JwkType("AKP", "AKP")
 
         /** The built-in key types. A static set. */
-        override val entries: Set<JwkType> by lazy { linkedSetOf(EC, RSA, SYM) }
+        override val entries: Set<JwkType> by lazy { linkedSetOf(EC, RSA, SYM, AKP) }
 
         /** The values in [entries], formerly the enum's values. */
         @Deprecated("JwkType is no longer an enum", ReplaceWith("entries.toTypedArray()"))

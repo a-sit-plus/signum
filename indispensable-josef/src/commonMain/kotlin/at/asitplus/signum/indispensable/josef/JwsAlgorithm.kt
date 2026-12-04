@@ -3,12 +3,12 @@
 
 package at.asitplus.signum.indispensable.josef
 
-import at.asitplus.nonFatalOrThrow
 import at.asitplus.signum.Enumeration
 import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.*
+import at.asitplus.signum.indispensable.SignumEncodingHelpers.encodeWith
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.digest.WellKnownDigest.Companion.SHA256
 import at.asitplus.signum.indispensable.digest.WellKnownDigest.Companion.SHA384
@@ -248,32 +248,34 @@ object JwsAlgorithmSerializer : KSerializer<JwsAlgorithm> {
 }
 
 /**
- * Maps this algorithm to its JWS signature algorithm.
+ * Maps this algorithm to the JWS signature algorithm its signers emit: its JWS representation.
  *
- * Providers add identifiers, but never change the identifier an already mapped algorithm encodes to:
- * - Curveless ECDSA with SHA-256, SHA-384 or SHA-512 maps to `ES256`, `ES384` or `ES512` by digest
- *   ([RFC 7518 Section 3.4](https://www.rfc-editor.org/rfc/rfc7518#section-3.4)).
- * - Otherwise, the identifier is that of the first value whose `algorithm` equals this one, searching the built-in
- *   values first and then the values of the other registered [JwsSignatureAlgorithmProvider]s, oldest registration
- *   first.
+ * Resolved like decoding, newest provider first: the registered [JwsSignatureAlgorithmProvider]s are asked through
+ * [JwsSignatureAlgorithmProvider.encodeToJws], and the first one claiming this algorithm determines the identifier.
+ * A `null` result or a non-fatal failure lets the next provider try. The built-in provider claims ECDSA without a
+ * required curve as `ES256`, `ES384` or `ES512` by digest
+ * ([RFC 7518 Section 3.4](https://www.rfc-editor.org/rfc/rfc7518#section-3.4)), and any other algorithm as the
+ * built-in value whose `algorithm` equals it.
  *
- * The value returned is what decoding that identifier yields (the first match in [JwsAlgorithm.Signature.entries]),
- * since only the identifier goes on the wire. A provider registered later can therefore shadow a built-in
- * identifier such as `ES256`.
+ * The value returned is what decoding the claimed identifier yields (the first match in
+ * [JwsAlgorithm.Signature.entries]), since only the identifier goes on the wire. A provider registered later can
+ * therefore shadow a built-in identifier such as `ES256` for decoding and encoding alike.
  *
  * Note that a curveless SHA-256 ECDSA algorithm maps to `ES256` regardless of the key's curve; signer selection
  * then rejects keys that are not on P-256.
  *
- * @throws UnsupportedCryptoException if there is no identifier for this algorithm, or if the value decoding the
- * identifier yields is not cryptographically equal to this algorithm or does not admit its required curve.
+ * @throws UnsupportedCryptoException if no provider claims this algorithm, if the claimed identifier is not a known
+ * JWS signature algorithm, or if the value decoding it yields is not cryptographically equal to this algorithm or
+ * does not admit its required curve.
  */
 @Throws(Throwable::class)
 fun SignatureAlgorithm.toJwsAlgorithm(): JwsAlgorithm.Signature {
     Signum.installJosef()
-    val identifier = jwsIdentifier()
-        ?: throw UnsupportedCryptoException("$this has no JWS algorithm identifier")
+    val identifier = encodeWith<JwsSignatureAlgorithmProvider, JwsAlgorithm.Signature, SignatureAlgorithm> {
+        encodeToJws(it)
+    }.identifier
     val value = JwsAlgorithm.Signature.entries.firstOrNull { it.identifier == identifier }
-        ?: throw UnsupportedCryptoException("JWS algorithm $identifier is not known")
+        ?: throw UnsupportedCryptoException("JWS algorithm $identifier, claimed for $this, is not a known JWS signature algorithm")
     if (!value.algorithm.equalsCryptographically(this))
         throw UnsupportedCryptoException("JWS algorithm $identifier denotes ${value.algorithm}, not $this")
     if (this is EcdsaAlgorithm) {
@@ -282,27 +284,6 @@ fun SignatureAlgorithm.toJwsAlgorithm(): JwsAlgorithm.Signature {
             throw UnsupportedCryptoException("JWS algorithm $identifier does not admit $requiredCurve, which $this requires")
     }
     return value
-}
-
-private fun SignatureAlgorithm.jwsIdentifier(): String? {
-    if (this is EcdsaAlgorithm && requiredCurve == null) when (digest) {
-        Digest.SHA256 -> return JwsAlgorithm.Signature.EC.ES256.identifier
-        Digest.SHA384 -> return JwsAlgorithm.Signature.EC.ES384.identifier
-        Digest.SHA512 -> return JwsAlgorithm.Signature.EC.ES512.identifier
-        else -> {}
-    }
-    val excluded = nonProviderizedJwaIdentifiers
-    val others = jwsSignatureProviders.toList().asReversed().filter { it !== IndispensableJwsSignatureAlgorithms }
-    for (provider in listOf(IndispensableJwsSignatureAlgorithms) + others) {
-        val known = try {
-            provider.knownJwsAlgorithms.toList()
-        } catch (failure: Throwable) {
-            val _ = failure.nonFatalOrThrow()
-            continue
-        }
-        known.firstOrNull { it.identifier !in excluded && it.algorithm == this }?.let { return it.identifier }
-    }
-    return null
 }
 
 /** Finds the matching JWS algorithm for this HMAC. Throws [UnsupportedCryptoException] if there is none. */

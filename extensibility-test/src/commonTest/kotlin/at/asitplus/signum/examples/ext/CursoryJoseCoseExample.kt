@@ -54,18 +54,21 @@ import kotlinx.serialization.cbor.CborLabel
     /* (4)! */ override val knownJwsAlgorithms: Iterable<JwsAlgorithm.Signature> get() = listOf(CURSORY_JWS)
     override val knownCoseAlgorithms: Iterable<CoseAlgorithm.Signature> get() = listOf(CURSORY_COSE)
 
-    /* (5)! */ override fun parseJwsSignature(signatureAlgorithm: SignatureAlgorithm, signature: JwsSignatureValue) =
+    /* (5)! */ override fun encodeToJws(value: SignatureAlgorithm) = CURSORY_JWS.takeIf { value == CursorySignatureScheme }
+    override fun encodeToCose(value: SignatureAlgorithm) = CURSORY_COSE.takeIf { value == CursorySignatureScheme }
+
+    /* (6)! */ override fun parseJwsSignature(signatureAlgorithm: SignatureAlgorithm, signature: JwsSignatureValue) =
         parse(signatureAlgorithm, signature.bytes)
 
     override fun parseCoseSignature(signatureAlgorithm: SignatureAlgorithm, signature: CoseSignatureValue) =
         parse(signatureAlgorithm, signature.bytes)
 
-    /* (6)! */ override fun encodeToJws(value: Signature) = encode(value)?.let(::JwsSignatureValue)
+    /* (7)! */ override fun encodeToJws(value: Signature) = encode(value)?.let(::JwsSignatureValue)
     override fun encodeToCose(value: Signature) = encode(value)?.let(::CoseSignatureValue)
 
-    /* (7)! */ private fun parse(signatureAlgorithm: SignatureAlgorithm, bytes: ByteArray): Signature? =
+    /* (8)! */ private fun parse(signatureAlgorithm: SignatureAlgorithm, bytes: ByteArray): Signature? =
         bytes.takeIf { signatureAlgorithm == CursorySignatureScheme }?.let {
-            /* (8)! */ require(it.size == 1 && it[0] in 0..1) { "A cursory signature is a single byte, 0 or 1" }
+            /* (9)! */ require(it.size == 1 && it[0] in 0..1) { "A cursory signature is a single byte, 0 or 1" }
             CursorySignature(it[0] == 1.toByte())
         }
 

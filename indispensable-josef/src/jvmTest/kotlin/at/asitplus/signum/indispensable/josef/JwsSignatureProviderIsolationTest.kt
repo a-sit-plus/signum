@@ -45,6 +45,7 @@ val JwsSignatureProviderIsolationTest by matrixSuite(matrixConfig { execution = 
             "are excluded from the signature entries" { scenario("nonProviderizedExcluded", identifier) }
             "decode to their own family" { scenario("nonProviderizedDecodeToFamily", identifier) }
             "are unreachable by toJwsAlgorithm" { scenario("nonProviderizedUnmapped", identifier) }
+            "are unreachable by toJwsAlgorithm even when claimed" { scenario("nonProviderizedClaimUnmapped", identifier) }
         }
     }
     "a curve-bound ES256K provider leaves curveless P-256 signers on ES256" { scenario("es256kKeepsMapping") }
@@ -76,6 +77,23 @@ val JwsSignatureProviderIsolationTest by matrixSuite(matrixConfig { execution = 
         "is returned by toJwsAlgorithm" { scenario("rs256ShadowMapping") }
         "is what decoding the emitted header yields" { scenario("rs256ShadowRoundTrip") }
     }
+    "encoding resolves the newest provider claiming an algorithm, as decoding does" - {
+        "a provider claiming P-256-bound ECDSA as ESP256" - {
+            "takes over P-256-bound ECDSA" { scenario("claimedEsp256TakesOverBound") }
+            "leaves curveless ECDSA, which it does not claim, on ES256" { scenario("claimedEsp256LeavesCurveless") }
+            "emits a header that decodes to its value" { scenario("claimedEsp256RoundTrips") }
+            "is overridden by the built-ins when registered before the first JOSE lookup" {
+                scenario("claimedEsp256BeforeFirstTouch")
+            }
+        }
+        "of two providers claiming an algorithm, the newer one wins" { scenario("newestClaimWins") }
+        "a provider failing to claim lets an older one claim" { scenario("failingClaimFallsThrough") }
+        "an algorithm that is only listed has no JWS algorithm" { scenario("listedOnlyIsNotEmitted") }
+        "a claim of an identifier that no provider lists is rejected" { scenario("unlistedClaimRejected") }
+        "a claim whose identifier decodes to another algorithm fails rather than falling through" {
+            scenario("incompatibleClaimRejected")
+        }
+    }
     "a provider declining a signature value lets the built-in decode it" { scenario("decliningProviderFallsThrough") }
     "a provider failing to list its algorithms does not hide the built-ins" { scenario("failingProviderSkipped") }
     "one object implements the JWS and core ASN.1 signature format interfaces" { scenario("multiFormatObject") }
@@ -93,7 +111,22 @@ private object FakeK1 : ShortWeierstrassCurve by ECCurve.SECP_256_R_1 {
     override val oid = ObjectIdentifier("1.3.6.1.4.1.55555.9.2")
 }
 
-/** Lists [values]; parses and encodes nothing (the built-in provider handles their signature values). */
+/**
+ * Lists [listed] and claims what [claim] returns; parses and encodes no signature values. The vararg form lists
+ * values and claims each value's algorithm, like a provider whose signers should emit them.
+ */
+private class Claiming(
+    private val listed: List<JwsAlgorithm.Signature>,
+    private val claim: (SignatureAlgorithm) -> JwsAlgorithm.Signature?,
+) : JwsSignatureAlgorithmProvider {
+    constructor(vararg values: JwsAlgorithm.Signature) : this(values.toList(), { a -> values.firstOrNull { it.algorithm == a } })
+
+    override val knownJwsAlgorithms get() = listed
+    override fun encodeToJws(value: SignatureAlgorithm) = claim(value)
+    override fun parseJwsSignature(signatureAlgorithm: SignatureAlgorithm, signature: JwsSignatureValue) = null
+}
+
+/** Lists [values]; claims, parses and encodes nothing (the built-in provider handles their signature values). */
 private class Listing(vararg values: JwsAlgorithm.Signature) : JwsSignatureAlgorithmProvider {
     private val values = values.toList()
     override val knownJwsAlgorithms get() = values
@@ -173,6 +206,79 @@ internal object JwsSignatureProviderScenarios {
     @JvmStatic fun nonProviderizedUnmapped(identifier: String) {
         val value = nonProviderized(identifier)
         shouldThrow<UnsupportedCryptoException> { value.algorithm.toJwsAlgorithm() }
+    }
+
+    @JvmStatic fun nonProviderizedClaimUnmapped(identifier: String) {
+        val value = claim(JwsAlgorithm.Signature(identifier, EcdsaAlgorithm(Digest.SHA1, ECCurve.SECP_384_R_1))).single()
+        shouldThrow<UnsupportedCryptoException> { value.algorithm.toJwsAlgorithm() }
+    }
+
+    private fun claim(vararg values: JwsAlgorithm.Signature): List<JwsAlgorithm.Signature> {
+        Signum.installJosef()
+        ServiceLoader.register<JwsSignatureAlgorithmProvider>(Claiming(*values))
+        return values.toList()
+    }
+
+    private fun claimDirectly(claim: (SignatureAlgorithm) -> JwsAlgorithm.Signature?) {
+        Signum.installJosef()
+        ServiceLoader.register<JwsSignatureAlgorithmProvider>(Claiming(emptyList(), claim))
+    }
+
+    /** ECDSA with SHA-256 bound to [FakeK1]: no built-in identifier. */
+    private val k1Bound get() = EcdsaAlgorithm(Digest.SHA256, FakeK1)
+
+    private fun esp256Value() = JwsAlgorithm.Signature("ESP256", EcdsaAlgorithm(Digest.SHA256, ECCurve.SECP_256_R_1))
+
+    @JvmStatic fun claimedEsp256TakesOverBound() {
+        val esp256 = claim(esp256Value()).single()
+        EcdsaAlgorithm(Digest.SHA256, p256).toJwsAlgorithm() shouldBeSameInstanceAs esp256
+    }
+
+    @JvmStatic fun claimedEsp256LeavesCurveless() {
+        val _ = claim(esp256Value())
+        EcdsaAlgorithm(Digest.SHA256).toJwsAlgorithm() shouldBeSameInstanceAs ES256
+    }
+
+    @JvmStatic fun claimedEsp256RoundTrips() {
+        val esp256 = claim(esp256Value()).single()
+        val emitted = EcdsaAlgorithm(Digest.SHA256, p256).toJwsAlgorithm()
+        val json = joseCompliantSerializer.encodeToString(SigningHeader.serializer(), SigningHeader(emitted))
+        joseCompliantSerializer.decodeFromString(SigningHeader.serializer(), json).algorithm shouldBeSameInstanceAs esp256
+    }
+
+    // documented outcome: the lazily installed built-ins are registered later, so they take precedence
+    @JvmStatic fun claimedEsp256BeforeFirstTouch() {
+        ServiceLoader.register<JwsSignatureAlgorithmProvider>(Claiming(esp256Value()))
+        EcdsaAlgorithm(Digest.SHA256, p256).toJwsAlgorithm() shouldBeSameInstanceAs ES256
+    }
+
+    @JvmStatic fun newestClaimWins() {
+        val _ = claim(JwsAlgorithm.Signature("XK1-OLDER", k1Bound))
+        val newer = claim(JwsAlgorithm.Signature("XK1-NEWER", k1Bound)).single()
+        k1Bound.toJwsAlgorithm() shouldBeSameInstanceAs newer
+    }
+
+    @JvmStatic fun failingClaimFallsThrough() {
+        val older = claim(JwsAlgorithm.Signature("XK1", k1Bound)).single()
+        claimDirectly { throw IllegalStateException("unavailable") }
+        k1Bound.toJwsAlgorithm() shouldBeSameInstanceAs older
+    }
+
+    @JvmStatic fun listedOnlyIsNotEmitted() {
+        val _ = register(JwsAlgorithm.Signature("XK1", k1Bound))
+        shouldThrow<UnsupportedCryptoException> { k1Bound.toJwsAlgorithm() }
+    }
+
+    @JvmStatic fun unlistedClaimRejected() {
+        val unlisted = JwsAlgorithm.Signature("XK1", k1Bound)
+        claimDirectly { a -> unlisted.takeIf { a == k1Bound } }
+        shouldThrow<UnsupportedCryptoException> { k1Bound.toJwsAlgorithm() }
+    }
+
+    @JvmStatic fun incompatibleClaimRejected() {
+        val _ = claim(JwsAlgorithm.Signature("XK1", k1Bound))
+        claimDirectly { a -> JwsAlgorithm.Signature.RS256.takeIf { a == k1Bound } }
+        shouldThrow<UnsupportedCryptoException> { k1Bound.toJwsAlgorithm() }
     }
 
     @JvmStatic fun es256kKeepsMapping() {
@@ -294,10 +400,16 @@ internal object JwsSignatureProviderScenarios {
     }
 }
 
-/** Member names of the format interfaces do not clash, so one object can implement all of them. */
+/**
+ * Members of the format interfaces do not clash (the `encodeTo…` overloads differ in their parameter types), so one
+ * object can implement all of them.
+ */
 private object MultiFormat : JwsSignatureAlgorithmProvider, Asn1SignatureAlgorithmProvider, SignatureFormatProvider {
     override fun parseJwsSignature(signatureAlgorithm: SignatureAlgorithm, signature: JwsSignatureValue): Signature? = null
     override fun encodeToJws(value: Signature): JwsSignatureValue? = null
+    override fun encodeToJws(value: SignatureAlgorithm): JwsAlgorithm.Signature? = null
+    override fun encodeToAsn1(value: SignatureAlgorithm): X509AlgorithmIdentifier? = null
+    override fun encodeToAsn1(value: Signature): X509SignatureValue? = null
     override fun decodeFromAsn1(algorithmIdentifier: X509AlgorithmIdentifier): SignatureAlgorithm? = null
     override fun parseSignature(signatureAlgorithm: SignatureAlgorithm, signature: X509SignatureValue): Signature? = null
     override fun parseSignature(x509Algorithm: X509AlgorithmIdentifier, signature: X509SignatureValue): Signature? = null

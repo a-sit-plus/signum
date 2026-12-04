@@ -49,7 +49,7 @@ val JwksRotationExample by testSuite {
             /* (2)! */ .signCompact(AppHeader(JwsAlgorithm.Signature.ES256, keyId = kid), AppClaims(subject = "alice"))
             .toString()
         // --8<-- [end:josef-jwks-sign]
-        newSigner.publicKey.toJsonWebKey().jwkThumbprint shouldBe "urn:ietf:params:oauth:jwk-thumbprint:sha256:$kid"
+        newSigner.publicKey.toJsonWebKey().jwkThumbprint shouldBe "urn:ietf:params:oauth:jwk-thumbprint:sha-256:$kid"
 
         // --8<-- [start:josef-jwks-verify]
         /* (1)! */ val received = JwsCompact<AppHeader, AppClaims>(token)

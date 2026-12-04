@@ -14,6 +14,7 @@ import at.asitplus.signum.indispensable.sourceFormat
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -96,6 +97,9 @@ val CoseSignatureProviderTest by matrixSuite {
         "the signature algorithm maps back to the built-in algorithm" {
             algorithm.algorithm.toCoseAlgorithm() shouldBeSameInstanceAs algorithm
         }
+        "the built-in provider claims the signature algorithm as the built-in algorithm" {
+            IndispensableCoseSignatureAlgorithms.encodeToCose(algorithm.algorithm) shouldBeSameInstanceAs algorithm
+        }
     }
 
     data("curve-bound ECDSA rejects at decode", ecdsaCurveBound, nameFn = { it.label }) - { algorithm ->
@@ -168,7 +172,7 @@ val CoseSignatureProviderTest by matrixSuite {
         }
     }
 
-    "signature algorithms without a COSE identifier are rejected" - {
+    "signature algorithms without a COSE identifier" - {
         data(
             listOf(
                 "non-default RSA-PSS salt length" to RsaAlgorithm(RsaAlgorithm.Parameters.PssPadded(Digest.SHA256, saltLength = 20u)),
@@ -177,8 +181,13 @@ val CoseSignatureProviderTest by matrixSuite {
                 "ECDSA with SHA-256 on P-384" to EcdsaAlgorithm(Digest.SHA256, ECCurve.SECP_384_R_1),
             ),
             nameFn = { it.first },
-        ) test { (_, algorithm) ->
-            shouldThrow<UnsupportedCryptoException> { algorithm.toCoseAlgorithm() }
+        ) - { (_, algorithm) ->
+            "are declined by the built-in provider" {
+                IndispensableCoseSignatureAlgorithms.encodeToCose(algorithm).shouldBeNull()
+            }
+            "are rejected by toCoseAlgorithm" {
+                shouldThrow<UnsupportedCryptoException> { algorithm.toCoseAlgorithm() }
+            }
         }
     }
 
@@ -246,8 +255,8 @@ val CoseSignatureProviderTest by matrixSuite {
 
     "former enums" - {
         "CoseKeyType values are named and enumerated in order" {
-            CoseKeyType.entries.map { it.toString() } shouldContainExactly listOf("EC2", "RSA", "SYMMETRIC")
-            CoseKeyType.entries.map { it.value } shouldContainExactly listOf(2, 3, 4)
+            CoseKeyType.entries.map { it.toString() } shouldContainExactly listOf("EC2", "RSA", "SYMMETRIC", "AKP")
+            CoseKeyType.entries.map { it.value } shouldContainExactly listOf(2, 3, 4, 7)
         }
         "CoseKeyOperation values are named and enumerated in order" {
             CoseKeyOperation.entries.map { it.value } shouldContainExactly (1..10).toList()

@@ -104,8 +104,8 @@ class CoseSign<out H : CoseHeader, out S : CoseHeader, out P> internal construct
 
         /**
          * The `Sig_structure` with context `Signature` (RFC 9052, Section 4.4) for signature [index], built from the
-         * received protected header bytes of the body and of the signature. [detachedPayload] must be set exactly if
-         * the payload is detached.
+         * received protected header bytes of the body and of the signature (an empty map, `h'A0'`, as the zero-length
+         * byte string, see [COSE]). [detachedPayload] must be set exactly if the payload is detached.
          */
         fun signatureInput(index: Int, externalAad: ByteArray = byteArrayOf(), detachedPayload: ByteArray? = null): ByteArray =
             COSE.signStructureInput(plainProtectedHeader, signatures[index].plainProtectedHeader, externalAad,

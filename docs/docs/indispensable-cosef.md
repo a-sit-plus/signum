@@ -186,7 +186,8 @@ model and the payload type:
 `Raw(bytes)` and `encodeToByteArray()` are byte-exact, for raw messages and typed views alike: a forwarded message keeps its protected header,
 its payload and its unprotected header, including parameters your model does not declare and their encoding.
 Messages are written untagged; an outer COSE tag (18, 17 or 98) is accepted when parsing. A new empty protected header is written as an empty
-byte string, and a received one is kept as it was, whether it is an empty byte string or an encoded empty map.
+byte string, and a received one is kept as it was, whether it is an empty byte string or an encoded empty map. Either way, the signature
+or MAC covers it as an empty byte string, as [RFC 9052](https://www.rfc-editor.org/rfc/rfc9052.html#section-4.4) specifies.
 
 `sign1(header, payload, payloadSerializer, headerSerializer, …)` and `typed(payloadSerializer, headerSerializer)` take explicit serializers, in the
 same order as `JwsSigner` and `JwsFlattened.Raw.typed`. To embed a typed view in your own serializable classes, create its serializer with

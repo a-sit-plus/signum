@@ -79,7 +79,7 @@ val JoseExamples by testSuite {
         /* (1)! */ val thumbprint: String = jwk.jwkThumbprint
         /* (2)! */ val kid: String = thumbprint.substringAfterLast(':')
         // --8<-- [end:josef-jwk-thumbprint]
-        thumbprint shouldStartWith "urn:ietf:params:oauth:jwk-thumbprint:sha256:"
+        thumbprint shouldStartWith "urn:ietf:params:oauth:jwk-thumbprint:sha-256:"
         kid.length shouldBe 43 // unpadded base64url of a SHA-256 digest
         // the thumbprint covers the required members only: key ID and other metadata are irrelevant
         publicKey.toJsonWebKey(keyId = "something-else").jwkThumbprint shouldBe thumbprint

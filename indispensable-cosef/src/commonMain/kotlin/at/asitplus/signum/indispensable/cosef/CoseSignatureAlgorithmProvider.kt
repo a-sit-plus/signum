@@ -2,7 +2,6 @@
 
 package at.asitplus.signum.indispensable.cosef
 
-import at.asitplus.nonFatalOrThrow
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.UnsupportedCryptoException
@@ -23,21 +22,41 @@ import at.asitplus.signum.providerEntries
  * `COSE_Signature`, RFC 9052 Section 4).
  *
  * Register implementations with `ServiceLoader.register<CoseSignatureAlgorithmProvider>(…)` after
- * [Signum.installCosef]. Providers registered later take precedence when decoding, so a provider may shadow a
- * built-in identifier (e.g. `-7`). Identifiers of non-providerized families ([CoseAlgorithm.MAC],
- * [CoseAlgorithm.SymmetricEncryption], [CoseAlgorithm.Hash], [CoseAlgorithm.HPKE], [CoseAlgorithm.HPKE_KE]) are never
- * taken over. Providers never change the identifier an already mapped algorithm encodes to (see
- * [SignatureAlgorithm.toCoseAlgorithm]).
+ * [Signum.installCosef]. Providers registered later are consulted first, in both directions:
+ * - **Decoding** an identifier yields the value of the newest provider that lists it in [knownCoseAlgorithms], so a
+ *   provider may shadow a built-in identifier (e.g. `-7`).
+ * - **Encoding** a [SignatureAlgorithm] ([SignatureAlgorithm.toCoseAlgorithm]) yields the value of the newest provider
+ *   that claims it in [encodeToCose].
  *
- * A non-fatal exception thrown by [parseCoseSignature] or [encodeToCose] is collected and the next provider is tried,
- * so a provider must claim exactly its own algorithms and must not accept alternative encodings.
+ * Identifiers of non-providerized families ([CoseAlgorithm.MAC], [CoseAlgorithm.SymmetricEncryption],
+ * [CoseAlgorithm.Hash], [CoseAlgorithm.HPKE], [CoseAlgorithm.HPKE_KE]) are never taken over.
+ *
+ * Signature values are looked up keyed on the [SignatureAlgorithm], in the same order. For every lookup, a `null`
+ * result declines and lets the next provider try. A non-fatal exception is collected and the next provider is tried
+ * as well, so a provider must claim exactly its own algorithms and must not accept alternative encodings.
  *
  * This interface has no member names in common with `JwsSignatureAlgorithmProvider` of _Indispensable Josef_ or with
  * the ASN.1 format providers of _Indispensable_, so one object can implement all of them.
  */
 interface CoseSignatureAlgorithmProvider {
-    /** COSE signature algorithms of this provider. Contributes to [CoseAlgorithm.Signature.entries]. */
+    /**
+     * COSE signature algorithms of this provider. Contributes to [CoseAlgorithm.Signature.entries].
+     *
+     * Return the same instances on every access: COSE algorithms are compared by identity. A value listed here
+     * shadows an older value with the same identifier when decoding. Listing a value only makes its identifier
+     * decodable; signers emit it only if [encodeToCose] claims its algorithm.
+     */
     val knownCoseAlgorithms: Iterable<CoseAlgorithm.Signature> get() = emptyList()
+
+    /**
+     * The COSE signature algorithm that signers of [value] emit; `null` if this provider does not claim [value].
+     *
+     * Claim the algorithms whose signers should emit one of your identifiers, and return a value listed in
+     * [knownCoseAlgorithms], so that the emitted identifier decodes again. Decline an algorithm that you only add
+     * another identifier for: claiming it changes the `alg` that its signers emit, since the newest provider claiming
+     * an algorithm wins.
+     */
+    fun encodeToCose(value: SignatureAlgorithm): CoseAlgorithm.Signature? = null
 
     /**
      * Parses a COSE signature value for [signatureAlgorithm]; `null` if this provider does not handle
@@ -105,6 +124,15 @@ object IndispensableCoseSignatureAlgorithms : CoseSignatureAlgorithmProvider {
             CoseAlgorithm.Signature.RS1,
         )
 
+    /**
+     * Claims the built-in value whose `algorithm` equals [value]: ECDSA without a required curve as `ES256`, `ES384` or
+     * `ES512`, ECDSA bound to its NIST curve as the fully-specified `ESP256`, `ESP384` or `ESP512`
+     * ([RFC 9864](https://www.rfc-editor.org/rfc/rfc9864.html#name-elliptic-curve-digital-sign)), and RSA with
+     * default parameters as `PS*` or `RS*`.
+     */
+    override fun encodeToCose(value: SignatureAlgorithm): CoseAlgorithm.Signature? =
+        knownCoseAlgorithms.firstOrNull { it.algorithm == value }
+
     override fun parseCoseSignature(signatureAlgorithm: SignatureAlgorithm, signature: CoseSignatureValue): Signature? =
         when (signatureAlgorithm) {
             is EcdsaAlgorithm -> signature.bytes.let { bytes ->
@@ -129,12 +157,14 @@ object IndispensableCoseSignatureAlgorithms : CoseSignatureAlgorithmProvider {
 private val initializeCosef by lazy {
     Signum.installIndispensable()
     ServiceLoader.register<CoseSignatureAlgorithmProvider>(IndispensableCoseSignatureAlgorithms)
+    ServiceLoader.register<CosePublicKeyFormatProvider>(IndispensableCoseKeyFormats)
 }
 
 /**
- * Installs _Indispensable_ and the built-in COSE signature algorithms ([IndispensableCoseSignatureAlgorithms]).
- * Installation happens once. Every COSE lookup installs implicitly; call this explicitly before registering your own
- * [CoseSignatureAlgorithmProvider]s, so that they take precedence.
+ * Installs _Indispensable_, the built-in COSE signature algorithms ([IndispensableCoseSignatureAlgorithms]) and the
+ * built-in COSE key representation provider ([IndispensableCoseKeyFormats]). Installation happens once. Every COSE
+ * lookup installs implicitly; call this explicitly before registering your own [CoseSignatureAlgorithmProvider]s or
+ * [CosePublicKeyFormatProvider]s, so that they take precedence.
  */
 fun Signum.installCosef() {
     initializeCosef
@@ -162,26 +192,6 @@ internal fun currentCoseSignatureAlgorithms(): Set<CoseAlgorithm.Signature> {
     val reserved = nonProviderizedCoseIdentifiers
     return providerEntries<CoseSignatureAlgorithmProvider, _> { knownCoseAlgorithms }
         .filterTo(LinkedHashSet()) { it.coseValue !in reserved }
-}
-
-/**
- * The identifier [algorithm] encodes to: the first value with `algorithm == this`, searching the built-in values
- * first, then the other providers oldest first (each provider's values in its own order), skipping identifiers of
- * non-providerized families and providers failing non-fatally.
- */
-internal fun coseSignatureIdentifierOf(algorithm: SignatureAlgorithm): Int? {
-    val providers = coseSignatureProviders().toList()
-    val reserved = nonProviderizedCoseIdentifiers
-    val ordered = sequenceOf<CoseSignatureAlgorithmProvider>(IndispensableCoseSignatureAlgorithms) +
-            providers.asReversed().asSequence().filter { it !== IndispensableCoseSignatureAlgorithms }
-    return ordered.flatMap { provider ->
-        try {
-            provider.knownCoseAlgorithms.toList()
-        } catch (failure: Throwable) {
-            val _ = failure.nonFatalOrThrow()
-            emptyList()
-        }
-    }.firstOrNull { it.coseValue !in reserved && it.algorithm == algorithm }?.coseValue
 }
 
 /**

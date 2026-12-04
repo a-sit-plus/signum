@@ -19,8 +19,8 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       and `ML-DSA-87` (`JwsAlgorithm.Signature.ML_DSA_65`, `ML_DSA_87`), COSE `-49` and `-50`
       (`CoseAlgorithm.Signature.ML_DSA_65`, `ML_DSA_87`). Call `Signum.installJosefMlDsa()` or
       `Signum.installCosefMlDsa()` before signing or decoding, also in applications that only verify; until then,
-      these identifiers are unknown. AKP keys (`JsonWebKey`, `CoseKey`) are not supported. The bridges are built with
-      modulator: declare them directly, or apply the modulator Gradle plugin to get them together with both of their
+      these identifiers are unknown. ML-DSA public keys convert to and from AKP JWKs and COSE keys (RFC 9964
+      Section 3) through `MlDsaJwkFormat` and `MlDsaCoseKeyFormat`. The bridges are built with modulator: declare them directly, or apply the modulator Gradle plugin to get them together with both of their
       carriers.
     * Contribute ML-DSA-65 and ML-DSA-87 to `SignatureAlgorithm.entries`. ML-DSA signature algorithms compare by
       parameter set.
@@ -133,8 +133,10 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       algorithm instance
 * Make JWS and COSE signature algorithms provider-based, so that third-party signature schemes work in JOSE and COSE:
     * Add `JwsSignatureAlgorithmProvider` (_Indispensable Josef_) and `CoseSignatureAlgorithmProvider`
-      (_Indispensable Cosef_), which contribute algorithm identifiers (`knownJwsAlgorithms`, `knownCoseAlgorithms`) and
-      parse and encode signature values. One object can implement both and the core ASN.1 format providers
+      (_Indispensable Cosef_), which contribute algorithm identifiers (`knownJwsAlgorithms`, `knownCoseAlgorithms`),
+      claim the identifier that signers of a `SignatureAlgorithm` emit (`encodeToJws(SignatureAlgorithm)`,
+      `encodeToCose(SignatureAlgorithm)`), and parse and encode signature values. One object can implement both and
+      the core ASN.1 format providers
     * Add `JwsSignatureValue` and `CoseSignatureValue`, the JWS and COSE forms of a signature value. A `Signature`
       decoded from a JWS or COSE structure retains it as its source representation (`sourceFormat` is no longer
       `<no source>`), so re-encoding it reproduces the received bytes
@@ -147,14 +149,37 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       `EcdsaSignature.IndefiniteLength`. ECDSA signatures are never DER-encoded or DER-decoded in JOSE and COSE
     * Decoding an identifier yields the value of the newest provider that lists it, so a provider can shadow a
       built-in identifier such as `ES256`. Identifiers of MAC, JWE, symmetric, hash and HPKE algorithms cannot be
-      taken over. `toJwsAlgorithm()` and `toCoseAlgorithm()` look up the identifier in the built-ins first, then in the
-      other providers in registration order, so that registering a provider never changes the identifier an existing
-      signer emits
+      taken over. `toJwsAlgorithm()` and `toCoseAlgorithm()` resolve the same way: the newest provider claiming the
+      algorithm determines the identifier, and the result is what decoding that identifier yields. A provider that
+      only lists another identifier for an existing algorithm leaves the identifier its signers emit unchanged
     * `JwsSigner` and `CoseSigner` select signers for any registered signature algorithm: the header's algorithm must
       be one of the known `entries`, and signers are matched against what decoding its identifier yields (so a shadow
       of a built-in identifier applies to signing as well). The algorithm must be cryptographically equal to the
       signer's, an ECDSA key must be on a curve both algorithms admit, and an RSA key must meet the minimum size
       (`Signer.isCompatibleWith`)
+* Make JWK and COSE key conversion provider-based, so that third-party key types work in JOSE and COSE:
+    * Add the AKP key type (RFC 9964 Section 3): `JwkType.AKP` with `JsonWebKey.pub`, and `CoseKeyType.AKP` with
+      `CoseKeyParams.AkpParams`. Public keys only: a COSE key with `priv` (label `-2`) fails to decode
+    * Add the representation providers `JwkPublicKeyFormatProvider` and `CosePublicKeyFormatProvider`, with the
+      built-ins `IndispensableJwkFormats` and `IndispensableCoseKeyFormats` (EC on the built-in curves, RSA), which
+      `Signum.installJosef()` and `Signum.installCosef()` register. The newest provider claiming a key wins
+    * Add `PublicKey.jsonWebKey` and `PublicKey.coseKey`. `JsonWebKey.toPublicKey()` and `CoseKey.toPublicKey()` retain
+      the received JWK or COSE key as source representation, which these return unchanged; otherwise they return the
+      providers' encoding, without `kid`
+    * Deprecate `PublicKey.toJsonWebKey(keyId)` and `PublicKey.toCoseKey(algorithm, keyId)`: use
+      `jsonWebKey.copy(keyId = …)` and `coseKey.copy(algorithm = …, keyId = …)`. For a key decoded from a JWK or COSE
+      key, they now return the received key with `kid` (and `alg`) replaced, metadata such as `use` or `x5c` included
+    * `JsonWebKey.toPublicKey()` and `CoseKey.toPublicKey()` throw `UnsupportedCryptoException` for unsupported and
+      malformed keys, with the provider's exception as diagnostic, instead of `IllegalArgumentException` (**breaking**)
+    * `JsonWebKey.jwkThumbprint` throws `IllegalArgumentException` for a JWK without a known `kty`, instead of hashing
+      the whole JWK (**breaking**)
+    * `JsonWebKey.jwkThumbprint` names the hash `sha-256`, as RFC 9278 requires, instead of `sha256`
+      (`urn:ietf:params:oauth:jwk-thumbprint:sha-256:…`) (**breaking**): stored thumbprint URIs no longer match, the
+      digest after the last colon is unchanged
+    * `JsonWebAlgorithm.UNKNOWN` values with the same identifier are equal, so a `JsonWebKey` with an unknown `alg`
+      equals its decoded round trip
+    * Add the COSE Key Thumbprint (RFC 9679): `CoseKey.coseKeyThumbprint()`, `CoseKey.coseKeyThumbprintUri()` and
+      `CoseKey.toMinimalCoseKey()`
 * COSE: `ECCurve.toCoseCurve()` throws `UnsupportedCryptoException` for curves without a COSE identifier
 * COSE: Add `CborRaw`, a read-only, byte-exact view of a single CBOR data item that retains all tags, for data of unknown structure
     * `CborRaw.deserialize()` validates the input strictly (definite lengths only, valid UTF-8, bounded nesting); `type`, `tags`, typed accessors, `items()`, `entries()` (order and duplicates preserved), `get()` and `unwrapEmbedded()` navigate it, and `decodeAs()` hands any part to a typed serializer
@@ -251,6 +276,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Embedded inline in another serializable class, a COSE message's unprotected headers are rebuilt item by item, as kotlinx-serialization cannot access their bytes: CBOR tags inside them are lost and their encoding is normalized (unsigned integers are preserved through `ULong.MAX_VALUE`). Protected headers and payloads stay byte-exact
     * Add `CoseSigner` (`sign1`, `sign`) and `CoseMacCreator` (`mac0`), taking a header with `unprotectedLabels` or a `CoseHeaderWrapped`; `COSE_Sign` keeps ordered signatures, separate body and signature headers, and one serialized payload. Like `JwsSigner`, `CoseSigner` selects among same-algorithm signers by key ID, and both require explicit processing of the encoded `crit` labels (`processCritical`)
     * Retain received protected/payload bytes for authentication and typed reserialization, including detached versus attached-empty payloads, instead of re-encoding the parsed header as `CoseSigned`/`CoseMac` did. Typed payload creation keeps the tag-24 policy
+    * Authenticate an empty protected header received as an empty map (`h'A0'`) as the zero-length byte string, as RFC 9052 Sections 3 and 4.4 and the cose-wg examples do, and keep the `h'A0'` on the wire ([#570](https://github.com/a-sit-plus/signum/issues/570))
     * Check both buckets over all labels, including undeclared ones: reject duplicate labels, bucket overlaps, non-protected or dangling `crit` references, `IV` with `Partial IV`, algorithm/curve/key-ID mismatches, and unprocessed critical parameters before signing
     * Add `CwtClaims` for application-owned CWT implementations; `CborWebToken` implements it
     * Remove the legacy signed/MAC factories, `CoseSigned`, `CoseMac`, `CoseBytes`, `CoseInput` and `CoseHeaderSerializer`. See the [migration guide](https://a-sit-plus.github.io/signum/migration/#cose-indispensable-cosef)
