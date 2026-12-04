@@ -907,6 +907,9 @@ _Indispensable Josef_ was reworked around typed JWS views. In short:
 | `at.asitplus.signum.indispensable.josef.io.InstantLongSerializer` | Removed. Use `at.asitplus.signum.indispensable.io.InstantLongSerializer`. |
 | `CryptoPublicKey.toJsonWebKey()`, `JsonWebKey.toCryptoPublicKey()` and `CryptoPublicKey.jwkId`. The conversion back returned a `KmmResult`, and so did the `SymmetricKey` conversions. | `PublicKey.toJsonWebKey()`, `JsonWebKey.toPublicKey()` and `PublicKey.jwkId`. All conversions return the value and throw on failure. |
 | `JsonWebKey.fromIosEncoded(…)` | Removed. Use `PublicKey.toJsonWebKey()`. |
+| `JwkType` was an enum. | `JwkType` is a class with the constants `EC`, `RSA` and `SYM`, to which providers can add. Match on the constants and add an `else` branch to `when`. Replace `name` and `valueOf(…)` by looking up `JwkType.entries` by `text`. |
+| `JwsAlgorithm.Signature` consisted of `EC` and `RSA` algorithms. | Providers contribute `JwsAlgorithm.Signature.Custom` algorithms. A `when` over the subtypes needs a branch for them. |
+| `JsonWebKey` had no `pub` member. | `JsonWebKey.pub` was added between `n` and `publicKeyUse`. Construct and copy `JsonWebKey`s with named arguments. |
 | `JsonWebKey.curve` used the serializer of `ECCurve`. | `JsonWebKey.curve` uses `JwkCurveSerializer`, which knows P-256, P-384 and P-521 only. Encoding a JWK on any other curve throws. |
 | `ES256`, `ES384` and `ES512` mapped to ECDSA without a curve. | `ES256`, `ES384` and `ES512` map to `EcdsaAlgorithm`s bound to P-256, P-384 and P-521, as RFC 7518 requires. Compare algorithms with `equalsCryptographically`. |
 | JOSE algorithms implemented `Enumerable`, and `entries` was a `Collection`. | `Enumerable` is gone, and `entries` is a `Set`. |

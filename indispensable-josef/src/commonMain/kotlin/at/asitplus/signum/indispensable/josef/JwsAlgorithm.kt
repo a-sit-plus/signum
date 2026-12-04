@@ -1,8 +1,13 @@
 @file:Suppress("SERIALIZER_TYPE_INCOMPATIBLE")
+@file:OptIn(SignumInternals::class)
 
 package at.asitplus.signum.indispensable.josef
 
+import at.asitplus.catchingUnwrapped
+import at.asitplus.signum.ServiceLoader
+import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
+import at.asitplus.signum.providerEntries
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.josef.JwsAlgorithm.MAC.UNOFFICIAL_HS1
 import at.asitplus.signum.Enumeration
@@ -28,6 +33,8 @@ import kotlinx.serialization.encoding.Encoder
 
 /**
  * Since we support only JWS algorithms (with one exception), this class is called what it's called.
+ *
+ * Third parties add signature algorithms through [Signature.Custom] and a [JwsAlgorithmProvider].
  */
 @Serializable(with = JwsAlgorithmSerializer::class)
 sealed class JwsAlgorithm(override val identifier: String) :
@@ -55,8 +62,6 @@ sealed class JwsAlgorithm(override val identifier: String) :
 
             companion object : Enumeration<EC> {
                 // Cached because this set is static (closed) and never changes at runtime.
-                // If this type is ever opened to providers, this must become a computed getter (e.g. via providerEntries),
-                // since provider registration stays mutable after first access.
                 override val entries: Set<EC> by lazy {
                     setOf(
                         ES256,
@@ -96,7 +101,7 @@ sealed class JwsAlgorithm(override val identifier: String) :
                 Digest.SHA1))
             )
             companion object : Enumeration<RSA> {
-                // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+                // Cached: static (closed) set.
                 override val entries: Set<RSA> by lazy {
                     setOf(
                         PS256,
@@ -113,18 +118,38 @@ sealed class JwsAlgorithm(override val identifier: String) :
         }
 
 
+        /**
+         * A signature algorithm which is not built into Signum, identified in `alg` by [identifier].
+         *
+         * Subclass or instantiate it, and contribute it through a [JwsAlgorithmProvider]: this makes it known to
+         * [JwsAlgorithm.entries], to deserialization, to [toJwsAlgorithm] and to the typed JWS views.
+         * Instances are equal if their [identifier]s are equal.
+         *
+         * [identifier] should be registered in the IANA "JSON Web Signature and Encryption Algorithms" registry, or be
+         * a collision-resistant name (RFC 7515 Section 4.1.1). Contributions using the identifier of a built-in JWS or
+         * JWE algorithm are ignored.
+         */
+        @Serializable(with = JwsAlgorithmSerializer::class)
+        open class Custom(identifier: String, final override val algorithm: SignatureAlgorithm) : Signature(identifier) {
+            final override fun equals(other: Any?) = this === other || (other is Custom && identifier == other.identifier)
+            final override fun hashCode() = identifier.hashCode()
+            override fun toString() = identifier
+        }
+
+        /** The digest of [algorithm], or `null` if it has no separate digest (or does not tell). */
         open val digest: Digest?
-            get() = when (algorithm) {
-                is EcdsaAlgorithm -> (algorithm as EcdsaAlgorithm).digest
-                is RsaAlgorithm -> (algorithm as RsaAlgorithm).digest
-                else -> throw UnsupportedCryptoException("COSE/JOSE providerize TODO")
+            get() = when (val algorithm = algorithm) {
+                is EcdsaAlgorithm -> algorithm.digest
+                is RsaAlgorithm -> algorithm.digest
+                else -> null
             }
 
         companion object : Enumeration<Signature> {
-            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
-            override val entries: Set<Signature> by lazy {
-                EC.entries + RSA.entries
-            }
+            /** Currently known signature algorithms: built-ins plus those contributed by registered [JwsAlgorithmProvider]s. */
+            override val entries: Set<Signature>
+                get() = EC.entries + RSA.entries +
+                        providerEntries<JwsAlgorithmProvider, Signature> { jwsAlgorithms }
+                            .filterNot { it.usesBuiltInIdentifier() }
             //convenience
             val ES256 = EC.ES256
             val ES384 = EC.ES384
@@ -157,7 +182,7 @@ sealed class JwsAlgorithm(override val identifier: String) :
         data object UNOFFICIAL_HS1 : MAC("H1", HMAC.SHA1)
 
         companion object : Enumeration<MAC> {
-            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+            // Cached: static (closed) set.
             override val entries: Set<MAC> by lazy {
                 setOf(
                     HS256,
@@ -170,10 +195,9 @@ sealed class JwsAlgorithm(override val identifier: String) :
     }
 
     companion object : Enumeration<JwsAlgorithm> {
-        // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
-        override val entries: Set<JwsAlgorithm> by lazy {
-            Signature.entries + MAC.entries
-        }
+        /** Currently known JWS algorithms: [Signature.entries] and [MAC.entries]. */
+        override val entries: Set<JwsAlgorithm>
+            get() = Signature.entries + MAC.entries
     }
 }
 
@@ -191,23 +215,36 @@ object JwsAlgorithmSerializer : KSerializer<JwsAlgorithm> {
     }
 }
 
-/** Tries to find a matching JWS algorithm. Note that JWS imposes curve restrictions on ECDSA based on the digest. */
+/**
+ * Tries to find a matching JWS algorithm. Note that JWS imposes curve restrictions on ECDSA based on the digest.
+ * Whatever has no built-in JWS algorithm is looked up through the registered [JwsAlgorithmProvider]s.
+ *
+ * @throws IllegalArgumentException for ECDSA and RSA-PSS parameters which neither JWS nor a provider covers
+ * @throws UnsupportedCryptoException if there is no matching JWS algorithm otherwise
+ */
 @Throws(Throwable::class)
 fun SignatureAlgorithm.toJwsAlgorithm(): JwsAlgorithm =
     when (this) {
-        is EcdsaAlgorithm -> when (this.digest) {
-            Digest.SHA256 -> JwsAlgorithm.Signature.ES256
-            Digest.SHA384 -> JwsAlgorithm.Signature.ES384
-            Digest.SHA512 -> JwsAlgorithm.Signature.ES512
-            else -> throw IllegalArgumentException("ECDSA with ${this.digest} is unsupported by JWS")
-        }.also {
-            val curve = requiredCurve
-            if (curve != null && !curve.isBuiltIn) {
-                throw UnsupportedCryptoException("ECDSA with ${this.digest} and $curve is unsupported by JWS")
+        is EcdsaAlgorithm -> {
+            val builtIn = when (digest) {
+                Digest.SHA256 -> JwsAlgorithm.Signature.ES256
+                Digest.SHA384 -> JwsAlgorithm.Signature.ES384
+                Digest.SHA512 -> JwsAlgorithm.Signature.ES512
+                else -> null
             }
+            val curve = requiredCurve
             // if the curve is set, it must match the spec's curve
-            require(curve == null || curve === it.ecCurve)
-                { "ECDSA with ${this.digest} and ${this.requiredCurve} does not map to JWS (${it.ecCurve} is required)" }
+            builtIn?.takeIf { curve == null || curve === it.ecCurve }
+                ?: providedJwsAlgorithm()
+                ?: throw when {
+                    builtIn == null -> IllegalArgumentException("ECDSA with $digest is unsupported by JWS")
+                    curve?.isBuiltIn == false ->
+                        UnsupportedCryptoException("ECDSA with $digest and $curve is unsupported by JWS")
+
+                    else -> IllegalArgumentException(
+                        "ECDSA with $digest and $curve does not map to JWS (${builtIn.ecCurve} is required)"
+                    )
+                }
         }
 
         is RsaAlgorithm -> when (val params = this.parameters) {
@@ -216,18 +253,35 @@ fun SignatureAlgorithm.toJwsAlgorithm(): JwsAlgorithm =
                 Digest.SHA256 -> JwsAlgorithm.Signature.RS256
                 Digest.SHA384 -> JwsAlgorithm.Signature.RS384
                 Digest.SHA512 -> JwsAlgorithm.Signature.RS512
-                else -> throw UnsupportedCryptoException("COSE/JOSE providerize TODO")
+                else -> providedJwsAlgorithm()
+                    ?: throw UnsupportedCryptoException("RSA with PKCS#1 v1.5 padding and ${params.digest} is unsupported by JWS")
             }
 
             is RsaAlgorithm.Parameters.PssPadded -> when (params) {
                 RsaAlgorithm.Parameters.PssPadded.DEFAULT_SHA256 -> JwsAlgorithm.Signature.PS256
                 RsaAlgorithm.Parameters.PssPadded.DEFAULT_SHA384 -> JwsAlgorithm.Signature.PS384
                 RsaAlgorithm.Parameters.PssPadded.DEFAULT_SHA512 -> JwsAlgorithm.Signature.PS512
-                else -> throw IllegalArgumentException("RSA-PSS with ${params} is unsupported by JWS")
+                else -> providedJwsAlgorithm()
+                    ?: throw IllegalArgumentException("RSA-PSS with ${params} is unsupported by JWS")
             }
         }
 
-        else -> throw UnsupportedCryptoException("COSE/JOSE providerize TODO")
+        else -> providedJwsAlgorithm() ?: throw UnsupportedCryptoException("$this has no JWS equivalent")
+    }
+
+private val builtInIdentifiers: Set<String> by lazy {
+    (JwsAlgorithm.Signature.EC.entries + JwsAlgorithm.Signature.RSA.entries + JwsAlgorithm.MAC.entries +
+            JweAlgorithm.entries).mapTo(HashSet()) { it.identifier }
+}
+
+/** Whether this is a contributed algorithm claiming a built-in identifier, which Signum ignores. */
+private fun JwsAlgorithm.Signature.usesBuiltInIdentifier() =
+    this is JwsAlgorithm.Signature.Custom && identifier in builtInIdentifiers
+
+/** The first answer of the registered [JwsAlgorithmProvider]s. As in [providerEntries], a failing provider is skipped. */
+private fun SignatureAlgorithm.providedJwsAlgorithm(): JwsAlgorithm.Signature? =
+    ServiceLoader.load<JwsAlgorithmProvider>().firstNotNullOfOrNull { provider ->
+        catchingUnwrapped { provider.toJwsAlgorithm(this) }.getOrNull()?.takeUnless { it.usesBuiltInIdentifier() }
     }
 
 /** Finds the matching JWS algorithm for this HMAC. Throws [UnsupportedCryptoException] if there is none. */

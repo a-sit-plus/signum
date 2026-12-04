@@ -3,6 +3,7 @@
 package at.asitplus.signum.indispensable.josef
 
 import at.asitplus.catchingUnwrapped
+import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.SecretExposure
@@ -112,6 +113,15 @@ data class JsonWebKey(
     val n: ByteArray? = null,
 
     /**
+     * The "pub" (public key) parameter of key types which carry their public key as a single opaque value, such as
+     * the "AKP" key type of [draft-ietf-cose-dilithium](https://datatracker.ietf.org/doc/draft-ietf-cose-dilithium/).
+     * Not used by any key type built into Signum.
+     */
+    @SerialName("pub")
+    @Serializable(with = ByteArrayBase64UrlSerializer::class)
+    val pub: ByteArray? = null,
+
+    /**
      * The "use" (public key use) parameter identifies the intended use of
      * the public key.  The "use" parameter is employed to indicate whether
      * a public key is used for encrypting data or verifying the signature
@@ -219,6 +229,7 @@ data class JsonWebKey(
                 " y=${y?.encodeToString(Base64UrlStrict)}," +
                 " n=${n?.encodeToString(Base64UrlStrict)}," +
                 " e=${e?.encodeToString(Base64UrlStrict)}," +
+                " pub=${pub?.encodeToString(Base64UrlStrict)}," +
                 " k=${k?.encodeToString(Base64UrlStrict)}," +
                 " publicKeyUse=$publicKeyUse," +
                 " keyOperations=$keyOperations," +
@@ -258,6 +269,7 @@ data class JsonWebKey(
             if (other.k == null) return false
             if (!k.contentEquals(other.k)) return false
         } else if (other.k != null) return false
+        if (!pub.contentEquals(other.pub)) return false
         if (publicKeyUse != other.publicKeyUse) return false
         if (keyOperations != other.keyOperations) return false
         if (algorithm != other.algorithm) return false
@@ -284,6 +296,7 @@ data class JsonWebKey(
         result = 31 * result + (n?.contentHashCode() ?: 0)
         result = 31 * result + (e?.contentHashCode() ?: 0)
         result = 31 * result + (k?.contentHashCode() ?: 0)
+        result = 31 * result + (pub?.contentHashCode() ?: 0)
         result = 31 * result + (publicKeyUse?.hashCode() ?: 0)
         result = 31 * result + (keyOperations?.hashCode() ?: 0)
         result = 31 * result + (algorithm?.hashCode() ?: 0)
@@ -295,7 +308,10 @@ data class JsonWebKey(
     }
 
     /**
+     * Keys of types other than EC and RSA are converted by the registered [JwkFormatProvider]s.
+     *
      * @throws IllegalArgumentException if the key type or its parameters are invalid.
+     * @throws UnsupportedCryptoException if no provider can convert a key of a contributed type.
      */
     override fun toPublicKey(): PublicKey =
         when (type) {
@@ -319,7 +335,11 @@ data class JsonWebKey(
                 ).apply { jwkId = keyId }
             }
 
-            else -> throw IllegalArgumentException("Illegal key type")
+            null, JwkType.SYM -> throw IllegalArgumentException("Illegal key type")
+
+            else -> ServiceLoader.load<JwkFormatProvider>()
+                .get(type) { toPublicKey(this@JsonWebKey) }
+                .apply { jwkId = keyId }
         }
 
     /**
@@ -332,7 +352,8 @@ data class JsonWebKey(
             JwkType.EC -> JsonWebKey(type = JwkType.EC, curve = curve, x = x, y = y)
             JwkType.RSA -> JsonWebKey(type = JwkType.RSA, n = n, e = e)
             JwkType.SYM -> JsonWebKey(type = JwkType.SYM, k = k)
-            else -> throw IllegalArgumentException("Illegal key type")
+            null -> throw IllegalArgumentException("Illegal key type")
+            else -> ServiceLoader.load<JwkFormatProvider>().get(type) { toMinimalJsonWebKey(this@JsonWebKey) }
         }
 
     /**
@@ -399,7 +420,9 @@ val SymmetricKey<*>.jsonWebKeyBytes
         }
 
 /**
- * Converts a [PublicKey] to a [JsonWebKey]
+ * Converts a [PublicKey] to a [JsonWebKey]. Keys other than EC and RSA are converted by the registered [JwkFormatProvider]s.
+ *
+ * @throws UnsupportedCryptoException if the key has no JWK representation.
  */
 fun PublicKey.toJsonWebKey(keyId: String? = this.jwkId): JsonWebKey =
     when (this) {
@@ -425,7 +448,9 @@ fun PublicKey.toJsonWebKey(keyId: String? = this.jwkId): JsonWebKey =
                 e = e.magnitude
             )
 
-        else -> throw UnsupportedCryptoException("COSE/JOSE providerize TODO")
+        else -> ServiceLoader.load<JwkFormatProvider>()
+            .get(this) { toJsonWebKey(it) }
+            .copy(keyId = keyId)
     }
 
 /**

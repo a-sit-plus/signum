@@ -29,7 +29,7 @@ The table is exact for this release. It lists what a custom provider can and can
 | Key agreement: ECDH                           | **Yes**: an `InMemoryKeysProvider` whose signer implements `UsableECDHPrivateValue` is selected both for ephemeral ECDH (`KeyAgreementPrivateValue.ECDH.Ephemeral`, configured through _Supreme_'s `ec { }` option) and for agreement with an `EcdsaPrivateKey` (via `createSignerForKey`)                  | `InMemoryKeysProvider` + `UsableECDHPrivateValue`                                                                                                                                                        |
 | Key agreement: other schemes                  | **No**: `KeyAgreementPrivateValue.keyAgreement` throws `UnsupportedCryptoException` for anything that is not ECDH                                                                                                                                                                                          | n/a                                                                                                                                                                                                      |
 | HPKE                                          | **No**: fixed suites; the X25519 and X448 KEMs throw `UnsupportedCryptoException`                                                                                                                                                                                                                          | n/a                                                                                                                                                                                                      |
-| JOSE (_Indispensable Josef_)                  | **No**: `JwsAlgorithm` and `JweAlgorithm` are sealed, their `entries` are static, closed sets, and external curves are rejected by the JWK mapping                                                                                                                                                         | n/a                                                                                                                                                                                                      |
+| JOSE (_Indispensable Josef_)                  | **Partly**: JWS signature algorithms and JWK key types. JWE, MAC algorithms and JWK curve names are closed                                                                                                                                                                                                | `JwsAlgorithmProvider`, `JwkFormatProvider`                                                                                                                                                              |
 | COSE (_Indispensable Cosef_)                  | **No**: `CoseAlgorithm` is a sealed interface, and external curves are rejected by the COSE mapping                                                                                                                                                                                                       | n/a                                                                                                                                                                                                      |
 
 ## Current Limitations
@@ -41,7 +41,8 @@ The table is exact for this release. It lists what a custom provider can and can
 - **Symmetric and asymmetric encryption** are closed to _Supreme_'s built-in algorithms. You can define your own `SymmetricEncryptionAlgorithm`, `AsymmetricEncryptionAlgorithm` or `SymmetricKey` types, but _Supreme_ will not run them: its `encrypt` and `decrypt` operations throw `UnsupportedCryptoException`, so such types must bring their own operations. See [Encryption and Key Agreement](#encryption-and-key-agreement).
 - **Key agreement** is extensible for ECDH only. Any other `KeyAgreementPrivateValue` makes `keyAgreement` throw `UnsupportedCryptoException`.
 - **HPKE** uses fixed suites. The X25519 and X448 KEMs throw `UnsupportedCryptoException`.
-- **JOSE and COSE** do not take part in provider-based extension. `JwsAlgorithm`, `JweAlgorithm` and `CoseAlgorithm` are sealed, and their `entries` are closed sets, so a custom signature algorithm cannot be used in a JWS or a COSE structure. External curves are rejected by the JWK and COSE mappings as well.
+- **COSE** does not take part in provider-based extension. `CoseAlgorithm` is sealed, and its `entries` are a closed set, so a custom signature algorithm cannot be used in a COSE structure. External curves are rejected by the COSE mapping as well.
+- **JOSE** is open for [JWS signature algorithms and JWK key types](#jose) only. `JweAlgorithm` and the MAC algorithms are sealed, external curves are rejected by the JWK mapping, and a provider's JWK key type is limited to the members `JsonWebKey` has.
 - **Custom curves** are known to `ECCurve.entries`, `ECCurve.withOid` and `ECCurve.valueOf`, and your own verifier and key-format providers can use them. Signum's built-in EC arithmetic and _Supreme_'s built-in operations support P-256, P-384 and P-521 only, so _Supreme_ cannot generate a key on a custom curve.
 - **Certificate validation** has interfaces only. `CertificateValidator`, `CertificateChainValidator`, `ChainConstructor` and `TrustStore` are there for you to implement, but there is no built-in implementation in this release.
 - **iOS signers:** the constructor of `IosSigner` and `IosKeychainOperationsProvider.generateOpaqueKey` require `@OptIn(SignumInternals::class)`, so providers that bring their own iOS signer class need that opt-in. Android's `supportsStrongBox` is `@SignumInternals` as well.
@@ -474,7 +475,7 @@ And since it implements `SignatureAlgorithm`, `PublicKey` and `Signature`, it wo
 8. The parsed certificate equals the original. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
 9. The parsed certificate verifies against its own key.
 
-JOSE and COSE have closed algorithm sets, so the scheme cannot be used there; see [Current Limitations](#current-limitations).
+To use a scheme like this in a JWS, it additionally needs a [JOSE provider](#jose). COSE has a closed algorithm set; see [Current Limitations](#current-limitations).
 
 ### Signum on the Web with cryptography-kotlin
 
@@ -528,6 +529,22 @@ On the JVM, expose aliases of curve enum constants with getters, for example
 `val BP256: ShortWeierstrassCurve get() = FoobarCurve.BRAINPOOL_P256R1`. A stored alias works when
 initialization is acyclic. If a class-initialization cycle reads the enum constant before it is assigned,
 a stored alias can capture `null` permanently. Defer reading the getter until the enum is initialized.
+
+## JOSE
+
+_Indispensable Josef_ lets a library add JWS signature algorithms and JWK key types. Both build on a signature scheme
+which is already registered as described above.
+
+* **Algorithms:** instantiate or subclass `JwsAlgorithm.Signature.Custom` with the `alg` identifier and your
+  `SignatureAlgorithm`, and register a `JwsAlgorithmProvider`. The provider contributes the algorithm to
+  `JwsAlgorithm.entries`, so it can be deserialized and `toJwsAlgorithm()` finds it, and it parses the signature bytes
+  of received JWS. Your `Signature` class has to implement `joseBytes`, which `JwsSigner` writes. Verification uses your
+  `SignatureVerifierProvider` as usual.
+* **Keys:** register a `JwkFormatProvider`. It contributes `JwkType`s and converts between your `PublicKey` and
+  `JsonWebKey`, for example with the `alg` and `pub` members of the `AKP` key type. It also names the members which are
+  required for the [RFC 7638](https://www.rfc-editor.org/rfc/rfc7638.html) thumbprint.
+
+Built-in identifiers and key types take precedence, so providers cannot replace them.
 
 ## Encryption and Key Agreement
 
