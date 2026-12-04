@@ -66,7 +66,10 @@ internal class MlDsaJcaVerifier(
         val valid = verification.newSignature().run {
             initVerify(verification.key)
             data.data.forEach(::update)
-            verify(signature.rawBytes)
+            // The JDK's ML-DSA throws instead of returning false for a malformed hint encoding (FIPS 204 Algorithm 21)
+            try { verify(signature.rawBytes) } catch (e: java.security.SignatureException) {
+                throw InvalidSignature("Signature is cryptographically invalid", e)
+            }
         }
         if (!valid) throw InvalidSignature("Signature is cryptographically invalid")
         return SignatureVerifier.Success

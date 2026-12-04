@@ -68,6 +68,17 @@ val MlDsaSignaturePropertyTest by matrixSuite {
             }
         }
 
+        // The last k bytes of the hint encoding count the hints per row; a count above ω is malformed (FIPS 204
+        // Algorithm 21). Random bit flips only sometimes hit this, and the JDK's ML-DSA throws on it instead of
+        // returning false.
+        test("a malformed hint encoding fails verification") {
+            val signer = shared.get()
+            val message = byteArrayOf(1, 2, 3)
+            val signature = (signer.sign(message).signature as MlDsaSignature).rawBytes
+            val malformed = signature.copyOf().also { it[it.lastIndex] = 0xFF.toByte() }
+            shouldThrow<InvalidSignature> { signer.makeVerifier().verify(message, MlDsaSignature(malformed)) }
+        }
+
         property(
             "a bit flip anywhere in the message fails verification",
             Arb.bind(messages.filter { it.isNotEmpty() }, bitPositions, ::Pair),
