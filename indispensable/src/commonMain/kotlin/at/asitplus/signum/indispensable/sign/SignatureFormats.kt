@@ -65,9 +65,6 @@ sealed class EcdsaSignature
             )
         }
 
-        override val joseBytes: ByteArray
-            get() = throw UnsupportedCryptoException("Cannot convert indefinite length ECDSA signature to COSE/JOSE")
-
         companion object {
             private val curvesByScalarLength by lazy { BuiltInECCurve.entries.sortedBy { it.scalarLength } }
         }
@@ -94,8 +91,6 @@ sealed class EcdsaSignature
             r.toByteArray().ensureSize(scalarByteLength) +
                     s.toByteArray().ensureSize(scalarByteLength)
         }
-
-        override val joseBytes get() = p1363Bytes
     }
 
     companion object {
@@ -149,8 +144,6 @@ class RsaSignature(
 ) : Signature {
 
     override val sourceRepresentation = SourceRepresentationStorage()
-
-    override val joseBytes get() = rawBytes
 
     override fun hashCode(): Int = rawBytes.contentHashCode()
 

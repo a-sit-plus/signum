@@ -48,7 +48,7 @@ Signum separates what a value means from how it is encoded. These four terms are
 - A **wire model** is a serializable format class, such as an awesn1 model (`X509AlgorithmIdentifier`, `X509CertificateExtension`), `JwsRaw` or `CoseSign1.Raw`.
 - A **platform type** is a JCA or `SecKey` object. Platform types are never called representations.
 
-In this release, only _Indispensable_ and _Indispensable PKIX_ follow this design, with the shared source-representation machinery described below. _Indispensable Josef_ and _Indispensable Cosef_ do not: a value decoded from a JOSE or COSE structure retains no source representation. They keep received bytes in their own wire models instead.
+In this release, _Indispensable_ and _Indispensable PKIX_ follow this design, with the shared source-representation machinery described below. _Indispensable Josef_ and _Indispensable Cosef_ follow it for signature values only: a `Signature` decoded from a JWS or COSE structure retains its `JwsSignatureValue` or `CoseSignatureValue`. Any other value decoded from a JOSE or COSE structure retains no source representation; the JOSE and COSE structures keep the received bytes in their own wire models instead.
 
 Semantic classes such as `PublicKey`, `PrivateKey`, `Signature`, `SignatureAlgorithm`, `Digest`, `MessageAuthenticationCode`,
 `Certificate`, `TbsCertificate`, `CertificationRequest`, `CertificateExtension`, `AttributeTypeAndValue`, `GeneralName`
@@ -60,6 +60,7 @@ See [_Indispensable PKIX_](indispensable-pkix.md) for the typed extensions and n
 | `PublicKey` | awesn1 `SubjectPublicKeyInfo`, TLV, DER, PEM | yes |
 | `PrivateKey` | PKCS#8 (default), PKCS#1 (RSA) and SEC1 (EC) wire models, TLV, DER, PEM | yes |
 | `Signature`, `SignatureAlgorithm` | X.509 signature value and algorithm identifier wire models, TLV, DER | yes |
+| `Signature` | `JwsSignatureValue` (_Indispensable Josef_), `CoseSignatureValue` (_Indispensable Cosef_) | yes |
 | `Digest`, `MessageAuthenticationCode` | X.509 algorithm identifier wire model, TLV, DER | yes |
 | `Certificate`, `TbsCertificate`, `CertificationRequest`, `TbsCertificationRequest` | X.509 and PKCS#10 wire models, TLV, DER (PEM for `Certificate` and `CertificationRequest`) | yes |
 | `CertificateExtension`, `CsrAttribute`, `GeneralName`, `AttributeTypeAndValue`, `RelativeDistinguishedName`, `Name` | awesn1 wire models, TLV, DER | yes |

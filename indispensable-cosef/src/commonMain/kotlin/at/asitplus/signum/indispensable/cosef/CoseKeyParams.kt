@@ -8,14 +8,16 @@ import at.asitplus.signum.indispensable.sign.RsaPublicKey
 
 /**
  * Wrapper to handle parameters for different COSE public key types.
+ *
+ * Not sealed: code dispatching over the key parameters must handle unknown subclasses.
  */
-sealed class CoseKeyParams : SpecializedPublicKey {
+abstract class CoseKeyParams internal constructor() : SpecializedPublicKey {
 
     /**
      * COSE EC public key parameters
      * Since this is used as part of a COSE-specific DTO, every property is nullable
      */
-    sealed class EcKeyParams<T> : CoseKeyParams() {
+    abstract class EcKeyParams<T> internal constructor() : CoseKeyParams() {
         abstract val curve: CoseEllipticCurve?
         abstract val x: ByteArray?
         abstract val y: T?

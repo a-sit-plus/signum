@@ -75,6 +75,9 @@ tasks.register<Copy>("copyAppLegend") {
 // filtered to the example suites in `at.asitplus.signum.examples`, which then run on JVM, iOS simulator and pixelAVD.
 val androidDeviceExamplesVerified =
     providers.gradleProperty("signum.docs.androidDeviceExamplesVerified").orNull == "true"
+// CI only: Test Everything already runs every example (they are ordinary tests) on all targets for the same commit,
+// so the docs check skips them and only builds the manual. The legacy migration build still runs.
+val examplesVerified = providers.gradleProperty("signum.docs.examplesVerified").orNull == "true"
 // Strict by default: any verbatim code or dangling region fails the docs build. `-Psignum.docs.strictSnippets=false`
 // only reports violations (useful while restructuring pages locally; never in CI).
 val strictSnippets = providers.gradleProperty("signum.docs.strictSnippets").orNull != "false"
@@ -124,7 +127,16 @@ tasks.register<Copy>("mkDocsPrepare") {
     dependsOn("dokkaGenerate")
     dependsOn("copyChangelog")
     dependsOn("copyAppLegend")
-    dependsOn(docsExamples, syncReadmeSnippets, checkDocsSnippets)
+    dependsOn(syncReadmeSnippets, checkDocsSnippets)
+    if (examplesVerified) {
+        dependsOn(migrationLegacyExamples)
+        doFirst {
+            logger.lifecycle(
+                "  > Skipping example runs: signum.docs.examplesVerified=true " +
+                    "(CI only, Test Everything runs them for this commit)"
+            )
+        }
+    } else dependsOn(docsExamples)
     into(rootDir.resolve("docs/docs/dokka"))
     from(dokkaDir)
 }

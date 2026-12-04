@@ -15,6 +15,7 @@ serialization = "1.13.0"
 cidre = "0.4.0"
 urikmp = "0.0.21"
 awesn1 = "0.10.1"
+modulator = "0.1.0"
 # test-only: remote-provider harness in extensibility-test
 ktor = "3.6.1"
 kmmresult = "2.0.0"
@@ -35,6 +36,7 @@ urikmp = {module = "com.eygraber:uri-kmp", version.ref = "urikmp"}
 
 #for build logic conventions plugin, as it needs the artefact, not the plugin ID
 agp = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+modulator = { module = "at.asitplus:gradle-modulator", version.ref = "modulator" }
 
 [plugins]
 asp = { id = "at.asitplus.gradle.conventions", version.ref = "asp" }

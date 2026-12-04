@@ -30,14 +30,16 @@ import kotlinx.serialization.encoding.Encoder
  * See [COSE Algorithm Registry](https://www.iana.org/assignments/cose/cose.xhtml)
  */
 @Serializable(with = CoseAlgorithmSerializer::class)
-sealed interface CoseAlgorithm {
+interface CoseAlgorithm {
 
+    /**
+     * Symmetric COSE algorithms: [MAC] and [SymmetricEncryption] algorithms. These families are not providerized:
+     * their identifiers cannot be claimed by a [CoseSignatureAlgorithmProvider].
+     */
     @Serializable(with = CoseAlgorithmSerializer::class)
-    sealed interface Symmetric : CoseAlgorithm {
+    interface Symmetric : CoseAlgorithm {
         companion object : Enumeration<Symmetric> {
-            // Cached because this set is static (closed) and never changes at runtime.
-            // If this type is ever opened to providers, this must become a computed getter (e.g. via providerEntries),
-            // since provider registration stays mutable after first access.
+            // Cached because this set is static: the symmetric families are not providerized.
             override val entries: Set<Symmetric> by lazy {
                 MAC.entries + SymmetricEncryption.entries
             }
@@ -54,17 +56,20 @@ sealed interface CoseAlgorithm {
 
     /** COSE algorithms that provide data integrity: the union of [CoseAlgorithm.Signature] and [CoseAlgorithm.MAC] algorithms. */
     @Serializable(with = CoseAlgorithmSerializer::class)
-    sealed class DataIntegrity(override val coseValue: Int) : CoseAlgorithm {
+    abstract class DataIntegrity internal constructor(override val coseValue: Int) : CoseAlgorithm {
         companion object : Enumeration<DataIntegrity> {
-            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
-            override val entries: Set<DataIntegrity> by lazy {
-                Signature.entries + MAC.entries
-            }
+            /**
+             * Currently known data integrity algorithms: the [MAC] algorithms first, then [Signature.entries].
+             * A getter, since signature algorithms are contributed by [CoseSignatureAlgorithmProvider]s.
+             */
+            override val entries: Set<DataIntegrity>
+                get() = MAC.entries + Signature.entries
         }
     }
 
+    /** COSE content encryption algorithms (AEAD). Not providerized. */
     @Serializable(with = CoseAlgorithmSerializer::class)
-    sealed class SymmetricEncryption(
+    abstract class SymmetricEncryption internal constructor(
         override val coseValue: Int,
         override val algorithm: SymmetricEncryptionAlgorithm<*, *>
     ) :
@@ -85,7 +90,7 @@ sealed interface CoseAlgorithm {
         data object ChaCha20Poly1305 : SymmetricEncryption(24, SymmetricEncryptionAlgorithm.ChaCha20Poly1305)
 
         companion object : Enumeration<SymmetricEncryption> {
-            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+            // Cached: static set, not providerized.
             override val entries: Set<SymmetricEncryption> by lazy {
                 setOf(
                     A128GCM,
@@ -98,10 +103,22 @@ sealed interface CoseAlgorithm {
     }
 
 
+    /**
+     * A COSE signature algorithm: the COSE algorithm identifier [coseValue] (see the
+     * [COSE Algorithms registry](https://www.iana.org/assignments/cose/cose.xhtml#algorithms)) bound to a
+     * [SignatureAlgorithm].
+     *
+     * Open for [CoseSignatureAlgorithmProvider]s, which contribute further values through
+     * [CoseSignatureAlgorithmProvider.knownCoseAlgorithms]. Values are compared by identity: construct each value once
+     * and keep it in its provider. A value whose [coseValue] belongs to a non-providerized family ([MAC],
+     * [SymmetricEncryption], [Hash], [HPKE], [HPKE_KE]) is never part of [entries] and is unreachable by decoding.
+     */
     @Serializable(with = CoseAlgorithmSerializer::class)
-    sealed class Signature(value: Int, override val algorithm: SignatureAlgorithm) :
-        DataIntegrity(value),
+    open class Signature(coseValue: Int, override val algorithm: SignatureAlgorithm) :
+        DataIntegrity(coseValue),
         SpecializedSignatureAlgorithm {
+
+        override fun toString(): String = "CoseAlgorithm.Signature($coseValue, $algorithm)"
 
         // ECDSA with SHA-size
         @Serializable(with = CoseAlgorithmSerializer::class)
@@ -150,31 +167,22 @@ sealed interface CoseAlgorithm {
         data object RS1 : Signature(-65535, RsaAlgorithm(RsaAlgorithm.Parameters.Pkcs1Padded(Digest.SHA1)))
 
         companion object : Enumeration<Signature> {
-            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
-            override val entries: Set<Signature> by lazy {
-                setOf(
-                    ESP256,
-                    ES256,
-                    ESP384,
-                    ES384,
-                    ESP512,
-                    ES512,
-                    PS256,
-                    PS384,
-                    PS512,
-                    RS256,
-                    RS384,
-                    RS512,
-                    RS1,
-                )
-            }
+            /**
+             * Currently known COSE signature algorithms, as contributed by registered
+             * [CoseSignatureAlgorithmProvider]s, newest provider first (so a later registration can shadow a built-in
+             * identifier). Values whose identifier belongs to a non-providerized family are excluded.
+             * Decoding an identifier yields the first value with that identifier.
+             */
+            override val entries: Set<Signature>
+                get() = currentCoseSignatureAlgorithms()
         }
 
     }
 
 
+    /** COSE MAC algorithms. Not providerized. */
     @Serializable(with = CoseAlgorithmSerializer::class)
-    sealed class MAC(
+    abstract class MAC internal constructor(
         value: Int,
         override val algorithm: MessageAuthenticationCode
     ) :
@@ -198,7 +206,7 @@ sealed interface CoseAlgorithm {
         data object UNOFFICIAL_HS1 : MAC(-2341169 /*random inside private use range*/, HMAC.SHA1)
 
         companion object : Enumeration<MAC> {
-            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+            // Cached: static set, not providerized.
             override val entries: Set<MAC> by lazy {
                 setOf(
                     HS256,
@@ -217,7 +225,7 @@ sealed interface CoseAlgorithm {
      * See [RFC 9054, Section 2](https://www.rfc-editor.org/rfc/rfc9054.html#section-2).
      */
     @Serializable(with = CoseHashAlgorithmSerializer::class)
-    sealed class Hash(override val coseValue: Int, val digest: Digest) : CoseAlgorithm {
+    abstract class Hash internal constructor(override val coseValue: Int, val digest: Digest) : CoseAlgorithm {
 
         @Serializable(with = CoseHashAlgorithmSerializer::class)
         data object SHA1 : Hash(-14, Digest.SHA1)
@@ -232,7 +240,7 @@ sealed interface CoseAlgorithm {
         data object SHA512 : Hash(-44, Digest.SHA512)
 
         companion object : Enumeration<Hash> {
-            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+            // Cached: static set, not providerized.
             override val entries: Set<Hash> by lazy {
                 setOf(
                     SHA1,
@@ -244,12 +252,13 @@ sealed interface CoseAlgorithm {
         }
     }
 
-    sealed class HPKE(
+    /** COSE HPKE Integrated Encryption algorithms. Not providerized. */
+    abstract class HPKE internal constructor(
         override val coseValue: Int, val kem_id: Int, val kdf_id: Int, val aead_id: Int)
         : CoseAlgorithm
     {
         companion object : Enumeration<HPKE> {
-            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+            // Cached: static set, not providerized.
             override val entries: Set<HPKE> by lazy {
                 setOf(HPKE_0, HPKE_1, HPKE_2, HPKE_3, HPKE_4, HPKE_5, HPKE_6, HPKE_7)
             }
@@ -280,12 +289,13 @@ sealed interface CoseAlgorithm {
     /** COSE HPKE Integrated Encryption using DHKEM(P-256, HKDF-SHA256) KEM, HKDF-SHA256 KDF, and AES-256-GCM AEAD */
     data object HPKE_7 : HPKE(45, 0x10, 0x1, 0x2)
 
-    sealed class HPKE_KE(
+    /** COSE HPKE Key Encryption algorithms. Not providerized. */
+    abstract class HPKE_KE internal constructor(
         override val coseValue: Int, val kem_id: Int, val kdf_id: Int, val aead_id: Int)
         : CoseAlgorithm
     {
         companion object : Enumeration<HPKE_KE> {
-            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+            // Cached: static set, not providerized.
             override val entries: Set<HPKE_KE> by lazy {
                 setOf(HPKE_0_KE, HPKE_1_KE, HPKE_2_KE, HPKE_3_KE, HPKE_4_KE, HPKE_5_KE, HPKE_6_KE, HPKE_7_KE)
             }
@@ -317,14 +327,21 @@ sealed interface CoseAlgorithm {
     data object HPKE_7_KE : HPKE_KE(53, 0x10, 0x1, 0x2)
 
     companion object : Enumeration<CoseAlgorithm> {
-        // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
-        override val entries: Set<CoseAlgorithm> by lazy {
-            DataIntegrity.entries + SymmetricEncryption.entries + Hash.entries + HPKE.entries + HPKE_KE.entries
-        }
+        /**
+         * Currently known COSE algorithms: the non-providerized families ([MAC], [SymmetricEncryption], [Hash], [HPKE],
+         * [HPKE_KE]) first, then [Signature.entries]. Decoding an identifier yields the first value with that identifier,
+         * so a signature provider cannot take over the identifier of a non-providerized algorithm.
+         */
+        override val entries: Set<CoseAlgorithm>
+            get() = nonProviderizedCoseAlgorithms + Signature.entries
     }
 
 }
 
+/**
+ * Serializes a [CoseAlgorithm] as its integer identifier. Decoding yields the first value of [CoseAlgorithm.entries]
+ * with the decoded identifier and throws [SerializationException] for unknown identifiers.
+ */
 object CoseAlgorithmSerializer : KSerializer<CoseAlgorithm> {
 
     override val descriptor: SerialDescriptor =
@@ -363,53 +380,38 @@ object CoseHashAlgorithmSerializer : KSerializer<CoseAlgorithm.Hash> {
 
 }
 
-/** Finds a matching COSE algorithm and retains the required curve for ESP variants. */
+/**
+ * The COSE signature algorithm that signers of this algorithm emit.
+ *
+ * Providers add identifiers but never change the identifier an already mapped algorithm encodes to:
+ * - **Identifier:** the [CoseAlgorithm.Signature.coseValue] of the first value whose `algorithm == this`, searching
+ *   [IndispensableCoseSignatureAlgorithms.knownCoseAlgorithms] first, then the other registered
+ *   [CoseSignatureAlgorithmProvider]s in registration order (oldest first), skipping identifiers of non-providerized
+ *   families. So a curveless ECDSA algorithm maps to `ES256`/`ES384`/`ES512` and a curve-bound one on its NIST curve to
+ *   `ESP256`/`ESP384`/`ESP512`
+ *   ([RFC 9864](https://www.rfc-editor.org/rfc/rfc9864.html#name-elliptic-curve-digital-sign)), regardless of later registrations.
+ * - **Value:** exactly what decoding that identifier yields (the first [CoseAlgorithm.Signature.entries] match), so a
+ *   provider that shadows a built-in identifier is what signers emit, too.
+ *
+ * @throws UnsupportedCryptoException if no identifier matches, or if the value decoding yields is not
+ * [cryptographically equal][SignatureAlgorithm.equalsCryptographically] to this algorithm or (for ECDSA with a
+ * required curve) does not admit that curve. This includes non-default RSA-PSS parameters.
+ */
 @Throws(Throwable::class)
-fun SignatureAlgorithm.toCoseAlgorithm(): CoseAlgorithm.Signature =
-    when (this) {
-        is EcdsaAlgorithm -> when (this.digest) {
-            Digest.SHA256 -> when {
-                requiredCurve === ECCurve.SECP_256_R_1 -> CoseAlgorithm.Signature.ESP256
-                requiredCurve == null -> CoseAlgorithm.Signature.ES256
-                else -> throw UnsupportedCryptoException("ECDSA with ${this.digest} and $requiredCurve is unsupported by COSE")
-            }
-
-            Digest.SHA384 -> when {
-                requiredCurve === ECCurve.SECP_384_R_1 -> CoseAlgorithm.Signature.ESP384
-                requiredCurve == null -> CoseAlgorithm.Signature.ES384
-                else -> throw UnsupportedCryptoException("ECDSA with ${this.digest} and $requiredCurve is unsupported by COSE")
-            }
-
-            Digest.SHA512 -> when {
-                requiredCurve === ECCurve.SECP_521_R_1 -> CoseAlgorithm.Signature.ESP512
-                requiredCurve == null -> CoseAlgorithm.Signature.ES512
-                else -> throw UnsupportedCryptoException("ECDSA with ${this.digest} and $requiredCurve is unsupported by COSE")
-            }
-
-            Digest.SHA1 -> throw UnsupportedCryptoException("ECDSA with ${this.digest} is unsupported by COSE")
-
-            else -> throw UnsupportedCryptoException("COSE/JOSE providerize TODO")
-        }
-
-        is RsaAlgorithm -> when (this.parameters) {
-            is RsaAlgorithm.Parameters.Pkcs1Padded -> when (this.digest) {
-                Digest.SHA1 -> CoseAlgorithm.Signature.RS1
-                Digest.SHA256 -> CoseAlgorithm.Signature.RS256
-                Digest.SHA384 -> CoseAlgorithm.Signature.RS384
-                Digest.SHA512 -> CoseAlgorithm.Signature.RS512
-                else -> throw UnsupportedCryptoException("COSE/JOSE providerize TODO")
-            }
-
-            is RsaAlgorithm.Parameters.PssPadded -> when (this.digest) {
-                Digest.SHA256 -> CoseAlgorithm.Signature.PS256
-                Digest.SHA384 -> CoseAlgorithm.Signature.PS384
-                Digest.SHA512 -> CoseAlgorithm.Signature.PS512
-                Digest.SHA1 -> throw UnsupportedCryptoException("RSA-PSS with ${this.digest} is unsupported by COSE")
-                else -> throw UnsupportedCryptoException("COSE/JOSE providerize TODO")
-            }
-        }
-        else -> throw UnsupportedCryptoException("COSE/JOSE providerize TODO")
+fun SignatureAlgorithm.toCoseAlgorithm(): CoseAlgorithm.Signature {
+    val identifier = coseSignatureIdentifierOf(this)
+        ?: throw UnsupportedCryptoException("$this has no COSE algorithm mapping")
+    val value = CoseAlgorithm.Signature.entries.firstOrNull { it.coseValue == identifier }
+        ?: throw UnsupportedCryptoException("COSE algorithm $identifier for $this is not a known signature algorithm")
+    if (!value.algorithm.equalsCryptographically(this))
+        throw UnsupportedCryptoException("COSE algorithm $identifier decodes to ${value.algorithm}, which differs from $this")
+    if (this is EcdsaAlgorithm) {
+        val required = requiredCurve
+        if ((required != null) && ((value.algorithm as? EcdsaAlgorithm)?.matchesRequiredCurve(required) != true))
+            throw UnsupportedCryptoException("COSE algorithm $identifier decodes to ${value.algorithm}, which does not admit $required")
     }
+    return value
+}
 
 /** Finds a matching COSE MAC, including SHA-256 truncated to 64 bits, or throws if unsupported. */
 @Throws(Throwable::class)
@@ -423,7 +425,7 @@ fun MessageAuthenticationCode.toCoseAlgorithm(): CoseAlgorithm.MAC =
             (inner == HMAC.SHA256) && (outputLength == 64.bit) -> CoseAlgorithm.MAC.HS256_64
             else -> throw UnsupportedCryptoException("$this has no COSE equivalent")
         }
-        else -> throw UnsupportedCryptoException("COSE/JOSE providerize TODO")
+        else -> throw UnsupportedCryptoException("$this has no COSE equivalent")
     }
 
 /** Tries to find a matching COSE algorithm. Note that only AES-GCM and ChaCha/Poly are supported. */

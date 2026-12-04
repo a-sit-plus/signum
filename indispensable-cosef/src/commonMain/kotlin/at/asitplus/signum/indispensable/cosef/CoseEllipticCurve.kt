@@ -1,7 +1,9 @@
 package at.asitplus.signum.indispensable.cosef
 
+import at.asitplus.signum.Enumeration
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.ECCurve
+import at.asitplus.signum.indispensable.ShortWeierstrassCurve
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -11,17 +13,25 @@ import at.asitplus.signum.indispensable.cosef.io.decodeIntExact
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
+/**
+ * COSE elliptic curve (`crv`), see the [COSE Elliptic Curves registry](https://www.iana.org/assignments/cose/cose.xhtml#elliptic-curves)
+ * and RFC 9053 Section 7.1. Values are compared by identity; [entries] lists all of them.
+ */
 @Serializable(with = CoseEllipticCurveSerializer::class)
-enum class CoseEllipticCurve(val value: Int) {
+class CoseEllipticCurve private constructor(
+    /** The name of this curve, as the former enum constant. */
+    val name: String,
+    /** The COSE `crv` value. */
+    val value: Int,
+) {
+    override fun toString(): String = name
 
-    P256(1),
-    P384(2),
-    P521(3);
-
-    fun toEcCurve() = when (this) {
-        P256 -> ECCurve.SECP_256_R_1
-        P384 -> ECCurve.SECP_384_R_1
-        P521 -> ECCurve.SECP_521_R_1
+    /** The corresponding [ECCurve]. */
+    fun toEcCurve(): ShortWeierstrassCurve = when {
+        this === P256 -> ECCurve.SECP_256_R_1
+        this === P384 -> ECCurve.SECP_384_R_1
+        this === P521 -> ECCurve.SECP_521_R_1
+        else -> throw UnsupportedCryptoException("$this has no curve mapping")
     }
     //X25519(4),
     //X448(5),
@@ -29,26 +39,53 @@ enum class CoseEllipticCurve(val value: Int) {
     //Ed448(7);
 
     val keyLengthBits
-        get() = when (this) {
-            P256 -> 256
-            P384 -> 384
-            P521 -> 521
+        get() = when {
+            this === P256 -> 256
+            this === P384 -> 384
+            this === P521 -> 521
+            else -> throw UnsupportedCryptoException("$this has no key length")
         }
 
     val coordinateLengthBytes
-        get() = when (this) {
-            P256 -> 256 / 8
-            P384 -> 384 / 8
-            P521 -> 521 / 8
+        get() = when {
+            this === P256 -> 256 / 8
+            this === P384 -> 384 / 8
+            this === P521 -> 521 / 8
+            else -> throw UnsupportedCryptoException("$this has no coordinate length")
         }
 
     val signatureLengthBytes
-        get() = when (this) {
-            P256 -> 256 / 8
-            P384 -> 384 / 8
-            P521 -> 521 / 8
+        get() = when {
+            this === P256 -> 256 / 8
+            this === P384 -> 384 / 8
+            this === P521 -> 521 / 8
+            else -> throw UnsupportedCryptoException("$this has no signature length")
         }
 
+    companion object : Enumeration<CoseEllipticCurve> {
+        /** NIST P-256 */
+        val P256 = CoseEllipticCurve("P256", 1)
+
+        /** NIST P-384 */
+        val P384 = CoseEllipticCurve("P384", 2)
+
+        /** NIST P-521 */
+        val P521 = CoseEllipticCurve("P521", 3)
+
+        override val entries: Set<CoseEllipticCurve> by lazy { linkedSetOf(P256, P384, P521) }
+
+        @Deprecated("CoseEllipticCurve is no longer an enum", ReplaceWith("entries.toTypedArray()"))
+        fun values(): Array<CoseEllipticCurve> = entries.toTypedArray()
+
+        @Deprecated(
+            "CoseEllipticCurve is no longer an enum",
+            ReplaceWith(
+                "entries.firstOrNull { it.name == name } ?: throw IllegalArgumentException(\"No CoseEllipticCurve named \$name\")"
+            )
+        )
+        fun valueOf(name: String): CoseEllipticCurve =
+            entries.firstOrNull { it.name == name } ?: throw IllegalArgumentException("No CoseEllipticCurve named $name")
+    }
 }
 
 /** Maps this curve to its [CoseEllipticCurve]. Throws [UnsupportedCryptoException] for curves without a COSE mapping. */
@@ -71,6 +108,6 @@ object CoseEllipticCurveSerializer : KSerializer<CoseEllipticCurve?> {
 
     override fun deserialize(decoder: Decoder): CoseEllipticCurve? {
         val decoded = decoder.decodeIntExact()
-        return CoseEllipticCurve.values().firstOrNull { it.value == decoded }
+        return CoseEllipticCurve.entries.firstOrNull { it.value == decoded }
     }
 }
