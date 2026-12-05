@@ -31,7 +31,8 @@ Signing needs a signing provider such as [_Supreme_](supreme.md), which is not p
 !!! tip "Extensible by design"
     Signum is open for extension: third-party libraries can add signature schemes, digests and other building blocks that integrate with the rest of Signum just like the built-ins do.
     See [Extensibility](extensibility.md) for how this works, and the [cursory signature scheme](examples.md#bring-your-own-signature-scheme) for a complete walkthrough.
-    COSE algorithms (`CoseAlgorithm`) are a closed set in this release, and external curves are rejected by the COSE mapping; see [current limitations](extensibility.md#current-limitations).
+    COSE signature algorithms are provider-based: a third-party scheme brings its own `CoseSignatureAlgorithmProvider`, see [JOSE and COSE](extensibility.md#jose-and-cose).
+    The other COSE algorithms are a fixed set in this release, and external curves are rejected by the COSE mapping; see [current limitations](extensibility.md#current-limitations).
 
 ## Semantic Types and Representations
 
@@ -42,11 +43,12 @@ types of _Indispensable_.
 |-----------|----------------------|-----------------|
 | `CoseKey` | `PublicKey`, `SymmetricKey` (via `toCoseKey()` / `toPublicKey()`) | No |
 | `CoseAlgorithm` | `SignatureAlgorithm`, `MessageAuthenticationCode`, `Digest` (via `toCoseAlgorithm()` / `algorithm`) | No |
+| `CoseSignatureValue` | `Signature` (the `signature` bytes of a `COSE_Sign1` or `COSE_Signature`; IEEE P1363 for ECDSA) | Yes: a decoded `Signature` retains it, and `coseBytes` returns the received bytes |
 | `CoseSign1`, `CoseSign`, `CoseMac0` | none; these are COSE wire models | The received message (`raw`), byte-exact |
 | `CoseHeader` implementations, `CoseHeaderWrapped`, `CborWebToken` | none; these are COSE wire models | No |
 
-A value decoded from a COSE structure retains no source representation, and converting a `CoseKey` to a `PublicKey` retains nothing
-of the COSE_Key it came from. What _is_ retained is the received message: signatures and MACs are computed over its protected-header
+A signature decoded from a COSE structure retains its `CoseSignatureValue` as source representation. Any other value decoded from a COSE
+structure retains no source representation, and converting a `CoseKey` to a `PublicKey` retains nothing of the COSE_Key it came from. What _is_ retained is the received message: signatures and MACs are computed over its protected-header
 and payload bytes, and forwarding it must not lose parameters; see [Protected-Header Retention](#protected-header-retention) below.
 How semantic types relate to their representations is explained in [Indispensable](indispensable.md#semantic-data-classes-vs-representations)
 and [Extensibility](extensibility.md#representations-and-encoding).
@@ -88,8 +90,13 @@ COSE identifies algorithms by integer values. `CoseAlgorithm` maps them to and f
 1. `toCoseAlgorithm()` exists for signature algorithms, MACs, digests and symmetric encryption algorithms.
 2. Signature and MAC algorithms carry their Signum counterpart, so the mapping works in both directions.
 
-`CoseAlgorithm` is a sealed interface. There is no way to register additional algorithm identifiers; see
-[current limitations](extensibility.md#current-limitations).
+Signature algorithms (`CoseAlgorithm.Signature`) come from registered `CoseSignatureAlgorithmProvider`s: the built-in ECDSA and RSA
+algorithms, ML-DSA through [`cosef-mldsa`](#ml-dsa), and whatever third-party providers add (see [JOSE and COSE](extensibility.md#jose-and-cose)).
+MAC, content encryption, hash and HPKE algorithms are a fixed set; see [current limitations](extensibility.md#current-limitations).
+Algorithm values are compared by identity, and since `CoseAlgorithm` and its families are open, `when` over them needs an `else` branch.
+`CoseKeyType`, `CoseEllipticCurve` and `CoseKeyOperation` are classes with companion constants and `entries`, no longer enums.
+`toCoseAlgorithm()` throws `UnsupportedCryptoException` for algorithms without a COSE identifier, such as RSA-PSS with non-default
+parameters, and decoding an unknown identifier throws a `SerializationException`.
 
 ## Header Models
 
@@ -332,6 +339,32 @@ Check the tag with the algorithm and key you trust, not the ones the message nam
 !!! note
     Signum has no public constant-time comparison for MAC tags, and the example compares tags with `contentEquals`.
     For production use, compare tags with a constant-time comparison from your platform or crypto library.
+
+## ML-DSA
+
+`at.asitplus.signum:cosef-mldsa:<mldsaVersion>` adds the ML-DSA algorithms of [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964):
+ML-DSA-65 (`-49`) and ML-DSA-87 (`-50`), as `CoseAlgorithm.Signature.ML_DSA_65` and `ML_DSA_87` (extension properties imported from
+`at.asitplus.signum.indispensable.cosef.mldsa`). It is a bridge between _Indispensable Cosef_ and _Indispensable ML-DSA_, and it has the
+ML-DSA version; see [Post-Quantum Signatures](features.md#post-quantum-signatures). Signing and verifying additionally needs `supreme-mldsa`.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/cosefmldsa/MlDsaCoseExample.kt:cosef-mldsa-install"
+```
+
+1. ML-DSA signing and verification, as provided by `supreme-mldsa`.
+2. Registers the ML-DSA COSE algorithms. **Nothing installs them implicitly, also not for applications that only verify:** until this call, `-49` and `-50` are unknown algorithms, and decoding them fails. Call both at application startup, before other threads use Signum: registration must not run concurrently with lookups (see [Threads and Late Registration](extensibility.md#threads-and-late-registration)).
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/cosefmldsa/MlDsaCoseExample.kt:cosef-mldsa-sign"
+```
+
+1. ML-DSA signers map to their COSE algorithm, just like ECDSA and RSA signers. `AlgHeader` is a minimal header model with only `alg`.
+2. Decoding checks that the signature has exactly the length of the parameter set.
+3. This example is part of _Signum_'s test suite, so this assertion is enforced. Verification throws `InvalidSignature` if the signature does not match.
+
+ML-DSA-44 (`-48`) is not supported, and a COSE structure carrying it is rejected like any other unknown algorithm.
+AKP keys ([RFC 9964 Section 3](https://www.rfc-editor.org/rfc/rfc9964#section-3)) are not supported either: an ML-DSA public key has no
+`CoseKey` representation.
 
 ## Migrating
 

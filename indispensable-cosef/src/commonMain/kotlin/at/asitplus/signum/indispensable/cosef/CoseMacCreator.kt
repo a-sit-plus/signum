@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.cosef
 
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.signum.indispensable.mac.mac
 import kotlinx.serialization.KSerializer
@@ -20,6 +21,7 @@ class CoseMacCreator(val algorithm: CoseAlgorithm.MAC, key: ByteArray, kid: Byte
             CoseAlgorithm.MAC.HS384 -> 48
             CoseAlgorithm.MAC.HS512 -> 64
             CoseAlgorithm.MAC.UNOFFICIAL_HS1 -> 20
+            else -> throw UnsupportedCryptoException("Unsupported COSE MAC algorithm $algorithm")
         }
         require(this.key.size >= minimumBytes) { "MAC key must contain at least $minimumBytes bytes" }
     }

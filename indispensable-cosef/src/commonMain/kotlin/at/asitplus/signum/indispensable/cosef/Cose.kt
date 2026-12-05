@@ -7,11 +7,9 @@ import at.asitplus.signum.indispensable.cosef.io.ByteStringWrapper
 import at.asitplus.signum.indispensable.cosef.io.ByteStringWrapperSerializer
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
-import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
-import at.asitplus.signum.indispensable.sign.EcdsaSignature
-import at.asitplus.signum.indispensable.sign.RsaAlgorithm
-import at.asitplus.signum.indispensable.sign.RsaSignature
+import at.asitplus.signum.UnsupportedCryptoException
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ByteArraySerializer
 import kotlinx.serialization.cbor.ByteString
@@ -30,15 +28,22 @@ object COSE {
     fun signStructureInput(bodyProtected: ByteArray, signerProtected: ByteArray, externalAad: ByteArray = byteArrayOf(), payload: ByteArray) =
         coseCompliantSerializer.encodeToByteArray(CoseSignStructure("Signature", bodyProtected, signerProtected, externalAad, payload))
 
+    /**
+     * Decodes [plainSignature] for the signature algorithm of [header] (or of [fallbackHeader], if [header] has none)
+     * through the registered [CoseSignatureAlgorithmProvider]s. The result retains its [CoseSignatureValue], so that
+     * [coseBytes] reproduces [plainSignature].
+     *
+     * @throws IllegalArgumentException if the effective algorithm is not a [CoseAlgorithm.Signature] (e.g. a MAC)
+     * @throws SerializationException if no provider handles the algorithm or the signature value is malformed for it
+     * (e.g. a wrong-length or DER-encoded signature for a curve-bound ECDSA algorithm)
+     */
     fun getSignature(plainSignature: ByteArray, header: CoseHeader, fallbackHeader: CoseHeader? = null): Signature {
         val algorithm = (header.algorithm ?: fallbackHeader?.algorithm) as? CoseAlgorithm.Signature
             ?: throw IllegalArgumentException("An explicit signature algorithm is required")
-        return when (algorithm.algorithm) {
-            is EcdsaAlgorithm -> (algorithm.algorithm as EcdsaAlgorithm).requiredCurve?.let {
-                EcdsaSignature.fromP1363Bytes(it, plainSignature)
-            } ?: EcdsaSignature.fromP1363Bytes(plainSignature)
-            is RsaAlgorithm -> RsaSignature(plainSignature)
-            else -> throw IllegalArgumentException("Unsupported COSE signature algorithm")
+        return try {
+            decodeCoseSignature(algorithm.algorithm, CoseSignatureValue(plainSignature))
+        } catch (e: UnsupportedCryptoException) {
+            throw SerializationException("Invalid COSE signature for $algorithm: ${e.message}", e)
         }
     }
 }

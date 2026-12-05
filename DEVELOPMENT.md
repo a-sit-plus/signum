@@ -30,6 +30,7 @@ Each pull request will result in a single squashed feature commit on `developmen
 | `indispensable` | Data types, providers and the provider registry (`Signum`) |
 | `indispensable-pkix` | X.509 certificates, CSRs and PKIX types |
 | `indispensable-mldsa` | Post-quantum signature algorithms, keys and formats on Indispensable targets |
+| `josef-mldsa`, `cosef-mldsa` | ML-DSA for JOSE and COSE: modulator bridges between `indispensable-josef`/`indispensable-cosef` and `indispensable-mldsa` |
 | `indispensable-josef` | JOSE types (JWS, JWE, JWK) |
 | `indispensable-cosef` | COSE types |
 | `supreme` | Cryptographic operations on JVM, Android and iOS |
@@ -54,6 +55,11 @@ This means the Android Gradle Plugin is not even enabled and Android sources are
 
 If you need to manually disable Android NDK-based targets (which are also disabled if no NDK is found, similarly to the SDK), set `disableNdkTargets` to `true`;
 either through extra properties or through an environment variable.
+
+The bridge modules `josef-mldsa` and `cosef-mldsa` are built with [modulator](https://github.com/a-sit-plus/modulator)
+(`signumConventions { modulatedBridge(…) }`), which records each bridge in the published metadata of its carriers.
+modulator is applied to the bridges only: it resolves dependencies eagerly while projects are evaluated, which broke
+the `demoapp` composite build when it was applied to every module.
 
 > [!WARNING]  
 > When including Signum as part of a composite build and not using environment variables to setup an Android SDK(NDK) or to enable/disable apple targets,
@@ -216,9 +222,13 @@ Requesting any `docsExamples*` or `mkDocs*` task switches the build into **docs 
 `at.asitplus.signum.examples.*` and always re-run (never up to date). `-Psignum.docs.examplesOnly=true` does the same
 for any other task.
 
-CI (`.github/workflows/docs-check.yml`) runs the pixelAVD examples on Linux first, then `mkDocsBuild` on macOS with
-`-Psignum.docs.androidDeviceExamplesVerified=true`, which skips the already-verified device run. Don't pass that flag
-locally.
+Examples are ordinary tests, so Test Everything (`.github/workflows/test-everything.yml`) runs them on every target
+for every PR. The docs check (`.github/workflows/docs-check.yml`) therefore runs `mkDocsBuild` on macOS with
+`-Psignum.docs.examplesVerified=true`, which skips the example runs (but not `migrationLegacyExamples`) and only builds
+the manual. Publishing the pages (`publish-pages-only.yml`) runs the pixelAVD examples on Linux first, then builds on
+macOS with
+`-Psignum.docs.androidDeviceExamplesVerified=true`, which skips only the already-verified device run. Don't pass
+either flag locally.
 
 ### Building the Manual Locally
 
@@ -300,18 +310,21 @@ Create a release branch and do the usual commits, i.e. setting the version numbe
 
 ## Publishing
 
-"Publish Indispensable" publishes the data modules, `indispensable-mldsa` included; "Publish Supreme" publishes
+"Publish Indispensable" publishes the data modules, `indispensable-mldsa` and the bridges `josef-mldsa` and
+`cosef-mldsa` (after their carriers) included; "Publish Supreme" publishes
 `supreme` and `supreme-mldsa`, which depend on the Indispensable version in `gradle.properties`, so publish
 Indispensable first. "Publish" publishes everything, Indispensable first. All three publish one module per Gradle run,
 each into its own staging repository, as awesn1 does. Published `javadoc` jars only contain a README that links to the
 hosted API docs, so publishing never runs Dokka.
 
 `gradle.properties` holds three versions: `indispensableVersion` for the data modules, `supremeVersion` for
-`supreme`, and `mldsaVersion` for both `indispensable-mldsa` and `supreme-mldsa`. A module selects its version
+`supreme`, and `mldsaVersion` for `indispensable-mldsa`, `supreme-mldsa`, `josef-mldsa` and `cosef-mldsa`. A module selects its version
 family in the convention plugin (`signumConventions { versionFamily = VersionFamily.MLDSA }`; `supreme = true` is a
 shorthand for `VersionFamily.SUPREME`; the default is `VersionFamily.INDISPENSABLE`). The ML-DSA modules therefore
-publish under `mldsaVersion`, with dependencies on `indispensable` and `supreme` at their own versions. The publish
-dry run checks this with `.github/scripts/check-mldsa-publications.py`.
+publish under `mldsaVersion`, with dependencies on `indispensable`, `indispensable-josef`, `indispensable-cosef` and
+`supreme` at their own versions. Through modulator,
+`indispensable-josef` and `indispensable-cosef` announce their bridge in their Gradle module metadata. The publish dry
+run checks all of this with `.github/scripts/check-mldsa-publications.py`.
 
 Create a GPG key with `gpg --gen-key`, and export it with `gpg --keyring secring.gpg --export-secret-keys > ~/.gnupg/secring.gpg`. Be sure to publish it with `gpg --keyserver keyserver.ubuntu.com --send-keys <your-key-id>`. See also the information in the [Gradle docs](https://docs.gradle.org/current/userguide/signing_plugin.html).
 

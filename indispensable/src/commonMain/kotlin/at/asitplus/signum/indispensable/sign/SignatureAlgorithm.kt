@@ -52,6 +52,7 @@ interface SignatureAlgorithm : WithSourceRepresentation {
 
         /** Currently known signature algorithms, as contributed by registered [Asn1SignatureAlgorithmProvider]s. */
         override val entries: Set<SignatureAlgorithm>
+            @OptIn(SignumInternals::class)
             get() = providerEntries<Asn1SignatureAlgorithmProvider, _> { knownAlgorithms }
 
         @Deprecated(message = "Concrete algorithms migrated out of SignatureAlgorithm as part of providerization",

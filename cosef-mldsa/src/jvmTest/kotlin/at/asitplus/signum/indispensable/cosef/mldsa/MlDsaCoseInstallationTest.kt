@@ -1,0 +1,67 @@
+package at.asitplus.signum.indispensable.cosef.mldsa
+
+import at.asitplus.signum.Signum
+import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
+import at.asitplus.signum.indispensable.cosef.CoseKey
+import at.asitplus.signum.indispensable.cosef.CoseSign1
+import at.asitplus.signum.indispensable.cosef.installCosef
+import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
+import at.asitplus.signum.indispensable.installIndispensableMlDsa
+import at.asitplus.signum.test.isolatedScenario
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.matrixConfig
+import at.asitplus.testballoon.matrix.matrixSuite
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
+import kotlinx.serialization.SerializationException
+
+/** Scenarios that depend on whether the bridge is installed; each runs with fresh library globals. */
+val MlDsaCoseInstallationTest by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
+    data(MlDsaCoseInstallationScenarios.all, nameFn = { it.second }) test { (method, _) ->
+        isolatedScenario(MlDsaCoseInstallationScenarios::class.java, method)
+    }
+}
+
+internal object MlDsaCoseInstallationScenarios {
+    val all = listOf(
+        "coseKeyAlgWithoutBridge" to "-49 in CoseKey.alg is rejected without the bridge",
+        "algorithmWithoutBridge" to "-49 and -50 do not decode without the bridge, even with ML-DSA installed",
+        "sign1WithoutBridge" to "RFC 9964 Figure 7 is rejected without the bridge",
+        "gettersDoNotInstall" to "the companion getters do not install the bridge",
+        "installAfterFirstLookup" to "installing after a first COSE lookup makes -49 decode in CoseKey.alg",
+    )
+
+    private fun coseKeyAlg(identifier: Int) =
+        coseCompliantSerializer.decodeFromByteArray(CoseKey.serializer(), coseKeyWithAlg(identifier)).algorithm
+
+    @JvmStatic fun coseKeyAlgWithoutBridge() {
+        Signum.installCosef()
+        Signum.installIndispensableMlDsa()
+        shouldThrow<SerializationException> { coseKeyAlg(-49) }
+    }
+
+    @JvmStatic fun algorithmWithoutBridge() {
+        Signum.installCosef()
+        Signum.installIndispensableMlDsa()
+        shouldThrow<SerializationException> { decodeCoseAlgorithm(-49) }
+        shouldThrow<SerializationException> { decodeCoseAlgorithm(-50) }
+    }
+
+    @JvmStatic fun sign1WithoutBridge() {
+        Signum.installCosef()
+        shouldThrow<SerializationException> { CoseSign1<MlDsaHeader, ByteArray>(rfc9964Figure7MlDsa65.sign1) }
+    }
+
+    @JvmStatic fun gettersDoNotInstall() {
+        val getters = listOf(CoseAlgorithm.Signature.ML_DSA_65, CoseAlgorithm.Signature.ML_DSA_87)
+        CoseAlgorithm.Signature.entries.none { entry -> getters.any { it === entry } } shouldBe true
+        shouldThrow<SerializationException> { decodeCoseAlgorithm(-49) }
+    }
+
+    @JvmStatic fun installAfterFirstLookup() {
+        shouldThrow<SerializationException> { coseKeyAlg(-49) }
+        Signum.installCosefMlDsa()
+        coseKeyAlg(-49) shouldBeSameInstanceAs MlDsaCoseSignatureAlgorithms.ML_DSA_65
+    }
+}

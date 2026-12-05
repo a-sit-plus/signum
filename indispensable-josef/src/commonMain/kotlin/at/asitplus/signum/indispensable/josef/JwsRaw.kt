@@ -3,8 +3,7 @@ package at.asitplus.signum.indispensable.josef
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
-import at.asitplus.signum.indispensable.sign.EcdsaSignature
-import at.asitplus.signum.indispensable.sign.RsaSignature
+import at.asitplus.signum.UnsupportedCryptoException
 import io.matthewnelson.encoding.core.Encoder.Companion.encodeToString
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.PolymorphicKind
@@ -71,12 +70,23 @@ sealed class JwsRaw {
     }
 
     companion object {
-        fun getSignature(algorithm: JwsAlgorithm, plainSignature: ByteArray): Signature =
-            when (algorithm) {
-                is JwsAlgorithm.Signature.EC -> EcdsaSignature.fromRawBytes(algorithm.ecCurve, plainSignature)
-                is JwsAlgorithm.Signature.RSA -> RsaSignature(plainSignature)
-                else -> throw SerializationException("Unsupported algorithm for JWS signature element: $algorithm")
+        /**
+         * Decodes the JWS signature bytes [plainSignature] for [algorithm] through the registered
+         * [JwsSignatureAlgorithmProvider]s. The result retains a [JwsSignatureValue] of the bytes as its source.
+         *
+         * @throws SerializationException if [algorithm] is not a signature algorithm (e.g. a MAC), or if no provider
+         * decodes the bytes (e.g. a wrong-length or DER-encoded ECDSA signature)
+         */
+        @Throws(SerializationException::class)
+        fun getSignature(algorithm: JwsAlgorithm, plainSignature: ByteArray): Signature {
+            if (algorithm !is JwsAlgorithm.Signature)
+                throw SerializationException("Unsupported algorithm for JWS signature element: $algorithm")
+            return try {
+                decodeJwsSignature(algorithm.algorithm, JwsSignatureValue(plainSignature))
+            } catch (e: UnsupportedCryptoException) {
+                throw SerializationException("Invalid JWS signature for ${algorithm.identifier}: ${e.message}", e)
             }
+        }
 
         fun getEncodedProtectedHeader(protectedHeader: ByteArray?): String =
             protectedHeader?.encodeToString(Base64UrlStrict).orEmpty()

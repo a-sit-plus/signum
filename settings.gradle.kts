@@ -61,6 +61,8 @@ include(":indispensable-josef")
 include(":indispensable-cosef")
 include(":indispensable-pkix")
 include(":indispensable-mldsa")
+include(":josef-mldsa")
+include(":cosef-mldsa")
 include(":supreme")
 include(":supreme-mldsa")
 if (gradle.startParameter.taskNames.none { it.contains("publish") }) {

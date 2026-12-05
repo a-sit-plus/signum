@@ -9,8 +9,10 @@ import kotlinx.serialization.serializer
  * Signs `COSE_Sign1` and `COSE_Sign` messages with existing _Signum_ [Signer]s, mirroring `JwsSigner` of
  * _Indispensable Josef_.
  *
- * The algorithm (and key ID, if any) of a header selects one of the [signers]. A supplied key ID is compared to the
- * key's `coseKid` when available. Every header and key pair is checked before signing, and the payload is serialized
+ * The algorithm (and key ID, if any) of a header selects one of the [signers]. The algorithm must be one of
+ * [CoseAlgorithm.Signature.entries] (so that the result can be decoded again) and cryptographically equal to the
+ * signer's algorithm; for ECDSA, both must admit the key's curve, and for RSA the key must have the minimum size.
+ * A supplied key ID is compared to the key's `coseKid` when available. Every header and key pair is checked before signing, and the payload is serialized
  * once. Typed payloads are encoded as a byte string tagged with 24; a `ByteArray` payload is used as is, and a
  * `CborRaw` payload verbatim.
  * The `processCritical` callback must accept every label listed in the encoded protected `crit` parameters.
@@ -39,7 +41,7 @@ class CoseSigner(signers: List<Signer>) {
         val signer = selectSigner(listOf(header.header))
         val bytes = encodePayload(payload, payloadSerializer)
         val signature = signer.sign(COSE.sign1StructureInput(header.plainProtectedHeader, externalAad, bytes)).signature
-        val raw = CoseSign1.Raw(header.plainProtectedHeader, header.unprotectedHeader, if (detached) null else bytes, signature.coseBytes.copyOf())
+        val raw = CoseSign1.Raw(header.plainProtectedHeader, header.unprotectedHeader, if (detached) null else bytes, signature.coseBytes)
         return CoseSign1(raw, payload, header, if (detached) bytes else null)
     }
 
@@ -106,7 +108,7 @@ class CoseSigner(signers: List<Signer>) {
         val bytes = encodePayload(payload, payloadSerializer)
         val signed = parameters.zip(selected).map { (signerHeader, signer) ->
             val signature = signer.sign(COSE.signStructureInput(header.plainProtectedHeader, signerHeader.plainProtectedHeader, externalAad, bytes)).signature
-            CoseSign.SignatureRaw(signerHeader.plainProtectedHeader, signerHeader.unprotectedHeader, signature.coseBytes.copyOf())
+            CoseSign.SignatureRaw(signerHeader.plainProtectedHeader, signerHeader.unprotectedHeader, signature.coseBytes)
         }
         val raw = CoseSign.Raw(header.plainProtectedHeader, header.unprotectedHeader, if (detached) null else bytes, signed)
         return CoseSign(raw, payload, header, parameters, if (detached) bytes else null)
@@ -126,7 +128,8 @@ class CoseSigner(signers: List<Signer>) {
         val algorithm = headers.firstNotNullOfOrNull { it.algorithm } as? CoseAlgorithm.Signature
             ?: throw IllegalArgumentException("An explicit signature algorithm is required")
         val kid = headers.firstNotNullOfOrNull { it.kid }
-        val compatible = signers.filter { matches(algorithm, it) }
+        val known = CoseAlgorithm.Signature.entries.any { it === algorithm }
+        val compatible = if (known) signers.filter { it.isCompatibleWith(algorithm.algorithm) } else emptyList()
         val exact = if (kid == null) emptyList() else compatible.filter { kid.contentEquals(it.publicKey.coseKid) }
         val candidates = when {
             exact.isNotEmpty() -> exact
@@ -136,17 +139,5 @@ class CoseSigner(signers: List<Signer>) {
         }
         require(candidates.size == 1) { "Expected one signer matching the COSE algorithm, curve, and key ID" }
         return candidates.single()
-    }
-
-    private fun matches(algorithm: CoseAlgorithm.Signature, signer: Signer): Boolean {
-        val expected = algorithm.algorithm
-        val actual = signer.signatureAlgorithm
-        return if (expected is EcdsaAlgorithm && actual is EcdsaAlgorithm) {
-            val curve = (signer.publicKey as? EcdsaPublicKey)?.curve ?: return false
-            actual.digest == expected.digest && (expected.requiredCurve == null || expected.requiredCurve == curve) &&
-                    (actual.requiredCurve == null || actual.requiredCurve == curve)
-        } else expected is RsaAlgorithm && expected == actual && (signer.publicKey as? RsaPublicKey)?.let {
-            it.bits.number >= expected.minimumKeySize.toUInt() * 8u
-        } == true
     }
 }

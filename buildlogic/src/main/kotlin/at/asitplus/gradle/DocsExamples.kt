@@ -116,7 +116,8 @@ internal fun Project.configureDocsExamples() {
             // The aggregate (`docsExamples`, `mkDocs*`) needs every declared target; a single alias needs only its
             // own target (e.g. the Linux CI job runs just `docsExamplesPixelAVDAndroidDeviceTest`).
             val requested = gradle.startParameter.taskNames.map { it.substringAfterLast(':') }
-            val needsAll = requested.any { it == "docsExamples" || it.startsWith("mkDocs") }
+            val examplesVerified = providers.gradleProperty("signum.docs.examplesVerified").orNull == "true"
+            val needsAll = requested.any { it == "docsExamples" || (it.startsWith("mkDocs") && !examplesVerified) }
             val missing = targets.filter { needsAll || it.alias in requested }
                 .filter { tasks.findByName(it.testTask) == null }
             if (missing.isNotEmpty()) throw GradleException(

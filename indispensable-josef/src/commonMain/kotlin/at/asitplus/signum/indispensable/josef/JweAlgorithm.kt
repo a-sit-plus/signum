@@ -15,7 +15,7 @@ import kotlinx.serialization.encoding.Encoder
 /** JWE key management and content encryption algorithms, identified by [identifier]. */
 @Suppress("SERIALIZER_TYPE_INCOMPATIBLE")
 @Serializable(with = JweAlgorithmSerializer::class)
-sealed class JweAlgorithm(override val identifier: String) : JsonWebAlgorithm {
+abstract class JweAlgorithm internal constructor(override val identifier: String) : JsonWebAlgorithm {
 
     /**
      * ECDH-ES as per [RFC 8037](https://datatracker.ietf.org/doc/html/rfc8037#section-3.2)
@@ -23,25 +23,21 @@ sealed class JweAlgorithm(override val identifier: String) : JsonWebAlgorithm {
     @Serializable(with = JweAlgorithmSerializer::class)
     object ECDH_ES : JweAlgorithm("ECDH-ES")
 
-    sealed class HPKE(
+    abstract class HPKE internal constructor(
         identifier: String, val kem_id: Int, val kdf_id: Int, val aead_id: Int)
         : JweAlgorithm(identifier)
     {
         companion object : Enumeration<HPKE> {
-            // Cached because this set is static (closed) and never changes at runtime.
-            // If this type is ever opened to providers, this must become a computed getter (e.g. via providerEntries),
-            // since provider registration stays mutable after first access.
             override val entries: Set<HPKE> by lazy {
                 setOf(HPKE_0, HPKE_1, HPKE_2, HPKE_3, HPKE_4, HPKE_5, HPKE_6, HPKE_7)
             }
         }
     }
-    sealed class HPKE_KE(
+    abstract class HPKE_KE internal constructor(
         identifier: String, val kem_id: Int, val kdf_id: Int, val aead_id: Int)
         : JweAlgorithm(identifier)
     {
         companion object : Enumeration<HPKE_KE> {
-            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
             override val entries: Set<HPKE_KE> by lazy {
                 setOf(HPKE_0_KE, HPKE_1_KE, HPKE_2_KE, HPKE_3_KE, HPKE_4_KE, HPKE_5_KE, HPKE_6_KE, HPKE_7_KE)
             }
@@ -96,11 +92,10 @@ sealed class JweAlgorithm(override val identifier: String) : JsonWebAlgorithm {
     /** Key Encryption with HPKE using DHKEM(P-256, HKDF-SHA256) KEM, HKDF-SHA256 KDF, and AES-256-GCM AEAD */
     data object HPKE_7_KE : HPKE_KE("HPKE-7-KE", 0x10, 0x1, 0x2)
 
-    sealed class Symmetric(identifier: String, override val algorithm: SymmetricEncryptionAlgorithm<*,*>)
+    abstract class Symmetric internal constructor(identifier: String, override val algorithm: SymmetricEncryptionAlgorithm<*,*>)
         : JweAlgorithm(identifier), SpecializedSymmetricEncryptionAlgorithm {
 
         companion object : Enumeration<Symmetric> {
-            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
             override val entries: Set<Symmetric> by lazy {
                 setOf(A128KW, A192KW, A256KW, A128GCMKW, A192GCMKW, A256GCMKW)
             }
@@ -134,13 +129,17 @@ sealed class JweAlgorithm(override val identifier: String) : JsonWebAlgorithm {
     @Serializable(with = JweAlgorithmSerializer::class)
     object RSA_OAEP_512 : JweAlgorithm("RSA-OAEP-512")
 
+    /** An identifier that is not a known [JweAlgorithm]. Equal to another [UNKNOWN] with the same identifier. */
     @Serializable(with = JweAlgorithmSerializer::class)
-    class UNKNOWN(identifier: String) : JweAlgorithm(identifier)
+    class UNKNOWN(identifier: String) : JweAlgorithm(identifier) {
+        override fun equals(other: Any?) = (other is UNKNOWN) && (identifier == other.identifier)
+        override fun hashCode() = identifier.hashCode()
+    }
 
     override fun toString() = "${this::class.simpleName}(identifier='$identifier')"
 
     companion object : Enumeration<JweAlgorithm> {
-        // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+        /** The built-in JWE algorithms. A static set: JWE algorithms are not provider-based. */
         override val entries: Set<JweAlgorithm> by lazy {
             setOf(
                 ECDH_ES,
@@ -157,16 +156,6 @@ sealed class JweAlgorithm(override val identifier: String) : JsonWebAlgorithm {
         }
     }
 
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other !is JweAlgorithm) return false
-        if (identifier != other.identifier) return false
-        return true
-    }
-
-    override fun hashCode(): Int {
-        return identifier.hashCode()
-    }
 }
 
 /**

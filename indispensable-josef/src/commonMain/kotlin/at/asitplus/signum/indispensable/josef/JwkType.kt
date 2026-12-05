@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.josef
 
+import at.asitplus.signum.Enumeration
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -14,10 +15,35 @@ import kotlinx.serialization.encoding.Encoder
  * See [RFC 7517](https://datatracker.ietf.org/doc/html/rfc7517#section-4)
  */
 @Serializable(with = JwkTypeSerializer::class)
-enum class JwkType(val text: String) {
-    EC("EC"),
-    RSA("RSA"),
-    SYM("oct");
+class JwkType private constructor(
+    /** The name of this value's constant (formerly the enum constant name). */
+    val name: String,
+    /** The `kty` value. */
+    val text: String,
+) {
+    override fun toString() = name
+
+    companion object : Enumeration<JwkType> {
+        /** Elliptic curve keys ([RFC 7518 Section 6.2](https://www.rfc-editor.org/rfc/rfc7518#section-6.2)). */
+        val EC = JwkType("EC", "EC")
+        /** RSA keys ([RFC 7518 Section 6.3](https://www.rfc-editor.org/rfc/rfc7518#section-6.3)). */
+        val RSA = JwkType("RSA", "RSA")
+        /** Symmetric keys ([RFC 7518 Section 6.4](https://www.rfc-editor.org/rfc/rfc7518#section-6.4)). */
+        val SYM = JwkType("SYM", "oct")
+
+        /** The built-in key types. A static set. */
+        override val entries: Set<JwkType> by lazy { linkedSetOf(EC, RSA, SYM) }
+
+        /** The values in [entries], formerly the enum's values. */
+        @Deprecated("JwkType is no longer an enum", ReplaceWith("entries.toTypedArray()"))
+        fun values(): Array<JwkType> = entries.toTypedArray()
+
+        /** The value whose [name] is [name], formerly the enum's `valueOf`. */
+        @Deprecated("JwkType is no longer an enum", ReplaceWith("entries.firstOrNull { it.name == name } ?: throw IllegalArgumentException(\"No JwkType named \" + name)"))
+        @Throws(IllegalArgumentException::class)
+        fun valueOf(name: String): JwkType =
+            entries.firstOrNull { it.name == name } ?: throw IllegalArgumentException("No JwkType named $name")
+    }
 }
 
 object JwkTypeSerializer : KSerializer<JwkType?> {

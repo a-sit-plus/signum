@@ -29,8 +29,8 @@ The table is exact for this release. It lists what a custom provider can and can
 | Key agreement: ECDH                           | **Yes**: an `InMemoryKeysProvider` whose signer implements `UsableECDHPrivateValue` is selected both for ephemeral ECDH (`KeyAgreementPrivateValue.ECDH.Ephemeral`, configured through _Supreme_'s `ec { }` option) and for agreement with an `EcdsaPrivateKey` (via `createSignerForKey`)                  | `InMemoryKeysProvider` + `UsableECDHPrivateValue`                                                                                                                                                        |
 | Key agreement: other schemes                  | **No**: `KeyAgreementPrivateValue.keyAgreement` throws `UnsupportedCryptoException` for anything that is not ECDH                                                                                                                                                                                          | n/a                                                                                                                                                                                                      |
 | HPKE                                          | **No**: fixed suites; the X25519 and X448 KEMs throw `UnsupportedCryptoException`                                                                                                                                                                                                                          | n/a                                                                                                                                                                                                      |
-| JOSE (_Indispensable Josef_)                  | **No**: `JwsAlgorithm` and `JweAlgorithm` are sealed, their `entries` are static, closed sets, and external curves are rejected by the JWK mapping                                                                                                                                                         | n/a                                                                                                                                                                                                      |
-| COSE (_Indispensable Cosef_)                  | **No**: `CoseAlgorithm` is a sealed interface, and external curves are rejected by the COSE mapping                                                                                                                                                                                                       | n/a                                                                                                                                                                                                      |
+| JOSE (_Indispensable Josef_)                  | **JWS signature algorithms only**: identifiers and signature values, through providers (see [JOSE and COSE](#jose-and-cose)). MAC and JWE algorithms, JWE encryption and JWK key types are fixed, and external curves are rejected by the JWK mapping                                                     | `JwsSignatureAlgorithmProvider` (also feeds `JwsAlgorithm.Signature.entries`)                                                                                                                            |
+| COSE (_Indispensable Cosef_)                  | **Signature algorithms only**: identifiers and signature values, through providers (see [JOSE and COSE](#jose-and-cose)). MAC, content encryption, hash and HPKE algorithms and COSE_Key types are fixed, and external curves are rejected by the COSE mapping                                            | `CoseSignatureAlgorithmProvider` (also feeds `CoseAlgorithm.Signature.entries`)                                                                                                                          |
 
 ## Current Limitations
 
@@ -41,7 +41,7 @@ The table is exact for this release. It lists what a custom provider can and can
 - **Symmetric and asymmetric encryption** are closed to _Supreme_'s built-in algorithms. You can define your own `SymmetricEncryptionAlgorithm`, `AsymmetricEncryptionAlgorithm` or `SymmetricKey` types, but _Supreme_ will not run them: its `encrypt` and `decrypt` operations throw `UnsupportedCryptoException`, so such types must bring their own operations. See [Encryption and Key Agreement](#encryption-and-key-agreement).
 - **Key agreement** is extensible for ECDH only. Any other `KeyAgreementPrivateValue` makes `keyAgreement` throw `UnsupportedCryptoException`.
 - **HPKE** uses fixed suites. The X25519 and X448 KEMs throw `UnsupportedCryptoException`.
-- **JOSE and COSE** do not take part in provider-based extension. `JwsAlgorithm`, `JweAlgorithm` and `CoseAlgorithm` are sealed, and their `entries` are closed sets, so a custom signature algorithm cannot be used in a JWS or a COSE structure. External curves are rejected by the JWK and COSE mappings as well.
+- **JOSE and COSE** take part in provider-based extension for signature algorithms only. A custom signature scheme works in a JWS or a COSE structure once it brings a `JwsSignatureAlgorithmProvider` or a `CoseSignatureAlgorithmProvider`; see [JOSE and COSE](#jose-and-cose). MAC, JWE, content encryption, hash and HPKE algorithms, JWE encryption identifiers and the JWK and COSE_Key types (`JwkType`, `CoseKeyType`, `CoseKeyParams`) are fixed sets. Keys of custom schemes have no JWK or COSE_Key representation, and external curves are rejected by the JWK and COSE mappings.
 - **Custom curves** are known to `ECCurve.entries`, `ECCurve.withOid` and `ECCurve.valueOf`, and your own verifier and key-format providers can use them. Signum's built-in EC arithmetic and _Supreme_'s built-in operations support P-256, P-384 and P-521 only, so _Supreme_ cannot generate a key on a custom curve.
 - **Certificate validation** has interfaces only. `CertificateValidator`, `CertificateChainValidator`, `ChainConstructor` and `TrustStore` are there for you to implement, but there is no built-in implementation in this release.
 - **iOS signers:** the constructor of `IosSigner` and `IosKeychainOperationsProvider.generateOpaqueKey` require `@OptIn(SignumInternals::class)`, so providers that bring their own iOS signer class need that opt-in. Android's `supportsStrongBox` is `@SignumInternals` as well.
@@ -51,8 +51,8 @@ Everything marked **Yes** above works through providers. The following sections 
 ## Registration and Ordering
 
 Extension libraries expose one `Signum.installXxx()` extension function that registers their providers, any optional wire
-serializers, and semantic attribute providers. This is the convention that Signum's own `Signum.installIndispensable()`, `Signum.installPkix()` and `Signum.installSupreme()` follow.
-Applications call it during startup before using those types.
+serializers, and semantic attribute providers. This is the convention that Signum's own `Signum.installIndispensable()`, `Signum.installPkix()`, `Signum.installJosef()`, `Signum.installCosef()` and `Signum.installSupreme()` follow.
+Applications call it during startup, before using those types and before other threads use Signum: registration must not run concurrently with provider lookups (see [Threads and Late Registration](#threads-and-late-registration)).
 Functions that register additional things, rather than installing a whole extension, follow the `Signum.registerXxx()` pattern, with `Signum.registerAsn1Serializers` as the blueprint.
 
 Register core and platform providers through `ServiceLoader.register`.
@@ -131,6 +131,10 @@ A provider that fails non-fatally while contributing entries is skipped; the oth
   `EcdsaAlgorithm.entries` and `RsaAlgorithm.entries` are filtered views of it.
 * `ECCurve.entries` collects `ECCurveProvider.curves` from all registered curve providers.
   `ECCurve.withOid` and `ECCurve.valueOf` search these entries.
+* `JwsAlgorithm.Signature.entries` and `CoseAlgorithm.Signature.entries` collect `knownJwsAlgorithms` and
+  `knownCoseAlgorithms` from the registered JWS and COSE signature providers. Values whose identifier belongs to a
+  family that is not provider-based (MAC, JWE, hash, HPKE) are left out, and the enclosing `JwsAlgorithm.entries`,
+  `JsonWebAlgorithm.entries` and `CoseAlgorithm.entries` list those families first.
 * `SymmetricEncryptionAlgorithm.entries` lists the built-in symmetric algorithms; `BlockCipher.ModeOfOperation.entries`
   is derived from it.
 
@@ -199,7 +203,7 @@ Signum separates what a value means from how it is encoded. These four terms are
 - A **wire model** is a serializable format class, such as an awesn1 model (`X509AlgorithmIdentifier`, `X509CertificateExtension`), `JwsRaw` or `CoseSign1.Raw`.
 - A **platform type** is a JCA or `SecKey` object. Platform types are never called representations.
 
-In this release, only _Indispensable_ and _Indispensable PKIX_ follow this design, with the shared source-representation machinery described below. _Indispensable Josef_ and _Indispensable Cosef_ do not: a value decoded from a JOSE or COSE structure retains no source representation. They keep received bytes in their own wire models instead.
+In this release, _Indispensable_ and _Indispensable PKIX_ follow this design, with the shared source-representation machinery described below. _Indispensable Josef_ and _Indispensable Cosef_ follow it for signature values only: a `Signature` decoded from a JWS or COSE structure retains its `JwsSignatureValue` or `CoseSignatureValue` as source, the JOSE and COSE wire models of a signature value. Any other value decoded from a JOSE or COSE structure, such as a key or an algorithm, retains no source representation; the JOSE and COSE structures keep the received bytes in their own wire models instead.
 
 ASN.1 is the representation Signum ships with: awesn1 wire models, TLV elements and DER, plus PEM for types whose wire model has a PEM label. `toPem()` and `fromAsn1(pem)` exist only for those types.
 
@@ -512,7 +516,7 @@ And since it implements `SignatureAlgorithm`, `PublicKey` and `Signature`, it wo
 8. The parsed certificate equals the original. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
 9. The parsed certificate verifies against its own key.
 
-JOSE and COSE have closed algorithm sets, so the scheme cannot be used there; see [Current Limitations](#current-limitations).
+The same scheme works in JWS and COSE, too, once it has JOSE and COSE identifiers; see [JOSE and COSE](#jose-and-cose).
 
 ### Signum on the Web with cryptography-kotlin
 
@@ -536,6 +540,105 @@ original JSON form. For other keys it emits an integer `version` of `2` and uses
 public-key format provider to encode and decode a base64url DER SubjectPublicKeyInfo. Install that
 provider before preparing or parsing client data. App Attest binds the exact `clientDataJSON` bytes
 to the App Attest key. Use a separate proof of possession for the public key in the client data.
+
+## JOSE and COSE
+
+_Indispensable Josef_ and _Indispensable Cosef_ ask providers about signature algorithms: which identifiers exist, and how a
+signature value is parsed and encoded. Implement `JwsSignatureAlgorithmProvider` for JWS and `CoseSignatureAlgorithmProvider`
+for COSE. Everything else about your scheme (signers, verifiers, ASN.1 formats) stays with the core providers described in
+[Signatures](#signatures).
+
+- `knownJwsAlgorithms` and `knownCoseAlgorithms` list your identifiers, as `JwsAlgorithm.Signature(identifier, algorithm)` and
+  `CoseAlgorithm.Signature(coseValue, algorithm)`. They feed `JwsAlgorithm.Signature.entries` and `CoseAlgorithm.Signature.entries`.
+  Algorithm values are compared by identity: create each value once, keep it in your provider, and hand out that instance.
+- `parseJwsSignature` and `parseCoseSignature` receive the `SignatureAlgorithm` and the signature value (`JwsSignatureValue`,
+  `CoseSignatureValue`). Return `null` for algorithms that are not yours, and throw if the bytes are malformed for yours.
+  Construct a fresh `Signature` directly from the bytes and check their length. Do not go through `X509SignatureValue`, whose
+  content is DER for ECDSA: JOSE and COSE require the IEEE P1363 form.
+- `encodeToJws` and `encodeToCose` encode your signatures and return `null` for any other. They default to `null`.
+
+A signature decoded from a JWS or COSE structure retains its `JwsSignatureValue` or `CoseSignatureValue` as source, so
+`joseBytes` and `coseBytes` reproduce the received bytes. Encoding it to another format is computed by the providers.
+
+The cursory scheme from [A Cursory Signature Scheme](#a-cursory-signature-scheme) gets a JWS and a COSE identifier like this:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursoryJoseCoseExample.kt:ext-cursory-jose-cose-formats"
+```
+
+1. One object implements the JWS and the COSE provider. The member names do not clash, so it can implement the core ASN.1 format providers as well (delegated to the `CursoryFormats` from above).
+2. A JWS `alg` value of your own. Use a collision-resistant name, or one registered with IANA, for a real scheme.
+3. A COSE algorithm identifier from the private-use range (below -65536).
+4. The identifiers become known through these lists. Return the same instances on every access.
+5. Parsing is keyed on the `SignatureAlgorithm`, so the JWS and COSE parsers can share the code.
+6. Encoding returns `null` for signatures of other schemes, so that other providers get their turn.
+7. Anything that is not the cursory scheme is declined.
+8. A cursory signature value is exactly one byte. Anything else is malformed, and throwing reports it.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursoryJoseCoseExample.kt:ext-cursory-jose-cose-register"
+```
+
+1. Install the built-in JWS and COSE providers first, so that yours are registered after them and take precedence when decoding.
+2. Each provider interface is registered separately.
+3. The install function is lazy and idempotent, following the `Signum.installXxx()` convention.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursoryJoseCoseExample.kt:ext-cursory-jose-cose-register-call"
+```
+
+1. Call it once at startup, after `Signum.installCursory()` and before other threads use Signum.
+
+From here on, `JwsSigner` and `CoseSigner` sign with the scheme, and decoding yields its signatures:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursoryJoseCoseExample.kt:ext-cursory-jws"
+```
+
+1. The signer's algorithm maps to the registered JWS identifier, `X-CURSORY`.
+2. `CursoryJwsHeader` is a minimal `JwsHeader` with only `alg`; see [Custom Headers](indispensable-josef.md#custom-headers-and-typed-access).
+3. Decoding parses the signature through `parseJwsSignature`.
+4. The header decodes to the registered instance. This example is part of _Signum_'s test suite, so this assertion is enforced.
+5. Verification is the same as for any other algorithm.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursoryJoseCoseExample.kt:ext-cursory-cose"
+```
+
+1. `toCoseAlgorithm()` yields the registered COSE identifier, -65600. `CursoryCoseHeader` is a minimal `CoseHeader` with only `alg`.
+2. Decoding parses the signature through `parseCoseSignature`.
+3. Verification is the same as for any other algorithm.
+
+### Identifiers, Shadowing and Signer Selection
+
+Decoding an identifier yields the first match in `entries`, i.e. the value of the newest provider that lists it, as for
+[curves](#curves). Identifiers of the families that are not provider-based (MAC, JWE, symmetric, hash and HPKE algorithms) are
+left out of `JwsAlgorithm.Signature.entries` and `CoseAlgorithm.Signature.entries`, so a signature provider cannot take them over.
+An identifier no provider lists fails to decode in a JWS or COSE header with a `SerializationException`; as the `alg` of a `JsonWebKey`, it decodes to `JsonWebAlgorithm.UNKNOWN`.
+
+The way back, `toJwsAlgorithm()` and `toCoseAlgorithm()`, deliberately departs from [Registration and Ordering](#registration-and-ordering):
+it looks for the first value whose `algorithm` equals the `SignatureAlgorithm` in the built-ins first, and then in the other
+providers in registration order, oldest first. JOSE maps curveless ECDSA to `ES256`, `ES384` or `ES512` by digest (RFC 7518 Section 3.4).
+This way, a provider that adds an identifier for an existing algorithm (say, RFC 8812's `ES256K` or RFC 9864's `ESP256` in JOSE) never changes the
+`alg` that existing signers emit. The value returned is what decoding that identifier yields, and it must be cryptographically
+equal to the algorithm and admit its required curve; otherwise, the mapping throws `UnsupportedCryptoException`.
+
+A provider registered after the built-ins can **shadow** a built-in identifier, such as `ES256` or `-7`. This follows the same
+trust model as overrides of curves, OIDs and verifiers in _Indispensable_, and it has consequences:
+
+!!! warning "Shadowing a built-in identifier"
+    * Only register providers you trust. A shadow decides what a received `ES256` means.
+    * A JWS or COSE structure signed with the built-in constant (e.g. `JwsAlgorithm.Signature.ES256`) decodes to the shadow, which is not the constant (`!==`). Compare algorithms by identifier, or with `equalsCryptographically`, rather than by identity.
+    * A shadow of `ES256` that is not bound to P-256 removes the curve binding of RFC 7518 Section 3.4 for signing and for verification.
+    * Signers are selected for what the header's identifier decodes to. With `ES256` shadowed on a curve other than P-256, a header holding the built-in `ES256` constant selects a signer on the shadow's curve, not a P-256 signer, and the result decodes to the shadow and verifies.
+    * `JwsSigner` maps every signer's algorithm when it is constructed. With `ES256` shadowed on a curve other than P-256, constructing a `JwsSigner` for a P-256-bound signer fails. `CoseSigner` does not map at construction.
+
+`JwsSigner` and `CoseSigner` accept a header algorithm only if it is one of the known `entries` (so that the result can be decoded
+again). They match signers against what decoding the header's identifier yields, since only the identifier goes on the wire: the
+algorithm must be cryptographically equal to the signer's, an ECDSA key must be on a curve both algorithms admit, and an RSA key must
+meet the algorithm's minimum size.
+
+The ML-DSA bridges `josef-mldsa` and `cosef-mldsa` are built exactly this way; see [Post-Quantum Signatures](features.md#post-quantum-signatures).
 
 ## Curves
 

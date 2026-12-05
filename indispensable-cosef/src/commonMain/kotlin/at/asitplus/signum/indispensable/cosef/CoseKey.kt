@@ -10,6 +10,7 @@ import at.asitplus.signum.indispensable.mac.MessageAuthenticationCode
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
+import at.asitplus.signum.indispensable.sign.RsaAlgorithm
 import at.asitplus.signum.indispensable.sign.RsaPublicKey
 import at.asitplus.signum.indispensable.symmetric.*
 import com.ionspin.kotlin.bignum.integer.Sign
@@ -183,8 +184,10 @@ fun SymmetricKey<*>.toCoseKey(
 
 /**
  * Converts a [PublicKey] to a [CoseKey].
- * If [algorithm] is not set the key can be used for any algorithm with the same key type (RFC 8152).
- * @throws IllegalArgumentException for invalid key type and algorithm pairs
+ * If [algorithm] is not set the key can be used for any algorithm with the same key type (RFC 9052 Section 7.1).
+ * @throws IllegalArgumentException for invalid key type and algorithm pairs (an EC key needs an ECDSA algorithm, an
+ * RSA key an RSA algorithm)
+ * @throws UnsupportedCryptoException for key types without a COSE key mapping
  */
 @Throws(Throwable::class)
 fun PublicKey.toCoseKey(
@@ -217,16 +220,8 @@ fun PublicKey.toCoseKey(
             }
 
         is RsaPublicKey ->
-            if ((algorithm != null) && (algorithm !in listOf(
-                    CoseAlgorithm.Signature.PS256,
-                    CoseAlgorithm.Signature.PS384,
-                    CoseAlgorithm.Signature.PS512,
-                    CoseAlgorithm.Signature.RS256,
-                    CoseAlgorithm.Signature.RS384,
-                    CoseAlgorithm.Signature.RS512,
-                    CoseAlgorithm.Signature.RS1
-                ))
-            ) throw IllegalArgumentException("Algorithm and Key Type mismatch")
+            if ((algorithm != null) && (algorithm.algorithm !is RsaAlgorithm))
+                throw IllegalArgumentException("Algorithm and Key Type mismatch")
             else
                 CoseKey(
                     keyParams = CoseKeyParams.RsaParams(
@@ -237,7 +232,7 @@ fun PublicKey.toCoseKey(
                     keyId = keyId,
                     algorithm = algorithm
                 )
-        else -> throw UnsupportedCryptoException("COSE/JOSE providerize TODO")
+        else -> throw UnsupportedCryptoException("${this::class.simpleName} has no COSE key mapping")
     }
 
 
@@ -573,6 +568,7 @@ object CoseKeySerializer : KSerializer<CoseKey> {
                                     val deser = when (currentType) {
                                         CoseKeyType.EC2 -> CoseEllipticCurveSerializer
                                         CoseKeyType.RSA, CoseKeyType.SYMMETRIC -> ByteArraySerializer()
+                                        else -> throw UnsupportedCryptoException("Unsupported COSE key type $currentType")
                                     }
                                     nKCrv = decodeNullableSerializableElement(
                                         mapDescriptor,
@@ -676,6 +672,7 @@ object CoseKeySerializer : KSerializer<CoseKey> {
                 ).toCoseKey()
             }
 
+            else -> throw UnsupportedCryptoException("Unsupported COSE key type $decodedType")
         }
     }
 
@@ -691,10 +688,12 @@ object CoseKeySerializer : KSerializer<CoseKey> {
                 CoseSymmKeySerialContainer(value)
             )
 
-            else -> encoder.encodeSerializableValue(
+            is CoseKeyParams.EcYByteArrayParams, is CoseKeyParams.RsaParams, null -> encoder.encodeSerializableValue(
                 UncompressedCompoundCoseKeySerialContainer.serializer(),
                 UncompressedCompoundCoseKeySerialContainer(value)
             )
+
+            else -> throw UnsupportedCryptoException("Unsupported COSE key parameters ${value.keyParams::class.simpleName}")
         }
     }
 

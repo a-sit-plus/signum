@@ -2,6 +2,7 @@ package at.asitplus.gradle
 
 import at.asitplus.gradle.at.asitplus.gradle.addTestExtensions
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
+import at.asitplus.gradle.modulator.carrier
 import com.android.build.api.variant.KotlinMultiplatformAndroidComponentsExtension
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -51,7 +52,7 @@ enum class VersionFamily(val property: String) {
     INDISPENSABLE("indispensableVersion"),
     /** The cryptographic operations: `supreme`. */
     SUPREME("supremeVersion"),
-    /** The post-quantum signature modules: `indispensable-mldsa` and `supreme-mldsa`. */
+    /** The post-quantum signature modules: `indispensable-mldsa`, `supreme-mldsa` and the bridges `josef-mldsa`, `cosef-mldsa`. */
     MLDSA("mldsaVersion"),
 }
 
@@ -115,6 +116,20 @@ class SignumConventionsExtension(private val project: Project) {
         set(value) {
             versionFamily = if (value) VersionFamily.SUPREME else VersionFamily.INDISPENSABLE
         }
+
+    /**
+     * Declares this module as a modulator bridge between [carriers] (at least two `project(...)`s), e.g.
+     * `modulatedBridge(project(":indispensable-josef"), project(":indispensable-mldsa"))`: applies the
+     * `at.asitplus.gradle.modulator` plugin and declares the carriers as `carrier(...)` dependencies of `commonMain`.
+     * They stay regular API dependencies of the bridge, and modulator adds the bridge to the Gradle module metadata of
+     * each carrier, so that consumers applying modulator pull the bridge in automatically.
+     */
+    fun modulatedBridge(vararg carriers: Project) {
+        require(carriers.size >= 2) { "A modulated bridge needs at least two carriers, got ${carriers.size}" }
+        project.pluginManager.apply(MODULATOR_PLUGIN_ID)
+        project.extensions.getByType<KotlinMultiplatformExtension>().sourceSets.getByName("commonMain")
+            .dependencies { carriers.forEach { carrier(project(it.path)) } }
+    }
 
     fun mavenPublish(name: String, description: String) = project.afterEvaluate {
         val javadocJar = setupDokka(
@@ -294,6 +309,8 @@ private fun KotlinMultiplatformExtension.getBuildableTargets() =
             }.getOrElse { false }
         }
     }
+
+private const val MODULATOR_PLUGIN_ID = "at.asitplus.gradle.modulator"
 
 val Project.disableAppleTargets
     get() = ("true" == (System.getenv("disableAppleTargets")
