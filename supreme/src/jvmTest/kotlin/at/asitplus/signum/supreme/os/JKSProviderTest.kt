@@ -1,9 +1,14 @@
 package at.asitplus.signum.supreme.os
 
+import at.asitplus.signum.dsl.JCAProviderRef
+import at.asitplus.signum.dsl.Of
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.sign.*
 import at.asitplus.signum.supreme.azString
+import at.asitplus.signum.supreme.sign.SignerTarget
 import at.asitplus.signum.supreme.sign.TestSuites
+import at.asitplus.signum.supreme.sign.checkKeyRoundTrip
+import at.asitplus.signum.supreme.sign.signatureSuites
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.assertions.throwables.shouldThrow
@@ -14,6 +19,7 @@ import io.kotest.property.RandomSource
 import io.kotest.property.arbitrary.Codepoint
 import io.kotest.property.arbitrary.az
 import io.kotest.property.arbitrary.string
+import org.bouncycastle.jce.provider.BouncyCastleProvider
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.random.Random
@@ -100,6 +106,38 @@ val JKSProviderTest  by matrixSuite {
             Files.deleteIfExists(tempfile)
         }
     }
+    signatureSuites("Create, sign, reload", TestSuites.REPRESENTATIVE, SignerTarget.JKS) { suite ->
+        "keys sign verifiably before and after reloading" {
+            JKSProvider.Ephemeral().checkKeyRoundTrip(suite)
+        }
+    }
+    // Bouncy Castle as the key store's JCA provider: the JDK's PKCS12 cannot store every algorithm (ML-DSA before JDK 24).
+    signatureSuites("PKCS12 reload with Bouncy Castle", TestSuites.REPRESENTATIVE, SignerTarget.JKS) { suite ->
+        "keys sign verifiably after reopening the key store file" {
+            val backingFile = Files.createTempDirectory("signum-jks").resolve("keys.p12")
+            val provider = BouncyCastleProvider()
+            val password = "test keystore password".toCharArray()
+            fun openStore(create: Boolean) = JKSProvider {
+                file {
+                    file = backingFile
+                    this.password = password
+                    this.provider = JCAProviderRef.Of(provider)
+                    createIfMissing = create
+                }
+            }
+            try {
+                val signer = openStore(create = true).createSigningKey("key") { suite.configure(this) }
+                val reloaded = openStore(create = false).getSignerForKey("key") { suite.configure(this) }
+                reloaded.publicKey shouldBe signer.publicKey
+                val message = byteArrayOf(1, 2, 3)
+                val signature = reloaded.sign(message).signature
+                signer.makeVerifier().verify(message, signature) shouldBe SignatureVerifier.Success
+            } finally {
+                val _ = Files.deleteIfExists(backingFile)
+                val _ = Files.deleteIfExists(backingFile.parent)
+            }
+        }
+    }
     "Certificate encoding" - {
         data(TestSuites.ALL) test { test ->
             val alias = Arb.string(minSize = 16, maxSize = 16, Codepoint.az()).sample(RandomSource.default()).value
@@ -118,13 +156,7 @@ val JKSProviderTest  by matrixSuite {
                 return@test
             }
             signer.signatureAlgorithm.parseJCASignature(signature.jcaSignatureBytes) shouldBe signature
-            when (signer.signatureAlgorithm) {
-                is RsaAlgorithm ->
-                    RsaSignature.fromRawSignatureValue(signature.jcaSignatureBytes) shouldBe signature
-
-                is EcdsaAlgorithm ->
-                    EcdsaSignature.fromRawSignatureValue(signature.jcaSignatureBytes) shouldBe signature
-            }
+            test.fromRawSignatureValue(signature.jcaSignatureBytes) shouldBe signature
 
             signer.signatureAlgorithm.let {
                 if (test.isPreHashed) it.getJCASignatureInstancePreHashed()

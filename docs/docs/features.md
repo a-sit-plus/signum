@@ -9,8 +9,8 @@ This page contains feature matrices, providing a detailed summary of what is and
 
 ## Targets
 
-The data modules _Indispensable_, _Indispensable PKIX_, _Indispensable Josef_ and _Indispensable Cosef_ share one target set.
-_Supreme_ is the crypto provider and runs on the JVM, Android and iOS only.
+The data modules _Indispensable_, _Indispensable PKIX_, _Indispensable Josef_, _Indispensable Cosef_ and
+_Indispensable ML-DSA_ share one target set. _Supreme_ and _Supreme ML-DSA_ run on the JVM, Android and iOS.
 
 | Target                                       | Data modules | _Supreme_ |
 |:---------------------------------------------|:------------:|:---------:|
@@ -131,6 +131,46 @@ and can be used to provide more algorithms than natively supported. However, we 
 especially wrt. hardware-backed key storage and in-hardware computation of cryptographic operations.
 We have therefore limited ourselves to what is natively supported and most relevant in practice.
 Different block cipher modes of operation can be added on request.
+
+### Post-Quantum Signatures
+
+`at.asitplus.signum:indispensable-mldsa` provides ML-DSA-65 and ML-DSA-87 algorithms, keys,
+signatures and ASN.1 formats on all data-module targets. Call `Signum.installIndispensableMlDsa()`
+from `at.asitplus.signum.indispensable` to install the formats.
+
+The module also provides `MlDsaPrivateKey` with PKCS#8 support for all three forms of RFC 9881 (seed,
+expanded key, or both), and `did:key` encoding of public keys (multicodecs `mldsa-65-pub` and `mldsa-87-pub`).
+RFC 9881 requires absent algorithm parameters; when decoding public keys, private keys and signature algorithms,
+an explicit ASN.1 `NULL` is accepted and treated exactly like absent parameters. Decoded values re-encode to the
+bytes they were decoded from, while newly constructed values encode absent parameters.
+
+ML-DSA-44 is not supported. It is standardized in FIPS 204 and not known to be broken, but it targets NIST
+security category 2, a security margin below what Signum targets; ML-DSA-65 and ML-DSA-87 target categories 3
+and 5. Signum does not recognize the ML-DSA-44 OID, so ML-DSA-44 keys and signatures decode like those of any
+other unsupported algorithm.
+
+`at.asitplus.signum:supreme-mldsa` adds signing and verification for both parameter sets on JVM,
+Android and iOS. `Signer.Ephemeral` creates software keys on all three. On the JVM and Android, software
+ML-DSA is backed by Bouncy Castle, which also imports PKCS#8 keys and derives their public keys; it is not
+registered as a global JCA provider. In-memory signing and key generation always use Bouncy Castle, so they
+behave the same on every JVM and Android version. Verification prefers the platform's own ML-DSA (Android 17 and
+later, JDK 24 and later) and falls back to Bouncy Castle. Android Keystore keys are signed natively, never by
+Bouncy Castle: Android Keystore ML-DSA requires API 37, and hardware-backed signing requires KeyMint 5 or later.
+CryptoKit operations require iOS 26 or later. CryptoKit restores private keys only from their seed: on iOS,
+`signerFor` and public-key derivation accept the RFC 9881 `seed` and `both` forms (the expanded key of the `both`
+form is not used), keys holding only the expanded key are unsupported, and ephemeral keys export with their seed.
+For JVM keystore persistence, select a PKCS#12 provider that supports ML-DSA key recovery, such as Bouncy Castle.
+Call `Signum.installSupremeMlDsa()` from `at.asitplus.signum.supreme` to install the formats and operations.
+The `mlDsa` signing-key option is in `at.asitplus.signum.dsl`.
+
+Both ML-DSA modules have their own version, separate from _Indispensable_ and _Supreme_: declare
+`at.asitplus.signum:indispensable-mldsa:<mldsaVersion>` or `at.asitplus.signum:supreme-mldsa:<mldsaVersion>`.
+Each ML-DSA release depends on the _Indispensable_ and _Supreme_ releases it was built against.
+
+For the ML-DSA data types alone, declare `indispensable-mldsa`. For the operations, declare `supreme-mldsa`:
+it brings `indispensable-mldsa` and _Supreme_ with it. Since _Supreme_ supports only JVM, Android and iOS,
+declare `supreme-mldsa` in a source set covering only those targets if the project also targets platforms such
+as JS or Wasm.
 
 ## Data Structures and Formats
 

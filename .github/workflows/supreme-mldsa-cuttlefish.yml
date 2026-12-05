@@ -1,0 +1,150 @@
+# Runs supreme-mldsa's Android device tests on an Android 17 Cuttlefish virtual device and requires Android Keystore
+# ML-DSA to work there: keygen, signing and verification inside Android Keystore, verified with the platform's own
+# JCA providers, no Bouncy Castle (MlDsaKeystoreExpectationTest with signumExpectKeystoreMlDsa=true).
+#
+# The Gradle managed emulator (pixelAVD) cannot do this: its KeyMint is version 4, and Keystore ML-DSA needs KeyMint 5.
+name: supreme-mldsa on Cuttlefish (Android 17)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build-id:
+        description: "ci.android.com build ID of the Cuttlefish image (branch aosp-android-latest-release)"
+        required: false
+        default: "17087704"
+        type: string
+  pull_request:
+    paths:
+      - "supreme-mldsa/**"
+      - "indispensable-mldsa/**"
+      - "supreme/src/androidMain/**"
+      - "supreme/src/androidJvmMain/**"
+      - "buildlogic/**"
+      - ".github/workflows/supreme-mldsa-cuttlefish.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CF_TARGET: aosp_cf_x86_64_only_phone-userdebug
+  CF_BUILD_ID: ${{ inputs.build-id || '17087704' }}
+  CF_HOME: ${{ github.workspace }}/../cuttlefish
+  ADB_SERIAL: 127.0.0.1:6520
+
+jobs:
+  keystore-mldsa:
+    # Cuttlefish's apt packages do not install on Ubuntu 26.04 (ubuntu-latest): libxml2 and others are not resolvable.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Common setup
+        uses: a-sit-plus/internal-workflows/.github/actions/common-setup@main
+        with:
+          enable-kvm: true
+      - name: Put the Android SDK's adb on the PATH
+        run: echo "${ANDROID_HOME:-/usr/local/lib/android/sdk}/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Install Cuttlefish host packages
+        run: |
+          sudo curl -fsSL https://us-apt.pkg.dev/doc/repo-signing-key.gpg -o /etc/apt/trusted.gpg.d/artifact-registry.asc
+          sudo chmod a+r /etc/apt/trusted.gpg.d/artifact-registry.asc
+          echo "deb https://us-apt.pkg.dev/projects/android-cuttlefish-artifacts android-cuttlefish main" \
+            | sudo tee /etc/apt/sources.list.d/artifact-registry.list
+          sudo apt-get update
+          sudo apt-get install -y cuttlefish-base cuttlefish-user
+          sudo usermod -aG kvm,cvdnetwork,render "$USER"
+          # What a reboot would otherwise do: load the vsock/net modules and bring up the host network.
+          sudo modprobe vhost_vsock vhost_net || true
+          sudo systemctl restart cuttlefish-host-resources || true
+          # Ubuntu 24.04 lets AppArmor block unprivileged user namespaces, which crosvm's minijail sandbox needs
+          # ("unshare(CLONE_NEWNS) failed: Operation not permitted", then VIRTUAL_DEVICE_BOOT_FAILED).
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          # The guest reaches the internet through cuttlefish-host-resources' bridges and NAT. Docker on the runner sets
+          # the FORWARD policy to DROP, which silently drops the guest's traffic; without internet, Remote Key
+          # Provisioning cannot fetch attestation keys and attested Keystore keys fail (OUT_OF_KEYS_PENDING_INTERNET_CONNECTIVITY).
+          sudo sysctl -w net.ipv4.ip_forward=1
+          sudo iptables -P FORWARD ACCEPT
+          sudo ip6tables -P FORWARD ACCEPT || true
+          systemctl --no-pager status cuttlefish-host-resources || true
+          ip -br addr | grep cvd- || echo "::warning::no cvd-* network devices on the host"
+
+      - name: Download Cuttlefish build ${{ env.CF_BUILD_ID }}
+        run: |
+          mkdir -p "$CF_HOME"
+          cd "$CF_HOME"
+          base="https://ci.android.com/builds/submitted/$CF_BUILD_ID/$CF_TARGET/latest/raw"
+          curl -fsSL --retry 3 -o host.tar.gz "$base/cvd-host_package.tar.gz"
+          curl -fsSL --retry 3 -o img.zip "$base/aosp_cf_x86_64_only_phone-img-$CF_BUILD_ID.zip"
+          tar -xzf host.tar.gz
+          unzip -q img.zip
+          rm host.tar.gz img.zip
+          df -h "$CF_HOME"
+
+      - name: Boot Cuttlefish
+        timeout-minutes: 20
+        run: |
+          cd "$CF_HOME"
+          # sudo -u re-reads the group list, so the memberships added above apply without a new login. launch_cvd reads
+          # its parent's /proc/<ppid>/exe, which fails if the parent is root-owned sudo, so a user-owned bash sits in
+          # between (the trailing exit keeps bash from exec-ing launch_cvd in its place).
+          sudo -u "$USER" bash -c 'HOME="$1" ./bin/launch_cvd --daemon \
+            --cpus=2 --memory_mb=4096 \
+            --gpu_mode=guest_swiftshader --enable_sandbox=false \
+            --start_webrtc=false --report_anonymous_usage_stats=n; exit $?' launch "$CF_HOME"
+          adb connect "$ADB_SERIAL"
+          timeout 600 adb -s "$ADB_SERIAL" wait-for-device
+          timeout 600 bash -c "until [ \"\$(adb -s $ADB_SERIAL shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 5; done"
+          echo "sdk=$(adb -s "$ADB_SERIAL" shell getprop ro.build.version.sdk) fingerprint=$(adb -s "$ADB_SERIAL" shell getprop ro.build.fingerprint)"
+          adb -s "$ADB_SERIAL" shell pm list features | grep -i keystore || true
+          adb devices -l
+
+      - name: Wait for guest internet
+        timeout-minutes: 6
+        run: |
+          # Remote Key Provisioning (attested keys) needs a validated network inside the guest.
+          if timeout 300 bash -c "until adb -s $ADB_SERIAL shell dumpsys connectivity | grep -q 'VALIDATED'; do sleep 5; done"; then
+            echo "guest network validated"
+          else
+            echo "::warning::guest network not validated; attested-key tests will fail"
+            adb -s "$ADB_SERIAL" shell ip addr || true
+            adb -s "$ADB_SERIAL" shell ip route || true
+            adb -s "$ADB_SERIAL" shell ping -c 2 -W 3 8.8.8.8 || true
+            adb -s "$ADB_SERIAL" shell dumpsys connectivity | head -80 || true
+            ip -br addr || true
+            sudo iptables -S FORWARD || true
+            sudo iptables -t nat -S POSTROUTING || true
+          fi
+
+      - name: Run supreme-mldsa device tests, requiring Android Keystore ML-DSA
+        timeout-minutes: 45
+        env:
+          ANDROID_SERIAL: ${{ env.ADB_SERIAL }}
+        run: >
+          ./gradlew :supreme-mldsa:connectedAndroidDeviceTest
+          -Pandroid.testInstrumentationRunnerArguments.signumExpectKeystoreMlDsa=true
+
+      - name: Collect logs
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: |
+          mkdir -p "$RUNNER_TEMP/cf-logs"
+          timeout 60 adb -s "$ADB_SERIAL" logcat -d > "$RUNNER_TEMP/cf-logs/logcat.txt" || true
+          cp -rL "$CF_HOME/cuttlefish/instances/cvd-1/logs" "$RUNNER_TEMP/cf-logs/cvd" || true
+
+      - name: Upload test reports and logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: supreme-mldsa-cuttlefish
+          path: |
+            supreme-mldsa/build/outputs/androidTest-results/connected/**
+            supreme-mldsa/build/reports/androidTests/connected/**
+            ${{ runner.temp }}/cf-logs/**
+
+      - name: Stop Cuttlefish
+        if: ${{ always() }}
+        timeout-minutes: 5
+        run: |
+          cd "$CF_HOME" && timeout 120 sudo -u "$USER" bash -c 'HOME="$1" ./bin/stop_cvd; exit $?' stop "$CF_HOME" || true

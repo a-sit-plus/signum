@@ -20,6 +20,7 @@ pluginManagement {
 includeBuild("..") {
     dependencySubstitution {
         substitute(module("at.asitplus.signum:supreme")).using(project(":supreme"))
+        substitute(module("at.asitplus.signum:supreme-mldsa")).using(project(":supreme-mldsa"))
     }
 }
 

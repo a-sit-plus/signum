@@ -29,9 +29,11 @@ Each pull request will result in a single squashed feature commit on `developmen
 | `internals` | Shared internals of all modules (not documented in the manual, no API docs) |
 | `indispensable` | Data types, providers and the provider registry (`Signum`) |
 | `indispensable-pkix` | X.509 certificates, CSRs and PKIX types |
+| `indispensable-mldsa` | Post-quantum signature algorithms, keys and formats on Indispensable targets |
 | `indispensable-josef` | JOSE types (JWS, JWE, JWK) |
 | `indispensable-cosef` | COSE types |
 | `supreme` | Cryptographic operations on JVM, Android and iOS |
+| `supreme-mldsa` | Post-quantum signature operations on Supreme targets |
 | `extensibility-test` | Third-party-style extensions, proving that the extension points suffice (also hosts examples) |
 | `examples-cryptography-kotlin` | A cryptography-kotlin based provider for the web (JS-only examples) |
 | `internals-test` | Test helpers |
@@ -63,9 +65,39 @@ either through extra properties or through an environment variable.
   with Kotest assertions.
 * Run a module's JVM tests with `./gradlew :<module>:jvmTest`, everything with `./gradlew allTests`.
 * Android device tests run on the `pixelAVD` managed device (`pixelAVDAndroidDeviceTest`); they need KVM or a Mac
-  with virtualization and are slow. iOS tests (`iosSimulatorArm64Test`) need macOS.
+  with virtualization and are slow. `pixelAVD` runs API 35 (`aosp-atd`); a module can raise the level with
+  `android(…, deviceApiLevel = …)`. `supreme-mldsa` uses API 37, the first level with Android Keystore ML-DSA.
+  iOS tests (`iosSimulatorArm64Test`) need macOS.
+* The API 37 emulator has KeyMint 4, but Android Keystore ML-DSA needs KeyMint 5, so `supreme-mldsa`'s Keystore tests
+  skip there. The workflow `.github/workflows/supreme-mldsa-cuttlefish.yml` boots an Android 17 Cuttlefish device on
+  GitHub and runs `:supreme-mldsa:connectedAndroidDeviceTest` with
+  `-Pandroid.testInstrumentationRunnerArguments.signumExpectKeystoreMlDsa=true`. With that flag,
+  `MlDsaKeystoreExpectationTest` requires Keystore keygen, signing and platform verification without Bouncy Castle.
+  Hardware is asserted only for `REQUIRED` backing. Any device with KeyMint 5 works the same way through
+  `connectedAndroidDeviceTest`.
+* `supreme-mldsa`'s commonTest checks every target against the same ML-DSA fixtures (keys, messages, signatures and
+  expected outcomes). They are generated on the JVM by `:supreme-mldsa:generateMlDsaFixtures` (sources in
+  `supreme-mldsa/src/jvmFixtureGen`, Bouncy Castle cross-checked by Supreme) into
+  `build/generated/mldsaFixtures/commonTest`, which every test compilation of the module depends on.
 * Never combine full test runs with docs tasks in one Gradle invocation: docs tasks filter *all* test tasks to the
   examples (see [Documentation Examples](#documentation-examples)), and the build refuses the combination.
+
+### Writing Tests
+
+* Write suites with `matrixSuite` (`at.asitplus.testballoon.matrix`), not plain `testSuite`.
+* Parameter spaces (parameter sets, curves, digests, encodings) are data layers: `data("…", values, nameFn = { … })`
+  (or `values.asData(…)`) followed by `test { value -> … }` for one test per value, or `- { value -> … }` for a group.
+  Never create tests in a `forEach` loop, and always give `nameFn`, so that each case names its value.
+* Inputs from a wide space (messages, byte strings, key sizes, lengths, malformed encodings) are `property` tests with
+  an adequate `Arb` generator: `property("…", Arb.byteArray(…), iterations = …) test { input -> … }`. Pick iterations
+  that cover the space within a reasonable run time. Reusable custom `Arb`s (keys, encodings) live in
+  `internals-test`.
+* One behaviour per test. A block of unrelated assertions becomes nested, individually named tests
+  (`"decoded with NULL parameters" - { "equals the preset" { … }; "re-encodes with NULL" { … } }`). Setup shared by
+  the tests stays in the enclosing scope.
+* Names state the expected behaviour ("NULL parameters decode like absent parameters"), not the action
+  ("decode NULL parameters").
+* Skip what a target cannot do with a reason in the test name or a comment, rather than silently passing.
 
 ## API Conventions
 
@@ -267,6 +299,19 @@ git push origin main
 Create a release branch and do the usual commits, i.e. setting the version number and so on. Push it to Github. Run the workflow "Build iOS Framework", and attach the artefacts to the release info page on GitHub. Use the link from there to update the [Swift Package](https://github.com/a-sit-plus/swift-package-signum), modifying `Package.swift` and entering the URLs. The checksum is the output of `sha256sum *framework.zip`.
 
 ## Publishing
+
+"Publish Indispensable" publishes the data modules, `indispensable-mldsa` included; "Publish Supreme" publishes
+`supreme` and `supreme-mldsa`, which depend on the Indispensable version in `gradle.properties`, so publish
+Indispensable first. "Publish" publishes everything, Indispensable first. All three publish one module per Gradle run,
+each into its own staging repository, as awesn1 does. Published `javadoc` jars only contain a README that links to the
+hosted API docs, so publishing never runs Dokka.
+
+`gradle.properties` holds three versions: `indispensableVersion` for the data modules, `supremeVersion` for
+`supreme`, and `mldsaVersion` for both `indispensable-mldsa` and `supreme-mldsa`. A module selects its version
+family in the convention plugin (`signumConventions { versionFamily = VersionFamily.MLDSA }`; `supreme = true` is a
+shorthand for `VersionFamily.SUPREME`; the default is `VersionFamily.INDISPENSABLE`). The ML-DSA modules therefore
+publish under `mldsaVersion`, with dependencies on `indispensable` and `supreme` at their own versions. The publish
+dry run checks this with `.github/scripts/check-mldsa-publications.py`.
 
 Create a GPG key with `gpg --gen-key`, and export it with `gpg --keyring secring.gpg --export-secret-keys > ~/.gnupg/secring.gpg`. Be sure to publish it with `gpg --keyserver keyserver.ubuntu.com --send-keys <your-key-id>`. See also the information in the [Gradle docs](https://docs.gradle.org/current/userguide/signing_plugin.html).
 

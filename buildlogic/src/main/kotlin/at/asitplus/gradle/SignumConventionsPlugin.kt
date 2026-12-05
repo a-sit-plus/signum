@@ -45,6 +45,16 @@ class SignumConventionsPlugin : Plugin<Project> {
     }
 }
 
+/** The independently versioned families of Signum modules, with the `gradle.properties` key holding their version. */
+enum class VersionFamily(val property: String) {
+    /** The data modules: `indispensable*`. */
+    INDISPENSABLE("indispensableVersion"),
+    /** The cryptographic operations: `supreme`. */
+    SUPREME("supremeVersion"),
+    /** The post-quantum signature modules: `indispensable-mldsa` and `supreme-mldsa`. */
+    MLDSA("mldsaVersion"),
+}
+
 class SignumConventionsExtension(private val project: Project) {
     init {
         val indispensableVersion: String by project.extra
@@ -89,20 +99,21 @@ class SignumConventionsExtension(private val project: Project) {
     /** Declares the targets this module's documentation examples run on (default: JVM, iOS simulator, pixelAVD). */
     fun docsExampleTargets(vararg targets: DocsTarget) = project.docsExampleTargets(*targets)
 
-    var supreme: Boolean = false
-        get() {
-            return field
-        }
+    /**
+     * The version family this module is published with; each family reads its version from `gradle.properties`.
+     * Defaults to [VersionFamily.INDISPENSABLE].
+     */
+    var versionFamily: VersionFamily = VersionFamily.INDISPENSABLE
         set(value) {
-            if (!value) {
-                val indispensableVersion: String by project.extra
-                project.version = indispensableVersion
-            } else {
-                val supremeVersion: String by project.extra
-                project.version = supremeVersion
-            }
+            project.version = project.extra[value.property] as String
             field = value
+        }
 
+    /** Shorthand: `supreme = true` selects [VersionFamily.SUPREME], `false` [VersionFamily.INDISPENSABLE]. */
+    var supreme: Boolean
+        get() = versionFamily == VersionFamily.SUPREME
+        set(value) {
+            versionFamily = if (value) VersionFamily.SUPREME else VersionFamily.INDISPENSABLE
         }
 
     fun mavenPublish(name: String, description: String) = project.afterEvaluate {
@@ -188,7 +199,12 @@ class SignumConventionsExtension(private val project: Project) {
     }
 
 
-    fun android(namespace: String, minSdkOverride: Int? = null) {
+    /**
+     * Configures the Android target. [deviceApiLevel] is the API level of the `pixelAVD` managed device that runs the
+     * module's device tests (`pixelAVDAndroidDeviceTest`); raise it for modules that test platform features of newer
+     * Android versions.
+     */
+    fun android(namespace: String, minSdkOverride: Int? = null, deviceApiLevel: Int = DEFAULT_DEVICE_API_LEVEL) {
         if (!project.hasAndroidSdk()) {
             project.logger.lifecycle(">> Android SDK not setup. Disabling Android targets!")
             return
@@ -212,7 +228,7 @@ class SignumConventionsExtension(private val project: Project) {
                         localDevices {
                             create("pixelAVD").apply {
                                 device = "Pixel 9 Pro" //more ram for more tests
-                                apiLevel = 35
+                                apiLevel = deviceApiLevel
                                 systemImageSource = "aosp-atd"
                             }
                         }
@@ -241,6 +257,9 @@ class SignumConventionsExtension(private val project: Project) {
     }
 }
 
+
+/** API level of the `pixelAVD` managed device, unless a module overrides it in `android(...)`. */
+const val DEFAULT_DEVICE_API_LEVEL = 35
 
 fun Project.signumConventions(init: SignumConventionsExtension.() -> Unit) {
     SignumConventionsExtension(this).init()

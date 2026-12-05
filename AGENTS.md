@@ -15,6 +15,8 @@ and the agent-specific ones; where it seems to disagree with `DEVELOPMENT.md`, `
   ignorable functions with `@IgnorableReturnValue` ([API Conventions](DEVELOPMENT.md#api-conventions)).
 * **No `runCatching`** in examples or docs; use KmmResult's `catching { }` / `catchingUnwrapped { }`.
 * **Deprecations** keep a `ReplaceWith` with the imports its expression needs.
+* **Tests** use `matrixSuite`: parameter spaces as `data(…, nameFn = …)` (no `forEach` creating tests), wide input
+  spaces as `property` tests with `Arb`s, one behaviour per named test ([Writing Tests](DEVELOPMENT.md#writing-tests)).
 * **Annotations** in example code: `/* (n)! */` at the start of the line, never at the end.
 * **Migration guide:** legacy snippets live only in `docs/migration-legacy` (pinned 3.26.0 / 0.16.0, no
   `mavenLocal()`); tab pairs are equivalent; no assertions and no curve constants there.

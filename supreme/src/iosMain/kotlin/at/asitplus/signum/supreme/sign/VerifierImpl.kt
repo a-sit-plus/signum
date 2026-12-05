@@ -71,6 +71,12 @@ abstract class SupremeCCVerifier: SignatureVerifier {
             require(signatureAlgorithm.matchesRequiredCurve(publicKey.curve)) { "ECDSA requires ${signatureAlgorithm.requiredCurve}, key uses ${publicKey.curve}" }
             require(signatureAlgorithm.digest != null)
         }
+
+        /** Rejects signatures that do not fit the key's curve (e.g. zero-padded scalars), which the Security framework cannot see. */
+        override suspend fun verify(data: SignatureInput, sig: Signature): SignatureVerifier.Success {
+            requireSignatureFitsCurve(sig)
+            return super.verify(data, sig)
+        }
     }
 
     class EcdsaPreHashed(override val signatureAlgorithm: EcdsaAlgorithm, override val publicKey: EcdsaPublicKey)
@@ -95,5 +101,11 @@ abstract class SupremeCCVerifier: SignatureVerifier {
     }
 
     class Rsa(override val signatureAlgorithm: RsaAlgorithm, override val publicKey: RsaPublicKey)
-        : SupremeCCVerifier(), at.asitplus.signum.indispensable.sign.RsaVerifier
+        : SupremeCCVerifier(), at.asitplus.signum.indispensable.sign.RsaVerifier {
+        /** Rejects signatures that are not exactly as long as the modulus, which the Security framework does not guarantee. */
+        override suspend fun verify(data: SignatureInput, sig: Signature): SignatureVerifier.Success {
+            requireSignatureFitsModulus(sig)
+            return super.verify(data, sig)
+        }
+    }
 }
