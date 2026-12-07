@@ -57,6 +57,8 @@ private fun nullOrNull(it: Asn1Element?) = (it == null) || (it == Asn1Null)
  * parameters other than absent or NULL throws [IllegalArgumentException].
  */
 object IndispensableDigestsAlgorithmProviderAsn1: Asn1DigestAlgorithmProvider {
+    override val knownAlgorithms: Iterable<Digest> get() = WellKnownDigest.entries
+
     override fun encodeToAsn1(value: Digest): X509AlgorithmIdentifier? =
         (value as? WellKnownDigest)?.let { X509AlgorithmIdentifier(it.oid, null) }
 

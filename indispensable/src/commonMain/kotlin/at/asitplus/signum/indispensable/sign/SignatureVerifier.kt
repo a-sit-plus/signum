@@ -71,6 +71,7 @@ suspend fun CertificationRequest.verifier() =
     this.signatureAlgorithm.verifierFor(this.tbsCsr.publicKey)
 
 /** Verifies the proof of possession of this request, using its own public key. Throws [InvalidSignature] if it does not verify. */
+@IgnorableReturnValue
 suspend fun CertificationRequest.verify() =
     this.verifier().verify(this)
 

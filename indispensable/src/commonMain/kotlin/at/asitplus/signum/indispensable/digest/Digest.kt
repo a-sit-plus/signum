@@ -1,6 +1,7 @@
 package at.asitplus.signum.indispensable.digest
 
 import at.asitplus.awesn1.crypto.X509AlgorithmIdentifier
+import at.asitplus.signum.Enumeration
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
@@ -9,6 +10,7 @@ import at.asitplus.signum.indispensable.WithSourceRepresentation
 import at.asitplus.signum.indispensable.installIndispensable
 import at.asitplus.signum.indispensable.misc.BitLength
 import at.asitplus.signum.indispensable.misc.getWithStreamingInput
+import at.asitplus.signum.providerEntries
 
 /** A digest (hash function) algorithm. */
 interface Digest : WithSourceRepresentation {
@@ -28,8 +30,14 @@ interface Digest : WithSourceRepresentation {
         override val outputLength get() = fails
     }
 
-    companion object {
+    companion object : Enumeration<Digest> {
         init { Signum.installIndispensable() }
+
+        /** Currently known digests, as contributed by registered [Asn1DigestAlgorithmProvider]s. */
+        override val entries: Set<Digest>
+            @OptIn(SignumInternals::class)
+            get() = providerEntries<Asn1DigestAlgorithmProvider, _> { knownAlgorithms }
+
         val SHA1 inline get() = WellKnownDigest.SHA1
         val SHA256 inline get() = WellKnownDigest.SHA256
         val SHA384 inline get() = WellKnownDigest.SHA384
@@ -45,6 +53,9 @@ interface Asn1DigestAlgorithmProvider {
 
     /** Parse a [Digest] from its [X509AlgorithmIdentifier] form */
     fun decodeFromAsn1(algorithmIdentifier: X509AlgorithmIdentifier): Digest?
+
+    /** Digests this provider knows. Contributes to [Digest.entries]. */
+    val knownAlgorithms: Iterable<Digest> get() = emptyList()
 }
 // @Service
 /** Provider contract for computing digests. */

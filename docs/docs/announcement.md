@@ -46,7 +46,7 @@ advisory itself does not say so outright. However, we would not bet our keys aga
 
 Chrome does not bet on it either. From 15 March 2027, it will stop trusting any certificate chain with a P-256 CA key
 ([Chrome will soon block certificate chains that include P-256 CA keys](https://groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o)).
-So certification authorities have to stop issuing from CAs with P-256 keys before 15 December 2026: a 90-day
+So **certification authorities have to stop issuing from CAs with P-256 keys before 15 December 2026**: a 90-day
 certificate issued from one on or after that date stops working in Chrome before it expires. The CAs concerned issued
 about a quarter of the TLS certificates Chrome trusts. P-256 leaf keys are not affected, for now.
 
@@ -145,6 +145,10 @@ Some things did not make the cut for the alpha. We will address them in the comi
   so are the JWK and COSE_Key types; keys of new schemes use the generic AKP key type. Parameters of unknown keys are
   lost on decoding. We are working closely with kotlinx.serialization upstream on the remaining shortcomings of its
   CBOR format, which we need resolved to close these gaps on our end.
+* **ML-DSA add-on is experimental.** The ML-DSA add-on demonstrates how well the provider architecture works, and already
+  provides hardware-backing where supported (Android with KeyMint 5.0, iOS 26+). It is working correctly.
+  Its implementation, however, needs some more polishing, but integrators need it _now_.
+  The main reason for its 0.1.0 moniker is that we expect integration hiccups on Android, due to the diverse device landscape.
 * **Multiplatform certificate validation has interfaces only.** You implement `CertificateValidator` and its siblings
   yourself; there is no built-in implementation yet, but we have one on the back burner.
 * **Hardening is an ongoing effort.** We have run automated analyses of _Signum_ 4's codebase and fixed what we found.

@@ -182,16 +182,10 @@ object IndispensableSignatureFormats : SignatureFormatProvider {
         else -> null
     }
 
-    override fun parseSignature(x509Algorithm: X509AlgorithmIdentifier, signature: X509SignatureValue) =
-        when (x509Algorithm.oid) {
-
-            KnownOIDs.sha1WithRSAEncryption, KnownOIDs.sha256WithRSAEncryption, KnownOIDs.sha384WithRSAEncryption,
-            KnownOIDs.sha512WithRSAEncryption, KnownOIDs.rsaPSS
-                -> RsaSignature.fromAsn1(signature)
-
-            KnownOIDs.ecdsaWithSHA1, KnownOIDs.ecdsaWithSHA256, KnownOIDs.ecdsaWithSHA384, KnownOIDs.ecdsaWithSHA512
-                -> EcdsaSignature.fromAsn1(signature)
-
-            else -> null
-        }
+    /**
+     * Decodes [x509Algorithm] with [IndispensableAsn1SignatureAlgorithmProvider], which validates its parameters, and
+     * parses [signature] for the result. Declines identifiers that the built-in provider does not know.
+     */
+    override fun parseSignature(x509Algorithm: X509AlgorithmIdentifier, signature: X509SignatureValue): Signature? =
+        IndispensableAsn1SignatureAlgorithmProvider.decodeFromAsn1(x509Algorithm)?.let { parseSignature(it, signature) }
 }

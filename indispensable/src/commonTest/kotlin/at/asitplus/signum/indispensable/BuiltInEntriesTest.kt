@@ -2,6 +2,8 @@ package at.asitplus.signum.indispensable
 
 import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.signum.HazardousMaterials
+import at.asitplus.signum.indispensable.digest.Digest
+import at.asitplus.signum.indispensable.digest.WellKnownDigest
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
 import at.asitplus.signum.indispensable.sign.RsaAlgorithm
 import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
@@ -39,6 +41,10 @@ val BuiltInEntriesTest by matrixSuite {
         SignatureAlgorithm.entries shouldBe ecdsaPresets + rsaPresets
         EcdsaAlgorithm.entries shouldBe ecdsaPresets
         RsaAlgorithm.entries shouldBe rsaPresets
+    }
+
+    "digests are exactly the well-known digests" {
+        Digest.entries shouldBe WellKnownDigest.entries
     }
 
     "curves" - {

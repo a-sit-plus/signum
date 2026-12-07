@@ -48,7 +48,7 @@ internal object EntriesInitializationScenarios {
         "signatureEntriesFirst", "ecdsaPresetFirst", "rsaPresetFirst", "ecdsaEntriesFirst", "rsaEntriesFirst",
         "signatureDecodeFirst", "ecdsaWithRequiredCurveFirst",
         // digests
-        "digestAliasFirst", "wellKnownDigestEntriesFirst", "wellKnownDigestConstantFirst", "digestDecodeFirst",
+        "digestAliasFirst", "digestEntriesFirst", "wellKnownDigestEntriesFirst", "wellKnownDigestConstantFirst", "digestDecodeFirst",
         "digestSubclassFirst",
         // RSA padding
         "rsaPaddingEntriesFirst", "rsaPaddingConstantFirst", "rsaPaddingFromStringFirst",
@@ -135,6 +135,7 @@ internal object EntriesInitializationScenarios {
     // ---------- digests ----------
 
     @JvmStatic fun digestAliasFirst() { (Digest.SHA384 as Any?) shouldNotBe null; verifyDigests() }
+    @JvmStatic fun digestEntriesFirst() { Digest.entries.size shouldBe 4; verifyDigests() }
     @JvmStatic fun wellKnownDigestEntriesFirst() { WellKnownDigest.entries.size shouldBe 4; verifyDigests() }
     @JvmStatic fun wellKnownDigestConstantFirst() { (WellKnownDigest.SHA512 as Any?) shouldNotBe null; verifyDigests() }
     @JvmStatic fun digestSubclassFirst() { WellKnownDigest.SHA256() shouldBe WellKnownDigest.SHA256; verifyDigests() }
@@ -152,6 +153,7 @@ internal object EntriesInitializationScenarios {
         constants.forEach { it shouldNotBe null }
         listOf<Any?>(Digest.SHA1, Digest.SHA256, Digest.SHA384, Digest.SHA512) shouldContainExactly constants
         WellKnownDigest.entries.toList<Any?>() shouldContainExactly constants
+        Digest.entries.toList<Any?>() shouldContainExactly constants
     }
 
     // ---------- RSA padding ----------

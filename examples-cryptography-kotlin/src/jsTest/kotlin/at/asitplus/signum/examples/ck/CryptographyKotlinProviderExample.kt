@@ -145,7 +145,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
             if (algorithm !is EcdsaAlgorithm) return null
             require(privateKey is EcdsaPrivateKey.WithPublicKey) { "ECDSA needs an EC private key" }
             val curve = privateKey.publicKey.curve.toCk() ?: return null
-        /* (16)! */ algorithm.digest.toCk() ?: return null
+        /* (16)! */ if (algorithm.digest.toCk() == null) return null
         /* (17)! */ val der = privateKey.asn1.toDer()
         /* (18)! */ return CkSigner(privateKey.publicKey, algorithm) {
             /* (19)! */ ecdsa.privateKeyDecoder(curve).decodeFromByteArray(EC.PrivateKey.Format.DER, der)

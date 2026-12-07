@@ -240,7 +240,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * The deprecated `at.asitplus.signum.indispensable.cosef.InstantLongSerializer` now delegates to `at.asitplus.signum.indispensable.io.InstantLongSerializer`
 * Retire `EphemeralKey` (**breaking**): use `Signer.Ephemeral` instead
 * Remove `KmmResult` wrappers from key and algorithm conversions (including specialized-key and JCA conversions), signer and verifier creation, verification, private-key export, signing certificates and CSRs, digests, MACs, key derivation, key agreement, JOSE and COSE codecs, and encryption and decryption (**breaking**). These APIs return values directly and throw on failure. Remove the corresponding `getOrThrow()` calls.
-* Compile with Kotlin's return value checker (`-Xreturn-value-checker=full`) instead of relying on `KmmResult`: Signum's API is marked must-use, and functions whose result may be ignored, such as `SignatureVerifier.verify`, carry `@IgnorableReturnValue`. Enable `-Xreturn-value-checker=check` in your build to get warnings for ignored results
+* Compile with Kotlin's return value checker (`-Xreturn-value-checker=full`) instead of relying on `KmmResult`: Signum's API is marked must-use, and functions whose result may be ignored, such as `SignatureVerifier.verify` and `CertificationRequest.verify`, carry `@IgnorableReturnValue`. Enable `-Xreturn-value-checker=check` in your build to get warnings for ignored results
 * Change `Base64Strict` and `Base64UrlStrict` to no longer be lenient during de-/encoding: decoding rejects whitespace (**breaking**)
 * Extend provider contracts for custom curves, ECDH and signature verification. Allow external symmetric and asymmetric encryption algorithm types with their own operations.
 * Reshape the core data types (**breaking**; deprecated typealiases remain where noted):
@@ -298,6 +298,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * Provider-backed `entries` (**breaking**):
     * Remove the `Enumerable` marker interface. `Enumeration<out T>` now means "currently known values" (built-ins plus registered providers' contributions, not exhaustive), returns `Set<T>`, and may be provider-backed. Providers that fail non-fatally while contributing `entries` are skipped
     * Add `SignatureAlgorithm.entries`, collected from the new defaulted `Asn1SignatureAlgorithmProvider.knownAlgorithms`. `EcdsaAlgorithm.entries` and `RsaAlgorithm.entries` are views of it
+    * Add `Digest.entries`, collected from the new defaulted `Asn1DigestAlgorithmProvider.knownAlgorithms`. `WellKnownDigest.entries` keeps listing only the built-in digests
     * Add `ECCurveProvider`. `ECCurve.entries` is provider-backed and returns `Set<ECCurve>`; `ECCurve.withOid` and `ECCurve.valueOf` search it and return `ECCurve`
     * Remove `ECCurve.of(bits)`
     * Remove `ECCurve.jwkName`, `ECCurveSerializer` and `ECPointSerializer`; curves and points are no longer kotlinx-serializable. `indispensable-josef` serializes the JWK `crv` member itself

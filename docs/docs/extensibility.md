@@ -58,7 +58,7 @@ custom provider can extend, what it cannot, and which interfaces to implement.
 
 | Area                                          | Extensible by a custom provider?                                                                                                                                                                                                                                                                          | Hooks (interfaces)                                                                                                                                                                                       |
 |-----------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Digests                                       | **Yes**: identifiers, ASN.1 mapping and operation                                                                                                                                                                                                                                                          | `Asn1DigestAlgorithmProvider`, `DigestOperationProvider`                                                                                                                                                 |
+| Digests                                       | **Yes**: identifiers, ASN.1 mapping and operation                                                                                                                                                                                                                                                          | `Asn1DigestAlgorithmProvider` (also feeds `Digest.entries`), `DigestOperationProvider`                                                                                                                   |
 | MACs                                          | **Yes**: identifiers, ASN.1 mapping and operation                                                                                                                                                                                                                                                          | `Asn1MACAlgorithmProvider`, `MessageAuthenticationCodeOperationProvider`                                                                                                                                 |
 | KDFs                                          | **Yes**: operation                                                                                                                                                                                                                                                                                         | `KDFOperationProvider` (_Supreme_ registers `SupremeKDFProvider`)                                                                                                                                        |
 | Signature algorithms and formats              | **Yes**                                                                                                                                                                                                                                                                                                    | `Asn1SignatureAlgorithmProvider` (also feeds `SignatureAlgorithm.entries`), `SignatureFormatProvider`, `SignatureVerifierProvider`                                                                       |
@@ -185,6 +185,8 @@ A provider that fails non-fatally while contributing entries is skipped, and the
 * `SignatureAlgorithm.entries` collects `Asn1SignatureAlgorithmProvider.knownAlgorithms` from all registered
   providers. `knownAlgorithms` defaults to an empty list; override it to make your algorithms known.
   `EcdsaAlgorithm.entries` and `RsaAlgorithm.entries` are filtered views of it.
+* `Digest.entries` collects `Asn1DigestAlgorithmProvider.knownAlgorithms` from all registered providers.
+  `knownAlgorithms` defaults to an empty list here too. `WellKnownDigest.entries` lists only the built-in digests.
 * `ECCurve.entries` collects `ECCurveProvider.curves` from all registered curve providers.
   `ECCurve.withOid` and `ECCurve.valueOf` search these entries.
 * `JwsAlgorithm.Signature.entries` and `CoseAlgorithm.Signature.entries` collect `knownJwsAlgorithms` and
@@ -322,7 +324,8 @@ identifier in `decodeFromAsn1` and back in `encodeToAsn1`, and `DigestOperationP
 
 1. Digest identifiers are semantic classes, so they come with their own source storage.
 2. One object can serve both roles.
-3. Return `null` for digests that are not yours.
+3. Lists your digest in `Digest.entries`.
+4. Return `null` for digests that are not yours.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/ext/OperationProviderExamples.kt:ext-digest-use"
