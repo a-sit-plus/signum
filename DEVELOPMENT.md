@@ -117,7 +117,11 @@ override it. A new member with a default implementation that calls back into `th
 member, always needs an override. `StructuredCoseDelegationGuardTest` (`indispensable-cosef` jvmTest) pins the members
 of the six delegated interfaces and fails on an upgrade that changes them; after the review, update its pinned lists.
 Then run the ported kotlinx tests (`indispensable-cosef`, package `kotlinx.serialization`) and re-port them from the
-new tag if upstream changed them.
+new tag if upstream changed them. A re-ported test drops upstream's `import kotlin.test.*`: the assertions come from
+`KotlinTestAssertions.kt` in the same package (kotlin.test's signatures, delegating to Kotest), and one that is missing
+goes there. Never add kotlin-test as a
+dependency. On Kotlin/Wasm it makes the compiler emit a second `startUnitTests` export next to TestBalloon's, and Node
+refuses to load the test bundle.
 
 ## API Conventions
 

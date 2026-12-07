@@ -10,7 +10,6 @@ import at.asitplus.testballoon.matrix.matrixConfig
 import at.asitplus.testballoon.matrix.matrixSuite
 import kotlinx.serialization.*
 import kotlinx.serialization.cbor.CborPolymorphismTestScope.A
-import kotlin.test.*
 
 // Nested in upstream's test class; kept in a holder to avoid name clashes within the package.
 private object CborPolymorphismTestScope {

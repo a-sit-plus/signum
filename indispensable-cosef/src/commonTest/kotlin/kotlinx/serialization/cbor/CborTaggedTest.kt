@@ -19,7 +19,6 @@ import kotlinx.serialization.cbor.CborTaggedTestScope.referenceHexStringDefLen
 import kotlinx.serialization.cbor.CborTaggedTestScope.noKeyTags
 import kotlinx.serialization.cbor.CborTaggedTestScope.noValueTags
 import kotlinx.serialization.cbor.CborTaggedTestScope.noTags
-import kotlin.test.*
 
 
 @Serializable

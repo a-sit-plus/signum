@@ -10,7 +10,6 @@ import at.asitplus.testballoon.matrix.matrixSuite
 import kotlinx.serialization.*
 import kotlinx.serialization.cbor.CborSkipTagAndEmptyTestScope.DataClass
 import kotlinx.serialization.cbor.CborSkipTagAndEmptyTestScope.referenceHexString
-import kotlin.test.*
 
 // Nested in upstream's test class; kept in a holder because `DataClass` also exists in other files of this package.
 private object CborSkipTagAndEmptyTestScope {

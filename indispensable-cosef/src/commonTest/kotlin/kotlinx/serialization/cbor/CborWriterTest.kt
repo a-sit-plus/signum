@@ -9,7 +9,6 @@ import at.asitplus.testballoon.matrix.ExecutionMode
 import at.asitplus.testballoon.matrix.matrixConfig
 import at.asitplus.testballoon.matrix.matrixSuite
 import kotlinx.serialization.*
-import kotlin.test.*
 
 
 val CbrWriterTest by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {

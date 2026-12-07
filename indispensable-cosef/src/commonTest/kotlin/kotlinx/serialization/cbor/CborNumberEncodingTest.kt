@@ -10,7 +10,6 @@ import at.asitplus.testballoon.matrix.matrixConfig
 import at.asitplus.testballoon.matrix.matrixSuite
 import kotlinx.serialization.*
 import kotlinx.serialization.builtins.*
-import kotlin.test.*
 
 val CborNumberEncodingTest by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
 

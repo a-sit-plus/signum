@@ -27,7 +27,6 @@ kotlin {
             }
         }
         commonTest.dependencies {
-            implementation(kotlin("test")) // for the ported kotlinx-serialization-cbor tests (kotlinx.serialization package)
             // common, not JVM only: commonTest uses its CBOR generators (Arb.cborDataItem)
             gradle.startParameter.taskNames.firstOrNull { it.contains("publish") } ?:implementation(project(":internals-test"))
         }

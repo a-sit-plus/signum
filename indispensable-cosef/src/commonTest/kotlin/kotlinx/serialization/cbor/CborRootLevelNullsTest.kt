@@ -11,7 +11,6 @@ import at.asitplus.testballoon.matrix.matrixSuite
 import kotlinx.serialization.*
 import kotlinx.serialization.builtins.*
 import kotlinx.serialization.cbor.CborRootLevelNullsTestScope.Simple
-import kotlin.test.*
 
 // Nested in upstream's test class; kept in a holder because `Simple` also exists in SampleClasses.kt.
 private object CborRootLevelNullsTestScope {

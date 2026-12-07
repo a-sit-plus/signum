@@ -13,7 +13,6 @@ import kotlinx.serialization.cbor.CborArrayTestScope.ClassAs2Array
 import kotlinx.serialization.cbor.CborArrayTestScope.ClassAs4ArrayNullable
 import kotlinx.serialization.cbor.CborArrayTestScope.ClassWithArray
 import kotlinx.serialization.cbor.CborArrayTestScope.DoubleTaggedClassWithArray
-import kotlin.test.*
 
 // Nested in upstream's test class; kept in a holder to avoid name clashes within the package.
 private object CborArrayTestScope {

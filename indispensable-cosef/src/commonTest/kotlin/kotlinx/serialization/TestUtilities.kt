@@ -7,7 +7,6 @@ package kotlinx.serialization
 
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import kotlinx.serialization.cbor.*
-import kotlin.test.*
 
 /**
  * The fixed kotlinx [Cbor] underneath `coseCompliantSerializer` (`StructuredCose.cbor`): `Cbor.CoseCompliant` with

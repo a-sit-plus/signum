@@ -15,7 +15,6 @@ import kotlinx.serialization.cbor.CborLabelTestScope.WithNegativeLabel
 import kotlinx.serialization.cbor.CborLabelTestScope.reference
 import kotlinx.serialization.cbor.CborLabelTestScope.referenceHexLabelString
 import kotlinx.serialization.cbor.CborLabelTestScope.referenceHexNameString
-import kotlin.test.*
 
 // Nested in upstream's test class; kept in a holder to avoid name clashes within the package.
 private object CborLabelTestScope {

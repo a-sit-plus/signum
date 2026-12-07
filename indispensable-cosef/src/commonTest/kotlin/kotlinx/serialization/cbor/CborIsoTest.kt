@@ -11,7 +11,6 @@ import kotlinx.serialization.*
 import kotlinx.serialization.cbor.CborIsoTestScope.DataClass
 import kotlinx.serialization.cbor.CborIsoTestScope.reference
 import kotlinx.serialization.cbor.CborIsoTestScope.referenceHexString
-import kotlin.test.*
 
 // Nested in upstream's test class; kept in a holder because `DataClass` also exists in other files of this package.
 private object CborIsoTestScope {

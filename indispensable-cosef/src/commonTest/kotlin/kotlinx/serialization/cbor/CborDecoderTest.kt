@@ -13,7 +13,6 @@ import at.asitplus.testballoon.matrix.matrixSuite
 import kotlinx.serialization.*
 import kotlinx.serialization.SimpleSealed.*
 import kotlinx.serialization.cbor.CborDecoderTestScope.checkDecodingException
-import kotlin.test.*
 
 // Nested in upstream's test class; kept in a holder like the other ported files.
 // Throughout this file, upstream expects the internal CborDecodingException; its public supertype
