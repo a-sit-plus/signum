@@ -1,47 +1,50 @@
-![indispensable-josef](assets/josef-dark-large.png#only-light) ![indispensable-josef](assets/josef-light-large.png#only-dark)
+![Indispensable Josef](assets/indispensable-josef-large.png)
 
-[![Maven Central](https://img.shields.io/maven-central/v/at.asitplus.signum/indispensable-josef?label=maven-central)](https://mvnrepository.com/artifact/at.asitplus.signum.indispensable-josef/)
 
 # Indispensable JOSE Data Structures
 
-This [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html) library provides platform-independent JOSE data
-types, predefined algorithm identifiers, and serializers based on kotlinx.serialization.
-_Indispensable Josef_ interoperates with [Indispensable](indispensable.md) data classes such as `SignatureAlgorithm`,
-`Signature`, and `PublicKey`. Its JWS models preserve the bytes used for signing while providing typed
-access to headers and payloads.
+_Indispensable Josef_ brings JOSE to every Kotlin target: JWS, JWK, JWT and JWE. Its algorithm identifiers and
+kotlinx.serialization serializers produce exactly what the RFCs ask for. Everything connects to _Indispensable_: a
+[JSON Web Key](#json-web-keys) converts to a `PublicKey` and back, and a [`JwsAlgorithm`](#algorithm-mapping) maps to a
+`SignatureAlgorithm`.
 
-* JWK and JWKS: convert Signum keys from and to JSON Web Keys and compute thumbprints &rarr; [JSON Web Keys](#json-web-keys)
-* JWS in all three forms (compact, flattened, general) with typed views that keep the received bytes &rarr; [JWS Representations](#jws-representations)
-* Signing through `JwsSigner` &rarr; [Signing and Verification](#signing-and-verification)
-* JWE data structures: modelling and parsing only &rarr; [JWE Scope](#jwe-scope)
+JWS comes in all three serializations: compact, flattened and general. We keep the signed bytes exactly as received, so
+verification never depends on re-encoding, and you still get typed headers and payload
+([JWS Representations](#jws-representations)). Signing goes through a `JwsSigner`
+([Signing and Verification](#signing-and-verification)). JWE is modelled and parsed, but not encrypted or decrypted
+([JWE Scope](#jwe-scope)).
 
 !!! tip
-    **Check out the [full API docs](dokka/indispensable-josef/index.html)** for an overview of all JOSE-specific data types!
+    The [API docs](dokka/indispensable-josef/index.html) list every JOSE data type this module has to offer.
 
 ## Using it in your Projects
 
-This library was built for [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html). Currently, it targets the JVM, Android,
-Apple platforms, JS and Wasm (Node.js), Linux, and Windows (MinGW).
+_Indispensable Josef_ is built for [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html) and runs on
+every target of the data modules: the JVM, Android, the Apple platforms, JavaScript and Wasm, Linux, Windows (MinGW)
+and Android native. The [feature matrix](features.md#targets) has the details.
 
-Simply declare the dependency `at.asitplus.signum:indispensable-josef:4.0.0` to get going.
-Signing needs a signing provider such as [_Supreme_](supreme.md), which is not pulled in transitively.
+Add `at.asitplus.signum:indispensable-josef:4.0.0` to your dependencies, and you are good to go. Parsing and
+serializing need nothing else. Signing and verifying need an operation provider such as [_Supreme_](supreme.md), which
+you add yourself: it does not come along transitively.
 
 !!! tip "Extensible by design"
-    Signum is open for extension: third-party libraries can add signature schemes, digests, and other primitives that integrate with the rest of Signum just like the built-ins do.
-    See [Extensibility](extensibility.md) for how this works, and the [cursory signature scheme](examples.md#bring-your-own-signature-scheme) for a complete walkthrough.
-    JWS signature algorithms are provider-based: a third-party scheme brings its own `JwsSignatureAlgorithmProvider`, see [JOSE and COSE](extensibility.md#jose-and-cose).
-    MAC and JWE algorithms are a fixed set in this release; see [current limitations](extensibility.md#current-limitations).
+    Third-party libraries can add signature schemes, digests and other primitives that work with the rest of _Signum_
+    exactly like the built-in ones. [Extensibility](extensibility.md) explains how, and the
+    [cursory signature scheme](examples.md#bring-your-own-signature-scheme) walks through a complete one.
+    JWS signature algorithms come from providers, so a third-party scheme brings its own `JwsSignatureAlgorithmProvider`
+    ([JOSE and COSE](extensibility.md#jose-and-cose)). MAC and JWE algorithms are a fixed set in this release
+    ([Current Limitations](extensibility.md#current-limitations)).
 
 ## Semantic Types and Representations
 
-_Indispensable Josef_ does not introduce JOSE-specific semantic types for keys or algorithms: a JWK is one *representation* of a Signum
-key, and a JWS algorithm identifier is one representation of a Signum algorithm. How Signum separates semantic data classes from their
-representations is explained in [Indispensable](indispensable.md#semantic-data-classes-vs-representations) and
-[Extensibility](extensibility.md#representations-and-encoding).
+JOSE gets no keys or algorithms of its own. A JWK is one more *representation* of a _Signum_ key, and `ES256` is one
+more name for a _Signum_ signature algorithm. [_Indispensable_](indispensable.md#semantic-data-classes-vs-representations)
+and [Extensibility](extensibility.md#representations-and-encoding) explain how _Signum_ separates semantic classes from
+their representations. Here is how that plays out for JOSE:
 
 | Semantic type | JOSE representation(s) | Retains its source? |
 |:--|:--|:--|
-| `PublicKey` / `PrivateKey` | `JsonWebKey` (EC and RSA); external curves are rejected | No |
+| `PublicKey` | `JsonWebKey`: EC and RSA built in, AKP for [ML-DSA](#ml-dsa) and through providers; external curves are rejected | Yes: a decoded key retains its JWK, and `jsonWebKey` returns it unchanged |
 | `SymmetricKey` | `JsonWebKey` of type `oct` (`k`) | No |
 | `SignatureAlgorithm`, `MessageAuthenticationCode` | `JwsAlgorithm` identifiers such as `ES256` | No |
 | `Signature` | `JwsSignatureValue`, the bytes of a JWS signature (IEEE P1363 for ECDSA) | Yes: a decoded signature retains it, and `joseBytes` returns the received bytes |
@@ -51,19 +54,20 @@ representations is explained in [Indispensable](indispensable.md#semantic-data-c
 | JWE header and encrypted value | `JweHeader`, `JweEncrypted` (compact serialization) | Keeps the received protected-header bytes in its own wire fields |
 | JWT claims | Application class implementing `JwtPayload`, encoded as JWS payload JSON | No |
 
-**A JWK retains no source.** Converting a key to a `JsonWebKey` and back does not remember the JWK, and a key decoded from a JWK
-retains no source. The one thing that survives is the `kid`, which is carried over as the key's `jwkId`.
-The JWS and JWE wire types are different: they keep the received bytes, because signatures must verify over exactly what was received.
+**A JWK stays with its key.** A key decoded from a JWK keeps that JWK, so `jsonWebKey` hands back exactly what you
+received, `kid`, `use` and `x5c` included ([JSON Web Keys](#json-web-keys)).
+The JWS and JWE wire types go one step further and keep the received bytes, because a signature must verify over
+exactly what was received.
 
 ## Key Design Principles
 
-A JWS signature covers serialized bytes. Even if two JSON documents contain the same header values or payload,
-differences in member order, whitespace, or escaping can change those bytes. For the supported JWS forms, the signing
-input is `ASCII(BASE64URL(protected-header bytes)) || '.' || ASCII(BASE64URL(payload bytes))`.
+A JWS signature covers bytes, not meaning. Two JSON documents with the same header values and the same payload can
+still differ in member order, whitespace or escaping, and then their signatures differ, too. For every supported JWS
+form, the signing input is `ASCII(BASE64URL(protected-header bytes)) || '.' || ASCII(BASE64URL(payload bytes))`.
 
-To preserve this input, _Indispensable Josef_ retains the received data and provides typed views around it.
-Parsing a protected header into a typed `JwsHeader` and serializing it again could produce different bytes, so the typed
-view is never used to reconstruct an incoming signing input.
+So we keep the received data as it is and put typed views around it. Parsing a protected header into a typed
+`JwsHeader` and serializing it again may well produce different bytes, which is why a typed view is never used to
+reconstruct an incoming signing input. Three layers divide the work:
 
 | Layer | Purpose | Main Types |
 |:--|:--|:--|
@@ -71,46 +75,76 @@ view is never used to reconstruct an incoming signing input.
 | Typed/domain | Decode payloads, custom headers, and signatures while retaining the wire object | `JwsTyped<J, H, P>`, `JwsCompact<H, P>`, `JwsFlattened<H, P>`, `JwsGeneral<H, P>` |
 | Effective header | Combine modelled header values and retain their protection status | `JwsHeaderWrapped<H>` with `H : JwsHeader` |
 
-`JwsTyped<J, H, P>` retains the wire object as `raw` and decodes its payload, headers, and signatures.
-Compact/flattened views expose `header` and `signature`; general views expose ordered `headers` and `signatures`.
-Use `raw` for storage or forwarding. `JwsTypedSerializerTemplate` creates serializers for each concrete JWS form
-that serialize the retained raw representation and rebuild decoded views on reading.
-Create signed values with `JwsSigner` and decode with `.typed()`; typed constructors and copying are internal.
+`JwsTyped<J, H, P>` holds on to the wire object as `raw` and decodes its payload, headers and signatures.
+Compact and flattened views expose `header` and `signature`, general views the ordered `headers` and `signatures`.
+Store or forward `raw`. `JwsTypedSerializerTemplate` creates a serializer for each concrete JWS form: it writes the
+retained raw representation and rebuilds the decoded view when reading.
+You create signed values with `JwsSigner` and decode received ones with `.typed()`. Typed constructors and copying are
+internal, so a typed view can never drift away from the bytes it stands for.
 
 ## JSON Web Keys
 
-`JsonWebKey` is the serializable JWK model. Signum public keys convert to it with `toJsonWebKey()` and back with `toPublicKey()`.
-A JWK supports the EC and RSA key families (`kty` `EC` and `RSA`) as well as symmetric `oct` keys; keys on external curves are rejected.
+`JsonWebKey` is the serializable JWK model. `jsonWebKey` turns a _Signum_ public key into one, and `toPublicKey()`
+brings it back. EC keys on P-256, P-384 and P-521 and RSA keys are built in, ML-DSA keys arrive as AKP keys with
+[`josef-mldsa`](#ml-dsa), and any other key type needs a provider that claims it
+([Keys as JWK and COSE_Key](extensibility.md#keys-as-jwk-and-cose_key)). Keys on curves contributed by third-party
+providers have no JWK form: `crv` knows the three built-in curves and nothing else. Symmetric `oct` keys have
+[a conversion of their own](#symmetric-keys).
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwk-from-key"
 ```
 
+1. `jsonWebKey` computes `kty` and the key members, and not a byte more. Whatever else you want to publish, such as the `kid`, goes in with `copy`.
+
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwk-to-key"
 ```
 
-1. `jwkId` is the `kid` the JWK carried. It travels with the key object, but is not part of the key's identity: equality ignores it.
+1. `jwkId` is the `kid` the JWK carried. It travels with the key, but is not part of its identity: equality ignores it.
+
+A key that came from a JWK remembers it. Ask it for its `jsonWebKey`, and you get the JWK it was decoded from, not a
+stripped-down copy:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwk-retained"
+```
+
+1. `forwarded` is `received`, the very same instance, with the `use` and `kid` its publisher gave it.
+
+We keep the JWK because its metadata is part of what the publisher said about the key. Forwarding a key should not
+quietly drop its `use`, its `key_ops` or its certificate chain on the way: a JWK that came in with an `x5c` goes out
+with one. A key that never was a JWK has nothing to remember, so it gets `kty` and its key members only.
 
 ### Thumbprints
 
-`jwkThumbprint` hashes the required members of the JWK and returns the result as an
-[RFC 9278](https://www.rfc-editor.org/rfc/rfc9278.html) URI. The `kid` and any other metadata do not influence it.
+`jwkThumbprint` hashes the required members of a JWK and returns the result as an
+[RFC 9278](https://www.rfc-editor.org/rfc/rfc9278.html) URI. The `kid` and all other metadata stay out of it, so the
+same key always has the same thumbprint.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwk-thumbprint"
 ```
 
-1. The URI has the form `urn:ietf:params:oauth:jwk-thumbprint:sha256:<digest>`.
-2. The part after the last colon is the bare [RFC 7638](https://www.rfc-editor.org/rfc/rfc7638.html) thumbprint, the unpadded base64url encoding of the SHA-256 digest.
-   This is what you want as a `kid`.
+1. The URI has the form `urn:ietf:params:oauth:jwk-thumbprint:sha-256:<digest>`.
+2. The part after the last colon is the bare [RFC 7638](https://www.rfc-editor.org/rfc/rfc7638.html) thumbprint: the unpadded base64url encoding of the SHA-256 digest.
+   That is what you want as a `kid`.
+
+Which members count as required depends on the key type: `crv`, `kty`, `x` and `y` for EC keys, `e`, `kty` and `n`
+for RSA keys, `k` and `kty` for `oct` keys, and `alg`, `kty` and `pub` for AKP keys
+([RFC 9964 Section 6](https://www.rfc-editor.org/rfc/rfc9964#section-6)). `toMinimalJsonWebKey()` shows you what goes
+into the hash.
+
+A JWK of any other key type, or one that lacks a required member, has no thumbprint, and `jwkThumbprint` throws an
+`IllegalArgumentException`. Hashing whatever members happen to be there would produce a value that no other
+implementation computes the same way, which is not much of a thumbprint.
 
 ### Symmetric Keys
 
-Symmetric keys convert to `oct` JWKs. The allowed key operations are passed as trailing arguments.
+Symmetric keys convert to `oct` JWKs, with the permitted key operations as trailing arguments.
 
-!!! warning
-    **A symmetric JWK contains the secret key (`k`)!** Never put one into a JWKS you publish.
+!!! warning "An `oct` JWK is the secret key"
+    A symmetric JWK carries the secret key itself in `k`. **Never put one into a JWKS you publish.**
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwk-symmetric"
@@ -120,11 +154,11 @@ Symmetric keys convert to `oct` JWKs. The allowed key operations are passed as t
 
 ## Algorithm Mapping
 
-`JwsAlgorithm` and `JweAlgorithm` identify algorithms by their JOSE names and map to and from Signum algorithms.
+`JwsAlgorithm` and `JweAlgorithm` name algorithms the JOSE way and map to and from _Signum_ algorithms.
 JWS signature algorithms (`JwsAlgorithm.Signature`) come from registered `JwsSignatureAlgorithmProvider`s: the built-in
-ECDSA and RSA algorithms, ML-DSA through [`josef-mldsa`](#ml-dsa), and whatever third-party providers add (see
-[JOSE and COSE](extensibility.md#jose-and-cose)). MAC and JWE algorithms are a fixed set. Algorithm values are compared by
-identity, and since the types are open, `when` over them needs an `else` branch.
+ECDSA and RSA algorithms, ML-DSA through [`josef-mldsa`](#ml-dsa), and whatever third-party providers add
+([JOSE and COSE](extensibility.md#jose-and-cose)). MAC and JWE algorithms are a fixed set. Algorithms are compared by
+identity, and since the types are open, a `when` over them needs an `else` branch.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-alg-mapping"
@@ -133,13 +167,15 @@ identity, and since the types are open, `when` over them needs an `else` branch.
 1. `JwsAlgorithm.Signature` entries carry the Signum `SignatureAlgorithm` they stand for.
 2. `JwsAlgorithmSerializer` writes and reads the bare identifier string, such as `"ES256"`.
 
-`toJwsAlgorithm()` throws `UnsupportedCryptoException` for algorithms without a JWS identifier, for example ECDSA with SHA-1
-or RSA-PSS with non-default parameters. Decoding an unknown identifier in a JWS header throws a `SerializationException`, while
-the `alg` of a `JsonWebKey` keeps it as `JsonWebAlgorithm.UNKNOWN`.
+Not every _Signum_ algorithm has a JOSE name. `toJwsAlgorithm()` throws `UnsupportedCryptoException` for those, such as
+ECDSA with SHA-1 or RSA-PSS with non-default parameters. In the other direction, an unknown identifier in a JWS header
+throws a `SerializationException`, while the `alg` of a `JsonWebKey` is more forgiving and keeps it as
+`JsonWebAlgorithm.UNKNOWN`. Unlike the known algorithms, `UNKNOWN` compares by its identifier, so a JWK with an `alg`
+nobody registered still equals itself after a round trip.
 
 ## JWS Representations
 
-The library supports three JWS forms:
+All three JWS serializations are supported, each with its own raw type:
 
 | Form | Type | Header Representation |
 |:--|:--|:--|
@@ -149,45 +185,46 @@ The library supports three JWS forms:
 
 ### Protected and Unprotected Headers
 
-Each signature exposes three views of its header:
+A JWS header can be split into a signed and an unsigned part, so each signature offers three views of it:
 
-* **Protected:** The first compact segment or the JSON `protected` member contains the signed header.
-  Its decoded JSON bytes are retained in `plainProtectedHeader`.
-* **Unprotected:** The optional `unprotectedHeader: JsonObject` remains separate and is not signed.
-* **Combined:** `header: H` on compact/flattened typed views, or ordered `headers: List<H>` on general views,
-  combines each signature's fragments, rejecting duplicate names. `unprotectedHeaderMembers` contains the unprotected
-  wire names emitted by the header serializer, with one set per signature on general views.
+* **Protected:** the signed header, from the first compact segment or the JSON `protected` member.
+  Its decoded JSON bytes stay in `plainProtectedHeader`.
+* **Unprotected:** the optional `unprotectedHeader: JsonObject`. It is kept separate, and nobody signed it.
+* **Combined:** `header: H` on compact and flattened typed views, or the ordered `headers: List<H>` on general views,
+  merges each signature's fragments and rejects duplicate names. `unprotectedHeaderMembers` lists the unprotected wire
+  names emitted by the header serializer, one set per signature on general views.
 
-A typed header alone does not retain protection status. Use the typed view's placement metadata or original fragments
-to check placement. Unmodelled parameters remain in the original fragments for round trips; forward the retained `raw`.
+A typed header on its own does not know which of its members were signed. To check, ask the typed view's placement
+metadata or look at the original fragments. Parameters your header class does not model stay in those fragments, so
+forwarding the retained `raw` loses nothing.
 
 ### Serialization and Conversion Rules
 
-* Incoming signing inputs are derived from the retained `plainProtectedHeader` and `plainPayload` bytes.
-  Typed headers and payloads are never reserialized to reconstruct this input.
-* `plainProtectedHeader`, `plainPayload`, and `plainSignature` contain decoded bytes.
-  `JwsSigner` serializes typed payloads and handles base64url encoding.
-* Header parameters are protected by default. When constructing `JwsHeaderWrapped`, wire names listed in its
-  `unprotectedMembers` argument are unprotected; `unprotectedHeaderMembers` exposes the represented names. Protected
-  and unprotected fragments can complement each other, but duplicate names are rejected during typed decoding.
-* Conversions retain protected bytes and header placement. Compact JWS has no unprotected header, so only a fully
-  protected flattened JWS can be converted to compact form. General JWS signatures must share one payload.
-  `toCompact()` and `toFlattened()` return typed views for typed receivers and raw representations for raw receivers.
-  Use `toGeneral()` to combine a list of raw flattened values into a raw general representation.
+* Incoming signing inputs come from the retained `plainProtectedHeader` and `plainPayload` bytes, never from
+  re-serialized typed headers and payloads.
+* `plainProtectedHeader`, `plainPayload` and `plainSignature` hold decoded bytes. `JwsSigner` takes care of serializing
+  typed payloads and of base64url encoding.
+* Header parameters are protected unless you say otherwise: wire names passed to `JwsHeaderWrapped` as
+  `unprotectedMembers` end up unprotected, and `unprotectedHeaderMembers` tells you which ones did. Protected and
+  unprotected fragments may complement each other, but typed decoding rejects names that appear in both.
+* Conversions keep the protected bytes and the header placement. Compact JWS has no unprotected header, so only a
+  fully protected flattened JWS converts to compact form, and the signatures of a general JWS must share one payload.
+  `toCompact()` and `toFlattened()` return typed views for typed receivers and raw representations for raw ones.
+  `toGeneral()` combines a list of raw flattened values into one raw general representation.
 
 ### Parsing, Typing and Converting
 
-Parse received data into a raw representation first. Its protected header and payload bytes are the ones that were signed.
+Received data starts out as a raw representation. Its protected header and payload bytes are exactly the ones that were signed.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-raw-parse"
 ```
 
 1. The compact string constructor splits the three segments and keeps their decoded bytes.
-2. The sealed `JwsRaw` serializer decides on the form from the JSON shape; see [Encoding and Decoding](#encoding-and-decoding).
+2. The sealed `JwsRaw` serializer tells the forms apart by their JSON shape ([Encoding and Decoding](#encoding-and-decoding)).
 
-Then decode headers and payload into a typed view, which retains the raw object. `AppHeader` and `AppClaims` are declared in
-[Custom Headers](#custom-headers-and-typed-access) and [JWT Payloads](#jwt-payloads).
+Next, headers and payload decode into a typed view, which keeps the raw object around. `AppHeader` and `AppClaims` are
+declared in [Custom Headers](#custom-headers-and-typed-access) and [JWT Payloads](#jwt-payloads).
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-typed"
@@ -195,89 +232,100 @@ Then decode headers and payload into a typed view, which retains the raw object.
 
 1. The type arguments are inferred from the declared type. `typed.raw` is the very same `raw` instance.
 
-Conversions keep the signature input and the protected bytes intact:
+Converting between forms leaves the signature input and the protected bytes untouched:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-convert"
 ```
 
-1. On typed views, the conversions return typed views. Converting to compact is only possible if no header member is unprotected.
+1. Typed views convert to typed views. Compact form is only reachable if no header member is unprotected.
 
 ## Serialization and Verification
 
 ### Encoding and Decoding
 
-Use `joseCompliantSerializer` for JOSE JSON. This preconfigured serializer disables pretty printing and default-value
-encoding, uses `type` as the class discriminator, and ignores unknown keys when decoding typed classes.
+JOSE JSON goes through `joseCompliantSerializer`. It turns off pretty printing and default-value encoding, uses `type`
+as the class discriminator, and ignores unknown keys when decoding typed classes.
 
-The sealed `JwsRaw` serializer preserves the concrete form:
+The sealed `JwsRaw` serializer picks the concrete form from the shape of the input:
 
 * JSON strings become `JwsCompact.Raw`.
 * Objects with `signature` become `JwsFlattened.Raw`.
 * Objects with `signatures` become `JwsGeneral.Raw`.
 
-Ambiguous or incomplete shapes are rejected. Use `JwsCompact.Raw.toString()` and `JwsCompact.Raw(...)` for standalone compact
-data, and `JwsCompactRawStringSerializer` when embedding a compact string in JSON.
+Anything ambiguous or incomplete is rejected. For standalone compact data, use `JwsCompact.Raw.toString()` and
+`JwsCompact.Raw(…)`; to embed a compact string in JSON, use `JwsCompactRawStringSerializer`.
 
 ### Signing and Verification
 
-`JwsSigner` maps JWS algorithms to Signum `Signer`s and returns typed views of the signed data.
-Configure a signing provider such as Supreme first. The examples use the `AppHeader` from [Custom Headers](#custom-headers-and-typed-access).
+`JwsSigner` maps JWS algorithms to _Signum_ `Signer`s and hands back typed views of what it signed.
+The signers come from an operation provider such as _Supreme_, so install one first. The examples use the `AppHeader`
+from [Custom Headers](#custom-headers-and-typed-access).
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-sign-minimal"
 ```
 
-1. `JwsSigner` takes the signers it may choose from. The header's algorithm and key ID select the signer. `signer` is any _Signum_ `Signer`.
-2. `AppHeader` is the application's own `JwsHeader` implementation, and `tenant` is a custom header member.
+1. `JwsSigner` takes the signers it may choose from, and the header's algorithm and key ID pick one. `signer` is any _Signum_ `Signer`.
+2. `AppHeader` is the application's own `JwsHeader` implementation, with `tenant` as a custom header member.
 3. `AppClaims` is the application's own `JwtPayload` implementation.
-4. `toString()` is the compact serialization: header, payload and signature, separated by dots.
+4. `toString()` produces the compact serialization: header, payload and signature, separated by dots.
 
-The supplied header's algorithm and key ID select a registered signer. Multiple keys may use the same algorithm.
-An exact key ID match takes precedence over unlabelled keys. Without an exact match, a supplied key ID is allowed only
-for a sole compatible signer without a configured ID. Missing IDs with multiple compatible signers, duplicate matching
-IDs, and unknown IDs in a multi-key registration are rejected. Registration order never selects a key. A supplied key ID must match
-the signer's key ID when available, and an embedded JWK must match its public key. Missing registrations and mismatches
-fail before signing. Header members and placement are preserved without filling in optional members or mutating the
-supplied model. Header serializers must preserve the supplied algorithm, key ID, and public key.
+Choosing the signing key is where mistakes hurt most, so `JwsSigner` is strict about it. The header's algorithm and key
+ID select a registered signer, and several keys may share an algorithm:
 
-Headers are protected by default. Set `unprotectedHeaderMembers` for flattened signing or use wrapped headers for
-general signing. General signing validates all headers before signing and preserves their order.
-Compact and flattened signing accept explicit payload and header serializers; general signing only
-needs a payload serializer, because wrapped headers carry their own.
+* An exact key ID match beats keys without an ID.
+* Without an exact match, a key ID in the header is only accepted if exactly one compatible signer exists and it has no
+  configured ID.
+* A missing key ID with several compatible signers, several signers matching the same ID, and an unknown ID in a
+  multi-key registration are all rejected. Registration order never decides.
+* A key ID in the header must match the signer's key ID where it has one, and an embedded JWK must match its public key.
 
-Signing retains the supplied typed payload and headers and the signer-produced signatures.
-The wire data retains the serialized bytes used for signing; mutable input objects remain shared with the returned views.
+All of this is checked before anything is signed. `JwsSigner` keeps your header members and their placement as they
+are: it fills in no optional members and does not touch the header you pass in. Your header serializer, in turn, must
+preserve the algorithm, key ID and public key it is given.
 
-To verify a signature, use the stored input and signature pairs:
+Headers are protected by default. For flattened signing, set `unprotectedHeaderMembers`; for general signing, use
+wrapped headers. General signing validates every header before it signs anything, and keeps them in order.
+Compact and flattened signing accept explicit payload and header serializers. General signing only needs a payload
+serializer, because wrapped headers bring their own.
+
+The result keeps the typed payload and headers you supplied, the signatures the signers produced, and the exact
+serialized bytes that were signed. Mutable objects you passed in are shared with the returned views, not copied.
+
+To verify, use the stored pairs of signing input and signature:
 
 * `typedCompact.signatureInput` and `typedCompact.signature`
 * `typedFlattened.signatureInput` and `typedFlattened.signature`
 * `typedGeneral.signatureInputs` and `typedGeneral.signatures`, index by index
 
-Obtain a verifier for the (trusted) public key through `JwsAlgorithm.Signature.<algorithm>.verifierFor(publicKey)`.
-`verify` returns on success and throws `InvalidSignature` otherwise.
-Check the header's `alg` against the algorithm you expect before verifying!
+`JwsAlgorithm.Signature.<algorithm>.verifierFor(publicKey)` gives you a verifier for a public key you trust.
+`verify` returns on success and throws `InvalidSignature` otherwise. Before verifying, **check the header's `alg`
+against the algorithm you expect**: JWS lets the sender pick, and you should not.
 
-!!! warning
+!!! warning "Parsing is not verifying"
     **Always verify the stored signing input.** Recreating it from a typed header or payload can change the bytes.
-    Parsing, typed access, and `JwsHeader.jsonWebKey` do not verify a signature or establish key trust.
-    Your application must perform signature verification, trust validation, and any application-specific checks.
+    Parsing, typed access and `JwsHeader.jsonWebKey` neither verify a signature nor establish trust in a key. Signature
+    verification, trust validation and any application-specific checks are up to your application.
 
-Wire objects retain opaque headers and algorithms. Typed decoding parses signatures through the registered
-`JwsSignatureAlgorithmProvider`s (EC and RSA built in, ML-DSA with [`josef-mldsa`](#ml-dsa)) and rejects other algorithms
-and malformed signatures, such as DER-encoded or wrong-length ECDSA signatures, with a `SerializationException`.
-A decoded signature retains its `JwsSignatureValue`, so `signature.joseBytes` returns the received bytes. Header decoding checks that `crit` is protected, nonempty, unique, and references present protected parameters.
-Signing additionally requires `processCritical = { name -> ... }` to accept every critical parameter. After decoding,
-applications must process critical semantics before accepting a verified message.
+Wire objects treat headers and algorithms as opaque. Typed decoding parses signatures through the registered
+`JwsSignatureAlgorithmProvider`s (EC and RSA built in, ML-DSA with [`josef-mldsa`](#ml-dsa)) and rejects any other
+algorithm, as well as malformed signatures such as DER-encoded or wrong-length ECDSA signatures, with a
+`SerializationException`. A decoded signature keeps its `JwsSignatureValue`, so `signature.joseBytes` returns the
+received bytes.
 
-For complete workflows, see [Issue and Verify a JWT](examples.md#issue-and-verify-a-jwt) and
-[Multi-Signer JWS](examples.md#multi-signer-jws).
+Critical header parameters get special care. Header decoding checks that `crit` is protected, nonempty and free of
+duplicates, and that it only names protected parameters that are present. Signing additionally requires
+`processCritical = { name -> … }` to accept every critical parameter. After decoding, processing the semantics of
+critical parameters before you accept a verified message is your job.
+
+[Issue and Verify a JWT](examples.md#issue-and-verify-a-jwt) and [Multi-Signer JWS](examples.md#multi-signer-jws) put
+all of this together in complete workflows.
 
 ## Custom Headers and Typed Access
 
-Implement `JwsHeader` for custom headers. Declare wire names and serializers on
-implementations, since interface annotations are not inherited; mark unused properties `@Transient`.
+Custom headers implement `JwsHeader`. Kotlin does not inherit annotations from interfaces, so declare wire names and
+serializers on your implementation, and mark the properties you do not use as `@Transient`.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-custom-header"
@@ -286,18 +334,18 @@ implementations, since interface annotations are not inherited; mark unused prop
 1. Your own header members are ordinary serializable properties.
 2. `JwsHeader` requires every standard member to be overridden. Those you do not use are `@Transient` and stay `null`.
 
-Typed access to received data goes through `JwsCompact<H, P>(receivedCompactString)`, or `.typed<H, P>(serialFormat)` and
-`.typed(payloadSerializer, headerSerializer, serialFormat)` on a raw representation.
-`JwsHeaderWrapped(header, setOf("app_claim"))` marks members as unprotected, and also accepts an explicit header serializer.
-`JwsTypedSerializerTemplate` takes header and payload serializers. Its `jwsCompactSerializer()`, `jwsFlattenedSerializer()`, and
-`jwsGeneralSerializer()` methods return serializers for the corresponding concrete typed views; decoded views use `joseCompliantSerializer`.
-Compact JWS values encode as JSON strings; flattened and general JWS values encode as JSON objects.
+For typed access to received data, use `JwsCompact<H, P>(receivedCompactString)`, or call `.typed<H, P>(serialFormat)`
+or `.typed(payloadSerializer, headerSerializer, serialFormat)` on a raw representation.
+`JwsHeaderWrapped(header, setOf("app_claim"))` marks members as unprotected and optionally takes an explicit header
+serializer. `JwsTypedSerializerTemplate` takes header and payload serializers; its `jwsCompactSerializer()`,
+`jwsFlattenedSerializer()` and `jwsGeneralSerializer()` return serializers for the matching typed views, which decode
+with `joseCompliantSerializer`. Compact JWS values encode as JSON strings, flattened and general ones as JSON objects.
 
 ## JWT Payloads
 
-Application payloads can implement `JwtPayload` for standard RFC 7519 claims. Its `@SerialName` annotations are not
-inherited, so implementations must declare their own serialization names. As with other typed classes,
-`joseCompliantSerializer` ignores unknown keys when decoding typed payloads.
+Implement `JwtPayload` in your payload class to get the standard RFC 7519 claims. The same annotation caveat applies:
+`@SerialName` is not inherited, so your implementation declares the serial names itself. As with other typed classes,
+`joseCompliantSerializer` ignores unknown keys when decoding.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JwtExample.kt:josef-jwt-claims"
@@ -308,63 +356,85 @@ inherited, so implementations must declare their own serialization names. As wit
 
 ## JSON Web Key Sets
 
-`JsonWebKeySet` holds a list of `JsonWebKey`s in its `keys` member. It is a plain holder: choosing a key by `kid` is up to you.
-Serialize it with `joseCompliantSerializer`.
+`JsonWebKeySet` holds a list of `JsonWebKey`s in its `keys` member, and that is all it does: picking a key by `kid`
+is up to you. Serialize it with `joseCompliantSerializer`.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwks-serialize"
 ```
 
-!!! warning
+!!! warning "A published JWKS is public"
     A JWKS you publish must only contain **public** keys. Symmetric (`oct`) JWKs carry the secret key itself.
 
-For publishing, selecting by `kid` (using the thumbprint as `kid`), and rotating keys, see
-[JWKS and Key Rotation](examples.md#jwks-and-key-rotation).
+[JWKS and Key Rotation](examples.md#jwks-and-key-rotation) publishes a key set, selects keys by `kid` (with the
+thumbprint as `kid`) and rotates them.
 
 ## ML-DSA
 
-`at.asitplus.signum:josef-mldsa:<mldsaVersion>` adds the ML-DSA algorithms of [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964):
-`ML-DSA-65` and `ML-DSA-87` (`JwsAlgorithm.Signature.ML_DSA_65` and `ML_DSA_87`, extension properties imported from
-`at.asitplus.signum.indispensable.josef.mldsa`). It is a bridge between _Indispensable Josef_ and _Indispensable ML-DSA_, and
-it has the ML-DSA version; see [Post-Quantum Signatures](features.md#post-quantum-signatures).
-Signing and verifying additionally needs `supreme-mldsa`.
+Post-quantum JWS is one dependency away. `at.asitplus.signum:josef-mldsa:<mldsaVersion>` adds the ML-DSA algorithms
+of [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964): `ML-DSA-65` and `ML-DSA-87` (`JwsAlgorithm.Signature.ML_DSA_65`
+and `ML_DSA_87`, extension properties imported from `at.asitplus.signum.indispensable.josef.mldsa`). It bridges
+_Indispensable Josef_ and _Indispensable ML-DSA_ and carries the ML-DSA version
+([ML-DSA](mldsa.md#using-it-in-your-projects)). Signing and verifying also need `supreme-mldsa`.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josefmldsa/MlDsaJwsExample.kt:josef-mldsa-install"
 ```
 
-1. ML-DSA signing and verification, as provided by `supreme-mldsa`.
-2. Registers the ML-DSA JWS algorithms. **Nothing installs them implicitly, also not for applications that only verify:** until this call, `ML-DSA-65` and `ML-DSA-87` are unknown algorithms. Call both at application startup, before other threads use Signum: registration must not run concurrently with lookups (see [Threads and Late Registration](extensibility.md#threads-and-late-registration)).
+1. ML-DSA signing and verification, courtesy of `supreme-mldsa`.
+2. Registers the ML-DSA JWS algorithms and the AKP key format. **Nothing installs them implicitly, not even for applications that only verify:** until this call, `ML-DSA-65` and `ML-DSA-87` are unknown algorithms, and ML-DSA JWKs do not convert to keys. Make both calls at startup, before other threads use _Signum_, because registration must not run concurrently with lookups ([Threads and Late Registration](extensibility.md#threads-and-late-registration)).
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josefmldsa/MlDsaJwsExample.kt:josef-mldsa-sign"
 ```
 
-1. ML-DSA signers map to their JWS algorithm, just like ECDSA and RSA signers.
-2. `AlgHeader` is a minimal `JwsHeader` with only `alg`; see [Custom Headers](#custom-headers-and-typed-access). The protected header is `{"alg":"ML-DSA-65"}`.
-3. Decoding checks that the signature has exactly the length of the parameter set.
-4. This example is part of _Signum_'s test suite, so this assertion is enforced.
+1. ML-DSA signers map to their JWS algorithm, exactly like ECDSA and RSA signers.
+2. `AlgHeader` is a minimal `JwsHeader` with nothing but `alg` ([Custom Headers](#custom-headers-and-typed-access)). The protected header is `{"alg":"ML-DSA-65"}`.
+3. Decoding checks that the signature has exactly the length of its parameter set.
+4. This example runs as part of _Signum_'s test suite, which is why it asserts.
 5. Throws `InvalidSignature` if the signature does not match.
 
-ML-DSA-44 (`ML-DSA-44`) is not supported, and a JWS carrying it is rejected like any other unknown algorithm.
-AKP keys ([RFC 9964 Section 3](https://www.rfc-editor.org/rfc/rfc9964#section-3)) are not supported either: an ML-DSA
-public key has no `JsonWebKey` representation, so a `jwk` header cannot carry it.
-Installing the bridge changes how the `alg` of a `JsonWebKey` decodes: `ML-DSA-65` and `ML-DSA-87` decode to the bridge's
-algorithms instead of `JsonWebAlgorithm.UNKNOWN`, so keys decoded before and after installation are not equal.
+ML-DSA-44 is not supported: a JWS carrying it is rejected like any other unknown algorithm.
+
+ML-DSA keys travel as JWKs, too. [RFC 9964 Section 3](https://www.rfc-editor.org/rfc/rfc9964#section-3) puts them
+into the AKP key type, a generic key type that carries the raw public key in `pub` and always names its algorithm in
+`alg`. The bridge converts them in both directions:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josefmldsa/MlDsaJwsExample.kt:josef-mldsa-akp"
+```
+
+1. `{"alg":"ML-DSA-65","kty":"AKP","pub":"…"}`, with the raw public key in `pub`: 1952 bytes of it, the price of post-quantum security.
+2. The thumbprint of an AKP key covers `alg`, `kty` and `pub` ([RFC 9964 Section 6](https://www.rfc-editor.org/rfc/rfc9964#section-6)), which makes it a fine `kid`. The example keys of RFC 9964 use it exactly that way.
+3. The bridge claims AKP keys whose `alg` is an ML-DSA algorithm and turns them into `MlDsaPublicKey`s, with the `kid` as `jwkId`.
+
+So a `jwk` header can carry an ML-DSA key, and `JwsSigner` checks it against the signer's key like any other.
+We do public keys only: `JsonWebKey` has no `priv` member, so decoding a private AKP JWK yields its public key and
+leaves the private key behind, like every other member `JsonWebKey` does not model.
+
+!!! warning "Installing the bridge changes JWK equality"
+    Once the bridge is installed, `ML-DSA-65` and `ML-DSA-87` in the `alg` of a `JsonWebKey` decode to the bridge's
+    algorithms instead of `JsonWebAlgorithm.UNKNOWN`. A key decoded before installation is therefore not equal to the
+    same key decoded after it. Install at startup and the problem never arises.
 
 ## JWE Scope
 
-_Indispensable Josef_ models and parses JWEs: `JweHeader` (including `epk`, `apu`, and `apv`), the `JweAlgorithm` and `JweEncryption`
-identifiers (including the `HPKE-*` algorithms), and the compact five-part `JweEncrypted`.
-It ships **no JWE encryption flow**: nothing encrypts or decrypts a JWE for you, and ECDH-ES is **not supported**.
-For such protocols, use a vetted implementation instead of assembling key agreement, key derivation, and AEAD by hand!
+_Indispensable Josef_ models and parses JWEs: `JweHeader` (including `epk`, `apu` and `apv`), the `JweAlgorithm` and
+`JweEncryption` identifiers (including the `HPKE-*` algorithms), and the compact five-part `JweEncrypted`.
+That is where it stops. There is **no JWE encryption flow**: nothing encrypts or decrypts a JWE for you, and ECDH-ES is
+not supported.
+
+!!! warning "Don't build JWE encryption by hand"
+    Gluing key agreement, key derivation and AEAD together yourself is how subtle, exploitable bugs are born. If your
+    protocol needs JWE encryption, use a vetted implementation.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwe-parse"
 ```
 
-1. `JweEncrypted.deserialize` only parses the five compact segments. Nothing is decrypted or authenticated, and `serialize()` reproduces the input.
+1. `JweEncrypted.deserialize` parses the five compact segments and nothing more. Nothing is decrypted or authenticated, and `serialize()` reproduces the input.
 
 ## Migration
 
-Upgrading from Signum 3.x? See [JOSE (Indispensable Josef)](migration.md#jose-indispensable-josef) in the migration guide.
+Upgrading from Signum 3.x? [JOSE (Indispensable Josef)](migration.md#jose-indispensable-josef) in the migration guide
+has you covered.

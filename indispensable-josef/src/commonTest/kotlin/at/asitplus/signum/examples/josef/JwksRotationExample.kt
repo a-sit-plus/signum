@@ -19,7 +19,7 @@ import io.kotest.matchers.string.shouldNotContain
 // --8<-- [start:josef-jwks-publish-helpers]
 /** The RFC 7638 thumbprint is the bare digest of the JWK URI as returned by [JsonWebKey.jwkThumbprint]. */
 fun PublicKey.thumbprintKid(): String =
-    /* (1)! */ toJsonWebKey().jwkThumbprint.substringAfterLast(':')
+    /* (1)! */ jsonWebKey.jwkThumbprint.substringAfterLast(':')
 
 fun JsonWebKeySet.select(keyId: String?): JsonWebKey =
     /* (2)! */ requireNotNull(keys.firstOrNull { it.keyId == keyId }) { "Unknown kid: $keyId" }
@@ -34,7 +34,7 @@ val JwksRotationExample by testSuite {
 
         // --8<-- [start:josef-jwks-publish]
         val jwks = JsonWebKeySet(
-            /* (1)! */ listOf(oldSigner.publicKey, newSigner.publicKey).map { it.toJsonWebKey(keyId = it.thumbprintKid()) }
+            /* (1)! */ listOf(oldSigner.publicKey, newSigner.publicKey).map { it.jsonWebKey.copy(keyId = it.thumbprintKid()) }
         )
         /* (2)! */ val published: String = joseCompliantSerializer.encodeToString(jwks)
         // --8<-- [end:josef-jwks-publish]
@@ -49,7 +49,7 @@ val JwksRotationExample by testSuite {
             /* (2)! */ .signCompact(AppHeader(JwsAlgorithm.Signature.ES256, keyId = kid), AppClaims(subject = "alice"))
             .toString()
         // --8<-- [end:josef-jwks-sign]
-        newSigner.publicKey.toJsonWebKey().jwkThumbprint shouldBe "urn:ietf:params:oauth:jwk-thumbprint:sha-256:$kid"
+        newSigner.publicKey.jsonWebKey.jwkThumbprint shouldBe "urn:ietf:params:oauth:jwk-thumbprint:sha-256:$kid"
 
         // --8<-- [start:josef-jwks-verify]
         /* (1)! */ val received = JwsCompact<AppHeader, AppClaims>(token)

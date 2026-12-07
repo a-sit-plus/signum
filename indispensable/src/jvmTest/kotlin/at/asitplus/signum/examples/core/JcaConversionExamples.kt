@@ -23,8 +23,8 @@ val JcaConversionExamples by testSuite {
     test("core-jca-pubkey") {
         val publicKey = PublicKey.fromAsn1(CoreExampleFixtures.publicKeyPem)
         // --8<-- [start:core-jca-pubkey]
-        val jcaKey: java.security.PublicKey = publicKey.toJcaPublicKey() /* (1)! */
-        val backAgain: PublicKey = jcaKey.toPublicKey() /* (2)! */
+        /* (1)! */ val jcaKey: java.security.PublicKey = publicKey.toJcaPublicKey()
+        /* (2)! */ val backAgain: PublicKey = jcaKey.toPublicKey()
         // --8<-- [end:core-jca-pubkey]
         jcaKey.algorithm shouldBe "EC"
         backAgain shouldBe publicKey
@@ -33,8 +33,8 @@ val JcaConversionExamples by testSuite {
     test("core-jca-privkey") {
         val privateKey = PrivateKey.fromAsn1(CoreExampleFixtures.pkcs8PrivateKeyPem)
         // --8<-- [start:core-jca-privkey]
-        val jcaKey: java.security.PrivateKey = privateKey.toJcaPrivateKey() /* (1)! */
-        val backAgain: PrivateKey = jcaKey.toPrivateKey() /* (2)! */
+        /* (1)! */ val jcaKey: java.security.PrivateKey = privateKey.toJcaPrivateKey()
+        /* (2)! */ val backAgain: PrivateKey = jcaKey.toPrivateKey()
         // --8<-- [end:core-jca-privkey]
         jcaKey.algorithm shouldBe "EC"
         backAgain shouldBe privateKey
@@ -46,11 +46,11 @@ val JcaConversionExamples by testSuite {
         val message = CoreExampleFixtures.signedMessage
         // --8<-- [start:core-jca-signature]
         val algorithm = EcdsaAlgorithm.withSHA256
-        val signature = algorithm.parseJCASignature(derSignature) /* (1)! */
-        val jca = algorithm.getJCASignatureInstance() /* (2)! */
+        /* (1)! */ val signature = algorithm.parseJCASignature(derSignature)
+        /* (2)! */ val jca = algorithm.getJCASignatureInstance()
         jca.initVerify(publicKey.toJcaPublicKey())
         jca.update(message)
-        val valid = jca.verify(signature.jcaSignatureBytes) /* (3)! */
+        /* (3)! */ val valid = jca.verify(signature.jcaSignatureBytes)
         // --8<-- [end:core-jca-signature]
         valid shouldBe true
         (signature is EcdsaSignature) shouldBe true
@@ -60,8 +60,8 @@ val JcaConversionExamples by testSuite {
     test("core-jca-certificate") {
         val certificate = Certificate.fromAsn1(CoreExampleFixtures.certificatePem)
         // --8<-- [start:core-jca-certificate]
-        val jcaCertificate: java.security.cert.X509Certificate = certificate.toJcaCertificate() /* (1)! */
-        val backAgain: Certificate = jcaCertificate.toKmpCertificate() /* (2)! */
+        /* (1)! */ val jcaCertificate: java.security.cert.X509Certificate = certificate.toJcaCertificate()
+        /* (2)! */ val backAgain: Certificate = jcaCertificate.toKmpCertificate()
         // --8<-- [end:core-jca-certificate]
         jcaCertificate.subjectX500Principal.name shouldBe "CN=Signum Docs Example"
         backAgain shouldBe certificate

@@ -188,7 +188,10 @@ data class CoseKey(
         "urn:ietf:params:oauth:ckt:sha-256:" + coseKeyThumbprint().encodeToString(Base64UrlStrict)
 
 
-    @Deprecated("To be removed in next release")
+    @Deprecated(
+        "Use coseCompliantSerializer directly; to be removed in the next release",
+        ReplaceWith("coseCompliantSerializer.encodeToByteArray(this)", "at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer", "kotlinx.serialization.encodeToByteArray")
+    )
     fun serialize() = coseCompliantSerializer.encodeToByteArray(this)
 
     /**
@@ -196,7 +199,10 @@ data class CoseKey(
      */
     companion object {
 
-        @Deprecated("To be removed in next release")
+        @Deprecated(
+            "Use coseCompliantSerializer directly; to be removed in the next release",
+            ReplaceWith("coseCompliantSerializer.decodeFromByteArray<CoseKey>(it)", "at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer", "kotlinx.serialization.decodeFromByteArray")
+        )
         @Throws(Throwable::class)
         fun deserialize(it: ByteArray) =
             coseCompliantSerializer.decodeFromByteArray<CoseKey>(it)

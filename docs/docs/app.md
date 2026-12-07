@@ -10,79 +10,90 @@ hide:
 </figure>
 
 
-This app showcases the _Supreme_ KMP Crypto provider on JVM, Android and iOS. The demo uses the Signum sources from the parent repository through a Gradle composite build.
-It is possible to generate key pairs, sign data, verify the signature, and demonstrate
-key agreement ([source code](https://github.com/a-sit-plus/signum/blob/main/demoapp/)).
+The showcase app puts _Supreme_ through its paces on the JVM, Android and iOS. Generate an EC, RSA or ML-DSA key,
+protect it with biometrics, attest it, sign with it, verify the signature and run an ECDH key agreement, all from one
+screen ([source code](https://github.com/a-sit-plus/signum/blob/main/demoapp/)). The app builds against the Signum
+sources of this repository through a Gradle composite build, so it always shows the current state of the code.
 
-Generation of attestation statements is also supported, although on iOS, only P-256 keys can be attested due to platform constraints.
-The default JVM provider does not natively support the creation of attestation statements, so it is a NOOP there.
+Attestation works wherever the platform can vouch for the key. On iOS, that means a Secure Enclave key: P-256 or, from
+iOS 26, ML-DSA-65 and ML-DSA-87. The JVM has no secure hardware to vouch for anything, so there the attestation is only
+the key's own keystore certificate.
 
-!!! bug inline end
-    The Android OS has a bug related to key agreement in hardware. See [important remarks](features.md#android-key-agreement) on key agreement!
+!!! bug inline end "Android and hardware key agreement"
+    Android has a bug that breaks key agreement with keys that require authentication on every use. The
+    [feature matrix](features.md#android-key-agreement) explains how to work around it.
 
-ECDH key agreement is also implemented across platforms.
-
-Except for the JVM (because there is no system-wide keystore), the app relies only on multiplatform code.
-Hence, everything is located in the common [App.kt](https://github.com/a-sit-plus/signum/blob/main/demoapp/composeApp/src/commonMain/kotlin/at/asitplus/cryptotest/App.kt).  
-As can be seen, no activity passing and callbacks are required, even for biometric auth! Everything _just works_&copy; automagically…
+The JVM needs a few lines of its own, because it has no system-wide key store. Everything else is multiplatform code
+in a single common [App.kt](https://github.com/a-sit-plus/signum/blob/main/demoapp/composeApp/src/commonMain/kotlin/at/asitplus/cryptotest/App.kt).
+Look for the activity passing and the callbacks that biometric authentication usually drags along. There are none:
+it _just works_.
 
 ## Building and Running the App
 
-### Before running!
-- check your system with [KDoctor](https://github.com/Kotlin/kdoctor)
-- install JDK 17 on your machine
-- the demo uses Kotlin 2.4.21 and Android Gradle Plugin 9.1.1
-- add a `local.properties` file in `demoapp/` and set the Android SDK path there, or set `ANDROID_HOME`
+### Before Running
+
+- Check your system with [KDoctor](https://github.com/Kotlin/kdoctor).
+- Install JDK 17.
+- The demo uses Kotlin 2.4.21 and Android Gradle Plugin 9.1.1.
+- Tell Gradle where the Android SDK lives: either through `ANDROID_HOME`, or with a `local.properties` file in both
+  `demoapp/` and the Signum root directory, because the composite build evaluates both.
 
 ### Android
-Run the demo app's wrapper from `demoapp/`; its settings include the parent Signum build:
-- to run the application on an Android device/emulator, open the `demoapp/` project in Android Studio and run the imported Android configuration
 
-To build the application bundle:
-- run `./gradlew --no-daemon :composeApp:assembleDebug` from `demoapp/`
-- find the APK at `demoapp/composeApp/build/outputs/apk/debug/composeApp-debug.apk`
+Everything runs from `demoapp/`, whose settings pull in the parent Signum build:
+
+- To run the app on a device or emulator, open `demoapp/` in Android Studio and start the imported Android run
+  configuration.
+- To build an APK, run `./gradlew --no-daemon :composeApp:assembleDebug` in `demoapp/`. You will find it at
+  `demoapp/composeApp/build/outputs/apk/debug/composeApp-debug.apk`.
 
 The app compiles against Android API level 36, so install that platform in the Android SDK.
 
 ### iOS
-To run the application on iPhone device/simulator:
-- open `demoapp/iosApp/iosApp.xcodeproj` in Xcode and run the standard configuration
-- to build from the command line for the simulator: `xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build` (run from `demoapp/`; the explicit `ARCHS=arm64` is required because the Compose resource sync cannot resolve a multi-architecture build)
-- Or use [Kotlin Multiplatform Mobile plugin](https://plugins.jetbrains.com/plugin/14936-kotlin-multiplatform-mobile) for Android Studio
 
-**Attestation and biometric auth is not supported on the simulator!** Only Apple could fix this, but this is unlikely to ever happen.
+- Open `demoapp/iosApp/iosApp.xcodeproj` in Xcode and run the standard configuration, on a device or the simulator.
+- To build for the simulator from the command line, run `xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build`
+  in `demoapp/`. The explicit `ARCHS=arm64` is not optional: the Compose resource sync cannot cope with a
+  multi-architecture build.
+- Alternatively, use the [Kotlin Multiplatform IDE plugin](https://plugins.jetbrains.com/plugin/14936-kotlin-multiplatform)
+  for IntelliJ IDEA and Android Studio.
+
+**The simulator can neither attest keys nor authenticate you biometrically.** Only Apple could change that, and we
+are not holding our breath.
+
+### JVM
+
+Run `./gradlew :composeApp:run` in `demoapp/` to start the desktop app. Its keys live in an in-memory `JKSProvider`.
 
 ## Functionality
-This section explains the UI elements of the showcase app.
-Since the app is especially aimed at demonstrating interactions with hardware-backed keystores on mobile devices
-(i.e. `AndroidKeyStore` on Android and `SecureEnclave` on iOS), some of the UI elements do not make sense on the JVM.
+The screenshot below numbers the app's controls. Most of them are about hardware-backed keys in the Android
+Keystore and the Secure Enclave, so some do little on the JVM.
 
 !!! abstract winline end "Legend"
-    1. Attestation toggle: Adds attestation information to the key. On iOS, this only works for P-256 keys and requires an Internet connection.
-    2. Biometric auth selection: Makes key usage require biometric authentication if set. The app provides one of:
-        * Disabled = no auth required
-        * 0s = auth on every use
-        * 10s = require reauthentication after 10 seconds
-        * 20s = require reauthentication after 20 seconds
-        * 60s = require reauthentication after 60 seconds
-    3. Specify which key to generate (has no bearing on loading/deleting keys)
-    4. _Generate_ a key according to the selected properties (see above). This will fail if a key has already been generated!
-    5. _Load_ a previously generated key. This will fail if no key is present in hardware (i.e. none has been generated yet).
-    6. _Delete_ the current key (if any). This is required prior to generating a new key!
-    7. Current key display; shows the public key of the currently generated/loaded key.
-    8. Signature input: This text field can be populated with text to be signed.
-    9. _Sign_ the data present in the signature input text field using the current key
-    10. Random, ephemeral key display: This text field is only visible when loading/generating an EC key and contains a randomly-generated
-    EC key, which is not hardware-backed. This key is used to demonstrate key agreement.
-    11. ECDH key agreement button (only visible when loading/generating an EC key): Performs an ECDH key agreement based on the current key in hardware and the random ephemeral key from above.
-    The key agreement is performed in both "directions":
-        1. Using the hardware-backed private key and the ephemeral public key from above. This may require biometric authentication, if set.
-        2. Using the public part of the hardware-backed key and the private part of the ephemeral key from above. Never requires authentication,
-        is unaffected by the [Android key agreement bug](features.md#android-key-agreement), and is also available on lower Android versions.
-    12. Shared secret display (only visible, when loading/generating and EC key): Displays the generated shared secrets from key agreement.
-    13. Detached signature display: Displays the generated signature (after pressing Button&nbsp;9).
-    14. _Verify_ the signature from _13_ on the data from _8_.
-    15. Key attestation display: shows attestation data from a generated/loaded key (if any).
+    1. Attestation toggle: requests an attestation for the new key. On iOS, this needs a Secure Enclave key (P-256, or ML-DSA from iOS 26) and an Internet connection.
+    2. Biometric authentication: how often the key asks for your fingerprint or face.
+        * Disabled: never
+        * 0s: on every use
+        * 10s: again after 10 seconds
+        * 20s: again after 20 seconds
+        * 60s: again after 60 seconds
+    3. The key type to generate. It has no bearing on loading or deleting keys.
+    4. _Generate_ a key with the properties chosen above. Fails if a key exists already.
+    5. _Load_ the previously generated key. Fails if there is none yet.
+    6. _Delete_ the current key. Do this before generating a new one.
+    7. The public key of the current key.
+    8. The text to sign.
+    9. _Sign_ the text from _8_ with the current key.
+    10. A random, ephemeral EC key that is not hardware-backed. It is the other party in the key agreement and only appears for EC keys.
+    11. _ECDH key agreement_ of the current key's private key with the public key of the ephemeral key from _10_ (EC keys only). This asks for biometrics, if the key requires them, and is subject to the [Android key agreement bug](features.md#android-key-agreement).
+    12. The agreed-upon secret, or the error that key agreement ran into (EC keys only).
+    13. The detached signature, once you have pressed button&nbsp;9.
+    14. _Verify_ the signature from _13_ over the text from _8_.
+    15. The attestation of the current key, if it has one.
 
 ![App Legend](assets/legend.png){width="400"}
+
+Below the screenshot's edge, two more buttons follow: _Explore attestation proof_ opens the attestation in an
+ASN.1 viewer, and _Symmetric roundtrip_ encrypts and decrypts random data with AES-CBC-HMAC, AES-GCM and
+ChaCha20-Poly1305.
 

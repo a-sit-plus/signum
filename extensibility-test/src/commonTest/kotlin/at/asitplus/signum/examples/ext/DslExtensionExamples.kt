@@ -6,28 +6,28 @@ import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.matchers.shouldBe
 
 // --8<-- [start:ext-dsl]
-class DemoKeyConfiguration : EphemeralSignerConfiguration.AlgorithmSpecific() { /* (1)! */
+/* (1)! */ class DemoKeyConfiguration : EphemeralSignerConfiguration.AlgorithmSpecific() {
     var sizeBits: Int = 256
 }
 
 class DemoOtherConfiguration : EphemeralSignerConfiguration.AlgorithmSpecific()
 
-val EphemeralSignerConfiguration.demoKey get() = /* (2)! */
+/* (2)! */ val EphemeralSignerConfiguration.demoKey get() =
     _algSpecific.defaultOption("DEMO_KEY", ::DemoKeyConfiguration)
 
 val EphemeralSignerConfiguration.demoOther get() =
-    _algSpecific.option("DEMO_OTHER", ::DemoOtherConfiguration) /* (3)! */
+    /* (3)! */ _algSpecific.option("DEMO_OTHER", ::DemoOtherConfiguration)
 // --8<-- [end:ext-dsl]
 
 val DslExtensionExamples by testSuite {
     test("ext-dsl: defaults, explicit configuration and a competing option") {
         // --8<-- [start:ext-dsl-use]
-        val untouched = DSL.options(EphemeralSignerConfiguration().demoKey) /* (1)! */
+        /* (1)! */ val untouched = DSL.options(EphemeralSignerConfiguration().demoKey)
 
         val configured = DSL.options(EphemeralSignerConfiguration().apply { demoKey { sizeBits = 512 } }.demoKey)
 
         val competing = EphemeralSignerConfiguration().apply { demoOther {} }
-        val declined = DSL.options(competing.demoKey) /* (2)! */
+        /* (2)! */ val declined = DSL.options(competing.demoKey)
         // --8<-- [end:ext-dsl-use]
         untouched?.sizeBits shouldBe 256
         configured?.sizeBits shouldBe 512

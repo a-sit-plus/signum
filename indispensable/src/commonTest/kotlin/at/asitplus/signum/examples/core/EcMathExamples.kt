@@ -12,10 +12,10 @@ val EcMathExamples by testSuite {
     test("core-ecpoint") {
         // --8<-- [start:core-ecpoint]
         val curve = ECCurve.SECP_256_R_1
-        val g = curve.generator /* (1)! */
-        val doubled = (g + g).normalize() /* (2)! */
-        val scaled = (2 * g).normalize() /* (3)! */
-        val rebuilt = Point.fromUncompressed(curve, doubled.xBytes, doubled.yBytes) /* (4)! */
+        /* (1)! */ val g = curve.generator
+        /* (2)! */ val doubled = (g + g).normalize()
+        /* (3)! */ val scaled = (2 * g).normalize()
+        /* (4)! */ val rebuilt = Point.fromUncompressed(curve, doubled.xBytes, doubled.yBytes)
         // --8<-- [end:core-ecpoint]
         scaled shouldBe doubled
         rebuilt shouldBe doubled

@@ -2,11 +2,16 @@ package at.asitplus.signum.examples.josefmldsa
 
 import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.mlDsa
+import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.josef.JsonWebKey
 import at.asitplus.signum.indispensable.josef.JwsAlgorithm
 import at.asitplus.signum.indispensable.josef.JwsCompact
 import at.asitplus.signum.indispensable.josef.JwsHeader
+import at.asitplus.signum.indispensable.josef.JwkType
 import at.asitplus.signum.indispensable.josef.JwsSigner
+import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
+import at.asitplus.signum.indispensable.josef.jsonWebKey
+import at.asitplus.signum.indispensable.josef.jwkId
 import at.asitplus.signum.indispensable.josef.mldsa.ML_DSA_65
 import at.asitplus.signum.indispensable.josef.mldsa.installJosefMlDsa
 import at.asitplus.signum.indispensable.josef.toJwsAlgorithm
@@ -69,5 +74,22 @@ val MlDsaJwsExample by testSuite {
             JwsAlgorithm.Signature.ML_DSA_65.verifierFor(signer.publicKey)
                 .verify(received.signatureInput + '.'.code.toByte(), received.signature)
         }
+    }
+
+    test("josef-mldsa-akp: an ML-DSA public key travels as an AKP JWK") {
+        val signer = Signer.Ephemeral { mlDsa { parameterSet = MlDsaParameterSet.ML_DSA_65 } }
+
+        // --8<-- [start:josef-mldsa-akp]
+        /* (1)! */ val jwk: JsonWebKey = signer.publicKey.jsonWebKey
+        /* (2)! */ val published: JsonWebKey = jwk.copy(keyId = jwk.jwkThumbprint.substringAfterLast(':'))
+        /* (3)! */ val received: PublicKey = published.toPublicKey()
+        // --8<-- [end:josef-mldsa-akp]
+        jwk.type shouldBeSameInstanceAs JwkType.AKP
+        jwk.algorithm shouldBeSameInstanceAs JwsAlgorithm.Signature.ML_DSA_65
+        received shouldBe signer.publicKey
+        received.jwkId shouldBe published.keyId
+        val json = joseCompliantSerializer.encodeToString(JsonWebKey.serializer(), jwk)
+        json.startsWith("""{"alg":"ML-DSA-65","kty":"AKP","pub":""") shouldBe true
+        joseCompliantSerializer.decodeFromString(JsonWebKey.serializer(), json).toPublicKey() shouldBe signer.publicKey
     }
 }

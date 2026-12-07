@@ -1,14 +1,38 @@
+/*
+ * Signum manual theme: dark only, teal and cyan, flat and rounded like the logos.
+ * Headings, tabs, navigation and buttons use Play; body text Roboto; code Fantasque.
+ * No shadows, glows or gradients.
+ */
+
 [data-md-color-scheme="asp-dark"] {
-    --md-primary-fg-color: #005b79;
-    --md-typeset-color: #f0f6fc;
-    --md-typeset-a-color: #009dcf;
-    --md-accent-fg-color: #00c1ff;
-    --md-default-bg-color: #0D1117;
+    /* Palette */
+    --sg-teal: #005b79;
+    --sg-teal-light: #0a86ab;
+    --sg-cyan: #54c9e3; /* links and accents: a brighter, slightly greener teal (OKLCH hue 215) */
+    --sg-logo: #e6edf3; /* the colour of the (monochrome) logos, used for navigation highlights */
+    --sg-bg: #0c1217;
+    --sg-surface: #141c23;
+    --sg-line: #1f2a33;
+    --sg-text: #eef3f7;
+    --sg-muted: #8c9aa6;
+    --sg-radius: .45rem;
+
+    --md-primary-fg-color: var(--sg-teal);
+    --md-primary-fg-color--dark: #002a38;
+    --md-accent-fg-color: var(--sg-cyan);
+    --md-default-bg-color: var(--sg-bg);
+    --md-typeset-color: var(--sg-text);
     --md-default-fg-color: var(--md-typeset-color);
-    --md-default-fg-color--light: white;
+    --md-default-fg-color--light: var(--sg-text);
+    --md-default-fg-color--lighter: var(--sg-muted);
+    --md-typeset-a-color: var(--sg-cyan);
+    --md-typeset-table-color: var(--sg-line);
+    --md-admonition-fg-color: var(--md-typeset-color);
+    --md-admonition-bg-color: var(--sg-surface);
+
+    /* Code */
     --md-code-fg-color: #f0f6fc;
-    --md-code-bg-color: #1E242A;
-    --md-primary-fg-color--dark: #002A38;
+    --md-code-bg-color: var(--sg-surface);
     --md-code-hl-variable-color: #fff;
     --md-code-hl-operator-color: #f0f6fc;
     --md-code-hl-string-color: rgb(47, 177, 112);
@@ -17,10 +41,326 @@
     --md-code-hl-comment-color: rgba(226, 228, 233, 0.56);
     --md-code-hl-punctuation-color: rgba(226, 228, 233, 0.56);
     --md-code-hl-name-color: rgba(213, 216, 226, 0.82);
-    --md-typeset-table-color: rgba(213, 216, 226, 0.2);
-    --md-admonition-fg-color:            var(--md-typeset-color);
-    --md-admonition-bg-color:            var(--md-default-bg-color);
 }
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Fonts
+ * ------------------------------------------------------------------------------------------------------------- */
+
+/* Play (SIL Open Font License 1.1, see ../fonts/Play-OFL.txt): Latin and Latin Extended subsets. */
+@font-face {
+    font-family: 'Play';
+    src: url('../fonts/Play-Regular-latin-ext.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Play';
+    src: url('../fonts/Play-Regular-latin.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Play';
+    src: url('../fonts/Play-Bold-latin-ext.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Play';
+    src: url('../fonts/Play-Bold-latin.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Fantasque';
+    src: url('../fonts/FantasqueSansMono-Regular.woff2') format('woff2'),
+    url('../fonts/FantasqueSansMono-Regular.woff') format('woff'), /* Firefox >= 3.6, any other modern browser */
+    url('../fonts/FantasqueSansMono-Regular.ttf') format('truetype'), /* Safari, Android, iOS */
+    url('../fonts/FantasqueSansMono-Regular.svg#FantasqueSansMono-Regular') format('svg'); /* Chrome < 4, Legacy iOS */
+    font-weight: 400;
+    font-style: normal;
+}
+
+:root {
+    --md-code-font: "Fantasque";
+    --sg-display-font: "Play", var(--md-text-font-family, "Roboto"), sans-serif;
+}
+
+/* Headings, tabs, navigation, header title and buttons use Play. */
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3,
+.md-typeset h4,
+.md-typeset h5,
+.md-typeset h6,
+.md-typeset .admonition-title,
+.md-typeset summary,
+.md-typeset th,
+.md-typeset .md-button,
+.md-typeset .tabbed-labels > label,
+.md-header__title,
+.md-tabs__link,
+.md-nav,
+.md-search__input,
+.md-footer {
+    font-family: var(--sg-display-font);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Typography
+ * ------------------------------------------------------------------------------------------------------------- */
+
+.md-typeset {
+    font-size: .8rem;
+}
+
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3 {
+    color: #fff;
+    font-weight: 700;
+    letter-spacing: -.01em;
+}
+
+.md-typeset h4,
+.md-typeset h5,
+.md-typeset h6 {
+    font-weight: 700;
+}
+
+/* Top-level headings without a logo get a rounded underline in the text colour, as wide as the heading text. */
+.md-typeset h1 {
+    display: table;
+    position: relative;
+    padding-bottom: .4rem;
+    margin-bottom: 1.1rem;
+    line-height: 1.2;
+}
+
+.md-typeset h1::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: .1667rem;
+    border-radius: .1rem;
+    background: var(--sg-text);
+}
+
+/* A page logo narrower than the content, shown centred above the heading. */
+.md-typeset img.sg-logo-centered {
+    display: block;
+    margin: 0 auto;
+}
+
+/* On pages that open with a module logo, the logo is the heading; the text heading below it stays plain. */
+.md-content__inner:has(> p:first-of-type :is(img[src*="-large.png"], img[src$="/mldsa.png"])) > h1 {
+    display: block;
+    padding-bottom: 0;
+}
+
+.md-content__inner:has(> p:first-of-type :is(img[src*="-large.png"], img[src$="/mldsa.png"])) > h1::after {
+    content: none;
+}
+
+.md-typeset a:hover {
+    color: #66daff;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Header, tabs and navigation
+ * ------------------------------------------------------------------------------------------------------------- */
+
+.md-header,
+.md-header--shadow,
+.md-tabs {
+    box-shadow: none;
+}
+
+.md-tabs__link {
+    font-size: .75rem;
+    opacity: .75;
+}
+
+.md-tabs__item--active .md-tabs__link,
+.md-tabs__link:hover {
+    opacity: 1;
+    color: #fff;
+}
+
+/* The active tab gets a rounded bar along its bottom edge. */
+.md-tabs__item {
+    position: relative;
+}
+
+.md-tabs__item--active::after {
+    content: "";
+    position: absolute;
+    left: .6rem;
+    right: .6rem;
+    bottom: 0;
+    height: .2rem;
+    border-radius: .15rem .15rem 0 0;
+    background: var(--sg-logo);
+}
+
+.md-nav__title,
+.md-nav__item--section > .md-nav__link {
+    font-weight: 700;
+}
+
+/* Navigation: inactive entries are muted, the active one and the hovered one take the logo colour. */
+.md-sidebar .md-nav__link {
+    color: var(--sg-muted);
+}
+
+.md-nav__title,
+.md-sidebar .md-nav__item--section > .md-nav__link,
+.md-sidebar .md-nav__link--active,
+.md-sidebar .md-nav__link:is(:focus, :hover),
+.md-nav__link--active,
+.md-nav__link:is(:focus, :hover) {
+    color: var(--sg-logo);
+}
+
+/* The sticky sidebar title sits on the page background, not on a box of its own. */
+.md-sidebar .md-nav__title {
+    background: var(--sg-bg);
+    box-shadow: none;
+}
+
+/* In the sidebar, the active page gets a rounded marker to its left. */
+@media screen and (min-width: 76.25em) {
+    .md-sidebar--primary .md-nav__link--active {
+        position: relative;
+        overflow: visible;
+    }
+
+    .md-sidebar--primary .md-nav__link--active::before {
+        content: "";
+        position: absolute;
+        left: -.6rem;
+        /* Centred on the text's optical centre (between cap and x-height), not on the line box. */
+        top: .36em;
+        bottom: .22em;
+        width: .2rem;
+        border-radius: .1rem;
+        background: var(--sg-logo);
+    }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Buttons: flat and rounded, filled teal or outlined
+ * ------------------------------------------------------------------------------------------------------------- */
+
+.md-typeset .md-button {
+    border: none;
+    border-radius: var(--sg-radius);
+    box-shadow: inset 0 0 0 .1rem var(--sg-teal-light);
+    color: var(--sg-text);
+    font-weight: 700;
+    padding: .55em 1.25em;
+    transition: background-color 125ms;
+}
+
+.md-typeset .md-button:is(:focus, :hover) {
+    background-color: var(--sg-surface);
+    color: #fff;
+    box-shadow: inset 0 0 0 .1rem var(--sg-cyan);
+}
+
+.md-typeset .md-button--primary {
+    background-color: var(--sg-teal);
+    box-shadow: none;
+    color: #fff;
+}
+
+.md-typeset .md-button--primary:is(:focus, :hover) {
+    background-color: var(--sg-teal-light);
+    box-shadow: none;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Code blocks, admonitions, tables and content tabs: rounded surfaces, no borders or shadows
+ * ------------------------------------------------------------------------------------------------------------- */
+
+.md-typeset pre > code,
+.md-typeset .highlight,
+.md-typeset .highlighttable {
+    border-radius: var(--sg-radius);
+}
+
+/* Round the line-number and code cells instead of clipping the table: `overflow: hidden` would cut off annotation
+ * tooltips that are taller than the code block. */
+.md-typeset .highlighttable .linenos {
+    border-radius: var(--sg-radius) 0 0 var(--sg-radius);
+}
+
+.md-typeset .highlighttable .highlight,
+.md-typeset .highlighttable pre > code {
+    border-radius: 0 var(--sg-radius) var(--sg-radius) 0;
+}
+
+.md-typeset :not(pre) > code {
+    border-radius: .25rem;
+}
+
+.md-typeset .admonition,
+.md-typeset details {
+    border: none;
+    border-radius: var(--sg-radius);
+    box-shadow: none;
+    background-color: var(--sg-surface);
+}
+
+/* Titles carry the rounding themselves: `overflow: hidden` on the box would cut off code annotation tooltips. */
+.md-typeset .admonition-title,
+.md-typeset details[open] > summary {
+    border-radius: var(--sg-radius) var(--sg-radius) 0 0;
+}
+
+.md-typeset details:not([open]) > summary {
+    border-radius: var(--sg-radius);
+}
+
+.md-typeset .admonition-title,
+.md-typeset summary {
+    font-weight: 700;
+}
+
+.md-typeset table:not([class]) {
+    border: none;
+    border-radius: var(--sg-radius);
+    background-color: var(--sg-surface);
+    overflow: hidden;
+}
+
+.md-typeset table:not([class]) th {
+    background-color: #18222b;
+    font-weight: 700;
+}
+
+.md-typeset .tabbed-set {
+    border-radius: var(--sg-radius);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Code details (kept from the previous theme)
+ * ------------------------------------------------------------------------------------------------------------- */
 
 /* Annotation markers: white instead of the (dark) accent, and nudged down to sit on the code line's baseline. */
 [data-md-color-scheme="asp-dark"] .md-typeset .md-annotate__index::before,
@@ -50,26 +390,7 @@
 
 [data-md-color-scheme="asp-dark"] img[src$="#only-light"],
 [data-md-color-scheme="asp-dark"] img[src$="#gh-light-mode-only"] {
-    display: none; /* Hide light images in dark mode */
-}
-
-
-@font-face {
-    font-family: 'Fantasque';
-    src: url('../fonts/FantasqueSansMono-Regular.woff2') format('woff2'),
-    url('../fonts/FantasqueSansMono-Regular.woff') format('woff'), /* Firefox >= 3.6, any other modern browser */
-    url('../fonts/FantasqueSansMono-Regular.ttf') format('truetype'), /* Safari, Android, iOS */
-    url('../fonts/FantasqueSansMono-Regular.svg#FantasqueSansMono-Regular') format('svg'); /* Chrome < 4, Legacy iOS */
-    font-weight: 400;
-    font-style: normal;
-}
-
-:root {
-    --md-code-font: "Fantasque";
-}
-
-.md-typeset {
-    font-size: .8rem;
+    display: none; /* The site is dark only, so light-mode images never show */
 }
 
 .md-typeset code {
@@ -114,56 +435,87 @@
     padding-left: .6em;
 }
 
-.md-typeset .winline{
-  max-width: 500px; /* <-- adjust to fit */
-  margin-inline: auto;
+/* ---------------------------------------------------------------------------------------------------------------
+ * Page helpers
+ * ------------------------------------------------------------------------------------------------------------- */
+
+.md-typeset .winline {
+    max-width: 500px;
+    margin-inline: auto;
     margin-bottom: .8rem;
     margin-top: 0;
     float: right;
 }
 
 @media screen and (max-width: 1200px) {
-  .md-typeset .winline {
-    max-width: 400px;
-  }
+    .md-typeset .winline {
+        max-width: 400px;
+    }
 }
 
 @media screen and (max-width: 1100px) {
-  .md-typeset .winline {
-    max-width: 300px;
-  }
+    .md-typeset .winline {
+        max-width: 300px;
+    }
 }
 
 @media screen and (max-width: 980px) {
-  .md-typeset .winline {
-    max-width: 250px;
-  }
+    .md-typeset .winline {
+        max-width: 250px;
+    }
 }
 
 @media screen and (max-width: 960px) {
-  .md-typeset .winline {
-    max-width: 400px;
-  }
+    .md-typeset .winline {
+        max-width: 400px;
+    }
 }
 
 @media screen and (max-width: 840px) {
-  .md-typeset .winline {
-    max-width: 250px;
-  }
+    .md-typeset .winline {
+        max-width: 100%;
+        margin-inline: auto;
+    }
 }
 
-@media screen and (max-width: 840px) {
-  .md-typeset .winline {
-      max-width: 100%; /* <-- adjust to fit */
-      margin-inline: auto;
-  }
+/* Module tables: version and platform badges sit in one row below the coordinates. */
+.md-typeset .sg-version {
+    display: inline-block;
+    margin-top: .3rem;
+    margin-right: .15rem;
 }
 
-.euflag {
-    text-align: center;
-    width: 150px !important;
-    display: inline !important;
+.md-typeset td:has(.sg-version),
+.md-typeset td:has(.sg-version) code {
+    white-space: nowrap;
 }
-.valign {
-    padding: 25px 0;
+
+/* Badges keep their size, so that the column is wide enough for the whole badge row. */
+.md-typeset td:has(.sg-version) img {
+    max-width: none;
+}
+
+/* Tables whose code (module names, calls) must not break mid-word. */
+.md-typeset .sg-nowrap-code td code {
+    white-space: nowrap;
+}
+
+/* A table that fills the content width; its first column takes the extra space. */
+.md-typeset .sg-table-fill .md-typeset__table,
+.md-typeset .sg-table-fill table:not([class]) {
+    display: table;
+    width: 100%;
+}
+
+.md-typeset .sg-table-fill td:not(:first-child),
+.md-typeset .sg-table-fill th:not(:first-child) {
+    width: 1%;
+    white-space: nowrap;
+}
+
+/* Lead paragraph opening a page (`{ .sg-lead }` on the paragraph). */
+.md-typeset .sg-lead {
+    font-size: 1.2em;
+    line-height: 1.55;
+    margin-bottom: 1.6em;
 }

@@ -30,7 +30,7 @@ import io.kotest.matchers.shouldNotBe
 // --8<-- [start:ext-pkix-extension]
 data class RequestIdExtension(val requestId: String, override val critical: Boolean = false) : CertificateExtension {
     override val oid get() = OID
-    override val sourceRepresentation = SourceRepresentationStorage() /* (1)! */
+    /* (1)! */ override val sourceRepresentation = SourceRepresentationStorage()
 
     companion object {
         val OID = ObjectIdentifier("1.3.6.1.4.1.55555.20.1")
@@ -39,7 +39,7 @@ data class RequestIdExtension(val requestId: String, override val critical: Bool
 
 object RequestIdExtensionProvider : CertificateExtensionProvider {
     override fun decodeFromAsn1(asn1: X509CertificateExtension): CertificateExtension? {
-        if (asn1.oid != RequestIdExtension.OID) return null /* (2)! */
+        /* (2)! */ if (asn1.oid != RequestIdExtension.OID) return null
         val text = Asn1String.decodeFromTlv(Asn1Element.parse(asn1.value).asPrimitive())
         return RequestIdExtension(text.value, asn1.critical)
     }
@@ -61,7 +61,7 @@ data class BadgeNumber(val number: String) : AttributeTypeAndValue {
     }
 }
 
-object BadgeNumberProvider : AttributeTypeAndValueProvider, AttributeTypeAndValueAsn1Provider { /* (1)! */
+/* (1)! */ object BadgeNumberProvider : AttributeTypeAndValueProvider, AttributeTypeAndValueAsn1Provider {
     // string form: BADGE=A-123
     override fun decodeATV(key: AttributeTypeAndValueProvider.Key, value: AttributeTypeAndValueProvider.Value) =
         when {
@@ -121,7 +121,7 @@ val PkixProviderExamples by testSuite {
         // --8<-- [start:ext-pkix-extension-use]
         val extension = RequestIdExtension("req-42")
         val der = extension.asn1.toDer()
-        val decoded = CertificateExtension.fromAsn1(der) /* (1)! */
+        /* (1)! */ val decoded = CertificateExtension.fromAsn1(der)
         // --8<-- [end:ext-pkix-extension-use]
         decoded shouldBe extension
         decoded.sourceFormat shouldBe X509CertificateExtension::class.simpleName
@@ -136,8 +136,8 @@ val PkixProviderExamples by testSuite {
         ServiceLoader.register<AttributeTypeAndValueAsn1Provider>(BadgeNumberProvider)
         // --8<-- [end:ext-pkix-attribute-register]
         // --8<-- [start:ext-pkix-attribute-use]
-        val name = Name.fromString("CN=Alice,BADGE=A-123") /* (1)! */
-        val reparsed = Name.fromAsn1(name.asn1.toDer()) /* (2)! */
+        /* (1)! */ val name = Name.fromString("CN=Alice,BADGE=A-123")
+        /* (2)! */ val reparsed = Name.fromAsn1(name.asn1.toDer())
         // --8<-- [end:ext-pkix-attribute-use]
         name.relativeDistinguishedNames.flatMap { it.attrsAndValues }.contains(BadgeNumber("A-123")) shouldBe true
         reparsed shouldBe name

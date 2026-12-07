@@ -9,8 +9,8 @@ import at.asitplus.signum.indispensable.cosef.CoseHeaderLabel
 import at.asitplus.signum.indispensable.cosef.CoseSign1
 import at.asitplus.signum.indispensable.cosef.CoseSigner
 import at.asitplus.signum.indispensable.cosef.CriticalHeadersSerializer
+import at.asitplus.signum.indispensable.cosef.coseKey
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
-import at.asitplus.signum.indispensable.cosef.toCoseKey
 import at.asitplus.signum.indispensable.sign.SignatureVerifier
 import at.asitplus.signum.indispensable.sign.Signer
 import at.asitplus.signum.indispensable.sign.verifierFor
@@ -84,7 +84,7 @@ val MigrationCoseExamples by testSuite {
         val publicKey = Signer.Ephemeral { ec { } }.publicKey
 
         // --8<-- [start:migration-cose-key]
-        /* (1)! */ val coseKey = publicKey.toCoseKey()
+        /* (1)! */ val coseKey = publicKey.coseKey
         /* (2)! */ val restored = coseKey.toPublicKey()
         // --8<-- [end:migration-cose-key]
         restored shouldBe publicKey

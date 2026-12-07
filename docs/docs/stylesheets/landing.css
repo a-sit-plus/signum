@@ -1,0 +1,164 @@
+/* landing.css: loaded by the landing page (index.md) only. Flat, no shadows, like the rest of the manual. */
+
+/* The landing page has no visible title; Material inserts one from the page title when the content has none. */
+.md-content__inner > h1:first-child {
+    display: none;
+}
+
+.md-content__inner {
+    margin-top: 0;
+}
+
+#__palette {
+    display: none;
+}
+
+/* Hero: the plain Signum logo, large and centred, with nothing competing with it. */
+.sg-hero {
+    text-align: center;
+    padding: 0 0 1.5rem;
+}
+
+.md-typeset .sg-hero__logo {
+    display: block;
+    width: min(32rem, 80%);
+    margin: 0 auto;
+}
+
+.md-typeset .sg-hero__tagline {
+    font-family: var(--sg-display-font);
+    font-size: 1.05rem;
+    line-height: 1.4;
+    color: var(--sg-muted);
+    margin: 1.7rem auto 0;
+}
+
+.sg-hero__actions {
+    display: flex;
+    gap: .6rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 1.3rem;
+}
+
+.md-typeset .sg-hero__actions p {
+    display: contents;
+}
+
+.md-typeset .sg-hero__actions .md-button {
+    margin: 0;
+}
+
+.sg-badges {
+    margin-top: 1.5rem;
+}
+
+.md-typeset .sg-badges p {
+    display: flex;
+    gap: .3rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 0;
+}
+
+.md-typeset .sg-badges img {
+    height: 20px;
+}
+
+/* Module list: one row per module, logo left, description right. */
+.sg-modules {
+    max-width: 45rem;
+    margin: 1.5rem auto 3rem;
+}
+
+.md-typeset .sg-modules__intro {
+    color: var(--sg-muted);
+    margin: 0 0 .9rem;
+}
+
+.sg-module {
+    display: grid;
+    grid-template-columns: 13rem 1fr;
+    gap: 1.4rem;
+    align-items: center;
+    padding: .9rem 0;
+    border-top: .05rem solid var(--sg-line);
+}
+
+.md-typeset .sg-module > p {
+    margin: 0;
+}
+
+.md-typeset .sg-module__logo {
+    justify-self: start;
+}
+
+.md-typeset .sg-module__logo img {
+    display: block;
+    max-height: 2.2rem;
+    max-width: 12rem;
+}
+
+.md-typeset .sg-module__logo--tall img {
+    max-height: 3rem;
+}
+
+.md-typeset .sg-module__text p {
+    margin: 0;
+    color: var(--sg-muted);
+}
+
+.md-typeset .sg-module__version {
+    display: inline-block;
+    margin-top: .35rem;
+    margin-right: .15rem;
+}
+
+/* EU funding notices: two small cards, side by side and centred, set apart from the module rows above. */
+.sg-funding {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .8rem;
+    max-width: 45rem;
+    margin: 0 auto 3rem;
+}
+
+.sg-funding__item {
+    background: var(--sg-surface);
+    border-radius: var(--sg-radius);
+    padding: 1rem 1.1rem;
+    text-align: center;
+}
+
+.sg-funding__flag {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .6rem;
+    margin-bottom: .6rem;
+    font-family: var(--sg-display-font);
+    font-size: .6rem;
+    line-height: 1.25;
+    text-align: left;
+    color: var(--sg-text);
+}
+
+.md-typeset .sg-funding__flag img {
+    width: 2.4rem;
+    border-radius: .15rem;
+}
+
+.md-typeset .sg-funding__item p {
+    margin: 0;
+    color: var(--sg-muted);
+    font-size: .62rem;
+    line-height: 1.5;
+}
+
+@media screen and (max-width: 44.9375em) {
+    .sg-module,
+    .sg-funding {
+        grid-template-columns: 1fr;
+        gap: .6rem;
+    }
+}

@@ -77,7 +77,10 @@ object SupremeKotlinVerifierProvider : SignatureVerifierProvider {
     }
 }
 
-@Deprecated("platform distinction is unsupported in provider system; if you want a particular instantiation, ask that provider specifically")
+@Deprecated(
+    "platform distinction is unsupported in provider system; if you want a particular instantiation, ask that provider specifically",
+    ReplaceWith("verifierFor(publicKey, configure)", "at.asitplus.signum.indispensable.sign.verifierFor")
+)
 suspend fun SignatureAlgorithm.platformVerifierFor
             (publicKey: PublicKey, configure: DSLConfigureFn<VerifierConfiguration> = null) =
     this.verifierFor(publicKey, configure)

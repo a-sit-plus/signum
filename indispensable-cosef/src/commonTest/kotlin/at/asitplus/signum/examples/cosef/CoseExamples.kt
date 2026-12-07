@@ -16,8 +16,8 @@ import at.asitplus.signum.indispensable.cosef.CoseHeaderWrapped
 import at.asitplus.signum.indispensable.cosef.CoseSigner
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
+import at.asitplus.signum.indispensable.cosef.coseKey
 import at.asitplus.signum.indispensable.cosef.toCoseAlgorithm
-import at.asitplus.signum.indispensable.cosef.toCoseKey
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.digest.digest
 import at.asitplus.signum.indispensable.mac.HMAC
@@ -36,6 +36,8 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlinx.serialization.decodeFromByteArray
 import kotlinx.serialization.encodeToByteArray
 
@@ -47,10 +49,11 @@ val CoseExamples by testSuite {
         val publicKey = Signer.Ephemeral { ec {} }.publicKey
 
         // --8<-- [start:cose-key-from-key]
-        /* (1)! */ val coseKey: CoseKey = publicKey.toCoseKey()
+        /* (1)! */ val coseKey: CoseKey = publicKey.coseKey.copy(keyId = "signing-key-1".encodeToByteArray())
         /* (2)! */ val encoded: ByteArray = coseCompliantSerializer.encodeToByteArray(coseKey)
         // --8<-- [end:cose-key-from-key]
         coseKey.keyParams.shouldNotBeNull()
+        publicKey.coseKey.keyId.shouldBeNull()
 
         // --8<-- [start:cose-key-to-key]
         val received: CoseKey = coseCompliantSerializer.decodeFromByteArray(encoded)
@@ -58,6 +61,28 @@ val CoseExamples by testSuite {
         // --8<-- [end:cose-key-to-key]
         received shouldBe coseKey
         restored shouldBe publicKey
+
+        // --8<-- [start:cose-key-retained]
+        /* (1)! */ val forwarded: CoseKey = restored.coseKey
+        // --8<-- [end:cose-key-retained]
+        forwarded shouldBeSameInstanceAs received
+        forwarded.keyId shouldBe "signing-key-1".encodeToByteArray()
+    }
+
+    test("COSE Key Thumbprint") {
+        val publicKey = Signer.Ephemeral { ec {} }.publicKey
+
+        // --8<-- [start:cose-key-thumbprint]
+        val coseKey: CoseKey = publicKey.coseKey
+        /* (1)! */ val thumbprint: ByteArray = coseKey.coseKeyThumbprint()
+        /* (2)! */ val uri: String = coseKey.coseKeyThumbprintUri()
+        /* (3)! */ val published: CoseKey = coseKey.copy(keyId = thumbprint)
+        // --8<-- [end:cose-key-thumbprint]
+        thumbprint.size shouldBe 32
+        uri shouldStartWith "urn:ietf:params:oauth:ckt:sha-256:"
+        // the thumbprint covers the required parameters only: key ID and other metadata are irrelevant
+        published.coseKeyThumbprint() shouldBe thumbprint
+        coseKey.toMinimalCoseKey().coseKeyThumbprint() shouldBe thumbprint
     }
 
     test("COSE_Key for a symmetric key") {

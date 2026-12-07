@@ -42,13 +42,13 @@ object EcdsaSha224 : SignatureAlgorithm {
     override val sourceRepresentation get() = SourceRepresentationStorage()
 }
 
-object EcdsaSha224IosMapping : IosMappingProvider { /* (1)! */
+/* (1)! */ object EcdsaSha224IosMapping : IosMappingProvider {
     override fun signatureAlgorithmToSecKeyAlgorithm(algorithm: SignatureAlgorithm): SecKeyAlgorithm? =
-        kSecKeyAlgorithmECDSASignatureMessageX962SHA224.takeIf { algorithm === EcdsaSha224 } /* (2)! */
+        /* (2)! */ kSecKeyAlgorithmECDSASignatureMessageX962SHA224.takeIf { algorithm === EcdsaSha224 }
 
     override fun parseSignatureBytes(algorithm: SignatureAlgorithm, sigBytes: ByteArray): Signature? =
         if (algorithm === EcdsaSha224) EcdsaSignature.fromRawSignatureValue(sigBytes).withCurve(ECCurve.SECP_256_R_1)
-        else null /* (3)! */
+        /* (3)! */ else null
 }
 // --8<-- [end:ext-mapping-ios]
 
@@ -59,7 +59,7 @@ val IosMappingExamples by testSuite {
         ServiceLoader.register<IosMappingProvider>(EcdsaSha224IosMapping)
         // --8<-- [end:ext-mapping-ios-register]
         // --8<-- [start:ext-mapping-ios-use]
-        val secKeyAlgorithm = EcdsaSha224.secKeyAlgorithm /* (1)! */
+        /* (1)! */ val secKeyAlgorithm = EcdsaSha224.secKeyAlgorithm
         // --8<-- [end:ext-mapping-ios-use]
         (secKeyAlgorithm == kSecKeyAlgorithmECDSASignatureMessageX962SHA224) shouldBe true
 

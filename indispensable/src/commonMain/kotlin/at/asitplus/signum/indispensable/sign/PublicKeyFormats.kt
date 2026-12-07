@@ -76,7 +76,7 @@ class RsaPublicKey(
     companion object {
         val DID_KEY_CODEC = 0x1205u.varint
 
-        @Deprecated("Use from pkcs1 directly", replaceWith = ReplaceWith("fromAsn1.PKCS1(input)"))
+        @Deprecated("Use from pkcs1 directly", replaceWith = ReplaceWith("fromAsn1.PKCS1(input)", "at.asitplus.signum.indispensable.fromAsn1"))
         fun fromIosEncoded(input: ByteArray) = fromAsn1.PKCS1(input)
 
         // on companion to prevent platform signature clashes with JVM
@@ -186,7 +186,14 @@ class EcdsaPublicKey(
             }
         }
 
-        @Deprecated("Use SecKeyRef.toPublicKey instead", ReplaceWith("fromAnsiX963Bytes(ECCurve.fromIosEncodedPublicKeyLength(src.size)!!, src)"))
+        @Deprecated(
+            "Decode the ANSI X9.63 bytes with fromAnsiX963Bytes, or convert a SecKeyRef with toPublicKey on iOS",
+            ReplaceWith(
+                "fromAnsiX963Bytes(ECCurve.fromIosEncodedPublicKeyLength(src.size)!!, src)",
+                "at.asitplus.signum.indispensable.ECCurve",
+                "at.asitplus.signum.indispensable.fromIosEncodedPublicKeyLength"
+            )
+        )
         fun fromIosEncoded(src: ByteArray) =
             fromAnsiX963Bytes(
                 ECCurve.fromIosEncodedPublicKeyLength(src.size)

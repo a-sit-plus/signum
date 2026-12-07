@@ -16,11 +16,11 @@ interface SignatureVerifier {
     val signatureAlgorithm: SignatureAlgorithm
     val publicKey: PublicKey
 
-    @Deprecated(message = "Concrete algorithm typess migrated out of SignatureVerifier as part of providerization",
+    @Deprecated(message = "Concrete algorithm types migrated out of SignatureVerifier as part of providerization",
         replaceWith = ReplaceWith("EcdsaVerifier", "at.asitplus.signum.indispensable.sign.EcdsaVerifier"))
     typealias ECDSA = EcdsaVerifier
 
-    @Deprecated(message = "Concrete algorithm typess migrated out of SignatureVerifier as part of providerization",
+    @Deprecated(message = "Concrete algorithm types migrated out of SignatureVerifier as part of providerization",
         replaceWith = ReplaceWith("RsaVerifier", "at.asitplus.signum.indispensable.sign.RsaVerifier"))
     typealias RSA = RsaVerifier
 

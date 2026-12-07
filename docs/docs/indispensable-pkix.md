@@ -1,46 +1,45 @@
-![indispensable-pkix](assets/pkix-light-large.png)
+![Indispensable PKIX](assets/indispensable-pkix-large.png)
 
-[![Maven Central](https://img.shields.io/maven-central/v/at.asitplus.signum/indispensable-pkix?label=maven-central)](https://mvnrepository.com/artifact/at.asitplus.signum/indispensable-pkix/)
 
-# Indispensable PKIX: Certificate Extensions, Names, Trust Anchors and Validation Interfaces
+# Certificate Extensions, Names, Trust Anchors and Validation Interfaces
 
-This [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html) library adds the PKIX vocabulary to the X.509 data
-structures of [Indispensable](indispensable.md):
+_Indispensable_ parses certificates, certification requests, names and extensions, but only generically: to
+_Indispensable_, an extension is an OID and a bag of bytes. _Indispensable PKIX_ teaches it what those bytes mean.
+With it installed:
 
-* Typed certificate extensions (`BasicConstraints`, `KeyUsage`, `ExtendedKeyUsage`, `SubjectKeyIdentifier`,
-  `AuthorityKeyIdentifier`, `SubjectAlternativeName`, `IssuerAlternativeName`, `NameConstraints`, `CertificatePolicies`, …)
-* Typed general names (`DNSName`, `RFC822Name`, `UriName`, `IPAddressName`, `DirectoryName`, `RegisteredIDName`, `OtherName`, …)
-  and typed X.500 attributes (`CommonName`, `Country`, `Organization`, …)
-* `TrustAnchor` and `TrustStore` as plain data and interfaces
-* Interfaces for certificate validation (`CertificateValidator`, `CertificateChainValidator`, `ChainConstructor`) as extension points
+* extensions decode into classes like `BasicConstraints`, `KeyUsage`, `SubjectAlternativeName` or `NameConstraints`;
+* general names become `DNSName`, `RFC822Name`, `IPAddressName` and so on;
+* X.500 attributes become `CommonName`, `Country`, `Organization` and their siblings.
 
-_Indispensable_ itself already models certificates, certification requests, names and extensions in a generic way. _Indispensable PKIX_
-teaches them about the standard PKIX types. Without it, extensions and names are still parsed, but as generic values.
+On top of that, it models trust anchors and trust stores as plain data, and defines the interfaces
+`CertificateValidator`, `CertificateChainValidator` and `ChainConstructor` for plugging in certificate validation.
 
 !!! tip
-    **Check out the [full API docs](dokka/indispensable-pkix/index.html)** for an overview of all PKIX-specific data types!
+    The [API docs](dokka/indispensable-pkix/index.html) list every PKIX type the module has to offer.
 
 ## Using it in your Projects
 
-This library was built for [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html) and is declared like every other Signum module:
+_Indispensable PKIX_ is built for [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html) and runs
+wherever _Indispensable_ does. Declare it like any other _Signum_ module:
 
 | What | Coordinates |
 |:--|:--|
 | PKIX types, extensions, names, trust anchors, validation interfaces | `at.asitplus.signum:indispensable-pkix:4.0.0` |
 | Signing certificates and certification requests (used in the examples) | `at.asitplus.signum:supreme:1.0.0` |
 
-_Indispensable PKIX_ builds on _Indispensable_, which it uses as an API dependency.
-Signing is not part of this module: create certificates and CSRs by handing them to a `Signer`, for example one from [_Supreme_](supreme.md).
+_Indispensable PKIX_ brings _Indispensable_ along as an API dependency.
+It does not sign anything itself: to create a certificate or CSR, hand it to a `Signer`, for example one from
+[_Supreme_](supreme.md).
 
 !!! tip "Extensible by design"
-    Signum is open for extension: third-party libraries can add certificate extensions, attributes, names, OtherNames, policy qualifiers and CSR attributes, plus certificate validators through the validation interfaces, that integrate with the rest of Signum just like the built-ins do.
-    See [Extensibility](extensibility.md) for how this works, and the [cursory signature scheme](examples.md#bring-your-own-signature-scheme) for a complete walkthrough.
+    Third-party libraries can add certificate extensions, attributes, names, OtherNames, policy qualifiers and CSR attributes, and plug in certificate validators through the validation interfaces. _Signum_ treats them exactly like its own.
+    [Extensibility](extensibility.md) explains how, and the [cursory signature scheme](examples.md#bring-your-own-signature-scheme) walks through a complete extension.
 
 ## Semantic Types and Representations
 
-Every PKIX type is a _semantic_ class that is independent of how it is encoded. The ASN.1 encoding is one _representation_ of it.
-A decoded value remembers the representation it came from and encodes back to exactly that representation.
-A value you construct yourself starts without one.
+Every PKIX type is a _semantic_ class: it models what a value means, independent of how it is encoded. The ASN.1
+encoding is one _representation_ of it. A decoded value remembers the representation it came from and encodes back to
+exactly that. A value you construct yourself starts without one.
 
 | Semantic type(s) | ASN.1 representation | Remembers its source when decoded |
 |:--|:--|:--|
@@ -52,83 +51,84 @@ A value you construct yourself starts without one.
 | `GeneralSubtree` | its ASN.1 structure | yes |
 | `TrustAnchor`, `TrustStore`, validation context and results | none: in-memory data and interfaces | not applicable |
 
-Read the [data structure overview in Indispensable](indispensable.md) for the core types and [Representations and Encoding](extensibility.md#representations-and-encoding)
-for how decoding, encoding and the retained source work.
+The core types and how decoding, encoding and the retained source work are covered in
+[Semantic Data Classes vs. Representations](indispensable.md#semantic-data-classes-vs-representations).
+[Representations and Encoding](extensibility.md#representations-and-encoding) has the rules for writing your own.
 
-Semantic equality ignores the retained source: a constructed value equals its decoded counterpart. The same holds for signed objects.
-A certificate or CSR you sign with a Supreme signer equals the one decoded from its encoding.
-Comparing signature algorithms ignores format-specific metadata such as the required curve of an ECDSA algorithm.
-The X.509 encoding does not carry it, so a decoded algorithm has none.
+Equality compares meaning and ignores the retained source, so a constructed value equals its decoded counterpart.
+Signed objects are no exception: a certificate or CSR you sign with a _Supreme_ signer equals the one decoded from its
+encoding. Signature algorithms compare without format-specific metadata, such as the curve an ECDSA algorithm is bound
+to. X.509 does not encode that curve, so a decoded algorithm cannot know it.
 
 ## Installation and Registry Ordering
 
-Typed extensions, names and attributes are registered as providers.
-`Signum.installPkix()` registers all built-in ones. **Call it before you parse any certificate, CSR, extension or name.**
-Otherwise they decode as generic values.
+Typed extensions, names and attributes come from providers, and `Signum.installPkix()` registers all the built-in
+ones. **Call it before you parse any certificate, CSR, extension or name.** Anything parsed earlier decodes as a generic
+value.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-install"
 ```
-1. Registers all built-in typed extensions, names and attributes. This must happen before anything is parsed.
-2. `BasicConstraints` is encoded to DER and decoded again as a generic `CertificateExtension`. With PKIX installed, the result is a `BasicConstraints` instance.
+1. Registers all built-in typed extensions, names and attributes, before anything is parsed.
+2. `BasicConstraints` goes to DER and comes back as a generic `CertificateExtension`. With PKIX installed, what comes back is a `BasicConstraints`.
 
-Custom providers register afterwards.
-The same call is needed in a program that signs certificates with _Supreme_: call `Signum.installSupreme()` as well.
-See [Extensibility](extensibility.md#registration-and-ordering) for the registry and its startup order.
+Your own providers register afterwards. If your program also signs certificates with _Supreme_, call
+`Signum.installSupreme()` as well. [Registration and Ordering](extensibility.md#registration-and-ordering) covers the
+registry and its startup order.
 
 ## Typed Extensions
 
-With PKIX installed, the extensions of a parsed certificate are instances of their typed classes.
-`findExtension<T>()` returns the typed extension, or `null` if the certificate has none.
-The certificate in the snippet below is the leaf of a chain issued by a third party.
+With PKIX installed, a parsed certificate's extensions are instances of their typed classes. `findExtension<T>()`
+fetches one, or returns `null` if the certificate has none. Here, we look at the leaf of a chain someone else issued:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-ext-read"
 ```
-1. `foreignChainPem` holds a PEM-encoded certificate chain issued by a third party. `.leaf` selects its end-entity certificate.
-2. Returns the typed extension, or `null` if the certificate has none. The type argument selects the extension.
+1. `foreignChainPem` holds a PEM-encoded certificate chain issued by a third party. `.leaf` is its end-entity certificate.
+2. The type argument picks the extension. The result is the typed extension, or `null` if there is none.
 3. This certificate has no `BasicConstraints` extension, so the result is `null`.
 
-To create an extension, call the constructor of its class and encode it. The `critical` flag has a default (`BasicConstraints` is critical unless you say otherwise).
-The [Mini PKI example](examples.md#mini-pki-certificate-chain-creation) uses the full set when issuing a certificate chain.
+Creating an extension is a constructor call. The `critical` flag has a sensible default per extension
+(`BasicConstraints` is critical unless you say otherwise). The [Mini PKI example](examples.md#mini-pki-certificate-chain-creation)
+uses the whole set to issue a certificate chain.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-ext-build"
 ```
-1. Constructs the extension from its fields. `critical` keeps its default, which is `true` for `BasicConstraints`.
+1. Builds the extension from its fields. `critical` keeps its default, `true` for `BasicConstraints`.
 2. Encodes the extension to DER.
-3. Decodes the DER bytes again. The result equals `constraints`, because semantic equality ignores the retained source.
+3. Decodes the DER bytes again. The result equals `constraints`, because equality ignores the retained source.
 
 ## Names
 
 ### Distinguished Names
 
-`Name.fromString` parses RFC 2253 strings, and `toRfc2253String()` writes them. The attributes are typed.
+`Name.fromString` parses RFC 2253 strings, and `toRfc2253String()` writes them. In between, every attribute is typed:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-dn-rfc2253"
 ```
 1. Parses an RFC 2253 string into a `Name` of typed attributes.
 2. Writes the name back as an RFC 2253 string.
-3. `Name.commonNames` collects the values of all `CommonName` attributes of the name.
-4. The last RDN of the string holds the country, which is a typed `Country` attribute.
+3. `Name.commonNames` collects the values of all `CommonName` attributes.
+4. The last RDN of the string holds the country, a typed `Country` attribute.
 
 ### General Names
 
-`GeneralName`s (as used in subject and issuer alternative names, name constraints and more) are typed, too.
-`OtherName` is an open family selected by OID. Register an `OtherNameAsn1Provider` to add your own.
+`GeneralName`s, as used in subject and issuer alternative names, name constraints and elsewhere, are typed, too.
+`OtherName` is an open family, keyed by OID: register an `OtherNameAsn1Provider` to add your own.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-generalnames"
 ```
-1. Builds typed general names, one per supported kind.
-2. `IPAddressName.fromString` accepts addresses and CIDR ranges, IPv4 and IPv6.
+1. One typed general name for every supported kind.
+2. `IPAddressName.fromString` accepts addresses and CIDR ranges, IPv4 and IPv6 alike.
 3. A `DirectoryName` wraps a full distinguished name.
 4. Wraps the names in a `SubjectAlternativeName` extension.
-5. Encodes the extension and decodes it again. The decoded general names keep their types.
+5. A round trip through DER. The decoded general names keep their types.
 
-Names that mean the same are equal, no matter whether you built them or decoded them.
-A `DNSName` never equals an `RFC822Name` with the same text.
+Names that mean the same are equal, whether you built them or decoded them. Names that only look the same are not:
+a `DNSName` never equals an `RFC822Name` with the same text.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-san-equality"
@@ -140,88 +140,91 @@ A `DNSName` never equals an `RFC822Name` with the same text.
 
 ## Unknown vs. Malformed Values
 
-Extensions, names and attributes that Signum has no provider for stay readable as _unknown_ values.
-The same happens to values of a known type whose payload is malformed.
-An unknown value keeps the exact bytes it was decoded from: you can still read its OID and critical flag, and it encodes back to identical bytes.
+Real-world certificates carry extensions nobody has heard of, and now and then one that is plain broken. _Signum_
+does not choke on either. Extensions, names and attributes without a provider stay readable as _unknown_ values, and
+so do values of a known type with a malformed payload. An unknown value keeps the exact bytes it was decoded from: you
+can still read its OID and critical flag, and it encodes back to identical bytes.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-unknown-retained"
 ```
 1. The DER encoding of a critical extension with an OID that nobody registered.
-2. Decodes the bytes. As no provider matches, the result is an unknown extension.
+2. Decodes the bytes. No provider matches, so the result is an unknown extension.
 3. The OID and the critical flag stay readable.
 4. Encodes the extension again.
-5. The re-encoded bytes are identical to the input. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
+5. The re-encoded bytes are identical to the input. This example runs as part of _Signum_'s test suite, which is why it asserts. Production code has no use for this line.
 
 !!! note
-    `CertificateExtension.Unknown` is marked as `@SignumInternals`, so you need an opt-in to refer to the class itself.
-    You do not need one to read, store or re-encode the extension.
+    `CertificateExtension.Unknown` is marked `@SignumInternals`, so naming the class itself needs an opt-in.
+    Reading, storing or re-encoding the extension does not.
 
-If you add a provider later, decode the retained source representation of the unknown value again to get the typed one.
-The [foreign PKI example](examples.md#working-with-someone-elses-pki) shows both cases on a certificate chain created by someone else.
+Registered the missing provider later? Decode the unknown value's retained source representation again, and you get
+the typed value. The [foreign PKI example](examples.md#working-with-someone-elses-pki) shows both cases on a certificate
+chain created by someone else.
 
 ## Trust Anchors and Trust Stores
 
 A `TrustAnchor` is either a `TrustAnchor.Certificate` or a `TrustAnchor.PublicKey` together with a name.
-`matchesCertificate` tells whether a certificate is the anchor itself (certificate anchors) or carries the anchor's key and subject (key anchors).
-The anchors in the snippet are created from the root of the foreign chain from above.
+`matchesCertificate` tells you whether a certificate is the anchor itself (certificate anchors) or carries the anchor's
+key and subject (key anchors). The snippet builds both kinds from the root of the foreign chain from above:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/TrustExamples.kt:pkix-trustanchor"
 ```
-1. `chain` is the foreign certificate chain from above, parsed leaf first. `.leaf` and `.root` select its ends.
+1. `chain` is the foreign certificate chain from above, parsed leaf first. `.leaf` and `.root` are its two ends.
 2. A certificate anchor trusts exactly this certificate.
 3. A key anchor trusts a public key together with the name it belongs to.
 4. Both anchors match the certificate they were created from.
 5. A certificate anchor does not match any other certificate.
 
-A `TrustStore` is a source of `TrustAnchor`s. `TrustStore(anchors)` wraps a fixed set; implement the interface to back it with something else.
+A `TrustStore` is a source of `TrustAnchor`s. `TrustStore(anchors)` wraps a fixed set. To back a store with anything
+else, implement the interface.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/TrustExamples.kt:pkix-truststore"
 ```
 1. The second certificate of the foreign chain from above, which is its root.
-2. Creates an anchor from it.
+2. Turns it into an anchor.
 3. Wraps a fixed set of anchors into a `TrustStore`.
 4. Reads the anchors back from the store.
 
-**Trust anchors and trust stores are data. Neither verifies signatures nor decides whether a chain is trustworthy.**
+**Trust anchors and trust stores are data. Neither verifies a signature nor decides whether a chain is trustworthy.**
 
 ## Validation Interfaces
 
-!!! warning
-    This version of Signum ships **no concrete certificate chain validator**. The module defines the interfaces below so that validators can plug in.
-    Do not assume that building a `TrustStore` or calling anything in this module validates a certificate path.
+!!! warning "No certificate path validation included"
+    _Signum_ ships **no certificate chain validator**. This module defines the interfaces below so that validators can plug in, but nothing in it validates a certificate path, building a `TrustStore` included.
     The validation API is annotated `@ExperimentalPkiApi` and requires an opt-in.
 
-* `CertificateChainValidator` has a single function, `validate`. It receives an `AnchoredCertificateChain` and a `CertificateValidationContext`.
-  It returns, for every certificate, the set of critical extension OIDs it processed, or throws a `CertificateException`.
-* `CertificateValidator` is the stateless specialization: implement `check` for a single certificate and use the default `validate`,
-  which applies `check` to each certificate on the path (ordered from trust anchor to leaf) and annotates a `CertificateException` with the index of the failing certificate.
+* `CertificateChainValidator` has a single function, `validate`, which takes an `AnchoredCertificateChain` and a `CertificateValidationContext`.
+  It returns the set of critical extension OIDs it processed for every certificate, or throws a `CertificateException`.
+* `CertificateValidator` is the stateless specialization. Implement `check` for a single certificate, and the default `validate`
+  applies it to each certificate on the path (from trust anchor to leaf) and tags a `CertificateException` with the index of the failing certificate.
 * `CertificateValidationContext` carries the validation date, the trust anchors, policy flags and the expected extended key usages.
 * `AnchoredCertificateChain` pairs a leaf-first certificate chain with the `TrustAnchor` it is anchored at. `ChainConstructor` builds such chains for a given chain and context.
 * `CertificateValidationResult` models the outcome of a validation run as `Success`, `Failure` (with `ValidatorFailure`s) or `BuildPathFailure` (one `Failure` per attempted chain).
 
-The following snippet is a deliberately tiny `CertificateValidator`. It rejects every certificate that lacks a chosen extension, and reports the extension as processed if it is critical.
-It runs through the default `validate`, once on a chain it accepts and once on a chain it rejects.
-It demonstrates the extension point, not path validation.
+Here is a deliberately tiny `CertificateValidator`. It rejects every certificate that lacks a chosen extension, and
+reports the extension as processed if it is critical. We run it through the default `validate` twice, once on a chain
+it accepts and once on a chain it rejects. It shows off the extension point; please do not mistake it for path
+validation.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/CertificateValidatorExamples.kt:pkix-validator-custom"
 ```
-1. Opts in to the experimental PKI API. The validator only needs the extension OID it requires.
-2. `check` is called for every certificate on the path and returns the OIDs of the critical extensions it processed.
-3. Looks for the required extension. If there is none, it throws a `CertificateException`, which rejects the certificate.
+1. Opts in to the experimental PKI API. All the validator needs is the OID of the extension it insists on.
+2. `check` runs for every certificate on the path and returns the OIDs of the critical extensions it processed.
+3. Looks for the required extension. Without it, a `CertificateException` rejects the certificate.
 4. Reports the extension as processed only if it is critical.
 5. Requires the `KeyUsage` extension.
 6. Runs the validator over a certificate chain with the default `validate`.
-7. Anchors the chain at its last certificate, which is the root.
+7. Anchors the chain at its last certificate, the root.
 8. `validate` applies `check` to every certificate on the path. The context carries the validation date (`validationDate`, a fixed instant) and the trust anchors.
-9. `accepted` is a leaf-first chain whose leaf carries a `KeyUsage` extension, so validation succeeds and returns the processed OIDs per certificate.
-10. `rejected` is a chain whose leaf lacks `KeyUsage`, so validation throws a `CertificateException`, captured here.
+9. `accepted` is a leaf-first chain whose leaf has a `KeyUsage` extension, so validation succeeds and returns the processed OIDs per certificate.
+10. `rejected` is a chain whose leaf lacks `KeyUsage`, so validation throws a `CertificateException`, which we capture here.
 
 ## Examples
 
 * [Mini PKI: certificate chain creation](examples.md#mini-pki-certificate-chain-creation): a root, an intermediate and a leaf certificate, signed with _Supreme_ signers
-* [CSR to certificate](examples.md#csr-to-certificate): a client creates a signed CSR with an extension request; a backend verifies it and issues a certificate
+* [CSR to certificate](examples.md#csr-to-certificate): a client creates a signed CSR with an extension request, and a back-end verifies it and issues a certificate
 * [Working with someone else's PKI](examples.md#working-with-someone-elses-pki): typed extensions, unknown extensions and byte-exact re-encoding of a foreign chain

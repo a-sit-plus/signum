@@ -18,7 +18,7 @@ val CertificateExamples by testSuite {
 
     test("core-cert-parse") {
         // --8<-- [start:core-cert-parse]
-        val certificate = Certificate.fromAsn1(CoreExampleFixtures.certificatePem) /* (1)! */
+        /* (1)! */ val certificate = Certificate.fromAsn1(CoreExampleFixtures.certificatePem)
         val tbs = certificate.tbsCertificate
         val subject = tbs.subjectName
         val validUntil = tbs.validUntil
@@ -35,16 +35,16 @@ val CertificateExamples by testSuite {
     test("core-cert-signature-check") {
         val certificate = Certificate.fromAsn1(CoreExampleFixtures.certificatePem)
         // --8<-- [start:core-cert-signature-check]
-        Signum.installSupreme() /* (1)! */
-        val verifier = certificate.verifier() /* (2)! */
-        val result = verifier.verify(certificate) /* (3)! */
+        /* (1)! */ Signum.installSupreme()
+        /* (2)! */ val verifier = certificate.verifier()
+        /* (3)! */ val result = verifier.verify(certificate)
         // --8<-- [end:core-cert-signature-check]
         result shouldBe SignatureVerifier.Success
     }
 
     test("core-csr-parse") {
         // --8<-- [start:core-csr-parse]
-        val csr = CertificationRequest.fromAsn1(CoreExampleFixtures.csrPem) /* (1)! */
+        /* (1)! */ val csr = CertificationRequest.fromAsn1(CoreExampleFixtures.csrPem)
         val subject = csr.tbsCsr.subjectName
         val publicKey = csr.publicKey
         val algorithm = csr.signatureAlgorithm
