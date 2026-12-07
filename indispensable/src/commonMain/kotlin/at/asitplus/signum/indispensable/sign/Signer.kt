@@ -109,6 +109,32 @@ suspend inline fun Signer.sign(data: ByteArray) =
 suspend inline fun Signer.sign(data: Sequence<ByteArray>) =
     sign(SignatureInput(data))
 
+/**
+ * Whether this signer can produce signatures for [algorithm]:
+ * * the signer's [Signer.signatureAlgorithm] [equalsCryptographically] equals [algorithm],
+ * * for ECDSA, the key is an [EcdsaPublicKey] on a curve that both [algorithm] and the signer's algorithm admit
+ *   ([EcdsaAlgorithm.matchesRequiredCurve]),
+ * * for RSA, the key is an [RsaPublicKey] of at least [RsaAlgorithm.minimumKeySize].
+ *
+ * Format-agnostic: JOSE and COSE use it to select a signer for a header algorithm.
+ */
+fun Signer.isCompatibleWith(algorithm: SignatureAlgorithm): Boolean {
+    if (!algorithm.equalsCryptographically(signatureAlgorithm)) return false
+    return when (algorithm) {
+        is EcdsaAlgorithm -> {
+            val curve = (publicKey as? EcdsaPublicKey)?.curve ?: return false
+            algorithm.matchesRequiredCurve(curve) &&
+                    (signatureAlgorithm as? EcdsaAlgorithm)?.matchesRequiredCurve(curve) == true
+        }
+
+        is RsaAlgorithm -> (publicKey as? RsaPublicKey)?.let {
+            it.bits.number >= algorithm.minimumKeySize.toUInt() * 8u
+        } == true
+
+        else -> true
+    }
+}
+
 /** Shorthand helper to create an [Certificate] by signing [tbsCertificate] */
 suspend fun Signer.sign(tbsCertificate: TbsCertificate): Certificate {
     val tbsAlgorithm = tbsCertificate.signatureAlgorithm

@@ -96,6 +96,10 @@ kotlin {
             implementation(libs.securerandom) //fix composite build
         }
 
+        commonTest.dependencies {
+            implementation(project(":supreme-mldsa"))
+        }
+
         if(hasAndroidSdk()) androidMain.dependencies {
             implementation("androidx.biometric:biometric:1.2.0-alpha05")
         }

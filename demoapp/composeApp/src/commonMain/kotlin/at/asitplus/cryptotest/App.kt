@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,9 +50,14 @@ import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.nativeDigest
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
+import at.asitplus.signum.indispensable.sign.mldsa.MlDsaParameterSet
+import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignatureAlgorithm
+import at.asitplus.signum.Signum
+import at.asitplus.signum.supreme.installSupremeMlDsa
 import at.asitplus.signum.dsl.PREFERRED
 import at.asitplus.signum.dsl.attestation
 import at.asitplus.signum.dsl.ec
+import at.asitplus.signum.dsl.mlDsa
 import at.asitplus.signum.dsl.factors
 import at.asitplus.signum.dsl.hardware
 import at.asitplus.signum.dsl.protection
@@ -87,6 +93,7 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.newSingleThreadContext
+import kotlin.io.encoding.Base64
 import kotlin.random.Random
 import kotlin.reflect.KProperty
 import kotlin.time.Duration.Companion.seconds
@@ -95,6 +102,9 @@ import kotlin.time.Duration.Companion.seconds
 /* because we also want it to work on the jvm;
 you don't need this workaround for ios/android, just use PlatformSigningProvider directly */
 expect val Provider: SigningProvider
+
+/** Why [Provider] cannot create keys for [parameterSet] on this device, or null if it can. */
+expect fun mlDsaUnsupportedReason(parameterSet: MlDsaParameterSet): String?
 
 const val ALIAS = "Bartschlüssel"
 val SIGNER_CONFIG: (SignerConfiguration.() -> Unit) = {
@@ -112,6 +122,9 @@ val SIGNER_CONFIG: (SignerConfiguration.() -> Unit) = {
 @OptIn(DelicateCoroutinesApi::class)
 val context = newSingleThreadContext("crypto").also { Napier.base(DebugAntilog()) }
 
+/** awesn1's ASN.1 viewer; it reads base64url-encoded DER from the URL fragment, which never leaves the browser. */
+const val ASN1_VIEWER_URL = "https://a-sit-plus.github.io/awesn1/viewer/#"
+
 private class getter<T>(private val fn: () -> T) {
     operator fun getValue(nothing: Nothing?, property: KProperty<*>): T = fn()
 }
@@ -123,6 +136,7 @@ private class getter<T>(private val fn: () -> T) {
 @Composable
 internal fun App() {
 
+    Signum.installSupremeMlDsa()
     AppTheme {
         var attestation by remember { mutableStateOf(false) }
         var biometricAuth by remember { mutableStateOf(" Disabled") }
@@ -133,8 +147,16 @@ internal fun App() {
             "RS1" to RsaAlgorithm(RsaAlgorithm.Padding.PKCS1, Digest.SHA1),
             "RS256" to RsaAlgorithm.withSHA256andPKCS1Padding,
             "RS384" to RsaAlgorithm.withSHA384andPKCS1Padding,
-            "RS512" to RsaAlgorithm.withSHA512andPKCS1Padding
+            "RS512" to RsaAlgorithm.withSHA512andPKCS1Padding,
+            "ML-DSA-65" to MlDsaSignatureAlgorithm.ML_DSA_65,
+            "ML-DSA-87" to MlDsaSignatureAlgorithm.ML_DSA_87,
         )
+        // Shown, but not selectable, if the device cannot create the key.
+        val unsupportedReasons = remember {
+            algos.mapNotNull { (name, alg) ->
+                (alg as? MlDsaSignatureAlgorithm)?.let { mlDsaUnsupportedReason(it.parameterSet) }?.let { name to it }
+            }.toMap()
+        }
         var keyAlgorithm by remember { mutableStateOf("ES256") }
         var inputData by remember { mutableStateOf("Foo") }
         var currentSigner by remember { mutableStateOf<Result<Signer>?>(null) }
@@ -150,9 +172,8 @@ internal fun App() {
                 }) ?: "<none>"
         }
         val currentAttestation by getter { (currentSigner?.getOrNull() as? Signer.Attestable<*>)?.attestation }
-        val currentAttestationStr by getter {
-            currentAttestation?.jsonEncoded?.also { Napier.d { "Current Attestation: $it" } } ?: ""
-        }
+        val currentAttestationDer by getter { currentAttestation?.let(::attestationDer) }
+        val currentAttestationStr by getter { currentAttestation?.jsonEncoded ?: "" }
         val signingPossible by getter { currentKey?.isSuccess == true }
         var signatureData by remember { mutableStateOf<Result<Signature>?>(null) }
         var ephemeralKey by remember {
@@ -322,8 +343,12 @@ internal fun App() {
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         algos.keys.forEach { algorithm ->
+                            val unsupported = unsupportedReasons[algorithm]
                             DropdownMenuItem(
-                                text = { Text(text = algorithm) },
+                                text = {
+                                    Text(text = unsupported?.let { "This device can't do $algorithm ($it)" } ?: algorithm)
+                                },
+                                enabled = unsupported == null,
                                 onClick = {
                                     keyAlgorithm = algorithm
                                     expanded = false
@@ -342,6 +367,9 @@ internal fun App() {
                         CoroutineScope(context).launch {
                             canGenerate = false
                             genTextOverride = "Creating…"
+                            // Results of the previous key must not be verified against the new one.
+                            signatureData = null
+                            verifyState = null
                             currentSigner = catchingUnwrapped {
                                 Provider.createSigningKey(ALIAS) {
 
@@ -365,14 +393,18 @@ internal fun App() {
                                             }
                                         }
 
+                                        is MlDsaSignatureAlgorithm -> {
+                                            this@createSigningKey.mlDsa {
+                                                parameterSet = alg.parameterSet
+                                            }
+                                        }
+
                                         else -> error("unreachable")
                                     }
 
                                     signer(SIGNER_CONFIG)
 
-                                    val timeout = runCatching {
-                                        biometricAuth.substringBefore("s").trim().toInt()
-                                    }.getOrNull()
+                                    val timeout = biometricAuth.substringBefore("s").trim().toIntOrNull()
 
                                     if (attestation || timeout != null) {
                                         hardware {
@@ -417,6 +449,8 @@ internal fun App() {
                         CoroutineScope(context).launch {
                             canGenerate = false
                             genTextOverride = "Loading…"
+                            signatureData = null
+                            verifyState = null
                             catchingUnwrapped { Provider.getSignerForKey(ALIAS, SIGNER_CONFIG) }.let {
                                 Napier.w { "Priv retrieved from native: $it" }
                                 currentSigner = it
@@ -446,6 +480,8 @@ internal fun App() {
                             currentSigner = null
                             signatureData = null
                             verifyState = null
+                            ephemeralKey = null
+                            agreedKey = null
                             canGenerate = true
                             genTextOverride = null
                         }
@@ -579,6 +615,19 @@ internal fun App() {
                     readOnly = true,
                     onValueChange = {},
                     label = { Text("Verification Result") })
+            }
+
+            currentAttestationDer?.let { der ->
+                val uriHandler = LocalUriHandler.current
+                Button(
+                    onClick = {
+                        val url = ASN1_VIEWER_URL + Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(der)
+                        Napier.i { "Opening attestation in the ASN.1 viewer: $url" }
+                        // Throws on devices without a browser.
+                        catchingUnwrapped { uriHandler.openUri(url) }.onFailure { Napier.e("Cannot open $url", it) }
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                ) { Text("Explore attestation proof") }
             }
 
             if (currentAttestation != null) {

@@ -1,7 +1,5 @@
 package at.asitplus.signum.supreme.sign
 
-import at.asitplus.signum.dsl.ec
-import at.asitplus.signum.dsl.rsa
 import at.asitplus.signum.indispensable.PrivateKey
 import at.asitplus.signum.indispensable.SecretExposure
 import at.asitplus.signum.indispensable.fromAsn1
@@ -72,26 +70,17 @@ val PrivateKeyCommonTests by matrixSuite {
             .verify(data, signature) shouldBe SignatureVerifier.Success
     }
 
-    "Export EC" {
-        val signer = Signer.Ephemeral { ec {} }
-        val privateKey = signer.exportPrivateKey()
-        signer.publicKey shouldBe privateKey.publicKey
+    signatureSuites("Export", TestSuites.REPRESENTATIVE, SignerTarget.EPHEMERAL) { suite ->
+        "the exported private key signs verifiably with the signer's public key" {
+            val signer = Signer.Ephemeral { suite.configure(this) }
+            val privateKey = signer.exportPrivateKey()
+            signer.publicKey shouldBe privateKey.publicKey
 
-        val data = Random.Default.nextBytes(1024)
-        val sig = signer.signatureAlgorithm.signerFor(privateKey).sign(data).signature
+            val data = Random.Default.nextBytes(1024)
+            val sig = signer.signatureAlgorithm.signerFor(privateKey).sign(data).signature
 
-        signer.signatureAlgorithm.verifierFor(signer.publicKey).verify(data, sig) shouldBe SignatureVerifier.Success
-    }
-
-    "Export RSA" {
-        val signer = Signer.Ephemeral { rsa {} }
-        val privateKey = signer.exportPrivateKey()
-        signer.publicKey shouldBe privateKey.publicKey
-
-        val data = Random.Default.nextBytes(1024)
-        val sig = signer.signatureAlgorithm.signerFor(privateKey).sign(data).signature
-
-        signer.signatureAlgorithm.verifierFor(signer.publicKey).verify(data, sig) shouldBe SignatureVerifier.Success
+            signer.signatureAlgorithm.verifierFor(signer.publicKey).verify(data, sig) shouldBe SignatureVerifier.Success
+        }
     }
 
     "Regressions" - {

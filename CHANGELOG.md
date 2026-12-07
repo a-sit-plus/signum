@@ -1,57 +1,86 @@
 # Changelog
 
 ## NEXT
-** This is a major refactor, opening up Signum for third-party extensions
+**This is a major refactor, opening up Signum for third-party extensions
 (any algorithm goes! any provider goes!, any platform goes!)
-at the cost of introducing breaking changes** 
+at the cost of introducing breaking changes**
 
 See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for how to upgrade from Signum 3.x / Supreme 0.x.
 
-* Align COSEF/JOSEF authentication APIs (**breaking**):
-    * Shared specialized-key conversion contracts and COSEF conversions return values directly and throw on failure; remove conversion-specific `getOrThrow()` calls
-    * Select same-algorithm signers by unambiguous key ID, preferring exact matches over unlabeled keys; reject registration ambiguity before signing
-    * Validate JOSE critical-header placement/references and serialized authentication parameters; signing requires explicit processing of critical extensions
-    * Use the validated wire `crit` labels for `CoseSigner` and `CoseMacCreator` callbacks, including labels omitted by the custom header model
-    * Decode typed COSE signatures eagerly, validate required ESP curve lengths, and add covariance and structural COSE_Sign equality
-    * Preserve existing valid wire encodings, authenticated bytes, and the tag-24 payload policy
+* Add ML-DSA-65 and ML-DSA-87 formats on all Indispensable targets via `indispensable-mldsa` and
+  signature operations for JVM, Android and iOS via `supreme-mldsa`, which brings `indispensable-mldsa`
+  and `supreme` with it.
+    * Publish `indispensable-mldsa` and `supreme-mldsa` with their own version (`mldsaVersion`, starting at 0.1.0),
+      depending on the matching `indispensable` and `supreme` versions.
+    * Contribute ML-DSA-65 and ML-DSA-87 to `SignatureAlgorithm.entries`. ML-DSA signature algorithms compare by
+      parameter set.
+    * Accept ASN.1 `NULL` algorithm parameters like absent ones in ML-DSA signature algorithm identifiers,
+      SubjectPublicKeyInfo and PKCS#8, also for JCA keys. Decoded values re-encode to the received bytes, newly
+      constructed ones omit parameters, and other parameter values are rejected. Reject ML-DSA signatures of the wrong
+      length when parsing. JCA keys and ASN.1 inputs share the same strict public-key decoding.
+    * `MlDsaParameterSet` exposes `publicKeyLength`, `signatureLength` and `expandedPrivateKeyLength` as `BitLength`.
+    * Encode and decode ML-DSA public keys as `did:key` (multicodecs `mldsa-65-pub` 0x1211 and `mldsa-87-pub` 0x1212,
+      with the raw FIPS 204 public key); add `MlDsaParameterSet.didCodec` and `MlDsaParameterSet.byDidCodec`.
+    * Add `MlDsaPrivateKey` with RFC 9881 PKCS#8 support for the seed, expanded-key and combined forms.
+      Decoded keys are `MlDsaPrivateKey.WithoutPublicKey`; attach a known public key with `withPublicKey(publicKey)`,
+      or derive it with `withPublicKey()` through an `MlDsaPublicKeyDerivationProvider` (`supreme-mldsa` registers
+      one on the JVM, Android and iOS). Ephemeral signers export `MlDsaPrivateKey.WithPublicKey`, `signerFor` accepts
+      it, and JCA private keys convert to and from it.
+    * Sign and generate keys in memory with Bouncy Castle on the JVM and Android (`supreme-mldsa` depends on it there),
+      and with CryptoKit on iOS (iOS 26 and later). Verify with the platform's ML-DSA where available (Android 17 and
+      later, JDK 24 and later), and with Bouncy Castle otherwise.
+    * Create persistent ML-DSA keys with the `mlDsa` signing-key option in the Android Keystore (Android 17 and later),
+      the iOS Keychain (through CryptoKit) and `JKSProvider`.
+    * On iOS, CryptoKit restores private keys only from their seed: `signerFor` and
+      `MlDsaPrivateKey.WithoutPublicKey.withPublicKey()` accept the RFC 9881 `seed` and `both` forms (CryptoKit checks
+      that the seed generates the public key, and the expanded key of the `both` form is not used), and ephemeral
+      signers export the seed. Keys with only the expanded key throw `UnsupportedCryptoException` on iOS.
+    * Do not support ML-DSA-44 (NIST security category 2): its keys and signatures decode as unknown.
 
-* awesn1 instead of indispensable-asn1
+* Reject RSA key generation with a public exponent of 3 or less with `IllegalArgumentException` on all targets and
+  providers (**breaking**): use `SigningKeyConfiguration.RSAConfiguration.F4` (the default). Deprecate
+  `SigningKeyConfiguration.RSAConfiguration.F0`. Keys with such exponents still decode and verify.
+
+* Replace `indispensable-asn1` and `indispensable-oids` with the external [awesn1](https://a-sit-plus.github.io/awesn1/)
+  library (**breaking**): _Indispensable_ exposes `at.asitplus.awesn1:crypto`, `at.asitplus.awesn1:oids` and
+  `at.asitplus.awesn1:kxs-io` as API dependencies, and the old artefacts are no longer published
 * Remove the unused `kotlinx-datetime` exports from Signum XCFrameworks (**breaking**)
 * Move `InvalidSignature` from Supreme (`at.asitplus.signum.supreme.sign`) to Indispensable (`at.asitplus.signum.indispensable.sign`), so that all signature verifiers, including third-party providers, share one failure type; a deprecated typealias remains in Supreme
-* publish javadoc redirect to save space
-* Make all provider functions `suspend`, so that providers can be backed by asynchronous or remote services (**breaking**):
-    * `InMemoryKeysProvider.createSignerForKey` and `SignatureVerifierProvider.verifierFor` are `suspend`; third-party implementations must add the `suspend` modifier to their overrides
+* Publish `javadoc` jars that only contain a README linking to the hosted API docs, to save space
+* Make signer and verifier lookup `suspend`, so that providers can be backed by asynchronous or remote services (**breaking**):
     * `SignatureAlgorithm.signerFor`, `EcdsaAlgorithm.signerFor` and `RsaAlgorithm.signerFor` are `suspend`
-    * `SignatureAlgorithm.verifierFor`, `SpecializedSignatureAlgorithm.verifierFor`, `Signer.makeVerifier`, `Certificate.verifier`, `TbsCertificate.verifier`, `CertificationRequest.verifier` and the deprecated `platformVerifierFor` are `suspend`
+    * `SignatureAlgorithm.verifierFor`, `SpecializedSignatureAlgorithm.verifierFor`, `Signer.makeVerifier` and the deprecated `platformVerifierFor` are `suspend`, as are the new `Certificate.verifier`, `TbsCertificate.verifier` and `CertificationRequest.verifier`
+    * Provider interface functions, such as `InMemoryKeysProvider.createSignerForKey` and `SignatureVerifierProvider.verifierFor`, are `suspend`
     * Supreme: `Encryptor.encrypt` (asymmetric) is `suspend`, like `Decryptor.decrypt`
 * Support coroutine cancellation when signing (from [#474](https://github.com/a-sit-plus/signum/pull/474) by AlonsoFloo):
     * Indispensable exposes `kotlinx-coroutines-core` as an API dependency on all targets
     * Android Keystore: cancelling `sign`, `keyAgreement` or `trySetupUninterruptedSigning` dismisses an open biometric prompt
     * iOS Keychain: cancelling `sign`, `keyAgreement` or `trySetupUninterruptedSigning` dismisses an open unlock prompt and throws `CancellationException`, not `UnlockFailed`; the cancelled authentication context is not reused
 * iOS Keychain:
-    * Continue looking up, detecting duplicates of, and deleting legacy bundle-id-tagged keys created before Supreme 0.14.0. New keys use bundle-id-free tags for sharing across app extensions.
-    * External providers can supply keys the Keychain cannot hold as a `SecKey` (e.g. CryptoKit Secure Enclave ML-DSA) through `IosKeychainOperationsProvider.generateOpaqueKey`, reusing Supreme's alias lifecycle, access control, unlock prompts and reuse, and App Attest binding
-    * Opaque signers bypass the `SecKey` path and can use `preAuthenticateOpaque` for fallback authentication
+    * External providers can supply keys the Keychain cannot hold as a `SecKey` (e.g. CryptoKit Secure Enclave ML-DSA) through `IosKeychainOperationsProvider.generateOpaqueKey`, reusing Supreme's alias lifecycle, access control, unlock prompts and reuse, and App Attest binding. Opaque signers bypass the `SecKey` path and can use `preAuthenticateOpaque` for fallback authentication
+    * Add `IosSigner.authenticationTimeout`, the key's authentication reuse window
     * Roll back persisted Keychain items when key creation fails. Apps and extensions sharing a Keychain access group must coordinate concurrent creation of the same alias.
+* Android Keystore:
+    * StrongBox `PREFERRED` keeps keys out of StrongBox (TEE, or software if `backing` allows) unless every StrongBox supports them (EC on P-256 or
+      RSA 2048 with public exponent 65537, with SHA-256 or no digest). StrongBox may create other keys and then refuse to
+      use them, as Titan M2 does for SHA-512 RSA signing. Use `REQUIRED` to put such keys into StrongBox anyway
+    * Roll back Android Key Store entries left by failed key creation
 * Rework `indispensable-josef` (**breaking**):
     * Remove monolithic `JwsHeader` implementation; replaced by `JwsHeader` interface
     * Remove deprecated `JwsSigned` (use `JwsCompact`), `JsonWebToken`, and related JWT/attestation models
-    * Separate decoded `JwsCompact<H, P>`, `JwsFlattened<H, P>`, and `JwsGeneral<H, P>` views from `JwsRaw` and nested `.Raw` wire representations, allowing raw parsing of custom headers and unsupported algorithms
-    * Replace `JwsHeader.Part` and `protectedHeader` constructor parameters with `JwsHeaderWrapped<H>` for combined headers and protected/unprotected member placement
-    * Typed access now uses `.typed<H, P>()`; `JwsTypedSerializerTemplate` takes header and payload serializers and creates concrete serializers through `jwsCompactSerializer()`, `jwsFlattenedSerializer()`, and `jwsGeneralSerializer()`
-    * Rename JWS conversions to `toCompact()`, `toFlattened()`, and `toGeneral()`
-    * Replace typed and callback signing factories with `JwsSigner`; make typed constructors and copying internal
+    * Separate decoded `JwsCompact<H, P>`, `JwsFlattened<H, P>`, and `JwsGeneral<H, P>` views (replacing `JwsTyped<J, P>` and its `JwsCompactTyped`, `JwsFlattenedTyped` and `JwsGeneralTyped` aliases) from `JwsRaw` and nested `.Raw` wire representations, allowing raw parsing of custom headers and unsupported algorithms
+    * Replace `JwsHeader.Part` and `protectedHeader` constructor parameters with `JwsHeaderWrapped<H>` for combined headers and protected/unprotected member placement; it validates the placement of and references in `crit`
+    * Typed access now uses `.typed<H, P>()`; add `JwsTypedSerializerTemplate`, which takes header and payload serializers and creates concrete serializers through `jwsCompactSerializer()`, `jwsFlattenedSerializer()`, and `jwsGeneralSerializer()`
+    * Rename JWS conversions `toJwsCompact()`, `toJwsFlattened()`, `toJwsGeneral()` (and `toJwsCompactTyped()`, `toJwsFlattenedTyped()`) to `toCompact()`, `toFlattened()`, and `toGeneral()`
+    * Replace typed and callback signing factories with `JwsSigner`; make typed constructors and copying internal. `JwsSigner` selects among same-algorithm signers by unambiguous key ID, preferring exact matches over unlabeled keys, and requires explicit processing of critical parameters (`processCritical`)
     * Remove `JwsCompactStringSerializer` and `JwsProtectedHeaderSerializer`; add `JwsCompactRawStringSerializer`
     * Rename the `serialFormat` parameter of `getPayload` to `payloadFormat`
     * Remove `JwsHeader.publicKey`, `keyAttestationParsed` and `verifierAttestationParsed`
-    * Deprecate `JweEncryption.text` in favour of `identifier`
     * JWK `crv` serialization supports P-256, P-384 and P-521; encoding a custom curve throws
-* Fix `SymmetricEncryptionAlgorithm.AES_128`/`AES_192`/`AES_256` GCM instances reporting no `authenticationTagSize` (and AES instances no `blockSize`) when an `AESDefinition` or `SymmetricEncryptionAlgorithm.AES` was the first symmetric type used in a process; encryption then failed with "Authenticated algorithms must provide their tag size"
 * COSE: `ECCurve.toCoseCurve()` throws `UnsupportedCryptoException` for curves without a COSE identifier
 * COSE: Add `CborRaw`, a read-only, byte-exact view of a single CBOR data item that retains all tags, for data of unknown structure
     * `CborRaw.deserialize()` validates the input strictly (definite lengths only, valid UTF-8, bounded nesting); `type`, `tags`, typed accessors, `items()`, `entries()` (order and duplicates preserved), `get()` and `unwrapEmbedded()` navigate it, and `decodeAs()` hands any part to a typed serializer
     * `CborRaw.ByteStringSerializer` (de)serializes CBOR embedded in a byte string; use it as the payload serializer of typed views such as `CoseSign1`/`CoseMac0`; raw messages also hold their unprotected headers as `CborRaw`
-    * Preserve unsigned integers through `ULong.MAX_VALUE` in inline unprotected headers
 * COSE payload decoding is deterministic (**breaking**):
     * Typed payloads are unwrapped only from a byte string tagged with 24, and are otherwise decoded as they are, instead of trying both. Payloads with trailing bytes are rejected
     * An empty byte string payload no longer decodes to `null`: `null` now means `nil` (a detached payload) only, a `ByteArray` payload is empty, and typed payloads fail to decode
@@ -69,14 +98,11 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Fractional seconds are retained when decoding; encoding still produces whole seconds
     * Non-finite and out-of-range values are rejected with a `SerializationException`
     * The deprecated `at.asitplus.signum.indispensable.cosef.InstantLongSerializer` now delegates to `at.asitplus.signum.indispensable.io.InstantLongSerializer`
-* `EphemeralKey` has been retired. Use `Signer.Ephemeral` instead.
-* Remove `KmmResult` wrappers from key and algorithm conversions, JOSE and COSE codecs, and encryption and decryption. These APIs return values directly and throw on failure. Remove the corresponding `getOrThrow()` calls.
+* Retire `EphemeralKey` (**breaking**): use `Signer.Ephemeral` instead
+* Remove `KmmResult` wrappers from key and algorithm conversions (including specialized-key conversions), JOSE and COSE codecs, and encryption and decryption (**breaking**). These APIs return values directly and throw on failure. Remove the corresponding `getOrThrow()` calls.
 * Compile with Kotlin's return value checker (`-Xreturn-value-checker=full`) instead of relying on `KmmResult`: Signum's API is marked must-use, and functions whose result may be ignored, such as `SignatureVerifier.verify`, carry `@IgnorableReturnValue`. Enable `-Xreturn-value-checker=check` in your build to get warnings for ignored results
 * Change `Base64Strict` and `Base64UrlStrict` to no longer be lenient during de-/encoding.
 * Extend provider contracts for custom curves, ECDH and signature verification. Allow external symmetric and asymmetric encryption algorithm types with their own operations.
-* Add ordered provider dispatch for PKIX `OtherName` values and retain unrecognized ASN.1 values as generic DER data
-* Expose the iOS authentication timeout in the signing configuration
-* Rename public signing and verification types to remove redundant `Crypto` prefixes
 * Reshape the core data types (**breaking**; deprecated typealiases remain where noted):
     * `CryptoPublicKey`, `CryptoPrivateKey` and `CryptoSignature` become the interfaces `PublicKey`, `PrivateKey` and `Signature`, with `EcdsaPublicKey`/`RsaPublicKey`, `EcdsaPrivateKey`/`RsaPrivateKey` and `EcdsaSignature`/`RsaSignature` in `at.asitplus.signum.indispensable.sign` (deprecated typealiases remain). Keys and signatures are no longer kotlinx-serializable
     * `SignatureAlgorithm.ECDSA`/`.RSA` become `EcdsaAlgorithm`/`RsaAlgorithm` in `at.asitplus.signum.indispensable.sign` (deprecated typealiases and `ECDSAwithSHA*`/`RSAwithSHA*` constants remain); `RSAPadding` (signatures) becomes `RsaAlgorithm.Padding`
@@ -87,6 +113,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Remove `CryptoException`; `UnsupportedCryptoException` now extends `UnsupportedOperationException` and `CryptoOperationFailed` extends `RuntimeException`
 * Certificates and CSRs (**breaking**):
     * New module `indispensable-pkix` with typed certificate extensions, general names, X.500 attributes, trust anchors, trust stores and certificate validation interfaces. Call `Signum.installPkix()` to decode these into their typed classes; otherwise, they are retained as generic values
+    * Decode PKIX `OtherName` values through ordered provider dispatch, and retain unrecognized ASN.1 values as generic DER data
     * `X509Certificate` becomes `Certificate`, `Pkcs10CertificationRequest` becomes `CertificationRequest`, `Pkcs10CertificationRequestAttribute` becomes `CsrAttribute` and `X509CertificateExtension` becomes `CertificateExtension`
     * `TbsCertificate` takes a `BigInteger` serial number, a `SignatureAlgorithm`, `Name`s instead of lists of `RelativeDistinguishedName`s, `Instant` validity and a `PublicKey`; `TbsCertificationRequest` takes a `Name` and a `PublicKey`, and has a convenience constructor for requested extensions
     * Add `Name.commonNames` to read the common names of a distinguished name
@@ -103,22 +130,26 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * DSL types move to `at.asitplus.signum.dsl`, and the DSL accessors (`ec`, `rsa`, `hardware`, `purposes`, …) are extension properties that need to be imported from there
     * `Signum.installSupreme()` must be called before using any Supreme operation
     * `JKSProvider` is now also available on Android
+    * Fix ECDSA verification on JVM, Android and iOS accepting zero-padded IEEE P1363 signatures (e.g. a curveless COSE
+      `ES256` signature with 33-byte scalars): every built-in ECDSA verifier now throws `InvalidSignature` for an
+      `EcdsaSignature.DefiniteLength` whose scalar length differs from the key curve's, and for an
+      `EcdsaSignature.IndefiniteLength` whose scalars do not fit the curve. The Kotlin verifier threw
+      `IllegalArgumentException` in these cases
+    * Reject RSA signatures that are not exactly as long as the modulus (RFC 8017 Section 8.2.2) with `InvalidSignature`
+      in the JVM, Android and iOS verifiers, instead of relying on the platform API (whose JCA providers threw their own
+      exception types)
 * Add the `@SignumInternals` opt-in for declarations that are only public for technical reasons
 * Remove `JsonWebKey.fromIosEncoded`, `CoseKey.fromIosEncoded` and the deprecated `at.asitplus.signum.indispensable.josef.io.InstantLongSerializer`
 * Provider selection and algorithm extensibility:
+    * Try the next provider after a null result or a non-fatal failure (digest and MAC lookup stop once the input iterator has been obtained). Collect failures in lookup order on exhaustion, identify requests by type, and render opaque values using type metadata only. `UnsupportedCryptoException` opts out of coroutine stack-trace recovery, so the collected failures stay attached when it crosses coroutine boundaries.
+    * Provider registration must not race with provider lookups
     * Route typed SPKI conversion for non-built-in EC curves through registered public-key codecs
     * Select ECDH-capable provider results for ephemeral ECDH and private-key agreement. Fall back to the built-in NIST JCA mapping when registered providers decline.
-    * Let each `AESDefinition` enumerate its own instances and aggregate presets at the root. Skip providers that fail non-fatally while contributing `entries`.
-    * Compare ECDSA required curves by identity in equality, matching curve selection
     * Add `SignatureAlgorithm.equalsCryptographically` and `cryptographicHashCode`, which ignore format-specific metadata such as an ECDSA required curve. Certificates and CSRs compare and hash their signature algorithms this way, so values signed with a curve-bound signer equal their decoded X.509 form, and decoded `TbsCertificate`s can be signed and verified with curve-bound signers and verifiers
-    * Try the next provider after a null result or a non-fatal failure. Collect failures in lookup order on exhaustion, identify requests by type, and render opaque values using type metadata only. `UnsupportedCryptoException` opts out of coroutine stack-trace recovery, so the collected failures stay attached when it crosses coroutine boundaries.
-    * Stop digest and MAC lookup on a failure after the input iterator has been obtained.
     * Preserve unsupported PKCS#8 as byte-exact `PrivateKey.Unknown` values.
-    * Roll back Android Key Store entries left by failed key creation.
-    * Make `JavaKeyStoreOperationsProvider.createKeyPair` and `getJKSSigner` suspending (**breaking**). Add `suspend` to overrides. JKS publishes an alias after key creation and signer resolution succeed, and concurrent creates for the alias preserve the first successful entry.
-    * Provider registration must not race with provider lookups
+    * Add `JavaKeyStoreOperationsProvider` (with `suspend` `createKeyPair` and `getJKSSigner`) for further key types in `JKSProvider`. JKS publishes an alias after key creation and signer resolution succeed, and concurrent creates for the alias preserve the first successful entry.
 * Provider-backed `entries` (**breaking**):
-    * Remove the `Enumerable` marker interface. `Enumeration<out T>` now means "currently known values" (built-ins plus registered providers' contributions, not exhaustive), returns `Set<T>`, and may be provider-backed
+    * Remove the `Enumerable` marker interface. `Enumeration<out T>` now means "currently known values" (built-ins plus registered providers' contributions, not exhaustive), returns `Set<T>`, and may be provider-backed. Providers that fail non-fatally while contributing `entries` are skipped
     * Add `SignatureAlgorithm.entries`, collected from the new defaulted `Asn1SignatureAlgorithmProvider.knownAlgorithms`. `EcdsaAlgorithm.entries` and `RsaAlgorithm.entries` are views of it
     * Add `ECCurveProvider`. `ECCurve.entries` is provider-backed and returns `Set<ECCurve>`; `ECCurve.withOid` and `ECCurve.valueOf` search it and return `ECCurve`
     * Remove `ECCurve.of(bits)`
@@ -126,19 +157,21 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * `BlockCipher.ModeOfOperation` no longer exposes enum-like API (`values()`, `valueOf()`, `ordinal`, `name`). Its `entries` are derived from `SymmetricEncryptionAlgorithm.entries`
 * Dependency Updates:
     * Kotlin 2.4.21
+    * KmmResult 2.0.0
     * Bouncy Castle 1.87
     * multibase 1.4.1
     * kotlinx.serialization 1.13.0
     * kotlinx.io 0.9.3
     * bignum 0.4.0
+    * New: awesn1 0.10.1; cidre 0.4.0 and uri-kmp 0.0.21 (API dependencies of `indispensable-pkix`)
 * COSE messages modeled after _Indispensable Josef_ (**breaking**), building on Srdjan Stjepanovic's contributions in PRs [#506](https://github.com/a-sit-plus/signum/pull/506) and [#507](https://github.com/a-sit-plus/signum/pull/507)
     * `CoseHeader` is an interface. Applications define one annotated model per header, covering both buckets; reusable `X5ChainSerializer` and `CriticalHeadersSerializer` handle special properties. `EmptyCoseHeader` is the header without parameters
     * Add `CoseHeaderWrapped<H>`, mirroring `JwsHeaderWrapped`: a header with the labels placed in the unprotected bucket (`unprotectedLabels`); `fromParts` decodes the union of received buckets
     * Add raw messages `CoseSign1.Raw`, `CoseMac0.Raw` and `CoseSign.Raw` (with `CoseSign.SignatureRaw`), which hold unprotected headers as `CborRaw`. `Raw(bytes)` (accepting an outer COSE tag) and `encodeToByteArray()` are byte-exact, including unprotected parameters no model declares; `getPayload()` decodes the payload
-    * Add typed views `CoseSign1<H, P>`, `CoseMac0<H, P>` and `CoseSign<H, S, P>` with the sealed base `CoseTyped`, created with `Raw.typed()` or `CoseSign1<H, P>(bytes)` etc., and `CoseTypedSerializerTemplate` for their serializers. Typed views serialize through their raw message
-    * Embedded inline in another serializable class, a COSE message's unprotected headers are rebuilt item by item, as kotlinx-serialization cannot access their bytes: CBOR tags inside them are lost and their encoding is normalized. Protected headers and payloads stay byte-exact
-    * Add `CoseSigner` (`sign1`, `sign`) and `CoseMacCreator` (`mac0`), taking a header with `unprotectedLabels` or a `CoseHeaderWrapped`; `COSE_Sign` keeps ordered signatures, separate body and signature headers, and one serialized payload
-    * Retain received protected/payload bytes for authentication and typed reserialization, including detached versus attached-empty payloads. Typed payload creation keeps the legacy tag-24 policy
+    * Add typed views `CoseSign1<H, P>`, `CoseMac0<H, P>` and `CoseSign<H, S, P>` with the sealed base `CoseTyped`, created with `Raw.typed()` or `CoseSign1<H, P>(bytes)` etc., and `CoseTypedSerializerTemplate` for their serializers. Typed views decode their signatures eagerly and serialize through their raw message
+    * Embedded inline in another serializable class, a COSE message's unprotected headers are rebuilt item by item, as kotlinx-serialization cannot access their bytes: CBOR tags inside them are lost and their encoding is normalized (unsigned integers are preserved through `ULong.MAX_VALUE`). Protected headers and payloads stay byte-exact
+    * Add `CoseSigner` (`sign1`, `sign`) and `CoseMacCreator` (`mac0`), taking a header with `unprotectedLabels` or a `CoseHeaderWrapped`; `COSE_Sign` keeps ordered signatures, separate body and signature headers, and one serialized payload. Like `JwsSigner`, `CoseSigner` selects among same-algorithm signers by key ID, and both require explicit processing of the encoded `crit` labels (`processCritical`)
+    * Retain received protected/payload bytes for authentication and typed reserialization, including detached versus attached-empty payloads, instead of re-encoding the parsed header as `CoseSigned`/`CoseMac` did. Typed payload creation keeps the tag-24 policy
     * Check both buckets over all labels, including undeclared ones: reject duplicate labels, bucket overlaps, non-protected or dangling `crit` references, `IV` with `Partial IV`, algorithm/curve/key-ID mismatches, and unprocessed critical parameters before signing
     * Add `CwtClaims` for application-owned CWT implementations; `CborWebToken` implements it
     * Remove the legacy signed/MAC factories, `CoseSigned`, `CoseMac`, `CoseBytes`, `CoseInput` and `CoseHeaderSerializer`. See the [migration guide](https://a-sit-plus.github.io/signum/migration/#cose-indispensable-cosef)
@@ -176,7 +209,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * Rework JWS support around explicit compact, flattened, and general representations
     * Add sealed `JWS` support with dedicated `JwsCompact`, `JwsFlattened`, `JwsGeneral`
     * Add conversions between compact, flattened, and general JWS representations
-    * Represent protected and unprotected header fragments explicitly via `JwsHeader.Part`, merging them into a `JwsHeaderMonolith` only when the combined header is valid
+    * Represent protected and unprotected header fragments explicitly via `JwsHeader.Part`, merging them into a `JwsHeader` only when the combined header is valid
     * Parse `JwsHeader.attestationJwt` and `JwsHeader.keyAttestation` as `JwsCompact` instead of raw strings
     * Deprecate `JwsSigned` in favor of `JwsCompact`
     * Typed payloads remain supported via `JwsTyped`
@@ -345,7 +378,7 @@ Fix Android target pulling in JDK-21-specifics ([KT-71375](https://youtrack.jetb
     * `SymmetricKey.toJsonWebKey` now returns `KmmResult`
     * `SymmetricEncryptionAlgorithm.toJweKwAlgorithm` now returns `KmmResult`
     * `SymmetricEncryptionAlgorithm.toJweEncryptionAlgorithm` removed
-* In `JwsHeaderMonolith` add property `vcTypeMetadata` with key `vctm`, see [SD-JWT VC](https://www.ietf.org/archive/id/draft-ietf-oauth-sd-jwt-vc-10.html#name-sd-jwt-vc-type-metadata)
+* In `JwsHeader` add property `vcTypeMetadata` with key `vctm`, see [SD-JWT VC](https://www.ietf.org/archive/id/draft-ietf-oauth-sd-jwt-vc-10.html#name-sd-jwt-vc-type-metadata)
 * Dependency Updates:
     * Kotlin 2.2.0
     * AGP 8.10.0
@@ -461,13 +494,13 @@ Fix Android target pulling in JDK-21-specifics ([KT-71375](https://youtrack.jetb
     * `Asn1Element.Companion.parse`
     * `Asn1Element.Companion.decodeFromDerHexString`
     * `Asn1Element.asPrimitiveOctetString`
-    * `PublicKey.fromJcaPublicKey`
-    * `PublicKey.RSA.fromJcaPublicKey`
-    * `PublicKey.EC.fromJcaPublicKey`
-    * `Signature.invoke`
-    * `PublicKey.RSA(n: ByteArray, e: ByteArray)`
-    * `PublicKey.EC(curve: ECCurve, x: ByteArray, usePositiveY: Boolean)`
-    * `PublicKey.EC(curve: ECCurve, x: ByteArray, y: ByteArray)`
+    * `CryptoPublicKey.fromJcaPublicKey`
+    * `CryptoPublicKey.RSA.fromJcaPublicKey`
+    * `CryptoPublicKey.EC.fromJcaPublicKey`
+    * `CryptoSignature.invoke`
+    * `CryptoPublicKey.RSA(n: ByteArray, e: ByteArray)`
+    * `CryptoPublicKey.EC(curve: ECCurve, x: ByteArray, usePositiveY: Boolean)`
+    * `CryptoPublicKey.EC(curve: ECCurve, x: ByteArray, y: ByteArray)`
     * `ECCurve.keyLengthBits`
     * `ECCurve.coordinateLengthBytes`
     * `ECCurve.signatureLengthBytes`
@@ -489,7 +522,7 @@ Fix Android target pulling in JDK-21-specifics ([KT-71375](https://youtrack.jetb
 * Performance optimization: Instantiate fewer `KmmResult`s
 * Move `PemEncodable`/`PemDecodable` from _indispensable_ to _indispensable-asn1_ module.
 * More comprehensive PEM encoding/decoding support:
-    * `PublicKey`
+    * `CryptoPublicKey`
         * Note that PKCS1 encoding of RSA keys is not supported as it is discouraged (decoding is supported)
         * ANSI encoding and decoding is also unsupported, because decoding requires context and encoding this way is incomplete
     * `X509Certificate`
@@ -509,7 +542,7 @@ Fix Android target pulling in JDK-21-specifics ([KT-71375](https://youtrack.jetb
     * Create new `CoseSigned` objects by calling `CoseSigned.create()` instead of using a constructor
     * Prepare COSE signature input by calling `CoseSigned.prepare()`
     * In `CoseSigned`, member `protectedHeader` is now a `CoseHeader`, not a `ByteStringWrapper<CoseHeader>`
-    * In `CoseSigned`, member `rawSignature` (`ByteArray`) is now `signature` (`Signature.RawByteEncodable`)
+    * In `CoseSigned`, member `rawSignature` (`ByteArray`) is now `signature` (`CryptoSignature.RawByteEncodable`)
 
 ### 3.11.1 (Supreme 0.6.1)
 
@@ -524,7 +557,7 @@ Fix Android target pulling in JDK-21-specifics ([KT-71375](https://youtrack.jetb
     * Additional constructor methods: `fromByteArray`, `fromUnsignedByteArray`
     * Additional instance methods: `isZero`, `magnitude`, `bitLength`
     * Additional conversion methods for Java BigInteger and iospin BigInteger
-* Refactor `PublicKey.Rsa` to use `Asn1Integer`
+* Refactor `CryptoPublicKey.Rsa` to use `Asn1Integer`
     * Fixes JWS/COSE encoding for non-standard exponents (with MSBit 1)
 * Add type parameter to `CoseSigned` for its payload (tagging with tag 24 when necessary)
     * Changes primary constructor visibility to `internal` to check for `ByteStringWrapper` as payload type, which shall be rejected
@@ -560,7 +593,7 @@ The public API remains _almost_ unchanged. Breaking API changes are:
 
 * Some parsing methods migrating from a `ByteIterator` to kotlinx-io `Source`
 * Move `ensureSize` from package `asn1` to `misc`
-* Change CSR to take an actual `Signature` instead of a ByteArray
+* Change CSR to take an actual `CryptoSignature` instead of a ByteArray
 * Remove Legacy iOS Attestation
 * Add type parameter to `JwsSigned` for its payload
 * Add type parameter to `JweDecrypted` for its payload
@@ -597,7 +630,7 @@ The full list of changes is:
 * KmmResult 1.9.0
 * Multibase 1.2.1
 * Introduce generic tag assertion to `Asn1Element`
-* Change CSR to take an actual `Signature` instead of a ByteArray
+* Change CSR to take an actual `CryptoSignature` instead of a ByteArray
 * Introduce shorthand to create CSR from TbsCSR
 * Introduce shorthand to create certificate from TbsCertificate
 * Remove requirement from CSR to have certificate extensions
@@ -625,7 +658,7 @@ The full list of changes is:
 
 * Move `Attestation` from Supreme to Indispensable
 * Rename `parse()` to `deserialize()` in `JwsSigned` and `JweEncrypted` to align with COSE
-* Rename `PublicKey.Rsa` -> `PublicKey.RSA` for consistency reasons
+* Rename `CryptoPublicKey.Rsa` -> `CryptoPublicKey.RSA` for consistency reasons
 * Add HMAC JCA names, properties used in JSON Web Encryption
 
 ### 3.8.2 (Supreme 0.3.2)
@@ -762,25 +795,25 @@ The full list of changes is:
 
 * Move `curve` from `CryptoAlgorithm` to `JwsAlgorithm`
 * Don't assume curve information for the X.509 signature when, in fact, none exists
-    * `Signature`s in X.509 are now indefinite length
+    * `CryptoSignature`s in X.509 are now indefinite length
 
 **Changes**
 
 * Always DID-encode keys in compressed form (but keep decoding support)
 * Rename `CryptoAlgorithm` to `X509SignatureAlgorithm` to better describe what it is
     * Rename `toCryptoAlgorithm` to `toX509SignatureAlgorithm` accordingly
-* Rework Signature to two-dimensional interface:
-    * Signature <- {EC <- {IndefiniteLength, DefiniteLength}, RsaOrHmac}
-    * Signature <- {RawByteEncodable <- {EC.DefiniteLength, RsaOrHmac}, NotRawByteEncodable <- EC.IndefiniteLength}
+* Rework CryptoSignature to two-dimensional interface:
+    * CryptoSignature <- {EC <- {IndefiniteLength, DefiniteLength}, RsaOrHmac}
+    * CryptoSignature <- {RawByteEncodable <- {EC.DefiniteLength, RsaOrHmac}, NotRawByteEncodable <- EC.IndefiniteLength}
 
 ### 3.1.0
 
 **Fixes**
 
-* Standardize class names: `Ec` -> `EcdsaVerifier` everywhere
-* Fix an edge case where very small `r`/`s` in `Signature.EC` would be corrupted
+* Standardize class names: `Ec` -> `EC` everywhere
+* Fix an edge case where very small `r`/`s` in `CryptoSignature.EC` would be corrupted
 * Remove bogus ASN.1 encoding from JWS Algorithms
-    * `Signature.EC` now requires specification of a curve or size when reading raw bytes
+    * `CryptoSignature.EC` now requires specification of a curve or size when reading raw bytes
 
 **Features**
 
@@ -788,7 +821,7 @@ The full list of changes is:
 * Expose `generator`, `order` and `cofactor` of `ECCurve`
 * Extend list of values in `JweAlgorithm` and `JweEncryption`
 * Extend properties in `JweHeader`
-* Extend properties in `JwsHeaderMonolith`
+* Extend properties in `JwsHeader`
 * **BREAKING CHANGE:** Completely revamp the ASN.1 builder DSL
     * explicitly require `+` to add some ASN.1 element to a builder
     * Make convenience functions like `Bool(<boolean value>)`work stand-alone
@@ -809,8 +842,8 @@ The full list of changes is:
 
 * Restructure and fix `RelativeDistinguishedName`. **THIS IS A BREAKING CHANGE**
 * Fix `Asn1Time` not truncating to seconds
-* Fix parsing of Signature when decoding Certificates
-* Remove bogus `serialize()` function from `Signature`  **THIS IS A BREAKING CHANGE**
+* Fix parsing of CryptoSignature when decoding Certificates
+* Remove bogus `serialize()` function from `CryptoSignature`  **THIS IS A BREAKING CHANGE**
 
 
 **Features**
@@ -821,7 +854,7 @@ The full list of changes is:
 * Add `header` to constructor parameters of `JweEncrypted`
 * Extend properties of `JsonWebKey`
 * Introduce `CertificateChain` typealias with `.leaf` and `.root` convenience properties
-* Use `CertificateChain` inside `JwsHeaderMonolith` instead of `Array<ByteArray>'
+* Use `CertificateChain` inside `JwsHeader` instead of `Array<ByteArray>'
 * Use `CertificateChain` inside `JsonWebKey` instead of `Array<ByteArray>'
 
 * SubjectAltNames and IssuerAltNames:
@@ -863,10 +896,10 @@ The full list of changes is:
 * Rename `JsonWebKey.fromKeyId` to `JsonWebKey.fromDid`
 
 ### 2.3.0
-* Change `PublicKey.toJsonWebKey()` return type from `KmmResult<JsonWebKey>` to `JsonWebKey`
-* Add `Signature.parseFromJca` function
-* Refactor `PublicKey.keyID` to `PublicKey.didEncoded` to better reflect what it actually is
-* Rename `PublicKey.fromKeyId` to `PublicKey.fromDid`
+* Change `CryptoPublicKey.toJsonWebKey()` return type from `KmmResult<JsonWebKey>` to `JsonWebKey`
+* Add `CryptoSignature.parseFromJca` function
+* Refactor `CryptoPublicKey.keyID` to `CryptoPublicKey.didEncoded` to better reflect what it actually is
+* Rename `CryptoPublicKey.fromKeyId` to `CryptoPublicKey.fromDid`
 
 ### 2.2.1
 * Update conventions
@@ -877,12 +910,12 @@ The full list of changes is:
 * Dependency Updates
     * KmmResult 1.5.4
 * Refactor `MultiBaseHelper` to only handle conversion
-* Change `JwsHeader.publicKey` from JsonWebKey to PublicKey
+* Change `JwsHeader.publicKey` from JsonWebKey to CryptoPublicKey
 * Remove `SignatureValueLength` parameters from JWS & COSE Algorithm Enum class
 * Remove deprecated functions
 * Rename `Jws` classes
     * New `CryptoAlgorithm` class
-    * New `Signature` class for easy Asn1 - RawByteArray conversion
+    * New `CryptoSignature` class for easy Asn1 - RawByteArray conversion
 * Rename function in file `JcaExtensions.kt` from `.toPublicKey` to `.toJcaPublicKey` to reflect connection to JVM
 * Remove VcLib-specific constants
 
@@ -898,7 +931,7 @@ The full list of changes is:
     * Throw `IllegalArgumentException` for input-related errors
     * Add `xxxOrNull()` functions for all encoding/decoding/parsing functions
     * Add `xxxSafe()` functions to encapsulate encoding/decoding in `KmmResult`
-    * Return `KmmResult` for conversions between different key representations ( i.e. `PublicKey`, `CoseKey` and `JsonWebKey`)
+    * Return `KmmResult` for conversions between different key representations ( i.e. `CryptoPublicKey`, `CoseKey` and `JsonWebKey`)
 
 
 ### 2.0.0

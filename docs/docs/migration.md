@@ -1198,6 +1198,7 @@ distinction between attached and detached payloads are unchanged. The read-only 
 * The iOS Keychain continues to find and delete legacy bundle-id-tagged keys created before Supreme 0.14.0. Apps and extensions sharing an access group must coordinate concurrent creation of the same alias. Failed key creation is rolled back.
 * `@SignumInternals` marks declarations that are public only for technical reasons and requires an explicit opt-in. PKIX validators use `@ExperimentalPkiApi`.
 * `@Throws(Throwable::class)` is added to codec and conversion functions, so that Swift and Objective-C callers can observe thrown failures.
+* Generating an RSA key with a public exponent of 3 or less (`publicExponent = RSAConfiguration.F0`) throws `IllegalArgumentException` on every platform before any key is generated; on some platforms the exponent used to be ignored. Use the default, `F4`. `F0` is deprecated. Existing keys with such exponents still decode and verify.
 
 ## Dependency Notes
 

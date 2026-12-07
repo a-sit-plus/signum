@@ -142,8 +142,11 @@ interface AndroidKeyStoreOperationsProvider {
         return when (strongBoxPreference) {
             REQUIRED ->
                 generate(true)
+            // StrongBox may accept keys it cannot use: Titan M2 creates SHA-512 RSA keys, then refuses to sign
+            // (INVALID_ARGUMENT). So PREFERRED only picks StrongBox where it is guaranteed to work.
             PREFERRED ->
-                try { generate(true) }
+                if (!strongBoxGuaranteedFor(config)) generate(false)
+                else try { generate(true) }
                 catch (_: StrongBoxUnavailableException) { generate(false) }
             DISCOURAGED, null ->
                 generate(false)
@@ -178,6 +181,20 @@ interface AndroidKeyStoreOperationsProvider {
                                  config: AndroidSignerConfiguration, publicKey: PublicKey,
                                  attestation: AndroidKeystoreAttestation?): AndroidKeystoreSigner?
 }
+
+/**
+ * Whether every StrongBox is required to support keys of [config], so that [PREFERRED] may select StrongBox for them.
+ * Android Keystore guarantees StrongBox only for EC keys on P-256 and RSA 2048 keys with public exponent 65537, with
+ * SHA-256 or no digest. Other algorithms are left to [AndroidKeyStoreOperationsProvider.supportsStrongBox].
+ */
+private fun strongBoxGuaranteedFor(config: AndroidSigningKeyConfiguration): Boolean =
+    when (val spec = DSL.options(config.ec, config.rsa)) {
+        is SigningKeyConfiguration.ECConfiguration ->
+            spec.curve == ECCurve.SECP_256_R_1 && spec.digests.all { it == null || it == Digest.SHA256 }
+        is SigningKeyConfiguration.RSAConfiguration ->
+            spec.bits == 2048 && spec.publicExponent == SigningKeyConfiguration.RSAConfiguration.F4 && spec.digests.all { it == Digest.SHA256 }
+        else -> true
+    }
 
 private fun getAndroidKeystoreRSAParams(digest: Digest): RsaAlgorithm.Parameters<*> =
     RsaAlgorithm.Parameters.PssPadded(

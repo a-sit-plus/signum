@@ -22,6 +22,10 @@ import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.supreme.azString
+import at.asitplus.signum.supreme.sign.SignerTarget
+import at.asitplus.signum.supreme.sign.TestSuites
+import at.asitplus.signum.supreme.sign.checkKeyRoundTrip
+import at.asitplus.signum.supreme.sign.signatureSuites
 import at.asitplus.testballoon.matrix.*
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -33,6 +37,12 @@ import kotlin.time.Duration.Companion.seconds
 
 
 val IosKeychainProviderTest by matrixSuite {
+    signatureSuites("Create, sign, reload", TestSuites.REPRESENTATIVE, SignerTarget.IOS_KEYCHAIN) { suite ->
+        "keys sign verifiably before and after reloading" {
+            IosKeychainProvider.checkKeyRoundTrip(suite)
+        }
+    }
+
     "Authentication timeout readback" - {
         data(
             listOf(null, Duration.ZERO, 10.seconds),

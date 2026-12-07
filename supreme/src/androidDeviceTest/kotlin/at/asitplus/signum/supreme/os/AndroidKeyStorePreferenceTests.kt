@@ -4,15 +4,25 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.security.keystore.KeyProperties
 import androidx.test.platform.app.InstrumentationRegistry
+import at.asitplus.catchingUnwrapped
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.hardware
 import at.asitplus.signum.dsl.DISCOURAGED
 import at.asitplus.signum.dsl.FeaturePreference
 import at.asitplus.signum.dsl.PREFERRED
 import at.asitplus.signum.dsl.REQUIRED
+import at.asitplus.signum.dsl.AndroidSigningKeyConfiguration
+import at.asitplus.signum.dsl.ec
+import at.asitplus.signum.dsl.rsa
+import at.asitplus.signum.indispensable.ECCurve
+import at.asitplus.signum.indispensable.digest.Digest
+import at.asitplus.signum.indispensable.sign.sign
+import at.asitplus.signum.indispensable.sign.signature
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.engine.runBlocking
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import java.util.*
 
 private data class PreferenceCase(val name: String, val value: FeaturePreference)
@@ -108,6 +118,55 @@ val AndroidKeyStorePreferenceTests by matrixSuite {
                             runBlocking { AndroidKeyStoreProvider.deleteSigningKey(alias) }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    // StrongBox may accept keys outside its guaranteed parameters and then refuse to use them (Titan M2 signs SHA-512
+    // RSA keys with INVALID_ARGUMENT), so PREFERRED must keep such keys out of StrongBox.
+    "PREFERRED StrongBox keeps keys StrongBox does not guarantee in the TEE" - {
+        val outsideStrongBox = mapOf<String, AndroidSigningKeyConfiguration.() -> Unit>(
+            "EC P-384" to { ec { curve = ECCurve.SECP_384_R_1 } },
+            "EC P-256 SHA-512" to { ec { digests = setOf(Digest.SHA512) } },
+            "RSA 2048 SHA-512" to { rsa { bits = 2048; digests = setOf(Digest.SHA512) } },
+            "RSA 1024 SHA-256" to { rsa { bits = 1024; digests = setOf(Digest.SHA256) } },
+        )
+        outsideStrongBox.forEach { (name, keyType) ->
+            "$name, HW=PREFERRED" {
+                val alias = "signum-preferred-${UUID.randomUUID()}"
+                try {
+                    val signer = AndroidKeyStoreProvider.createSigningKey(alias) {
+                        keyType()
+                        hardware { strongBox = PREFERRED }
+                    }
+                    signer.isStrongBoxBacked shouldBe (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) false else null)
+                    val _ = signer.sign("data".encodeToByteArray()).signature
+                } finally {
+                    AndroidKeyStoreProvider.deleteSigningKey(alias)
+                }
+            }
+            // Required hardware backing: the TEE, or a clean failure. Never software, never StrongBox.
+            "$name, HW=REQUIRED" {
+                val alias = "signum-preferred-${UUID.randomUUID()}"
+                try {
+                    val result = catchingUnwrapped {
+                        AndroidKeyStoreProvider.createSigningKey(alias) {
+                            keyType()
+                            hardware { backing = REQUIRED; strongBox = PREFERRED }
+                        }
+                    }
+                    if (isEmulator) {
+                        result.exceptionOrNull().shouldBeInstanceOf<UnsupportedCryptoException>()
+                        shouldThrow<NoSuchElementException> { AndroidKeyStoreProvider.getSignerForKey(alias) }
+                    } else {
+                        val signer = result.getOrThrow()
+                        signer.isInsideSecureHardware shouldBe true
+                        signer.isStrongBoxBacked shouldBe (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) false else null)
+                        val _ = signer.sign("data".encodeToByteArray()).signature
+                    }
+                } finally {
+                    catchingUnwrapped { AndroidKeyStoreProvider.deleteSigningKey(alias) }.getOrDefault(Unit)
                 }
             }
         }

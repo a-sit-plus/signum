@@ -1,5 +1,9 @@
 package at.asitplus.signum.examples.supreme
 
+import android.app.KeyguardManager
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.test.platform.app.InstrumentationRegistry
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.PREFERRED
 import at.asitplus.signum.dsl.attestation
@@ -21,6 +25,7 @@ import at.asitplus.signum.supreme.agree.Ephemeral
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.supreme.os.AndroidKeyStoreProvider
 import at.asitplus.signum.supreme.os.AndroidKeystoreSigner
+import at.asitplus.signum.supreme.os.isEmulator
 import at.asitplus.signum.supreme.os.isStrongBoxBacked
 import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.assertions.throwables.shouldThrow
@@ -65,15 +70,24 @@ val AndroidKeyStoreExamples by testSuite {
     test("supreme-keygen-android") {
         val alias = uniqueAlias("docs-keygen")
         try {
-            // The pixelAVD image (aosp-atd) does not support lock screens, and Android refuses to create keys that
-            // require user authentication without one. On a device with a secure lock screen this call succeeds.
-            val failure = shouldThrow<UnsupportedCryptoException> { generateKeyWithProtection(alias) }
-            val diagnostic = failure.cause as? UnsupportedCryptoException ?: failure
-            diagnostic.suppressedExceptions.single().shouldBeInstanceOf<InvalidAlgorithmParameterException>()
-                .cause.shouldBeInstanceOf<IllegalStateException>().message!! shouldContain "Secure lock screen must be enabled"
-            shouldThrow<NoSuchElementException> { AndroidKeyStoreProvider.getSignerForKey(alias) }
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            if (context.getSystemService(KeyguardManager::class.java).isDeviceSecure) {
+                // On a device with a secure lock screen, the snippet creates the protected key.
+                val protectedSigner = generateKeyWithProtection(alias)
+                protectedSigner.publicKey.shouldBeInstanceOf<EcdsaPublicKey>().curve shouldBe ECCurve.SECP_256_R_1
+                protectedSigner.mayRequireUserUnlock shouldBe true
+                AndroidKeyStoreProvider.deleteSigningKey(alias)
+            } else {
+                // Without a secure lock screen (e.g. the pixelAVD image, aosp-atd, which does not support lock screens),
+                // Android refuses to create keys that require user authentication.
+                val failure = shouldThrow<UnsupportedCryptoException> { generateKeyWithProtection(alias) }
+                val diagnostic = failure.cause as? UnsupportedCryptoException ?: failure
+                diagnostic.suppressedExceptions.single().shouldBeInstanceOf<InvalidAlgorithmParameterException>()
+                    .cause.shouldBeInstanceOf<IllegalStateException>().message!! shouldContain "Secure lock screen must be enabled"
+                shouldThrow<NoSuchElementException> { AndroidKeyStoreProvider.getSignerForKey(alias) }
+            }
 
-            // everything else of the snippet works on the AVD: no StrongBox there, so PREFERRED falls back to the TEE
+            // Everything else of the snippet works without a lock screen, too.
             val signer = AndroidKeyStoreProvider.createSigningKey(alias) {
                 ec {
                     curve = ECCurve.SECP_256_R_1
@@ -86,7 +100,9 @@ val AndroidKeyStoreExamples by testSuite {
             }
             signer.alias shouldBe alias
             signer.publicKey.shouldBeInstanceOf<EcdsaPublicKey>().curve shouldBe ECCurve.SECP_256_R_1
-            signer.isStrongBoxBacked shouldNotBe true
+            // PREFERRED selects StrongBox for a P-256 key exactly if the device has StrongBox.
+            val hasStrongBox = !isEmulator && context.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)
+            signer.isStrongBoxBacked shouldBe (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) hasStrongBox else null)
             signer.mayRequireUserUnlock shouldBe false
             signer.attestation shouldBe null
         } finally {
