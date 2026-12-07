@@ -1,11 +1,13 @@
 package at.asitplus.signum.indispensable.cosef
 
+import at.asitplus.signum.Signum
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
+import at.asitplus.signum.indispensable.sign.EcdsaSignature
 import at.asitplus.signum.test.isolatedScenario
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
@@ -22,8 +24,8 @@ import java.security.spec.ECGenParameterSpec
  * [isolatedScenario]), so its first statement decides the class-initialization order.
  */
 val CoseEntriesInitializationTest by matrixSuite {
-    for (scenario in CoseEntriesInitializationScenarios.all) {
-        test(scenario) { isolatedScenario(CoseEntriesInitializationScenarios::class.java, scenario) }
+    data(CoseEntriesInitializationScenarios.all, nameFn = { it }) test { scenario ->
+        isolatedScenario(CoseEntriesInitializationScenarios::class.java, scenario)
     }
 }
 
@@ -32,7 +34,9 @@ internal object CoseEntriesInitializationScenarios {
     val all = listOf(
         "coseEntriesFirst", "signatureConstantFirst", "signatureEntriesFirst", "symmetricEntriesFirst",
         "dataIntegrityEntriesFirst", "macEntriesFirst", "hashEntriesFirst", "hpkeEntriesFirst", "decodeFirst",
-        "toCoseAlgorithmFirst", "coseCurveFirst", "coseKeyFromParsedKeyFirst",
+        "toCoseAlgorithmFirst", "coseCurveFirst", "coseKeyFromParsedKeyFirst", "installFirst",
+        "signatureCompanionFirst", "coseBytesFirst", "getSignatureFirst", "builtInProviderFirst", "coseKeyTypeFirst",
+        "rsaToCoseKeyFirst",
     )
 
     @JvmStatic fun coseEntriesFirst() { CoseAlgorithm.entries.size shouldBe 42; verify() }
@@ -71,6 +75,40 @@ internal object CoseEntriesInitializationScenarios {
         coseKey.toPublicKey().shouldBeInstanceOf<EcdsaPublicKey>().curve shouldBeSameInstanceAs ECCurve.SECP_256_R_1
     }
 
+    @JvmStatic fun installFirst() { Signum.installCosef(); verify() }
+    @JvmStatic fun signatureCompanionFirst() {
+        CoseAlgorithm.Signature.Companion.entries.size shouldBe 13
+        verify()
+    }
+    @JvmStatic fun coseBytesFirst() {
+        val bytes = EcdsaSignature.fromP1363Bytes(ECCurve.SECP_256_R_1, ByteArray(64) { 1 }).coseBytes
+        verify()
+        bytes.size shouldBe 64
+    }
+    @JvmStatic fun getSignatureFirst() {
+        val signature = COSE.getSignature(ByteArray(64) { 1 }, object : CoseHeader {
+            override val algorithm = CoseAlgorithm.Signature.ESP256
+        })
+        verify()
+        signature.coseBytes shouldBe ByteArray(64) { 1 }
+    }
+    @JvmStatic fun builtInProviderFirst() {
+        IndispensableCoseSignatureAlgorithms.knownCoseAlgorithms.forEach { (it as Any?) shouldNotBe null }
+        verify()
+    }
+    @JvmStatic fun coseKeyTypeFirst() {
+        CoseKeyType.EC2.value shouldBe 2
+        CoseKeyType.entries.forEach { (it as Any?) shouldNotBe null }
+        verify()
+    }
+    @JvmStatic fun rsaToCoseKeyFirst() {
+        val jca = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+        val key = PublicKey.fromAsn1(jca.public.encoded)
+        val coseKey = key.toCoseKey(CoseAlgorithm.Signature.RS256)
+        verify()
+        coseKey.algorithm shouldBeSameInstanceAs CoseAlgorithm.Signature.RS256
+    }
+
     private fun verify() {
         listOf<Any?>(ECCurve.SECP_256_R_1, ECCurve.SECP_384_R_1, ECCurve.SECP_521_R_1).forEach { it shouldNotBe null }
         for (entries in listOf<Set<Any?>>(
@@ -81,6 +119,10 @@ internal object CoseEntriesInitializationScenarios {
             entries.forEach { it shouldNotBe null }
         }
         CoseAlgorithm.entries.size shouldBe 42
+        CoseAlgorithm.Signature.entries.toList() shouldBe IndispensableCoseSignatureAlgorithms.knownCoseAlgorithms.toList()
+        CoseKeyType.entries.size shouldBe 4
+        CoseKeyOperation.entries.size shouldBe 10
+        CoseEllipticCurve.entries.size shouldBe 3
         CoseAlgorithm.Signature.entries.forEach { (it.algorithm as Any?) shouldNotBe null }
         CoseAlgorithm.MAC.entries.forEach { (it.algorithm as Any?) shouldNotBe null }
         CoseAlgorithm.SymmetricEncryption.entries.forEach { (it.algorithm as Any?) shouldNotBe null }

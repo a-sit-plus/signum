@@ -1,24 +1,30 @@
 @file:Suppress("SERIALIZER_TYPE_INCOMPATIBLE")
+@file:OptIn(SignumInternals::class)
 
 package at.asitplus.signum.indispensable.josef
 
+import at.asitplus.signum.Enumeration
+import at.asitplus.signum.Signum
+import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.*
-import at.asitplus.signum.indispensable.josef.JwsAlgorithm.MAC.UNOFFICIAL_HS1
-import at.asitplus.signum.Enumeration
+import at.asitplus.signum.indispensable.SignumEncodingHelpers.encodeWith
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.digest.WellKnownDigest.Companion.SHA256
 import at.asitplus.signum.indispensable.digest.WellKnownDigest.Companion.SHA384
 import at.asitplus.signum.indispensable.digest.WellKnownDigest.Companion.SHA512
+import at.asitplus.signum.indispensable.josef.JwsAlgorithm.MAC.UNOFFICIAL_HS1
 import at.asitplus.signum.indispensable.mac.HMAC
 import at.asitplus.signum.indispensable.mac.MessageAuthenticationCode
-import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
 import at.asitplus.signum.indispensable.mac.SpecializedMessageAuthenticationCode
-import at.asitplus.signum.indispensable.sign.SpecializedSignatureAlgorithm
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
 import at.asitplus.signum.indispensable.sign.RsaAlgorithm
+import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
+import at.asitplus.signum.indispensable.sign.SpecializedSignatureAlgorithm
+import at.asitplus.signum.providerEntries
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -27,18 +33,32 @@ import kotlinx.serialization.encoding.Encoder
 
 
 /**
- * Since we support only JWS algorithms (with one exception), this class is called what it's called.
+ * A JWS algorithm identifier, as used in the `alg` header parameter
+ * ([RFC 7515 Section 4.1.1](https://www.rfc-editor.org/rfc/rfc7515#section-4.1.1)), registered in the IANA
+ * "JSON Web Signature and Encryption Algorithms" registry ([RFC 7518 Section 7.1](https://www.rfc-editor.org/rfc/rfc7518#section-7.1)).
+ *
+ * Signature algorithms ([Signature]) are contributed by registered [JwsSignatureAlgorithmProvider]s; MAC algorithms
+ * ([MAC]) are a fixed set. Values are compared by identity.
  */
 @Serializable(with = JwsAlgorithmSerializer::class)
-sealed class JwsAlgorithm(override val identifier: String) :
+abstract class JwsAlgorithm internal constructor(override val identifier: String) :
     JsonWebAlgorithm {
 
+    /**
+     * A JWS signature algorithm: the [identifier] that goes on the wire and the [algorithm] it denotes.
+     *
+     * Additional values are made known by a [JwsSignatureAlgorithmProvider] listing them in
+     * [JwsSignatureAlgorithmProvider.knownJwsAlgorithms]. Values are compared by identity: store each value once
+     * (e.g. in its provider object) and hand out that instance.
+     */
     @Serializable(with = JwsAlgorithmSerializer::class)
-    sealed class Signature(identifier: String) :
+    open class Signature(identifier: String, override val algorithm: SignatureAlgorithm) :
         JwsAlgorithm(identifier),
         SpecializedSignatureAlgorithm {
 
-        sealed class EC(identifier: String, override val algorithm: EcdsaAlgorithm) : Signature(identifier) {
+        /** The built-in ECDSA algorithms of [RFC 7518 Section 3.4](https://www.rfc-editor.org/rfc/rfc7518#section-3.4). */
+        abstract class EC internal constructor(identifier: String, override val algorithm: EcdsaAlgorithm) :
+            Signature(identifier, algorithm) {
             @Serializable(with = JwsAlgorithmSerializer::class)
             data object ES256 : EC("ES256", EcdsaAlgorithm(SHA256, ECCurve.SECP_256_R_1))
 
@@ -54,9 +74,7 @@ sealed class JwsAlgorithm(override val identifier: String) :
                 get() = this.algorithm.requiredCurve!!
 
             companion object : Enumeration<EC> {
-                // Cached because this set is static (closed) and never changes at runtime.
-                // If this type is ever opened to providers, this must become a computed getter (e.g. via providerEntries),
-                // since provider registration stays mutable after first access.
+                /** The built-in ECDSA algorithms. A static set: providers contribute to [Signature.entries] only. */
                 override val entries: Set<EC> by lazy {
                     setOf(
                         ES256,
@@ -67,7 +85,9 @@ sealed class JwsAlgorithm(override val identifier: String) :
             }
         }
 
-        sealed class RSA(identifier: String, override val algorithm: RsaAlgorithm) : Signature(identifier) {
+        /** The built-in RSA algorithms of [RFC 7518 Section 3.3 and 3.5](https://www.rfc-editor.org/rfc/rfc7518#section-3.3), plus `RS1`. */
+        abstract class RSA internal constructor(identifier: String, override val algorithm: RsaAlgorithm) :
+            Signature(identifier, algorithm) {
 
             @Serializable(with = JwsAlgorithmSerializer::class)
             data object PS256 : RSA("PS256", RsaAlgorithm.withSHA256andPSSPadding)
@@ -91,12 +111,16 @@ sealed class JwsAlgorithm(override val identifier: String) :
             /** The one exception, which is not a valid JWS algorithm identifier */
 
             @Serializable(with = JwsAlgorithmSerializer::class)
-            data object NON_JWS_SHA1_WITH_RSA : RSA("RS1", RsaAlgorithm(
-                RsaAlgorithm.Parameters.Pkcs1Padded(
-                Digest.SHA1))
+            data object NON_JWS_SHA1_WITH_RSA : RSA(
+                "RS1", RsaAlgorithm(
+                    RsaAlgorithm.Parameters.Pkcs1Padded(
+                        Digest.SHA1
+                    )
+                )
             )
+
             companion object : Enumeration<RSA> {
-                // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+                /** The built-in RSA algorithms. A static set: providers contribute to [Signature.entries] only. */
                 override val entries: Set<RSA> by lazy {
                     setOf(
                         PS256,
@@ -112,36 +136,53 @@ sealed class JwsAlgorithm(override val identifier: String) :
 
         }
 
+        /** The digest of [algorithm], if any. */
+        @Deprecated(
+            "Use the algorithm's pre-hashed signature format",
+            ReplaceWith("algorithm.preHashedSignatureFormat")
+        )
+        val digest: Digest?
+            get() = algorithm.preHashedSignatureFormat
 
-        open val digest: Digest?
-            get() = when (algorithm) {
-                is EcdsaAlgorithm -> (algorithm as EcdsaAlgorithm).digest
-                is RsaAlgorithm -> (algorithm as RsaAlgorithm).digest
-                else -> throw UnsupportedCryptoException("COSE/JOSE providerize TODO")
-            }
+        override fun toString() = "JwsAlgorithm.Signature(identifier=$identifier, algorithm=$algorithm)"
 
         companion object : Enumeration<Signature> {
-            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
-            override val entries: Set<Signature> by lazy {
-                EC.entries + RSA.entries
-            }
+            /**
+             * Currently known JWS signature algorithms, as contributed by registered
+             * [JwsSignatureAlgorithmProvider]s (newest provider first).
+             *
+             * Values whose identifier belongs to a family that is not provider-based (MAC and JWE algorithms) are
+             * excluded, so that decoding and [toJwsAlgorithm] agree. Computed on each access.
+             */
+            override val entries: Set<Signature>
+                get() {
+                    Signum.installJosef()
+                    val excluded = nonProviderizedJwaIdentifiers
+                    return providerEntries<JwsSignatureAlgorithmProvider, _> { knownJwsAlgorithms }
+                        .filterTo(LinkedHashSet()) { it.identifier !in excluded }
+                }
+
+            // Getters, not stored fields: on the JVM, touching a data object first initializes its superclasses,
+            // which constructs this companion while the data objects are still null. A stored alias would capture
+            // that null for the rest of the process.
             //convenience
-            val ES256 = EC.ES256
-            val ES384 = EC.ES384
-            val ES512 = EC.ES512
-            val RS256 = RSA.RS256
-            val RS384 = RSA.RS384
-            val RS512 = RSA.RS512
-            val PS256 = RSA.PS256
-            val PS384 = RSA.PS384
-            val PS512 = RSA.PS512
-            val NON_JWS_SHA1_WITH_RSA = RSA.NON_JWS_SHA1_WITH_RSA
+            val ES256: EC get() = EC.ES256
+            val ES384: EC get() = EC.ES384
+            val ES512: EC get() = EC.ES512
+            val RS256: RSA get() = RSA.RS256
+            val RS384: RSA get() = RSA.RS384
+            val RS512: RSA get() = RSA.RS512
+            val PS256: RSA get() = RSA.PS256
+            val PS384: RSA get() = RSA.PS384
+            val PS512: RSA get() = RSA.PS512
+            val NON_JWS_SHA1_WITH_RSA: RSA get() = RSA.NON_JWS_SHA1_WITH_RSA
         }
 
     }
 
+    /** The JWS MAC algorithms of [RFC 7518 Section 3.2](https://www.rfc-editor.org/rfc/rfc7518#section-3.2), plus `H1`. */
     @Serializable(with = JwsAlgorithmSerializer::class)
-    sealed class MAC(identifier: String, override val algorithm: MessageAuthenticationCode) :
+    abstract class MAC internal constructor(identifier: String, override val algorithm: MessageAuthenticationCode) :
         JwsAlgorithm(identifier), SpecializedMessageAuthenticationCode {
 
         @Serializable(with = JwsAlgorithmSerializer::class)
@@ -157,7 +198,7 @@ sealed class JwsAlgorithm(override val identifier: String) :
         data object UNOFFICIAL_HS1 : MAC("H1", HMAC.SHA1)
 
         companion object : Enumeration<MAC> {
-            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
+            /** The built-in MAC algorithms. A static set: MAC algorithms are not provider-based. */
             override val entries: Set<MAC> by lazy {
                 setOf(
                     HS256,
@@ -170,13 +211,27 @@ sealed class JwsAlgorithm(override val identifier: String) :
     }
 
     companion object : Enumeration<JwsAlgorithm> {
-        // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
-        override val entries: Set<JwsAlgorithm> by lazy {
-            Signature.entries + MAC.entries
-        }
+        /**
+         * Currently known JWS algorithms: [MAC.entries] first (they cannot be shadowed), then [Signature.entries].
+         * Computed on each access.
+         */
+        override val entries: Set<JwsAlgorithm>
+            get() = LinkedHashSet<JwsAlgorithm>(MAC.entries).apply { addAll(Signature.entries) }
     }
 }
 
+/**
+ * Identifiers of the JOSE algorithm families that are not provider-based (JWS MAC and JWE algorithms). Signature
+ * providers cannot claim them.
+ */
+internal val nonProviderizedJwaIdentifiers: Set<String> by lazy {
+    (JwsAlgorithm.MAC.entries.map { it.identifier } + JweAlgorithm.entries.map { it.identifier }).toSet()
+}
+
+/**
+ * Serializes a [JwsAlgorithm] as its identifier. Decoding searches [JwsAlgorithm.entries] and throws
+ * [SerializationException] for an unknown identifier ([RFC 7515 Section 4.1.1](https://www.rfc-editor.org/rfc/rfc7515#section-4.1.1)).
+ */
 object JwsAlgorithmSerializer : KSerializer<JwsAlgorithm> {
 
     override val descriptor: SerialDescriptor =
@@ -187,48 +242,49 @@ object JwsAlgorithmSerializer : KSerializer<JwsAlgorithm> {
 
     override fun deserialize(decoder: Decoder): JwsAlgorithm {
         val decoded = decoder.decodeString()
-        return JwsAlgorithm.entries.first { it.identifier == decoded }
+        return JwsAlgorithm.entries.firstOrNull { it.identifier == decoded }
+            ?: throw SerializationException("Unsupported JWS algorithm: $decoded")
     }
 }
 
-/** Tries to find a matching JWS algorithm. Note that JWS imposes curve restrictions on ECDSA based on the digest. */
+/**
+ * Maps this algorithm to the JWS signature algorithm its signers emit: its JWS representation.
+ *
+ * Resolved like decoding, newest provider first: the registered [JwsSignatureAlgorithmProvider]s are asked through
+ * [JwsSignatureAlgorithmProvider.encodeToJws], and the first one claiming this algorithm determines the identifier.
+ * A `null` result or a non-fatal failure lets the next provider try. The built-in provider claims ECDSA without a
+ * required curve as `ES256`, `ES384` or `ES512` by digest
+ * ([RFC 7518 Section 3.4](https://www.rfc-editor.org/rfc/rfc7518#section-3.4)), and any other algorithm as the
+ * built-in value whose `algorithm` equals it.
+ *
+ * The value returned is what decoding the claimed identifier yields (the first match in
+ * [JwsAlgorithm.Signature.entries]), since only the identifier goes on the wire. A provider registered later can
+ * therefore shadow a built-in identifier such as `ES256` for decoding and encoding alike.
+ *
+ * Note that a curveless SHA-256 ECDSA algorithm maps to `ES256` regardless of the key's curve; signer selection
+ * then rejects keys that are not on P-256.
+ *
+ * @throws UnsupportedCryptoException if no provider claims this algorithm, if the claimed identifier is not a known
+ * JWS signature algorithm, or if the value decoding it yields is not cryptographically equal to this algorithm or
+ * does not admit its required curve.
+ */
 @Throws(Throwable::class)
-fun SignatureAlgorithm.toJwsAlgorithm(): JwsAlgorithm =
-    when (this) {
-        is EcdsaAlgorithm -> when (this.digest) {
-            Digest.SHA256 -> JwsAlgorithm.Signature.ES256
-            Digest.SHA384 -> JwsAlgorithm.Signature.ES384
-            Digest.SHA512 -> JwsAlgorithm.Signature.ES512
-            else -> throw IllegalArgumentException("ECDSA with ${this.digest} is unsupported by JWS")
-        }.also {
-            val curve = requiredCurve
-            if (curve != null && !curve.isBuiltIn) {
-                throw UnsupportedCryptoException("ECDSA with ${this.digest} and $curve is unsupported by JWS")
-            }
-            // if the curve is set, it must match the spec's curve
-            require(curve == null || curve === it.ecCurve)
-                { "ECDSA with ${this.digest} and ${this.requiredCurve} does not map to JWS (${it.ecCurve} is required)" }
-        }
-
-        is RsaAlgorithm -> when (val params = this.parameters) {
-            is RsaAlgorithm.Parameters.Pkcs1Padded -> when (params.digest) {
-                Digest.SHA1 -> JwsAlgorithm.Signature.NON_JWS_SHA1_WITH_RSA
-                Digest.SHA256 -> JwsAlgorithm.Signature.RS256
-                Digest.SHA384 -> JwsAlgorithm.Signature.RS384
-                Digest.SHA512 -> JwsAlgorithm.Signature.RS512
-                else -> throw UnsupportedCryptoException("COSE/JOSE providerize TODO")
-            }
-
-            is RsaAlgorithm.Parameters.PssPadded -> when (params) {
-                RsaAlgorithm.Parameters.PssPadded.DEFAULT_SHA256 -> JwsAlgorithm.Signature.PS256
-                RsaAlgorithm.Parameters.PssPadded.DEFAULT_SHA384 -> JwsAlgorithm.Signature.PS384
-                RsaAlgorithm.Parameters.PssPadded.DEFAULT_SHA512 -> JwsAlgorithm.Signature.PS512
-                else -> throw IllegalArgumentException("RSA-PSS with ${params} is unsupported by JWS")
-            }
-        }
-
-        else -> throw UnsupportedCryptoException("COSE/JOSE providerize TODO")
+fun SignatureAlgorithm.toJwsAlgorithm(): JwsAlgorithm.Signature {
+    Signum.installJosef()
+    val identifier = encodeWith<JwsSignatureAlgorithmProvider, JwsAlgorithm.Signature, SignatureAlgorithm> {
+        encodeToJws(it)
+    }.identifier
+    val value = JwsAlgorithm.Signature.entries.firstOrNull { it.identifier == identifier }
+        ?: throw UnsupportedCryptoException("JWS algorithm $identifier, claimed for $this, is not a known JWS signature algorithm")
+    if (!value.algorithm.equalsCryptographically(this))
+        throw UnsupportedCryptoException("JWS algorithm $identifier denotes ${value.algorithm}, not $this")
+    if (this is EcdsaAlgorithm) {
+        val requiredCurve = this.requiredCurve
+        if (requiredCurve != null && (value.algorithm as? EcdsaAlgorithm)?.matchesRequiredCurve(requiredCurve) != true)
+            throw UnsupportedCryptoException("JWS algorithm $identifier does not admit $requiredCurve, which $this requires")
     }
+    return value
+}
 
 /** Finds the matching JWS algorithm for this HMAC. Throws [UnsupportedCryptoException] if there is none. */
 @Throws(Throwable::class)
@@ -246,7 +302,7 @@ fun MessageAuthenticationCode.toJwsAlgorithm(): JwsAlgorithm =
 fun SpecializedMessageAuthenticationCode.toJwsAlgorithm() =
     this.algorithm.toJwsAlgorithm()
 
-/** Tries to find a matching JWS algorithm.*/
+/** Tries to find a matching JWS algorithm. See [SignatureAlgorithm.toJwsAlgorithm]. */
 @Throws(Throwable::class)
 fun SpecializedSignatureAlgorithm.toJwsAlgorithm() =
     this.algorithm.toJwsAlgorithm()

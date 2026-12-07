@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.cosef
 
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.SpecializedPublicKey
 import at.asitplus.awesn1.Asn1Integer
@@ -8,14 +9,16 @@ import at.asitplus.signum.indispensable.sign.RsaPublicKey
 
 /**
  * Wrapper to handle parameters for different COSE public key types.
+ *
+ * Not sealed: code dispatching over the key parameters must handle unknown subclasses.
  */
-sealed class CoseKeyParams : SpecializedPublicKey {
+abstract class CoseKeyParams internal constructor() : SpecializedPublicKey {
 
     /**
      * COSE EC public key parameters
      * Since this is used as part of a COSE-specific DTO, every property is nullable
      */
-    sealed class EcKeyParams<T> : CoseKeyParams() {
+    abstract class EcKeyParams<T> internal constructor() : CoseKeyParams() {
         abstract val curve: CoseEllipticCurve?
         abstract val x: ByteArray?
         abstract val y: T?
@@ -189,5 +192,33 @@ sealed class CoseKeyParams : SpecializedPublicKey {
         override fun hashCode(): Int {
             return k.contentHashCode()
         }
+    }
+
+    /**
+     * The public key of an algorithm key pair ([CoseKeyType.AKP], RFC 9964 Section 3): [pub] (label `-1`), in the
+     * format the key's [CoseKey.algorithm] defines. Private AKP keys (label `-2`) are not supported.
+     *
+     * The bytes mean nothing without that algorithm, so [toPublicKey] throws: convert the whole key with
+     * [CoseKey.toPublicKey] instead.
+     */
+    class AkpParams(pub: ByteArray) : CoseKeyParams() {
+        private val pubBytes = pub.copyOf()
+
+        /** The public key (copy). */
+        val pub: ByteArray get() = pubBytes.copyOf()
+
+        /**
+         * @throws UnsupportedCryptoException always: the meaning of [pub] depends on the key's algorithm, so use
+         * [CoseKey.toPublicKey]
+         */
+        override fun toPublicKey(): PublicKey =
+            throw UnsupportedCryptoException("AKP key parameters need the key's algorithm; use CoseKey.toPublicKey()")
+
+        override fun equals(other: Any?): Boolean =
+            (this === other) || ((other is AkpParams) && pubBytes.contentEquals(other.pubBytes))
+
+        override fun hashCode(): Int = pubBytes.contentHashCode()
+
+        override fun toString(): String = "AkpParams(pub=${pubBytes.size} bytes)"
     }
 }

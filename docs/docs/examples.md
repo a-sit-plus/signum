@@ -524,7 +524,7 @@ The cursory scheme is a deliberately silly signature scheme, built only to show 
 It is, as the name suggests, not secure in the slightest: one bit of key, one bit of signature, and an attacker who needs nothing more than a coin toss.
 It is registered as a custom provider and then behaves like any other algorithm: signing, verification, ASN.1 and X.509 all work.
 Please do not protect anything you care about with it, not even a single bit.
-JOSE and COSE have closed algorithm sets, so a custom scheme cannot be used there; see [Current Limitations](extensibility.md#current-limitations).
+With a JWS and a COSE identifier, it works in JOSE and COSE as well.
 
 The scheme's types come first: an algorithm, a signature, a public key and a private key. Each semantic class carries its own source storage.
 
@@ -657,6 +657,57 @@ And since it implements `SignatureAlgorithm`, `PublicKey` and `Signature`, it wo
 7. A DER round trip, which parses the certificate through the scheme's format providers.
 8. The parsed certificate equals the original. This example is part of _Signum_'s test suite, so this assertion is enforced. It only demonstrates the property; it has no place in production code.
 9. The parsed certificate verifies against its own key.
+
+JWS and COSE ask providers for their signature algorithm identifiers and signature values. One more object gives the scheme both,
+next to its ASN.1 formats (see [JOSE and COSE](extensibility.md#jose-and-cose) for the rules):
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursoryJoseCoseExample.kt:ext-cursory-jose-cose-formats"
+```
+
+1. One object implements the JWS and the COSE provider. The member names do not clash, so it can implement the core ASN.1 format providers as well (delegated to the `CursoryFormats` from above).
+2. A JWS `alg` value of your own. Use a collision-resistant name, or one registered with IANA, for a real scheme.
+3. A COSE algorithm identifier from the private-use range (below -65536).
+4. The identifiers become known through these lists, so that they decode. Return the same instances on every access.
+5. Claiming the scheme makes its signers emit these identifiers: `toJwsAlgorithm()` and `toCoseAlgorithm()` ask the newest provider first. Any other algorithm is declined with `null`.
+6. Parsing is keyed on the `SignatureAlgorithm`, so the JWS and COSE parsers can share the code.
+7. Encoding a signature value returns `null` for signatures of other schemes, so that other providers get their turn.
+8. Anything that is not the cursory scheme is declined.
+9. A cursory signature value is exactly one byte. Anything else is malformed, and throwing reports it.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursoryJoseCoseExample.kt:ext-cursory-jose-cose-register"
+```
+
+1. Install the built-in JWS and COSE providers first, so that yours are registered after them and take precedence.
+2. Each provider interface is registered separately.
+3. The install function is lazy and idempotent, following the `Signum.installXxx()` convention.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursoryJoseCoseExample.kt:ext-cursory-jose-cose-register-call"
+```
+
+1. Call it once at startup, after `Signum.installCursory()` and before other threads use Signum.
+
+From here on, `JwsSigner` and `CoseSigner` sign with the scheme, and decoding yields its signatures:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursoryJoseCoseExample.kt:ext-cursory-jws"
+```
+
+1. The signer's algorithm maps to the registered JWS identifier, `X-CURSORY`.
+2. `CursoryJwsHeader` is a minimal `JwsHeader` with only `alg`; see [Custom Headers](indispensable-josef.md#custom-headers-and-typed-access).
+3. Decoding parses the signature through `parseJwsSignature`.
+4. The header decodes to the registered instance. This example is part of _Signum_'s test suite, so this assertion is enforced.
+5. Verification is the same as for any other algorithm.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/CursoryJoseCoseExample.kt:ext-cursory-cose"
+```
+
+1. `toCoseAlgorithm()` yields the registered COSE identifier, -65600. `CursoryCoseHeader` is a minimal `CoseHeader` with only `alg`.
+2. Decoding parses the signature through `parseCoseSignature`.
+3. Verification is the same as for any other algorithm.
 
 For a custom representation of an existing semantic class, see [Writing Your Own Representation](extensibility.md#writing-your-own-representation).
 For what can and cannot be extended, see [What Can Be Extended](extensibility.md#what-can-be-extended).

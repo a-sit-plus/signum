@@ -85,7 +85,8 @@ class CoseSign1<out H : CoseHeader, out P> internal constructor(
 
         /**
          * The `Sig_structure` with context `Signature1` (RFC 9052, Section 4.4), built from the received protected
-         * header bytes. [detachedPayload] must be set exactly if the payload is detached.
+         * header bytes (an empty map, `h'A0'`, as the zero-length byte string, see [COSE]). [detachedPayload] must be
+         * set exactly if the payload is detached.
          */
         fun signatureInput(externalAad: ByteArray = byteArrayOf(), detachedPayload: ByteArray? = null): ByteArray =
             COSE.sign1StructureInput(plainProtectedHeader, externalAad, authenticationPayload(plainPayload, detachedPayload))

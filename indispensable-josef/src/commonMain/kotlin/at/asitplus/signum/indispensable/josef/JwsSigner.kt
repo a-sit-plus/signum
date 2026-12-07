@@ -1,9 +1,10 @@
 package at.asitplus.signum.indispensable.josef
 
+import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
-import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
-import at.asitplus.signum.indispensable.sign.RsaPublicKey
+import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
 import at.asitplus.signum.indispensable.sign.Signer
+import at.asitplus.signum.indispensable.sign.isCompatibleWith
 import at.asitplus.signum.indispensable.sign.sign
 import at.asitplus.signum.indispensable.sign.signature
 import kotlinx.serialization.KSerializer
@@ -14,6 +15,12 @@ import kotlinx.serialization.json.*
  * Signs JWS and retains the supplied typed payload, headers, and signer-produced signatures in the returned views.
  *
  * Copies [signers]; the header's algorithm, curve, and key ID must select exactly one signer. Exact IDs take precedence.
+ * The header algorithm must be one of [JwsAlgorithm.Signature.entries] (by identity). Since only its identifier goes
+ * on the wire, signers are matched against what decoding that identifier yields, which differs from the supplied
+ * value if a provider shadows its identifier. A signer is compatible with that decoded algorithm if its `algorithm` is
+ * cryptographically equal to the signer's, an ECDSA key is on a curve both algorithms admit, and an RSA key meets the
+ * algorithm's minimum size.
+ * Every signer's algorithm must map to a JWS algorithm ([SignatureAlgorithm.toJwsAlgorithm]) at construction.
  * Validates `alg`, a supplied `kid` against the public key's `jwkId` when available, and any embedded `jwk` against the public key.
  * Header members and placement are preserved without mutating the supplied model or filling in optional members.
  * Header serializers must preserve the supplied algorithm, key ID, public key, and critical parameters.
@@ -27,7 +34,9 @@ class JwsSigner(signers: List<Signer>) {
 
     init {
         require(this.signers.isNotEmpty()) { "At least one signer is required" }
-        this.signers.forEach { it.signatureAlgorithm.toJwsAlgorithm() }
+        for (signer in this.signers) {
+            val _ = signer.signatureAlgorithm.toJwsAlgorithm()
+        }
     }
 
     /** Signs a payload with a fully protected header and returns its compact typed view. */
@@ -128,7 +137,7 @@ class JwsSigner(signers: List<Signer>) {
         val unprotectedHeader = header.unprotectedHeader.takeUnless { it.isEmpty() }
         val signature = signer.sign(JwsRaw.getSignatureInput(protectedHeader, payloadBytes)).signature
         return JwsFlattened(
-            raw = JwsFlattened.Raw(protectedHeader, unprotectedHeader, payloadBytes, signature.joseBytes.copyOf()),
+            raw = JwsFlattened.Raw(protectedHeader, unprotectedHeader, payloadBytes, signature.joseBytes),
             payload = payload,
             wrappedHeader = header,
             signature = signature,
@@ -148,17 +157,13 @@ class JwsSigner(signers: List<Signer>) {
         require(critical == header.crit) { "Header serializer changed critical parameters" }
         critical?.forEach { require(processCritical(it)) { "Unprocessed critical parameter $it" } }
 
-        val algorithm = header.algorithm
-        val compatible = signers.filter { signer ->
-            algorithm == signer.signatureAlgorithm.toJwsAlgorithm() &&
-                    when (algorithm) {
-                        is JwsAlgorithm.Signature.EC -> (signer.publicKey as? EcdsaPublicKey)?.curve == algorithm.ecCurve
-                        is JwsAlgorithm.Signature.RSA -> (signer.publicKey as? RsaPublicKey)?.let {
-                            it.bits.number >= algorithm.algorithm.minimumKeySize.toUInt() * 8u
-                        } == true
-                        else -> false
-                    }
+        val supplied = header.algorithm as? JwsAlgorithm.Signature
+        // Only the identifier goes on the wire, so select for what decoding it yields (as JwsAlgorithmSerializer
+        // does): a provider shadowing a built-in identifier redefines what a built-in constant in the header means.
+        val expected = supplied?.takeIf { s -> JwsAlgorithm.Signature.entries.any { it === s } }?.let { s ->
+            JwsAlgorithm.entries.firstOrNull { it.identifier == s.identifier } as? JwsAlgorithm.Signature
         }
+        val compatible = if (expected == null) emptyList() else signers.filter { it.isCompatibleWith(expected.algorithm) }
         val exact = if (header.keyId == null) emptyList() else compatible.filter { it.publicKey.jwkId == header.keyId }
         val candidates = when {
             exact.isNotEmpty() -> exact
@@ -169,7 +174,7 @@ class JwsSigner(signers: List<Signer>) {
         require(candidates.size == 1) { "Expected one signer matching the JWS algorithm, curve, and key ID" }
         val signer = candidates.single()
         wireKey?.let { key ->
-            require(key.toPublicKey() == signer.publicKey) {
+            require(catchingUnwrapped { key.toPublicKey() }.getOrNull() == signer.publicKey) {
                 "Signer public key does not match the JWS header JWK"
             }
         }

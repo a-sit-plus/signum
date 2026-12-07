@@ -72,7 +72,7 @@ val JsonWebKeyTest by matrixSuite {
             val parsedE = "AQAB".decodeToByteArray(Base64UrlStrict)
             val key = JsonWebKey(type = JwkType.RSA, n = parsedN, e = parsedE)
 
-            key.jwkThumbprint shouldBe "urn:ietf:params:oauth:jwk-thumbprint:sha256:NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs"
+            key.jwkThumbprint shouldBe "urn:ietf:params:oauth:jwk-thumbprint:sha-256:NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs"
         }
 
         "RSA Key should properly encode n and e (RFC 7518 sample)" {

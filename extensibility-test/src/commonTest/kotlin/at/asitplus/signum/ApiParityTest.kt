@@ -173,11 +173,11 @@ val ApiParityTest by matrixSuite {
             coseCompliantSerializer.encodeToByteArray(coseCompliantSerializer.decodeFromByteArray<CoseKey>(bytes)) shouldBe bytes
         }
         val invalid: SpecializedPublicKey = JsonWebKey()
-        shouldThrow<IllegalArgumentException> { invalid.toPublicKey() }
+        shouldThrow<UnsupportedCryptoException> { invalid.toPublicKey() }
         invalid.equalsCryptographically(keys.first().publicKey) shouldBe false
         keys.first().publicKey.equalsCryptographically(invalid) shouldBe false
         invalid.equalsCryptographically(keys.first().publicKey.toCoseKey()) shouldBe false
-        shouldThrow<IllegalArgumentException> { CoseKey(CoseKeyType.EC2, keyParams = null).toPublicKey() }
+        shouldThrow<UnsupportedCryptoException> { CoseKey(CoseKeyType.EC2, keyParams = null).toPublicKey() }
         shouldThrow<IllegalArgumentException> { CoseKeyParams.SymmKeyParams(byteArrayOf(1)).toPublicKey() }
         shouldThrow<IllegalArgumentException> { CoseKeyParams.EcYBoolParams().toPublicKey() }
         shouldThrow<IllegalArgumentException> { keys.first().publicKey.toCoseKey(CoseAlgorithm.Signature.RS256) }
@@ -233,6 +233,41 @@ val ApiParityTest by matrixSuite {
             signing.sign1(CoseAppHeader(CoseAlgorithm.Signature.ESP256), byteArrayOf(1))
         }
         signer.calls shouldBe 1
+    }
+
+    "decoded JWS and COSE signatures" - {
+        suspend fun jws() = JwsCompact<JoseHeader, String>(
+            JwsSigner(listOf(Signer.Ephemeral { ec {} })).signCompact(JoseHeader(JwsAlgorithm.Signature.ES256), "payload").toString()
+        )
+        suspend fun cose() = CoseSign1<CoseAppHeader, ByteArray>(
+            CoseSigner(Signer.Ephemeral { ec {} }).sign1(CoseAppHeader(CoseAlgorithm.Signature.ES256), byteArrayOf(1)).encodeToByteArray()
+        )
+
+        "retain their format-specific signature value as source" {
+            jws().signature.sourceFormat shouldBe "JwsSignatureValue"
+            cose().signature.sourceFormat shouldBe "CoseSignatureValue"
+        }
+        "re-encode to the received bytes" {
+            jws().let { it.signature.joseBytes shouldBe it.raw.plainSignature }
+            cose().let { it.signature.coseBytes shouldBe it.raw.plainSignature }
+        }
+        "encode to the other format identically, since both use IEEE P1363" {
+            jws().let { it.signature.coseBytes shouldBe it.raw.plainSignature }
+            cose().let { it.signature.joseBytes shouldBe it.raw.plainSignature }
+        }
+    }
+
+    "both mappings reject algorithms without an identifier with UnsupportedCryptoException" - {
+        data(
+            listOf(
+                "ECDSA with SHA-1" to EcdsaAlgorithm(Digest.SHA1),
+                "RSA-PSS with an empty salt" to RsaAlgorithm(RsaAlgorithm.Parameters.PssPadded(Digest.SHA256, saltLength = 0u)),
+            ),
+            nameFn = { it.first },
+        ) - { (_, algorithm) ->
+            "JOSE" { shouldThrow<UnsupportedCryptoException> { algorithm.toJwsAlgorithm() } }
+            "COSE" { shouldThrow<UnsupportedCryptoException> { algorithm.toCoseAlgorithm() } }
+        }
     }
 
     "both selectors reject an incompatible public key before signing" {

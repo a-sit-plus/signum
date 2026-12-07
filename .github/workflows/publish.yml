@@ -29,6 +29,9 @@ jobs:
           ./gradlew :indispensable-mldsa:publishToSonatype closeSonatypeStagingRepository
           ./gradlew :indispensable-cosef:publishToSonatype closeSonatypeStagingRepository
           ./gradlew :indispensable-josef:publishToSonatype closeSonatypeStagingRepository
+          # ML-DSA bridges (mldsaVersion), after their carriers; publishing always uses modulator
+          ./gradlew :josef-mldsa:publishToSonatype closeSonatypeStagingRepository
+          ./gradlew :cosef-mldsa:publishToSonatype closeSonatypeStagingRepository
           ./gradlew :supreme:publishToSonatype closeSonatypeStagingRepository
           ./gradlew :supreme-mldsa:publishToSonatype closeSonatypeStagingRepository
         env:

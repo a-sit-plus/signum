@@ -1,4 +1,5 @@
-"""Check the staged ML-DSA variants, their versions and dependencies, and the embedded Swift libraries."""
+"""Check the staged ML-DSA variants, their versions and dependencies, the modulator metadata of the JOSE/COSE ML-DSA
+bridges, and the embedded Swift libraries."""
 
 import json
 from pathlib import Path
@@ -45,6 +46,30 @@ def dependencies(repository, artifact, version):
     return found
 
 
+MODULATION_ATTRIBUTE = "at.asitplus.modulation.v0.carrier"
+
+
+def modulation(repository, artifact, version):
+    """The modulation (modulator 0.1.0) that artifact:version carries on its common metadata variant, as a dict."""
+    for variant in module_metadata(repository, artifact, version):
+        if variant["name"] == "metadataApiElements":
+            value = variant.get("attributes", {}).get(MODULATION_ATTRIBUTE)
+            if value is None:
+                raise ValueError(f"{artifact}:{version} carries no {MODULATION_ATTRIBUTE} attribute")
+            return dict(line.split("=", 1) for line in value.splitlines() if "=" in line)
+    raise ValueError(f"{artifact}:{version} has no metadataApiElements variant")
+
+
+def expected_modulation(carriers, signal):
+    """The flattened modulation properties of modulator 0.1.0 for (artifact, version) carriers and signal."""
+    expected = {}
+    for prefix, (artifact, version) in [(f"carriers.{i}", c) for i, c in enumerate(carriers)] + [("signal", signal)]:
+        expected[f"{prefix}.group"] = "at.asitplus.signum"
+        expected[f"{prefix}.artifact"] = artifact
+        expected[f"{prefix}.version.preferredVersion"] = version
+    return expected
+
+
 def main():
     repository = Path(sys.argv[1]) / "at/asitplus/signum"
     versions = dict(
@@ -59,6 +84,8 @@ def main():
     for base, base_version, addon in (
         ("indispensable", data_version, "indispensable-mldsa"),
         ("supreme", operation_version, "supreme-mldsa"),
+        ("indispensable-mldsa", mldsa_version, "josef-mldsa"),
+        ("indispensable-mldsa", mldsa_version, "cosef-mldsa"),
     ):
         base_targets = target_artifacts(module_metadata(repository, base, base_version))
         addon_targets = target_artifacts(module_metadata(repository, addon, mldsa_version))
@@ -72,12 +99,30 @@ def main():
     expected_dependencies = {
         "indispensable-mldsa": {("indispensable", data_version)},
         "supreme-mldsa": {("indispensable-mldsa", mldsa_version), ("supreme", operation_version)},
+        "josef-mldsa": {("indispensable-josef", data_version), ("indispensable-mldsa", mldsa_version)},
+        "cosef-mldsa": {("indispensable-cosef", data_version), ("indispensable-mldsa", mldsa_version)},
     }
     for artifact, required in expected_dependencies.items():
         found = dependencies(repository, artifact, mldsa_version)
         missing = required - found
         if missing:
             raise ValueError(f"{artifact}:{mldsa_version} lacks dependencies {missing}; found {found}")
+
+    # The bridges are published with modulator: the JOSE/COSE carrier announces its bridge, so that consumers applying
+    # modulator pull it in once they depend on both carriers. modulator 0.1.0 stores one modulation per carrier, so
+    # indispensable-mldsa, which carries both bridges, announces only one of them (the other is found via its JOSE/COSE
+    # carrier).
+    bridges = {
+        bridge: expected_modulation([(carrier, data_version), ("indispensable-mldsa", mldsa_version)], (bridge, mldsa_version))
+        for bridge, carrier in (("josef-mldsa", "indispensable-josef"), ("cosef-mldsa", "indispensable-cosef"))
+    }
+    for bridge, carrier in (("josef-mldsa", "indispensable-josef"), ("cosef-mldsa", "indispensable-cosef")):
+        found = modulation(repository, carrier, data_version)
+        if found != bridges[bridge]:
+            raise ValueError(f"{carrier}:{data_version} announces {found}, expected {bridges[bridge]}")
+    found = modulation(repository, "indispensable-mldsa", mldsa_version)
+    if found not in bridges.values():
+        raise ValueError(f"indispensable-mldsa:{mldsa_version} announces {found}, expected one of {list(bridges.values())}")
 
     for target in ("iosarm64", "iossimulatorarm64"):
         directory = repository / f"supreme-mldsa-{target}" / mldsa_version

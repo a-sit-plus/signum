@@ -29,7 +29,8 @@ Signing needs a signing provider such as [_Supreme_](supreme.md), which is not p
 !!! tip "Extensible by design"
     Signum is open for extension: third-party libraries can add signature schemes, digests, and other primitives that integrate with the rest of Signum just like the built-ins do.
     See [Extensibility](extensibility.md) for how this works, and the [cursory signature scheme](examples.md#bring-your-own-signature-scheme) for a complete walkthrough.
-    JOSE algorithms (`JwsAlgorithm`, `JweAlgorithm`) are a closed set in this release; see [current limitations](extensibility.md#current-limitations).
+    JWS signature algorithms are provider-based: a third-party scheme brings its own `JwsSignatureAlgorithmProvider`, see [JOSE and COSE](extensibility.md#jose-and-cose).
+    MAC and JWE algorithms are a fixed set in this release; see [current limitations](extensibility.md#current-limitations).
 
 ## Semantic Types and Representations
 
@@ -43,8 +44,9 @@ representations is explained in [Indispensable](indispensable.md#semantic-data-c
 | `PublicKey` / `PrivateKey` | `JsonWebKey` (EC and RSA); external curves are rejected | No |
 | `SymmetricKey` | `JsonWebKey` of type `oct` (`k`) | No |
 | `SignatureAlgorithm`, `MessageAuthenticationCode` | `JwsAlgorithm` identifiers such as `ES256` | No |
+| `Signature` | `JwsSignatureValue`, the bytes of a JWS signature (IEEE P1363 for ECDSA) | Yes: a decoded signature retains it, and `joseBytes` returns the received bytes |
 | `SymmetricEncryptionAlgorithm` (key wrap) | `JweAlgorithm` identifiers such as `A128KW` | No |
-| JWS payload, custom header, signature | `JwsCompact<H, P>`, `JwsFlattened<H, P>`, `JwsGeneral<H, P>` (typed views) | No semantic source; each view retains its raw wire object |
+| JWS payload, custom header | `JwsCompact<H, P>`, `JwsFlattened<H, P>`, `JwsGeneral<H, P>` (typed views) | No semantic source; each view retains its raw wire object |
 | Received JWS | `JwsCompact.Raw`, `JwsFlattened.Raw`, `JwsGeneral.Raw`, `SignatureElement` | Keeps the received bytes in its own wire fields |
 | JWE header and encrypted value | `JweHeader`, `JweEncrypted` (compact serialization) | Keeps the received protected-header bytes in its own wire fields |
 | JWT claims | Application class implementing `JwtPayload`, encoded as JWS payload JSON | No |
@@ -119,7 +121,10 @@ Symmetric keys convert to `oct` JWKs. The allowed key operations are passed as t
 ## Algorithm Mapping
 
 `JwsAlgorithm` and `JweAlgorithm` identify algorithms by their JOSE names and map to and from Signum algorithms.
-Both are sealed hierarchies with a static set of `entries`, which makes them a closed set in this release.
+JWS signature algorithms (`JwsAlgorithm.Signature`) come from registered `JwsSignatureAlgorithmProvider`s: the built-in
+ECDSA and RSA algorithms, ML-DSA through [`josef-mldsa`](#ml-dsa), and whatever third-party providers add (see
+[JOSE and COSE](extensibility.md#jose-and-cose)). MAC and JWE algorithms are a fixed set. Algorithm values are compared by
+identity, and since the types are open, `when` over them needs an `else` branch.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-alg-mapping"
@@ -127,6 +132,10 @@ Both are sealed hierarchies with a static set of `entries`, which makes them a c
 
 1. `JwsAlgorithm.Signature` entries carry the Signum `SignatureAlgorithm` they stand for.
 2. `JwsAlgorithmSerializer` writes and reads the bare identifier string, such as `"ES256"`.
+
+`toJwsAlgorithm()` throws `UnsupportedCryptoException` for algorithms without a JWS identifier, for example ECDSA with SHA-1
+or RSA-PSS with non-default parameters. Decoding an unknown identifier in a JWS header throws a `SerializationException`, while
+the `alg` of a `JsonWebKey` keeps it as `JsonWebAlgorithm.UNKNOWN`.
 
 ## JWS Representations
 
@@ -255,8 +264,10 @@ Check the header's `alg` against the algorithm you expect before verifying!
     Parsing, typed access, and `JwsHeader.jsonWebKey` do not verify a signature or establish key trust.
     Your application must perform signature verification, trust validation, and any application-specific checks.
 
-Wire objects retain opaque headers and algorithms. Typed decoding supports EC and RSA signatures; it rejects other
-algorithms. Header decoding checks that `crit` is protected, nonempty, unique, and references present protected parameters.
+Wire objects retain opaque headers and algorithms. Typed decoding parses signatures through the registered
+`JwsSignatureAlgorithmProvider`s (EC and RSA built in, ML-DSA with [`josef-mldsa`](#ml-dsa)) and rejects other algorithms
+and malformed signatures, such as DER-encoded or wrong-length ECDSA signatures, with a `SerializationException`.
+A decoded signature retains its `JwsSignatureValue`, so `signature.joseBytes` returns the received bytes. Header decoding checks that `crit` is protected, nonempty, unique, and references present protected parameters.
 Signing additionally requires `processCritical = { name -> ... }` to accept every critical parameter. After decoding,
 applications must process critical semantics before accepting a verified message.
 
@@ -309,6 +320,37 @@ Serialize it with `joseCompliantSerializer`.
 
 For publishing, selecting by `kid` (using the thumbprint as `kid`), and rotating keys, see
 [JWKS and Key Rotation](examples.md#jwks-and-key-rotation).
+
+## ML-DSA
+
+`at.asitplus.signum:josef-mldsa:<mldsaVersion>` adds the ML-DSA algorithms of [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964):
+`ML-DSA-65` and `ML-DSA-87` (`JwsAlgorithm.Signature.ML_DSA_65` and `ML_DSA_87`, extension properties imported from
+`at.asitplus.signum.indispensable.josef.mldsa`). It is a bridge between _Indispensable Josef_ and _Indispensable ML-DSA_, and
+it has the ML-DSA version; see [Post-Quantum Signatures](features.md#post-quantum-signatures).
+Signing and verifying additionally needs `supreme-mldsa`.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josefmldsa/MlDsaJwsExample.kt:josef-mldsa-install"
+```
+
+1. ML-DSA signing and verification, as provided by `supreme-mldsa`.
+2. Registers the ML-DSA JWS algorithms. **Nothing installs them implicitly, also not for applications that only verify:** until this call, `ML-DSA-65` and `ML-DSA-87` are unknown algorithms. Call both at application startup, before other threads use Signum: registration must not run concurrently with lookups (see [Threads and Late Registration](extensibility.md#threads-and-late-registration)).
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josefmldsa/MlDsaJwsExample.kt:josef-mldsa-sign"
+```
+
+1. ML-DSA signers map to their JWS algorithm, just like ECDSA and RSA signers.
+2. `AlgHeader` is a minimal `JwsHeader` with only `alg`; see [Custom Headers](#custom-headers-and-typed-access). The protected header is `{"alg":"ML-DSA-65"}`.
+3. Decoding checks that the signature has exactly the length of the parameter set.
+4. This example is part of _Signum_'s test suite, so this assertion is enforced.
+5. Throws `InvalidSignature` if the signature does not match.
+
+ML-DSA-44 (`ML-DSA-44`) is not supported, and a JWS carrying it is rejected like any other unknown algorithm.
+AKP keys ([RFC 9964 Section 3](https://www.rfc-editor.org/rfc/rfc9964#section-3)) are not supported either: an ML-DSA
+public key has no `JsonWebKey` representation, so a `jwk` header cannot carry it.
+Installing the bridge changes how the `alg` of a `JsonWebKey` decodes: `ML-DSA-65` and `ML-DSA-87` decode to the bridge's
+algorithms instead of `JsonWebAlgorithm.UNKNOWN`, so keys decoded before and after installation are not equal.
 
 ## JWE Scope
 

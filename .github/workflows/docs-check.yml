@@ -1,8 +1,7 @@
 name: Docs Check
-# Builds the manual exactly as it would be published, which forces all documentation examples
-# (at.asitplus.signum.examples.*) to compile and run on JVM, iOS simulator and the pixelAVD managed device.
-# macOS runners cannot run the Android emulator (no nested virtualization),
-# so the device examples run on Linux/KVM first and the macOS job only starts once they passed.
+# Builds the manual as it would be published: snippet checks, the legacy migration examples, Dokka and
+# mkdocs --strict. The documentation examples (at.asitplus.signum.examples.*) are ordinary tests, which
+# Test Everything runs on every target for the same commit, so this workflow does not run them again.
 on:
   pull_request:
   push:
@@ -11,32 +10,10 @@ on:
 permissions:
   contents: read
 jobs:
-  android-examples:
-    name: Docs examples - pixelAVD
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    env:
-      CI: true
-    steps:
-      - name: Common setup
-        uses: a-sit-plus/internal-workflows/.github/actions/common-setup@main
-        with:
-          enable-kvm: true
-      - name: Run documentation examples on pixelAVD
-        run: ./gradlew docsExamplesPixelAVDAndroidDeviceTest
-      - name: Upload device test reports
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: docs-examples-pixelAVD
-          path: '**/build/outputs/androidTest-results/managedDevice/**'
-          if-no-files-found: ignore
-
   docs:
-    name: Docs build - JVM + iOS examples, mkdocs --strict
-    needs: android-examples
+    name: Docs build - snippets, Dokka, mkdocs --strict
     runs-on: macos-latest
-    timeout-minutes: 180
+    timeout-minutes: 120
     env:
       CI: true
     steps:
@@ -51,7 +28,7 @@ jobs:
       - run: pip install 'mkdocs-material[imaging]==9.5.40'
       - name: Install imaging deps
         run: brew install cairo freetype libffi libjpeg libpng zlib
-      - name: Build docs (runs JVM + iOS examples, snippet checks, strict mkdocs)
+      - name: Build docs (snippet checks, legacy examples, Dokka, strict mkdocs)
         run: |
           export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib
-          ./gradlew mkDocsBuild -Psignum.docs.androidDeviceExamplesVerified=true
+          ./gradlew mkDocsBuild -Psignum.docs.examplesVerified=true

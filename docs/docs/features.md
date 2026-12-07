@@ -105,8 +105,8 @@ Which areas can a custom provider extend in this release? The table below mirror
 | Asymmetric encryption                         |                no                |
 | Key agreement: other schemes                  |                no                |
 | HPKE                                          |                no                |
-| JOSE (`indispensable-josef`)                  |                no                |
-| COSE (`indispensable-cosef`)                  |                no                |
+| JOSE (`indispensable-josef`)                  |   JWS signature algorithms only  |
+| COSE (`indispensable-cosef`)                  |   signature algorithms only      |
 
 ## Supported Algorithms
 
@@ -172,6 +172,16 @@ it brings `indispensable-mldsa` and _Supreme_ with it. Since _Supreme_ supports 
 declare `supreme-mldsa` in a source set covering only those targets if the project also targets platforms such
 as JS or Wasm.
 
+ML-DSA in JWS and COSE ([RFC 9964](https://www.rfc-editor.org/rfc/rfc9964)) comes with two bridge modules, which have the ML-DSA
+version as well: `at.asitplus.signum:josef-mldsa:<mldsaVersion>` for JOSE (`ML-DSA-65`, `ML-DSA-87`) and
+`at.asitplus.signum:cosef-mldsa:<mldsaVersion>` for COSE (`-49`, `-50`). Install them with `Signum.installJosefMlDsa()` and
+`Signum.installCosefMlDsa()` at application startup, also in applications that only verify: nothing installs them implicitly. See
+[ML-DSA in JOSE](indispensable-josef.md#ml-dsa) and [ML-DSA in COSE](indispensable-cosef.md#ml-dsa). ML-DSA-44 is not supported in JOSE
+and COSE either, and neither are AKP keys: ML-DSA public keys have no `JsonWebKey` or `CoseKey` representation.
+The bridges are built with [modulator](https://github.com/a-sit-plus/modulator): declare a bridge directly, or apply the modulator
+Gradle plugin, which adds it automatically when a project depends on both of its carriers (e.g. `indispensable-josef` and
+`indispensable-mldsa`).
+
 ## Data Structures and Formats
 
 The data modules provide the data structures below. Everything involving ASN.1 primitives (integers, times, strings, OIDs, octet and bit strings, the builder DSL, parsing)
@@ -186,7 +196,7 @@ is handled by awesn1, see [ASN.1 (awesn1)](indispensable-asn1.md).
 
 Unknown extensions, names and attributes stay readable and re-encode byte-exactly; see [Unknown vs. Malformed Values](indispensable-pkix.md#unknown-vs-malformed-values).
 Limits: certificates and CSRs are parsed leniently in some respects, so a parsed structure is not a validated one. Algorithms outside the supported set cannot be mapped to a `SignatureAlgorithm` (unless a custom provider adds them).
-JOSE and COSE algorithm sets are closed. Certificate chain validation is not built in.
+JOSE and COSE signature algorithms are provider-based; all other JOSE and COSE algorithm sets are fixed. Certificate chain validation is not built in.
 
 ### Semantic Types and Representations
 
@@ -195,7 +205,7 @@ What a value means is separate from how it is encoded; see [Semantic Data Classe
 | Semantic type                                                                   | Representations                                             | Retains its source? |
 |---------------------------------------------------------------------------------|-------------------------------------------------------------|---------------------|
 | `PublicKey`, `PrivateKey`                                                       | ASN.1 (SPKI, PKCS#8, PKCS#1, SEC1), DER, PEM; JWK; COSE_Key; platform keys | ASN.1: yes. JWK, COSE_Key, platform types: no |
-| `Signature`, `SignatureAlgorithm`, `Digest`, `MessageAuthenticationCode`        | X.509 wire models, DER; JWS and COSE algorithm identifiers  | ASN.1: yes. JOSE, COSE: no |
+| `Signature`, `SignatureAlgorithm`, `Digest`, `MessageAuthenticationCode`        | X.509 wire models, DER; JWS and COSE algorithm identifiers; JWS and COSE signature values | ASN.1: yes. JOSE, COSE: signature values only |
 | `Certificate`, `CertificationRequest` and their TBS parts                       | X.509 and PKCS#10 wire models, DER, PEM                     | yes                 |
 | `CertificateExtension`, `GeneralName`, `AttributeTypeAndValue`, `Name`, `CsrAttribute` | ASN.1 wire models                                    | yes                 |
 | JWS and COSE structures                                                         | JOSE and COSE wire models                                   | received bytes in their own wire models |

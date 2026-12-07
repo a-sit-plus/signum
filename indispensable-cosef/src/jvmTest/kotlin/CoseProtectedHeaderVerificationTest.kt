@@ -1,7 +1,10 @@
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
 import at.asitplus.signum.indispensable.cosef.CoseMac0
+import at.asitplus.signum.indispensable.cosef.CoseSign
 import at.asitplus.signum.indispensable.cosef.CoseSign1
+import at.asitplus.signum.indispensable.cosef.CoseWgEmptyMapExample
+import at.asitplus.signum.indispensable.cosef.coseBytes
 import at.asitplus.signum.indispensable.cosef.EmptyCoseHeader
 import at.asitplus.signum.indispensable.cosef.legacy.CoseHeader
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
@@ -17,10 +20,16 @@ import io.matthewnelson.encoding.base16.Base16
 import io.matthewnelson.encoding.base64.Base64
 import io.matthewnelson.encoding.core.Decoder.Companion.decodeToByteArray
 import kotlinx.serialization.builtins.ByteArraySerializer
+import java.math.BigInteger
+import java.security.AlgorithmParameters
+import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.PublicKey
 import java.security.cert.CertificateFactory
 import java.security.spec.ECGenParameterSpec
+import java.security.spec.ECParameterSpec
+import java.security.spec.ECPoint
+import java.security.spec.ECPublicKeySpec
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import kotlin.random.Random
@@ -60,6 +69,40 @@ private fun CoseSign1<CoseHeader, *>.verify(publicKey: PublicKey): Boolean =
     }
 
 private fun cbor(hex: String) = hex.decodeToByteArray(Base16())
+
+private fun base64Url(value: String): ByteArray = java.util.Base64.getUrlDecoder().decode(value)
+
+/** The P-256 key `11` of the cose-wg examples. */
+private val coseWgKey11: PublicKey = KeyFactory.getInstance("EC").generatePublic(
+    ECPublicKeySpec(
+        ECPoint(
+            BigInteger(1, base64Url(CoseWgEmptyMapExample.KEY_11_X)),
+            BigInteger(1, base64Url(CoseWgEmptyMapExample.KEY_11_Y)),
+        ),
+        AlgorithmParameters.getInstance("EC").apply { init(ECGenParameterSpec("secp256r1")) }
+            .getParameterSpec(ECParameterSpec::class.java),
+    )
+)
+
+/** Verifies [example] with its cose-wg key, through the authentication structure Signum builds. */
+private fun CoseWgEmptyMapExample.verifies(): Boolean {
+    val bytes = cbor(wire)
+    return when (this) {
+        CoseWgEmptyMapExample.SIGN1 -> CoseSign1<CoseHeader, ByteArray>(bytes).verify(coseWgKey11)
+        CoseWgEmptyMapExample.MAC0 -> CoseMac0<CoseHeader, ByteArray>(bytes).let { cose ->
+            Mac.getInstance("HmacSHA256")
+                .apply { init(SecretKeySpec(base64Url(CoseWgEmptyMapExample.KEY_OUR_SECRET), "HmacSHA256")) }
+                .doFinal(cose.macInput()).contentEquals(cose.tag)
+        }
+        CoseWgEmptyMapExample.SIGN -> CoseSign.Raw(bytes).typed<CoseHeader, CoseHeader, ByteArray>().let { cose ->
+            (cose.signerHeaders[0].algorithm as CoseAlgorithm.Signature).algorithm.getJCASignatureInstance().run {
+                initVerify(coseWgKey11)
+                update(cose.signatureInput(0))
+                verify(cose.signatures[0].jcaSignatureBytes)
+            }
+        }
+    }
+}
 
 /** CBOR byte string header for lengths < 256 */
 private fun ByteArray.bstr(): ByteArray = when {
@@ -111,6 +154,11 @@ val CoseProtectedHeaderVerificationTest by matrixSuite {
         cose.macInput() shouldBe macStructure
         mac.doFinal(cose.macInput()) shouldBe cose.tag
         coseCompliantSerializer.encodeToByteArray(cose) shouldBe input
+    }
+
+    // a-sit-plus/signum#570: the empty map is authenticated as the zero-length byte string
+    data("cose-wg examples with h'A0'", CoseWgEmptyMapExample.entries, nameFn = { it.title }) test { example ->
+        example.verifies() shouldBe true
     }
 
     "EUDIW status list CWT verifies" {
