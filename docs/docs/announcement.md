@@ -3,32 +3,32 @@
 # Signum 4.0 Alpha Release Notice
 
 _Signum_ 4 is the largest release we have ever shipped. We rebuilt it around providers, which makes it crypto-agile,
-and we added post-quantum signatures from the data types all the way down to the hardware. It ships as an alpha, but **it
-is ready for production**: The architecture behind Signum 4 is done, solid, passed millions of tests and was evaluated
-in practice, on real hardware and in real services. We wholeheartedly recommend an upgrade to everyone.
+and we added post-quantum signatures from the data types all the way down to the hardware. It ships as an alpha, but
+**it is ready for production**: the architecture behind _Signum_ 4 is done and solid, has passed millions of tests, and
+has been evaluated in practice, on real hardware and in real services. We wholeheartedly recommend that everyone
+upgrade.
 { .sg-lead }
 
 !!! warning "Signum 3.x gets no more updates"
-    From now on, _Signum_ 4 is the only supported release,
-    and all fixes, security hardening included, go into _Signum_ 4 only.
-    The [migration guide](migration.md) gets you there.
+    From now on, _Signum_ 4 is the only supported release, and all fixes, security hardening included, go into
+    _Signum_ 4 only. The [migration guide](migration.md) gets you there.
 
 ## What Alpha Means Here
 
 Alpha does not mean experimental. _Signum_ 4 is ready for production use.
 
-We spent months on the new [provider architecture](extensibility.md): revising it, reviewing it, integrating it, and we are dogfooding it as we always were.
-The rewrite is finished, it is solid, and it also brings better documentation than ever: The CI runs the tests on every target, and every code
-snippet in this manual is one of those tests. With its ASN.1 engine fuzzed and hardened in
-[awesn1](#asn1-hardened-in-awesn1), _Signum_ 4 is more secure than _Signum_ 3 ever was.
+We spent months on the new [provider architecture](extensibility.md): revising, reviewing and integrating it. And, as
+always, we dogfood it ourselves. The rewrite is finished and solid. It also brings better documentation than ever: CI
+runs the tests on every target, and every code snippet in this manual is one of those tests. With its ASN.1 engine
+fuzzed and hardened in [awesn1](#asn1-hardened-in-awesn1), _Signum_ 4 is more secure than _Signum_ 3 ever was.
 
-So why the alpha label? It is about API stability, not about quality. We expect the public API to hold in general,
-but  before the final 4.0 release, an occasional small API break may still happen. Some
-implementations, like the JOSE and COSE rewrites, are expected show a kink or two as more people run them in more places,
-and fixing one properly may take a small change to the API.
+So why the alpha label? It is about API stability, not about quality. We expect the public API to hold in general, but
+an occasional small API break may still happen before the final 4.0 release. Some implementations, such as the JOSE and
+COSE rewrites, are expected to show a kink or two as more people run them in more places, and fixing one properly may
+take a small change to the API.
 
 Not every area is fully providerized yet. [What Is Not There Yet](#what-is-not-there-yet) lists the gaps. Most of them
-concern what third parties can plug into, not what _Signum_ does out of the box.
+concern what third parties can plug in, not what _Signum_ does out of the box.
 
 Our recommendation is clear: **upgrade now**. You get crypto-agility and post-quantum signatures today, on a foundation
 we stand behind.
@@ -46,32 +46,32 @@ advisory itself does not say so outright. However, we would not bet our keys aga
 
 Chrome does not bet on it either. From 15 March 2027, it will stop trusting any certificate chain with a P-256 CA key
 ([Chrome will soon block certificate chains that include P-256 CA keys](https://groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o)).
-That means certification authorities have to stop issuing from CAs with P-256 keys before 15 December 2026: a 90-day
-certificate issued from one on or after that date stops working in Chrome before it expires. The CAs concerned issued about a
-quarter of the TLS certificates Chrome trusts. P-256 leaf keys are not affected, for now.
+So certification authorities have to stop issuing from CAs with P-256 keys before 15 December 2026: a 90-day
+certificate issued from one on or after that date stops working in Chrome before it expires. The CAs concerned issued
+about a quarter of the TLS certificates Chrome trusts. P-256 leaf keys are not affected, for now.
 
-P-256 is not some corner case. It is the curve behind most ECDSA keys, and the only EC curve the Secure Enclave
-offers and the only one every StrongBox supports. _Signum_ 4 gives you ways off it: ML-DSA, in software and in hardware
-(the Android Keystore on Android 17 and later, the Secure Enclave on iOS 26 and later), and P-384 or RSA with at least
-3072 bits, the replacements Chrome names, as stopgaps where ML-DSA is not an option yet.
+P-256 is not some corner case. It is the curve behind most ECDSA keys, the only EC curve the Secure Enclave offers, and
+the only one every StrongBox supports. _Signum_ 4 gives you ways off it. ML-DSA works in software and in hardware (the
+Android Keystore on Android 17 and later, the Secure Enclave on iOS 26 and later). Where ML-DSA is not an option yet,
+P-384 or RSA with at least 3072 bits, the replacements Chrome names, serve as stopgaps.
 
 Replacing an algorithm in a deployed system takes years, not weeks, and most of that time goes into making the system
-able to change algorithms at all. **This very ability is what _Signum_ 4 is built for**. Migrate now, and the step to ML-DSA, or
-to whatever comes after it, becomes a dependency and a few lines of code.
+able to change algorithms at all. **This very ability is what _Signum_ 4 is built for.** Migrate now, and the step to
+ML-DSA, or to whatever comes after it, becomes a dependency and a few lines of code.
 
-This is why we did not hold _Signum_ 4 back any longer, even if we know some implementation details still need improvement.
-Crypto-agility and post-quantum readiness are needed now, not
-once the last rough edge is polished, because the foundation that provides both is ready and the migration guide
-is written in a way that is also understood by agents. This allows you to offload most of the coding, **while providing
-all the context needed for a manual, thorough review.**
+This is why we did not hold _Signum_ 4 back any longer, even though some implementation details still need
+improvement. Crypto-agility and post-quantum readiness are needed now, not once the last rough edge is polished. The
+foundation that provides both is ready, and the migration guide is written so that coding agents understand it, too.
+This allows you to offload most of the coding, **while the guide provides all the context needed for a thorough manual
+review.**
 
 ## What's New
 
 ### Crypto-Agility and Providers All the Way Down
 
 In _Signum_ 3, the algorithms, key types and encodings were a fixed set. In _Signum_ 4, providers define all of them:
-algorithms, encodings, operations and platform integration, _Signum_'s own included. The idea is borrowed
-from the JCA, then taken a good deal further thanks to Kotlin's type system and language characteristics.
+algorithms, encodings, operations and platform integration, _Signum_'s own included. The idea is borrowed from the JCA,
+then taken a good deal further thanks to Kotlin's type system and language features.
 
 This is what makes _Signum_ crypto-agile. Algorithms, curves and digests are open types, and their `entries` list what
 the registered providers contribute, not a closed enum. Code that decodes a key or a signature does not need to know in
@@ -84,8 +84,8 @@ X.509 DER, a JWK or a COSE_Key, and decoded values re-encode to the bytes they c
 model.
 
 What a third-party library adds works with the rest of _Signum_ like the built-ins do. A custom signature scheme can
-bring its ASN.1 encoding, its JWS and COSE identifiers, its DSL options, and certificates, CSRs and signers pick it up
-without a change to _Signum_. The dedicated [Extensibility](extensibility.md) Page lays out the contract for library authors.
+bring its ASN.1 encoding, its JWS and COSE identifiers and its DSL options, and certificates, CSRs and signers pick it up
+without a change to _Signum_. The [Extensibility](extensibility.md) page lays out the contract for library authors.
 [Bring your own signature scheme](examples.md#bring-your-own-signature-scheme) builds one step by step, and
 [Signum on the web with cryptography-kotlin](examples.md#signum-on-the-web-with-cryptography-kotlin) plugs an entire
 third-party crypto library into _Signum_.
@@ -99,16 +99,16 @@ The [ML-DSA add-on](mldsa.md) brings ML-DSA-65 and ML-DSA-87 (FIPS 204) to every
 * Persistent keys in the Android Keystore (Android 17 and later) and in the Secure Enclave (iOS 26 and later).
 * ML-DSA in JWS and COSE, and ML-DSA keys as JWKs and COSE_Keys (RFC 9964).
 
-The add-on plugs into _Signum_ through providers, the same way your own algorithms would. We left out
-ML-DSA-44 on purpose, because its security margin is smaller than we are comfortable with.
+The add-on plugs into _Signum_ through providers, the same way your own algorithms would. We left out ML-DSA-44 on
+purpose, because its security margin is smaller than we are comfortable with.
 
 ### ASN.1 Hardened, in awesn1
 
 _Signum_'s ASN.1 engine moved out into a library of its own,
-[Awesome Syntax Notation One (awesn1)](https://a-sit-plus.github.io/awesn1/). As a project of its own, it is easier to maintain
-and quicker to ship fixes. awesn1 is [fuzzed and hardened](https://a-sit-plus.github.io/awesn1/hardening/) against hostile input, and it maps
-and brings `@Serializable` classes straight to DER through kotlinx.serialization, doing away with the need to manually construct and parse
-ASN.1 structures.
+[Awesome Syntax Notation One (awesn1)](https://a-sit-plus.github.io/awesn1/). As a project of its own, it is easier to
+maintain and ships fixes faster. awesn1 is [fuzzed and hardened](https://a-sit-plus.github.io/awesn1/hardening/)
+against hostile input. It maps `@Serializable` classes straight to DER through kotlinx.serialization, so you no longer
+need to construct and parse ASN.1 structures by hand.
 
 Together with stricter decoding and verification throughout, this makes _Signum_ 4 more secure than _Signum_ 3 ever
 was. Verifiers reject zero-padded ECDSA signatures and RSA signatures of the wrong length, key generation refuses RSA
@@ -140,26 +140,27 @@ of its own that keeps embedded raw values byte-exact. The [JOSE](indispensable-j
 Some things did not make the cut for the alpha. We will address them in the coming releases.
 
 * **Not everything is a provider.** Symmetric and asymmetric encryption, key agreement other than ECDH, and HPKE are
-  closed to third-party providers. Some others might also have slipped through the cracks.
+  closed to third-party providers. A few other areas may also have slipped through the cracks.
 * **JOSE and COSE have extensibility limits.** MAC, JWE, content encryption, hash and HPKE algorithms are fixed sets, and
   so are the JWK and COSE_Key types; keys of new schemes use the generic AKP key type. Parameters of unknown keys are
-  lost on decoding. 
-  We are working closely with kotlinx.serialization upstream to address remaining shortcomings in the CBOR format required to close these gaps on our end.
-* **Multiplatform Certificate validation has interfaces only.** You implement `CertificateValidator` and its siblings yourself; there
-  is no built-in implementation yet, but we have one on the backburner.
-* **Hardening is an ongoing effort.** We have performed automated analyses of Signum 4's codebase and fixed what we found.
-  AI is _great_ at finding vulnerabilities and _suggesting_ fixes (looking at you, [Flawrence](https://github.com/mschwarzl/flawrence))
-  but thoroughly reviewing still consumes resources. Hence, expect ongoing hardening across upcoming releases.
+  lost on decoding. We are working closely with kotlinx.serialization upstream on the remaining shortcomings of its
+  CBOR format, which we need resolved to close these gaps on our end.
+* **Multiplatform certificate validation has interfaces only.** You implement `CertificateValidator` and its siblings
+  yourself; there is no built-in implementation yet, but we have one on the back burner.
+* **Hardening is an ongoing effort.** We have run automated analyses of _Signum_ 4's codebase and fixed what we found.
+  AI is _great_ at finding vulnerabilities and _suggesting_ fixes (looking at you,
+  [Flawrence](https://github.com/mschwarzl/flawrence)), but reviewing them thoroughly still takes time and effort.
+  Hence, expect hardening to continue across the upcoming releases.
 
 [Current Limitations](extensibility.md#current-limitations) has the complete list.
 
 ## Upgrading
 
 _Signum_ 3.x no longer receives updates, so plan the move now. _Signum_ 4 breaks a lot of API, and we did not hold
-back where an old API stood in the way. However, **much of the migration is
-renaming types, fixing imports and deleting `getOrThrow()` calls**.
+back where an old API stood in the way. However, **much of the migration is renaming types, fixing imports and deleting
+`getOrThrow()` calls**.
 
 The [migration guide](migration.md) walks through every change, with the old and the new code side by side. It is
-written for you and for the coding assistant you may hand the migration to. We really mean your coding assistant **and** you.
-Migration should work in an automated fashion using a coding agent without any hiccups, and if we did your job right
-you should be able to manually review such a migration rather smoothly after reading the migration guide.
+written for you and for the coding assistant you may hand the migration to. We really mean your coding assistant
+**and** you. A coding agent should be able to carry out the migration without any hiccups, and if we did our job right,
+reading the migration guide prepares you to review such a migration by hand rather smoothly.
