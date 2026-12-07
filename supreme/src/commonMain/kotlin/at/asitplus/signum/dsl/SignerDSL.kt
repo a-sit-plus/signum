@@ -47,8 +47,8 @@ open class SigningKeyConfiguration internal constructor() : DSL.Data() {
         }
 
 
-        /** The digests supported by the key. If not specified, defaults to [SHA384][Digest.Companion.SHA384]. */
-        open var digests: Set<Digest> = setOf(Digest.SHA384)
+        /** The digests supported by the key. If not specified, defaults to [SHA256][Digest.Companion.SHA256]. */
+        open var digests: Set<Digest> = setOf(Digest.SHA256)
 
         /** The paddings supported by the key. If not specified, defaults to [RSA-PSS][at.asitplus.signum.indispensable.sign.RsaAlgorithm.Padding.PSS]. */
         open var paddings: Set<RsaAlgorithm.Padding> = setOf(RsaAlgorithm.Padding.PSS)

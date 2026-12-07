@@ -16,7 +16,6 @@ import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.types.shouldBeInstanceOf
 import java.nio.file.Files
 import kotlin.time.Duration.Companion.days
 
@@ -49,8 +48,8 @@ val JksProviderExamples by testSuite {
         // --8<-- [start:supreme-keygen-jvm]
     /* (1)! */ val ecSigner = provider.createSigningKey("my-ec-key") {
         /* (2)! */ ec {
-                curve = ECCurve.SECP_256_R_1
-            /* (3)! */ digests = setOf(Digest.SHA256)
+                curve = ECCurve.SECP_384_R_1
+            /* (3)! */ digests = setOf(Digest.SHA384)
             }
         /* (4)! */ privateKeyPassword = "key password".toCharArray()
         /* (5)! */ certificateValidityPeriod = 90.days
@@ -64,8 +63,8 @@ val JksProviderExamples by testSuite {
             }
         }
         // --8<-- [end:supreme-keygen-jvm]
-        ecSigner.signatureAlgorithm shouldBe EcdsaAlgorithm(Digest.SHA256, ECCurve.SECP_256_R_1)
-        rsaSigner.signatureAlgorithm.shouldBeInstanceOf<RsaAlgorithm>()
+        ecSigner.signatureAlgorithm shouldBe EcdsaAlgorithm(Digest.SHA384, ECCurve.SECP_384_R_1)
+        rsaSigner.signatureAlgorithm shouldBe RsaAlgorithm(RsaAlgorithm.Padding.PSS, Digest.SHA256)
 
         // --8<-- [start:supreme-keyload-jvm]
     /* (1)! */ val loaded = provider.getSignerForKey("my-ec-key") {
@@ -73,6 +72,7 @@ val JksProviderExamples by testSuite {
         }
         // --8<-- [end:supreme-keyload-jvm]
         loaded.publicKey shouldBe ecSigner.publicKey
+        loaded.signatureAlgorithm shouldBe EcdsaAlgorithm(Digest.SHA384, ECCurve.SECP_384_R_1)
         shouldThrowAny { provider.getSignerForKey("my-ec-key") { privateKeyPassword = "wrong".toCharArray() } }
         val data = "persisted key".encodeToByteArray()
         loaded.makeVerifier().verify(data, loaded.sign(data).signature) shouldBe SignatureVerifier.Success

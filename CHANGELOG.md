@@ -194,10 +194,10 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * The extension `CborRaw.unwrapEmbeddedOrNull()` unwraps a tag-24 byte string and returns `null` for any other item, for values that may arrive embedded or as they are
     * `CborRaw.ByteStringSerializer` (de)serializes CBOR embedded in a byte string; use it as the payload serializer of typed views such as `CoseSign1`/`CoseMac0`; raw messages also hold their unprotected headers as `CborRaw`
     * `CborRaw.InlineSerializer` (de)serializes a `CborRaw` as the data item itself, for `CborRaw` properties of your own classes and your own serializers; byte-exact under `coseCompliantSerializer`, refused by any other format
-* COSE: `coseCompliantSerializer` is a `StructuredCose` (a `BinaryFormat`) instead of a `Cbor`, and keeps `CborRaw`
-  values embedded in structures byte-exact, tags included (**breaking** for code that needs a `Cbor`: use
-  `coseCompliantSerializer.cbor` for types without `CborRaw`; `CborRaw` values and COSE messages throw a
-  `SerializationException` there, and so does decoding a `CoseKey` or `CoseKeySet`)
+* COSE: `coseCompliantSerializer` is a `BinaryFormat` instead of a `Cbor`, and keeps `CborRaw` values embedded in
+  structures byte-exact, tags included (**breaking** for code that needs a `Cbor`: configure your own for types without
+  `CborRaw`; `CborRaw` values and COSE messages throw a `SerializationException` under a plain `Cbor`, and so does
+  decoding a `CoseKey` or `CoseKeySet`)
     * Widen the `serialFormat` and `payloadFormat` parameters of `CoseSign1`, `CoseSign`, `CoseMac0`,
       `CoseHeaderWrapped` and `toTypedPayload` from `Cbor` to `BinaryFormat`
 * COSE payload decoding is deterministic (**breaking**):
@@ -211,7 +211,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * An unknown or text `crv` decodes to a `null` curve
     * Unknown labels are dropped instead of rejected
     * Private key parameters are dropped and no longer modelled (**breaking**): `d` is removed from `CoseKeyParams.EcKeyParams`, `EcYByteArrayParams`, `EcYBoolParams` and `RsaParams`, without a replacement. This also removes the RSA `d` label, which was -4 instead of RFC 8230's -3
-    * Decoding needs `coseCompliantSerializer`; a plain `Cbor`, `coseCompliantSerializer.cbor` included, throws a `SerializationException` (**breaking**). Encoding works with any `Cbor`
+    * Decoding needs `coseCompliantSerializer`; a plain `Cbor` throws a `SerializationException` (**breaking**). Encoding works with any `Cbor`
     * Encoding leaves out absent parameters under every `Cbor` configuration; with `encodeDefaults = true`, it wrote them as `null` before
     * Reject duplicate and tagged labels. Every decoding failure is a `SerializationException`
     * Fix decoding the Base IV (label 5), which failed with "Unsupported COSE key label: 5"
@@ -274,7 +274,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * `Signer.Ephemeral`, `Signer.WithExportableKey.exportPrivateKey`, `SignatureVerifier.verify`, `SignatureInput.convertTo`, `digest`, `mac`, `ECDH.Ephemeral` and the HPKE operations are now `suspend` (signing of `TbsCertificate`s and `TbsCertificationRequest`s, `deriveKey` and `keyAgreement` already were)
     * DSL types move to `at.asitplus.signum.dsl`, and the DSL accessors (`ec`, `rsa`, `hardware`, `purposes`, …) are extension properties that need to be imported from there
     * `Signum.installSupreme()` must be called before using any Supreme operation
-    * Ephemeral RSA signers default to SHA-512 instead of SHA-256, and RSA keys of signing providers to SHA-384 instead of SHA-256 (`SigningKeyConfiguration.RSAConfiguration.digests`); `JKSProvider` signers still default to SHA-256
+    * `JKSProvider` records the `digests` of a new EC or RSA key in a non-critical extension of its self-signed certificate (OID `JKSProvider.SUPPORTED_DIGESTS_EXTENSION_OID`), and signers for the key pick their digest from them, as on Android and iOS: a configured digest must be recorded, and without one the signer uses the only recorded digest (the curve's native digest for a default EC key, SHA-256 for a default RSA key) instead of always SHA-256 (**breaking**). Keys without the extension keep SHA-256 as the default
     * `JKSProvider` is now also available on Android
     * Fix ECDSA verification on JVM, Android and iOS accepting zero-padded IEEE P1363 signatures (e.g. a curveless COSE
       `ES256` signature with 33-byte scalars): every built-in ECDSA verifier now throws `InvalidSignature` for an
@@ -320,7 +320,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Decoding a message (`Raw(bytes)`, the message serializers, `typed()`, `CoseHeaderWrapped.fromParts`, `getPayload`) fails with a `SerializationException` that carries the original exception as its cause, also for exceptions from your own header and payload serializers; an `UnsupportedCryptoException` passes unchanged. `CoseSign.Raw` rejects a COSE_Sign without signatures (RFC 9052 Section 4.1)
     * Messages are written untagged, as in 3.x; `encodeToByteArray(tagged = true)` writes the outer COSE tag, `CoseRawSerializer` always writes it, and a `@ValueTags` property adds it to an embedded message that lacks it
     * Received messages retain no copy of the input: decoding parses it in place and keeps only the parts, and every `CborRaw` owns exactly its own bytes
-    * Their serializers round-trip the same way under `coseCompliantSerializer`, top-level or embedded in another serializable class, and accept and reject exactly what `Raw(bytes)` does. Under any other format, including a plain kotlinx `Cbor` such as `coseCompliantSerializer.cbor`, they throw a `SerializationException` naming `coseCompliantSerializer`
+    * Their serializers round-trip the same way under `coseCompliantSerializer`, top-level or embedded in another serializable class, and accept and reject exactly what `Raw(bytes)` does. Under any other format, including a plain kotlinx `Cbor`, they throw a `SerializationException` naming `coseCompliantSerializer`
     * Add `CoseSigner` (`sign1`, `sign`) and `CoseMacCreator` (`mac0`), taking a header with `unprotectedLabels` or a `CoseHeaderWrapped`; `COSE_Sign` keeps ordered signatures, separate body and signature headers, and one serialized payload. Like `JwsSigner`, `CoseSigner` selects among same-algorithm signers by key ID and rejects a signer without a COSE signature algorithm at construction with `UnsupportedCryptoException` (generic `ES256` accepts SHA-256 ECDSA keys on any curve, as RFC 9053 Section 2.1 defines it, unlike JWS `ES256`), and both require explicit processing of the encoded `crit` labels (`processCritical`)
     * Retain received protected/payload bytes for authentication and typed reserialization, including detached versus attached-empty payloads, instead of re-encoding the parsed header as `CoseSigned`/`CoseMac` did. Typed payload creation keeps the tag-24 policy
     * Authenticate an empty protected header received as an empty map (`h'A0'`) as the zero-length byte string, as RFC 9052 Sections 3 and 4.4 and the cose-wg examples do, and keep the `h'A0'` on the wire ([#570](https://github.com/a-sit-plus/signum/issues/570))

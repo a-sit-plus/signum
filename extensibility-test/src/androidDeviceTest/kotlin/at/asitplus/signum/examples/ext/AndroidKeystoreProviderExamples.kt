@@ -42,8 +42,8 @@ import java.util.UUID
         ): Pair<String, KeyGenParameterSpec.Builder>? {
         /* (2)! */ if (config.exampleKey.v == null) return null
         /* (3)! */ val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
-                .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
-                .setDigests(KeyProperties.DIGEST_SHA256)
+                .setAlgorithmParameterSpec(ECGenParameterSpec("secp384r1"))
+                .setDigests(KeyProperties.DIGEST_SHA384)
             return KeyProperties.KEY_ALGORITHM_EC to spec
         }
 
@@ -52,9 +52,9 @@ import java.util.UUID
             publicKey: PublicKey, attestation: AndroidKeystoreAttestation?,
         ): AndroidKeystoreSigner? {
         /* (4)! */ if (!alias.startsWith("example-") || publicKey !is EcdsaPublicKey) return null
-            return object : AndroidKeystoreSigner(jcaPrivateKey, alias, keyInfo, "SHA256withECDSA", config, attestation) {
+            return object : AndroidKeystoreSigner(jcaPrivateKey, alias, keyInfo, "SHA384withECDSA", config, attestation) {
                 override val publicKey = publicKey
-                override val signatureAlgorithm = EcdsaAlgorithm(Digest.SHA256, publicKey.curve)
+                override val signatureAlgorithm = EcdsaAlgorithm(Digest.SHA384, publicKey.curve)
                 override fun parseSignatureFromJca(jcaSig: ByteArray) = signatureAlgorithm.parseJCASignature(jcaSig)
             }
         }
@@ -80,7 +80,7 @@ val AndroidKeystoreProviderExamples by testSuite {
             (created is AndroidKeystoreSigner.ECDSA) shouldBe false
             (loaded is AndroidKeystoreSigner.ECDSA) shouldBe false
             loaded.publicKey shouldBe created.publicKey
-            created.keyInfo.keySize shouldBe 256
+            created.keyInfo.keySize shouldBe 384
             loaded.signatureAlgorithm.verifierFor(loaded.publicKey).verify(data, signature) shouldBe
                     SignatureVerifier.Success
         } finally {

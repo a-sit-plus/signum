@@ -63,17 +63,16 @@ import kotlinx.serialization.modules.SerializersModule
  * forwarded to kotlinx and may silently bypass the wrapper. A JVM test pins the members of the delegated interfaces
  * and fails on an upgrade that changes them.
  *
- * There is no public constructor: use [coseCompliantSerializer]. Code that needs a [Cbor] gets one from [cbor], for types
- * without [CborRaw] only.
+ * Internal on purpose: the public API is [coseCompliantSerializer], typed as a [BinaryFormat], so that this
+ * implementation can be replaced (by kotlinx's own structured CBOR, once it ships) without breaking callers.
  */
-class StructuredCose internal constructor(
+internal class StructuredCose(
     /**
-     * The kotlinx [Cbor] that does the actual decoding and encoding. It is also the escape hatch for code that needs
-     * a [Cbor] rather than a [BinaryFormat], such as `Cbor(from = …)`, `configuration` or a [Cbor] parameter.
+     * The kotlinx [Cbor] that does the actual decoding and encoding.
      *
      * **It cannot handle [CborRaw].** Used directly, it bypasses `StructuredCose`, so decoding or encoding a
-     * [CborRaw], or a COSE structure that holds one, throws a [SerializationException]. Use it for types without them
-     * only, and encode and decode everything else through `StructuredCose`.
+     * [CborRaw], or a COSE structure that holds one, throws a [SerializationException]. Tests use it to check exactly
+     * that.
      */
     val cbor: Cbor,
 ) : BinaryFormat {

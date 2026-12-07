@@ -45,7 +45,7 @@ val JcaConversionExamples by testSuite {
         val derSignature = hexToBytes(CoreExampleFixtures.signatureDerHex)
         val message = CoreExampleFixtures.signedMessage
         // --8<-- [start:core-jca-signature]
-        val algorithm = EcdsaAlgorithm.withSHA256
+        val algorithm = EcdsaAlgorithm.withSHA384
     /* (1)! */ val signature = algorithm.parseJCASignature(derSignature)
     /* (2)! */ val jca = algorithm.getJCASignatureInstance()
         jca.initVerify(publicKey.toJcaPublicKey())

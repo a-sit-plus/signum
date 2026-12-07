@@ -3,6 +3,7 @@ package at.asitplus.signum.examples.ext
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.ec
+import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.SelfAttestation
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
 import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
@@ -61,12 +62,12 @@ val JksProviderExamples by testSuite {
         withContext(activeRecorder.asContextElement(recorder)) {
             // --8<-- [start:ext-keystore-jks-use]
             val keystore = JKSProvider.Ephemeral()
-        /* (1)! */ val created = keystore.createSigningKey("example") { ec { } }
+        /* (1)! */ val created = keystore.createSigningKey("example") { ec { curve = ECCurve.SECP_384_R_1 } }
         /* (2)! */ val loaded = keystore.getSignerForKey("example")
 
             val signature = loaded.sign("signed through a recorded provider".encodeToByteArray()).signature
             // --8<-- [end:ext-keystore-jks-use]
-            recorder.created shouldBe listOf(EcdsaAlgorithm.withSHA256)
+            recorder.created shouldBe listOf(EcdsaAlgorithm.withSHA384)
             recorder.loaded shouldBe listOf("example", "example")
             loaded.alias shouldBe "example"
             loaded.publicKey shouldBe created.publicKey

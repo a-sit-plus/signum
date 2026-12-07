@@ -182,7 +182,7 @@ class CborRaw private constructor(
      * @throws SerializationException if decoding fails
      */
     fun <T> decodeAs(deserializer: DeserializationStrategy<T>): T =
-        coseCompliantSerializer.decodeFromView(deserializer, view)
+        structuredCose.decodeFromView(deserializer, view)
 
     /** Encoding equality: compares the exact [encoded] bytes, not the semantic value. */
     override fun equals(other: Any?): Boolean =

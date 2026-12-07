@@ -3,6 +3,7 @@ package at.asitplus.signum.examples.cosef
 import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.dsl.rsa
+import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.cosef.COSE
 import at.asitplus.signum.indispensable.cosef.typed
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
@@ -18,6 +19,7 @@ import at.asitplus.signum.indispensable.cosef.CoseHeaderWrapped
 import at.asitplus.signum.indispensable.cosef.CoseSigner
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
+import at.asitplus.signum.indispensable.cosef.io.structuredCose
 import at.asitplus.signum.indispensable.cosef.io.unwrapEmbeddedOrNull
 import at.asitplus.signum.indispensable.cosef.coseKey
 import at.asitplus.signum.indispensable.cosef.toCoseAlgorithm
@@ -52,7 +54,7 @@ val CoseExamples by testSuite {
     Signum.installSupreme()
 
     test("COSE_Key from a public key and back") {
-        val publicKey = Signer.Ephemeral { ec {} }.publicKey
+        val publicKey = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }.publicKey
 
         // --8<-- [start:cose-key-from-key]
     /* (1)! */ val coseKey: CoseKey = publicKey.coseKey.copy(keyId = "signing-key-1".encodeToByteArray())
@@ -76,7 +78,7 @@ val CoseExamples by testSuite {
     }
 
     test("COSE Key Thumbprint") {
-        val publicKey = Signer.Ephemeral { ec {} }.publicKey
+        val publicKey = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }.publicKey
 
         // --8<-- [start:cose-key-thumbprint]
         val coseKey: CoseKey = publicKey.coseKey
@@ -108,8 +110,8 @@ val CoseExamples by testSuite {
     }
 
     test("COSE_KeySet") {
-        val previousKey = Signer.Ephemeral { ec {} }.publicKey
-        val currentKey = Signer.Ephemeral { ec {} }.publicKey
+        val previousKey = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }.publicKey
+        val currentKey = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }.publicKey
         val wanted = "issuer-key-2".encodeToByteArray()
 
         // --8<-- [start:cose-key-set]
@@ -142,7 +144,7 @@ val CoseExamples by testSuite {
     }
 
     test("COSE_Sign1: sign and verify") {
-        val signer = Signer.Ephemeral { ec {} }
+        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
         val publicKey = signer.publicKey
         val payload = "hello COSE".encodeToByteArray()
 
@@ -178,7 +180,7 @@ val CoseExamples by testSuite {
     }
 
     test("COSE_Sign1: raw and typed views") {
-        val signer = Signer.Ephemeral { ec {} }
+        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
         val payload = "hello COSE".encodeToByteArray()
         val bytes = coseCompliantSerializer.encodeToByteArray(
             CoseSigner(signer).sign1(
@@ -200,7 +202,7 @@ val CoseExamples by testSuite {
     }
 
     test("COSE_Sign1 embedded in your own class keeps its unprotected header byte-exact") {
-        val signer = Signer.Ephemeral { ec {} }
+        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
         val signed = CoseSigner(signer).sign1(
             header = SigningHeader(signer.signatureAlgorithm.toCoseAlgorithm()),
             payload = "hello COSE".encodeToByteArray(),
@@ -230,15 +232,15 @@ val CoseExamples by testSuite {
             .verify(delivery.message.signatureInput(), typed.signature) shouldBe SignatureVerifier.Success
         // A plain Cbor cannot keep the message byte-exact, so it refuses it.
         shouldThrow<SerializationException> {
-            coseCompliantSerializer.cbor.encodeToByteArray(Delivery.serializer(), delivery)
+            structuredCose.cbor.encodeToByteArray(Delivery.serializer(), delivery)
         }.message shouldContain "coseCompliantSerializer"
         shouldThrow<SerializationException> {
-            coseCompliantSerializer.cbor.decodeFromByteArray(Delivery.serializer(), received)
+            structuredCose.cbor.decodeFromByteArray(Delivery.serializer(), received)
         }.message shouldContain "coseCompliantSerializer"
     }
 
     test("COSE_Sign1: protected and unprotected header models") {
-        val signer = Signer.Ephemeral { ec {} }
+        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
         val payload = "hello COSE".encodeToByteArray()
 
         // --8<-- [start:cose-sign1-buckets]
@@ -267,7 +269,7 @@ val CoseExamples by testSuite {
     }
 
     test("COSE_Sign1 with a payload of unknown structure") {
-        val signer = Signer.Ephemeral { ec {} }
+        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
         val header = SigningHeader(algorithm = signer.signatureAlgorithm.toCoseAlgorithm())
         val sentClaims = mapOf("iss" to "https://issuer.example", "ver" to "1.0")
         val bytes = coseCompliantSerializer.encodeToByteArray(
@@ -292,7 +294,7 @@ val CoseExamples by testSuite {
     }
 
     test("COSE_Sign: multiple signatures") {
-        val ecSigner = Signer.Ephemeral { ec {} }
+        val ecSigner = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
         val rsaSigner = Signer.Ephemeral { rsa { bits = 2048 } }
         val trustedKeys = listOf(ecSigner.publicKey, rsaSigner.publicKey)
         val payload = "hello COSE".encodeToByteArray()
@@ -327,7 +329,7 @@ val CoseExamples by testSuite {
     }
 
     test("x5chain and x5t headers") {
-        val signer = Signer.Ephemeral { ec {} }
+        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
         val certificate: ByteArray = selfSignedCertificateDer(signer)
 
         // --8<-- [start:cose-header-x5chain]
@@ -360,7 +362,7 @@ val CoseExamples by testSuite {
     }
 
     test("crit header") {
-        val signer = Signer.Ephemeral { ec {} }
+        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
         val payload = "hello COSE".encodeToByteArray()
 
         // --8<-- [start:cose-header-crit]
@@ -391,7 +393,7 @@ val CoseExamples by testSuite {
     }
 
     test("Received protected header bytes are retained") {
-        val signer = Signer.Ephemeral { ec {} }
+        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
         val publicKey = signer.publicKey
         val payload = "hello COSE".encodeToByteArray()
         // A sender that does not encode its protected header the way Signum does (entries in a different order).

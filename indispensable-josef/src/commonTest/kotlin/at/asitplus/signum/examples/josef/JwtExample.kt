@@ -2,6 +2,7 @@ package at.asitplus.signum.examples.josef
 
 import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.ec
+import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.io.InstantLongSerializer
 import at.asitplus.signum.indispensable.josef.*
 import at.asitplus.signum.indispensable.josef.io.JwtAudienceSerializer
@@ -39,14 +40,14 @@ val JwtExample by testSuite {
     Signum.installSupreme()
 
     test("issue and verify a JWT") {
-        val signer = Signer.Ephemeral { ec {} }
+        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
         val publicKey = signer.publicKey
         val issuedAt = Instant.fromEpochSeconds(1_700_000_000)
 
         // --8<-- [start:josef-jwt-issue]
     /* (1)! */ val jwsSigner = JwsSigner(listOf(signer))
         val jwt: JwsCompact<AppHeader, AppClaims> = jwsSigner.signCompact(
-        /* (2)! */ AppHeader(algorithm = JwsAlgorithm.Signature.ES256, keyId = "jwt-key-1", type = "JWT", tenant = "acme"),
+        /* (2)! */ AppHeader(algorithm = JwsAlgorithm.Signature.ES384, keyId = "jwt-key-1", type = "JWT", tenant = "acme"),
         /* (3)! */ AppClaims(
                 issuer = "https://issuer.example",
                 subject = "alice",
@@ -63,8 +64,8 @@ val JwtExample by testSuite {
         val now = issuedAt + 60.seconds
         // --8<-- [start:josef-jwt-verify]
     /* (1)! */ val received = JwsCompact<AppHeader, AppClaims>(token)
-    /* (2)! */ require(received.header.algorithm == JwsAlgorithm.Signature.ES256) { "Unexpected algorithm" }
-    /* (3)! */ val verifier = JwsAlgorithm.Signature.ES256.verifierFor(publicKey)
+    /* (2)! */ require(received.header.algorithm == JwsAlgorithm.Signature.ES384) { "Unexpected algorithm" }
+    /* (3)! */ val verifier = JwsAlgorithm.Signature.ES384.verifierFor(publicKey)
     /* (4)! */ verifier.verify(received.signatureInput, received.signature)
 
         val expiration = received.payload.expiration
@@ -91,7 +92,7 @@ val JwtExample by testSuite {
         shouldThrow<InvalidSignature> { verifier.verify(forged.signatureInput, forged.signature) }
 
         // A different key does not verify either.
-        val otherVerifier = JwsAlgorithm.Signature.ES256.verifierFor(Signer.Ephemeral { ec {} }.publicKey)
+        val otherVerifier = JwsAlgorithm.Signature.ES384.verifierFor(Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }.publicKey)
         shouldThrow<InvalidSignature> { otherVerifier.verify(received.signatureInput, received.signature) }
 
         // Expired once the clock passes `exp`.

@@ -16,20 +16,39 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 /**
- * The CBOR format for COSE: a [StructuredCose] over kotlinx's [Cbor.CoseCompliant] preset, with `ignoreUnknownKeys` and
- * `alwaysUseByteString` enabled. Encode and decode COSE structures, and your own classes that embed them, with it.
+ * The CBOR format for COSE. Encode and decode COSE structures, [CborRaw] values and your own classes that embed them
+ * with it.
  *
- * It keeps every [CborRaw] byte-exact, tags included, at any depth: the unprotected header of a COSE message embedded in
- * your own class survives decoding and re-encoding down to its bytes. See [StructuredCose] for how, and what it costs.
+ * It builds on kotlinx's [Cbor.CoseCompliant] preset, with `ignoreUnknownKeys` and `alwaysUseByteString` enabled, and
+ * kotlinx still does the work (annotations, null handling, polymorphism, inline classes). On top of that, it keeps
+ * every [CborRaw] byte-exact, tags included, at any depth: the unprotected header of a COSE message embedded in your own
+ * class survives decoding and re-encoding down to its bytes. Encoding is either byte-exact or fails with a
+ * [SerializationException], never something in between.
+ *
+ * **What it costs:** every decode parses the input twice, once to validate it and find the raw slices, and once with
+ * kotlinx. Output that holds raw values is parsed once more, to splice them in.
  *
  * **It does not sort map keys.** Entries are written in the order kotlinx encodes them, not in the deterministic order
- * of RFC 8949 Section 4.2.1.
+ * of RFC 8949 Section 4.2.1. Indefinite-length input (RFC 8949 Section 3.2) decodes, and a [CborRaw] keeps it as
+ * received, also when it is encoded again; everything else is encoded with definite lengths.
  *
- * Code that needs a [Cbor] rather than a [BinaryFormat] uses [StructuredCose.cbor], for types without [CborRaw] only:
- * a [CborRaw], and every COSE structure that holds one, throws a [SerializationException] there.
+ * **No other format handles [CborRaw].** A plain [Cbor] cannot see the bytes or the tags of an item, so a [CborRaw],
+ * every COSE message, and decoding a `CoseKey` or `CoseKeySet` throw a [SerializationException] there, naming this
+ * format. Code that needs a [Cbor] for its own types, which hold no [CborRaw], configures one itself.
+ *
+ * Behind it is our own format, `StructuredCose`, which wraps kotlinx's [Cbor] because kotlinx-serialization-cbor has no
+ * structured CBOR in a release yet. It is exposed as a plain [BinaryFormat] on purpose: once a kotlinx release supports
+ * structured CBOR, we can switch to it without breaking your code.
+ *
+ * **Upgrade kotlinx.serialization at your own risk.** `StructuredCose` delegates to kotlinx's decoder and encoder, so
+ * every kotlinx upgrade risks a breaking change that we must review by hand. A test pins the kotlinx members we
+ * delegate, so an upgrade that adds one fails our build first.
  */
+val coseCompliantSerializer: BinaryFormat get() = structuredCose
+
+/** The implementation behind [coseCompliantSerializer]; [StructuredCose.cbor] is the plain [Cbor] it delegates to. */
 @OptIn(ExperimentalSerializationApi::class)
-val coseCompliantSerializer: StructuredCose by lazy {
+internal val structuredCose: StructuredCose by lazy {
     StructuredCose(Cbor(from = Cbor.CoseCompliant) {
         ignoreUnknownKeys = true
         alwaysUseByteString = true

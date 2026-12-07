@@ -43,6 +43,7 @@ private suspend fun generateKeyWithProtection(alias: String): AndroidKeystoreSig
     // --8<-- [start:supreme-keygen-android]
 /* (1)! */ val signer = AndroidKeyStoreProvider.createSigningKey(alias) {
     /* (2)! */ ec {
+            // P-256, not P-384: StrongBox supports no other curve, and this key prefers StrongBox.
             curve = ECCurve.SECP_256_R_1
         /* (3)! */ purposes {
                 signing = true
@@ -136,15 +137,15 @@ val AndroidKeyStoreExamples by testSuite {
         val alias = uniqueAlias("docs-ecdh")
         try {
             AndroidKeyStoreProvider.createSigningKey(alias) {
-                ec { purposes { keyAgreement = true } }
+                ec { curve = ECCurve.SECP_384_R_1; purposes { keyAgreement = true } }
             }
-            val peer = KeyAgreementPrivateValue.ECDH.Ephemeral(ECCurve.SECP_256_R_1)
+            val peer = KeyAgreementPrivateValue.ECDH.Ephemeral(ECCurve.SECP_384_R_1)
 
             // --8<-- [start:supreme-ecdh-platform-android]
         /* (1)! */ val signer = AndroidKeyStoreProvider.getSignerForKey(alias) as AndroidKeystoreSigner.ECDSA
         /* (2)! */ val sharedSecret = signer.keyAgreement(peer.publicValue)
             // --8<-- [end:supreme-ecdh-platform-android]
-            sharedSecret.size shouldBe 32
+            sharedSecret.size shouldBe 48
             sharedSecret.contentEquals(peer.keyAgreement(signer.publicValue)) shouldBe true
         } finally {
             AndroidKeyStoreProvider.deleteSigningKey(alias)

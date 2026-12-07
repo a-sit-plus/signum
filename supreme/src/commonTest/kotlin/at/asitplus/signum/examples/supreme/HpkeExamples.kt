@@ -11,7 +11,7 @@ val HpkeExamples by testSuite {
         val aad = "associated data".encodeToByteArray()
         val info = "application context".encodeToByteArray()
         // --8<-- [start:supreme-hpke-base]
-    /* (1)! */ val hpke = HPKE(HPKE.KEM.DHKEM_P256_HKDF_SHA256, HPKE.KDF.HKDF_SHA256, HPKE.AEAD.AES_128_GCM)
+    /* (1)! */ val hpke = HPKE(HPKE.KEM.DHKEM_P384_HKDF_SHA384, HPKE.KDF.HKDF_SHA384, HPKE.AEAD.AES_256_GCM)
 
     /* (2)! */ val recipient = hpke.kem.GenerateKeyPair()
 

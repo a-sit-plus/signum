@@ -237,12 +237,12 @@ object TestSuites {
 
     /**
      * One suite per algorithm family, matching the defaults of `ec { }` and `rsa { }` (P-256 with SHA-256; RSA-PSS with
-     * SHA-512 and 3072 bits), plus every ML-DSA parameter set. For tests where the algorithm details do not matter.
+     * SHA-256 and 3072 bits), plus every ML-DSA parameter set. For tests where the algorithm details do not matter.
      */
     val REPRESENTATIVE
         get() = sequenceOf(
             ECDSATestSuite(ECCurve.SECP_256_R_1, Digest.SHA256, false),
-            RSATestSuite(RSAPadding.PSS, Digest.SHA512, 3072, false),
+            RSATestSuite(RSAPadding.PSS, Digest.SHA256, 3072, false),
         ) + ML_DSA
 
     val ECDSA

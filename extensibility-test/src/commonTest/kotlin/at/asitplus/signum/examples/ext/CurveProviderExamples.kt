@@ -17,7 +17,7 @@ import io.kotest.matchers.shouldBe
 /* (1)! */ object DemoCurve : ECCurve {
         override val name = "DEMO_CURVE"
         override val oid = ObjectIdentifier("1.3.6.1.4.1.55555.11.1")
-        override val order = ECCurve.SECP_256_R_1.order
+        override val order = ECCurve.SECP_384_R_1.order
         override val cofactor = 1
     }
 

@@ -334,9 +334,8 @@ boundaries below, so a search-and-replace on the imports gets you most of the wa
 
 `Signer.Ephemeral` is now `suspend` and returns a `Signer.WithExportableKey` directly.
 A signer's algorithm is fixed the moment it is created, so the EC and RSA configurations take a single `digest` (and,
-for RSA, a single `padding`) instead of a set of allowed values.
-Mind the RSA default: without a `digest`, an ephemeral RSA signer now signs with SHA-512, where Supreme 0.x picked
-SHA-256. Set `digest = Digest.SHA256` to keep the old algorithm. The padding still defaults to PSS.
+for RSA, a single `padding`) instead of a set of allowed values. Without them, an RSA signer still signs with SHA-256
+and PSS.
 
 === "Signum 3.x / Supreme 0.x"
 
@@ -472,12 +471,16 @@ now, so they need imports; see [DSL Imports](#dsl-imports).
     --8<-- "at/asitplus/signum/legacy/core/LegacyJvmKeyStoreExamples.kt:legacy-keygen-jvm"
     ```
 
-    1. Key creation returned a `KmmResult`.
-    2. `ec` was a member of the JKS configuration.
-    3. The allowed digests were part of the key configuration.
-    4. A password could protect the private key in the keystore.
-    5. The certificate validity period was configurable.
-    6. RSA keys were created through the same provider.
+    1. Opening a key store file returned a `KmmResult`.
+    2. `file` selected a key store on disk, here an existing PKCS#12 file, and `password` unlocked it.
+    3. Key creation returned a `KmmResult`. Each new key was written to the file before the call returned.
+    4. `ec` was a member of the JKS configuration.
+    5. The allowed digests were part of the key configuration. Signers did not look at them: without a configured
+       digest, they signed with SHA-256.
+    6. A password could protect the private key in the keystore.
+    7. The certificate validity period was configurable.
+    8. RSA keys were created through the same provider.
+    9. A second provider on the same file loaded the saved key.
 
 === "Signum 4 / Supreme 1"
 
@@ -485,12 +488,18 @@ now, so they need imports; see [DSL Imports](#dsl-imports).
     --8<-- "at/asitplus/signum/examples/migration/MigrationJvmExamples.kt:migration-keygen-jvm"
     ```
 
-    1. Key creation returns the signer directly.
-    2. Configure the key through the imported `ec` accessor.
-    3. The allowed digests are part of the key configuration.
-    4. A password may protect the private key in the keystore.
-    5. The certificate validity period is configurable.
-    6. RSA keys are created through the same provider, with `RsaAlgorithm.Padding` instead of `RSAPadding`.
+    1. Opening a key store file returns the provider directly.
+    2. `file` selects a key store on disk, here an existing PKCS#12 file, and `password` unlocks it.
+    3. Key creation returns the signer directly. Each new key is written to the file before the call returns.
+    4. Configure the key through the imported `ec` accessor.
+    5. The allowed digests are part of the key configuration, and **the key's certificate now records them**. Every
+       signer for the key picks its digest from them, as on Android and iOS: this key signs with SHA-256 without being
+       told. Keys created by Supreme 0.x have no such record and keep the old default; see
+       [Platform Notes](#platform-notes).
+    6. A password may protect the private key in the keystore.
+    7. The certificate validity period is configurable.
+    8. RSA keys are created through the same provider, with `RsaAlgorithm.Padding` instead of `RSAPadding`.
+    9. A second provider on the same file loads the saved key, and its signer uses the recorded digest.
 
 #### Android
 
@@ -1445,7 +1454,7 @@ decoding.
     | `CoseSigned.serialize(…)` and `CoseSigned.deserialize(…)` | `encodeToByteArray()`, and `CoseSign1<H, P>(bytes)` or `CoseSign1.Raw(bytes).typed<H, P>()` to decode. A decoded message re-encodes to an equal message, its authenticated bytes unchanged; `encodeToByteArray(tagged = true)` adds the outer COSE tag. `typed` is an extension function, as in _Indispensable Josef_: import `at.asitplus.signum.indispensable.cosef.typed`. A message whose type you do not know decodes as a `CoseRaw`, by its outer tag. |
     | Decoding a message failed with whatever exception the failing step threw, wrapped in a `KmmResult`. | Every decoding failure throws a `SerializationException`, with the original exception as its cause, including those of your own header and payload serializers. An `UnsupportedCryptoException` passes unchanged. A `COSE_Sign` without signatures is rejected. |
     | `CoseSignedSerializer(payloadSerializer)` and `CoseMacSerializer(payloadSerializer)` embedded COSE messages in your own `@Serializable` classes. | `CoseTypedSerializerTemplate(headerSerializer, payloadSerializer)` creates the serializers with `coseSign1Serializer()`, `coseMac0Serializer()` and `coseSignSerializer(…)`. `CoseSign1.Raw`, `CoseMac0.Raw` and `CoseSign.Raw` are `@Serializable` themselves. Embedded messages keep their unprotected header byte-exact through `coseCompliantSerializer`; see [Raw and Typed Views](indispensable-cosef.md#raw-and-typed-views). |
-    | `coseCompliantSerializer` was a `Cbor`. | It is a `StructuredCose`, a `BinaryFormat` that keeps embedded `CborRaw` values byte-exact. **Compiles** wherever you use it as a `BinaryFormat`: `encodeToByteArray`, `decodeFromByteArray`, the hex variants, and the reified extensions of kotlinx.serialization. **Breaks** where you need a `Cbor`, such as `Cbor(from = coseCompliantSerializer)`, `.configuration` or a `Cbor` parameter: use `coseCompliantSerializer.cbor` for types without `CborRaw`. COSE messages, `CborRaw` values and the decoding of `CoseKey` and `CoseKeySet` **break at runtime** under any plain `Cbor`, `coseCompliantSerializer.cbor` included: they throw a `SerializationException` naming `coseCompliantSerializer`. In 3.x, any `Cbor` worked. Malformed input fails with a different message text than before (same `SerializationException`). |
+    | `coseCompliantSerializer` was a `Cbor`. | It is a `BinaryFormat` that keeps embedded `CborRaw` values byte-exact. Behind it sits our own format, `StructuredCose`, which the public API does not expose, so that we can switch to the structured CBOR of kotlinx.serialization once a release ships it. **Compiles** wherever you use it as a `BinaryFormat`: `encodeToByteArray`, `decodeFromByteArray`, the hex variants, and the reified extensions of kotlinx.serialization. **Breaks** where you need a `Cbor`, such as `Cbor(from = coseCompliantSerializer)`, `.configuration` or a `Cbor` parameter: configure a `Cbor` of your own for types without `CborRaw`, for instance from `Cbor.CoseCompliant` with `ignoreUnknownKeys` and `alwaysUseByteString`, as `coseCompliantSerializer` does. COSE messages, `CborRaw` values and the decoding of `CoseKey` and `CoseKeySet` **break at runtime** under any plain `Cbor`: they throw a `SerializationException` naming `coseCompliantSerializer`. In 3.x, any `Cbor` worked. Malformed input fails with a different message text than before (same `SerializationException`). |
     | `prepareCoseSignatureInput()` and `prepareCoseMacInput()` | `signatureInput()` and `macInput()`, built from the received protected-header bytes. |
     | `CoseBytes.protectedHeader` was the parsed header, re-encoded for the signature input. | `raw.plainProtectedHeader` holds the protected header bytes as received. `header` is the parsed model of both buckets, and `unprotectedLabels` names the parameters that came unprotected. |
     | `CoseHeader.criticalHeaders` was a `String?`. | **Breaks.** Renamed to `crit`, after `JwsHeader`, without an alias. It is a `List<CoseIdentifier>?`, serialized with `CriticalHeadersSerializer`. RFC 9052 requires it to be non-empty, and signing requires you to process every critical parameter. |
@@ -1463,7 +1472,7 @@ decoding.
     | `d` of `CoseKeyParams.EcKeyParams`, `EcYByteArrayParams`, `EcYBoolParams` and `RsaParams` held the private key. | **Breaks.** Removed without a replacement: a `CoseKey` holds public and symmetric keys only, and decoding drops private key parameters. Keep private keys out of COSE_Keys. |
     | `CoseAlgorithm.coseValue` was the integer identifier of every algorithm. | `CoseAlgorithm.identifier` is a `CoseIdentifier` (`int / tstr`). `coseValue` on a plain `CoseAlgorithm` is **Deprecated** and throws `UnsupportedCryptoException` for a text identifier. On the known families (`CoseAlgorithm.Signature`, `MAC`, `SymmetricEncryption`, `Hash`, `HPKE`, `HPKE_KE`), `coseValue` **compiles** unchanged. The `value` alias, already deprecated in 3.x, now points to `identifier`. |
     | `CoseKeyOperation.value` | **Deprecated.** Use `identifier`, a `CoseIdentifier`. `value` throws `UnsupportedCryptoException` for a text identifier. |
-    | `CoseKey` decoded with any `Cbor`. | Decoding needs `coseCompliantSerializer`. A plain `Cbor`, `coseCompliantSerializer.cbor` included, throws a `SerializationException` at runtime, also for a `CoseKey` inside your own classes. Encoding works with any `Cbor`. |
+    | `CoseKey` decoded with any `Cbor`. | Decoding needs `coseCompliantSerializer`. A plain `Cbor` throws a `SerializationException` at runtime, also for a `CoseKey` inside your own classes. Encoding works with any `Cbor`. |
     | Decoding a COSE_Key failed for an unknown `kty`, `alg`, `key_ops` value or label, and for a text `crv`. It failed for the Base IV (label 5), and with a `ClassCastException` for an `alg` of another family, such as a MAC algorithm on an EC2 key. A duplicate label overwrote the earlier one. | Unknown values decode: `alg` and `key_ops` values as `CoseAlgorithm.UNKNOWN` and `CoseKeyOperation.UNKNOWN`, `kty` and `crv` as `null`. Unknown labels and private key parameters are dropped, an `alg` of another family is kept, and the Base IV decodes. Duplicate and tagged labels fail, and so does every malformed key, always with a `SerializationException`. See [Unknown Values](indispensable-cosef.md#unknown-values). |
     | `CoseKeyTypeSerializer` threw `IllegalArgumentException` for an unknown key type. | It throws `SerializationException`. |
     | `CoseKey.toSymmetricKey()` failed with an `IllegalArgumentException` for a key without a symmetric encryption `alg`. | It throws `UnsupportedCryptoException` for a missing or unknown `alg` and for one that is no symmetric encryption algorithm, including the MAC algorithm of a key from `CoseKey.forMacKey`. |
@@ -1481,9 +1490,8 @@ decoding.
     | `at.asitplus.signum.indispensable.cosef.InstantLongSerializer`, already deprecated in 3.x | Still deprecated. It now delegates to `at.asitplus.signum.indispensable.io.InstantLongSerializer`, which decodes every RFC 8392 NumericDate, including floating-point values. |
 
 !!! warning "A plain `Cbor` compiles, and then throws"
-    Nothing tells you at compile time that a `Cbor` cannot handle COSE structures anymore. Under a plain `Cbor`,
-    `coseCompliantSerializer.cbor` included, COSE messages and `CborRaw` values throw a `SerializationException` when
-    encoded or decoded, and so does decoding a `CoseKey` or `CoseKeySet`, also inside your own classes. Encode and
+    Nothing tells you at compile time that a `Cbor` cannot handle COSE structures anymore. Under a plain `Cbor`, COSE
+    messages and `CborRaw` values throw a `SerializationException` when encoded or decoded, and so does decoding a `CoseKey` or `CoseKeySet`, also inside your own classes. Encode and
     decode them with `coseCompliantSerializer`.
 
     The same goes for changed exception types: a `catch` block for `IllegalArgumentException` or
@@ -1701,9 +1709,8 @@ meets four changes, and the compiler points out every one of them:
 !!! warning "Decoding a COSE_Key changed, and the compiler will not tell you"
     Code that decodes COSE_Keys compiles unchanged, but behaves differently:
 
-    * **Only `coseCompliantSerializer` decodes a `CoseKey`.** A plain `Cbor`, `coseCompliantSerializer.cbor` included,
-      throws a `SerializationException` naming `coseCompliantSerializer`, also for a `CoseKey` inside your own
-      classes. 3.x decoded with any `Cbor`. Encoding still works with any.
+    * **Only `coseCompliantSerializer` decodes a `CoseKey`.** A plain `Cbor` throws a `SerializationException` naming
+      `coseCompliantSerializer`, also for a `CoseKey` inside your own classes. 3.x decoded with any `Cbor`. Encoding still works with any.
     * **Unknown values decode.** An unknown `kty` becomes a `null` `type`, an unknown `alg` a `CoseAlgorithm.UNKNOWN`,
       and an unknown `key_ops` value a `CoseKeyOperation.UNKNOWN`, where 3.x failed. A text `crv` becomes a `null`
       curve, as an unknown integer already did. If you relied on decoding to reject such keys, check `type`, the curve
@@ -1777,13 +1784,17 @@ item itself alone.
 !!! warning "Behaviour changes the compiler does not catch"
     Code that relies on any of these still compiles, but behaves differently:
 
-    * **RSA platform keys default to SHA-384.** Without `digests`, an RSA key created by a signing provider is set up for
-      SHA-384, where Supreme 0.x used SHA-256. On Android and iOS, the key supports only that digest, so its signer
-      signs with RSA-PSS and SHA-384. `JKSProvider` signers still default to SHA-256 unless the signer configuration
-      sets a `digest`, but the self-signed certificate of a new JKS key is now signed with an algorithm picked from the
-      key configuration (RSA-PSS with SHA-384 for a default RSA key), where 0.x always used RS256 or ES256. Set
-      `digests = setOf(Digest.SHA256)` in the `rsa` configuration to keep the old digest. Existing keys keep theirs.
-      For ephemeral RSA signers, see [Ephemeral Signers](#ephemeral-keys-and-ephemeral-signers).
+    * **JKS certificates follow the key configuration.** The self-signed certificate of a new JKS key is signed with an
+      algorithm picked from the key's `digests` and `paddings`: ECDSA with the curve's native digest for a default EC
+      key, RSA-PSS with SHA-256 for a default RSA key. Supreme 0.x always used ES256 or RS256. Existing keys keep their
+      certificates.
+    * **New JKS keys bind their signers to their digests.** `JKSProvider` records the `digests` of a new EC or RSA key
+      in a non-critical extension of its self-signed certificate, and signers for the key pick their digest from
+      them, as on Android and iOS. Without a configured `digest`, a signer uses the only recorded digest: the curve's
+      native digest for a default EC key (SHA-384 on P-384), SHA-256 for a default RSA key. Supreme 0.x signed with
+      SHA-256 by default, whatever the curve. A configured digest that the key does not record fails, and a key that
+      records several digests needs one configured. Keys created by Supreme 0.x carry no such extension, so their
+      signers keep SHA-256 as the default and accept any digest.
     * **StrongBox `PREFERRED` is stricter.** On Android, `PREFERRED` (the default inside `hardware { }`) only puts keys
       into StrongBox that every StrongBox supports: EC keys on P-256 with SHA-256 or no digest, and 2048-bit RSA keys
       with public exponent 65537 and SHA-256. Other keys, including RSA keys with the default configuration, go to the

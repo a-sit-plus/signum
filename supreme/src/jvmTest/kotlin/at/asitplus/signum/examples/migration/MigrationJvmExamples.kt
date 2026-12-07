@@ -18,6 +18,8 @@ import at.asitplus.signum.supreme.installSupreme
 import at.asitplus.signum.supreme.os.JKSProvider
 import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.matchers.shouldBe
+import java.nio.file.Files
+import java.security.KeyStore
 import kotlin.time.Duration.Companion.days
 
 val MigrationJvmExamples by testSuite {
@@ -41,25 +43,53 @@ val MigrationJvmExamples by testSuite {
 
     test("migration-keygen-jvm") {
         Signum.installSupreme()
-        val provider = JKSProvider.Ephemeral()
-        // --8<-- [start:migration-keygen-jvm]
-    /* (1)! */ val ecSigner = provider.createSigningKey("my-ec-key") {
-        /* (2)! */ ec {
-            /* (3)! */ digests = setOf(Digest.SHA256)
-            }
-        /* (4)! */ privateKeyPassword = "key password".toCharArray()
-        /* (5)! */ certificateValidityPeriod = 90.days
+        // an empty PKCS#12 key store on disk, as an application would already have one
+        val keystorePath = Files.createTempDirectory("signum-migration-jks").resolve("keys.p12")
+        Files.newOutputStream(keystorePath).use {
+            KeyStore.getInstance("PKCS12").apply { load(null) }.store(it, "keystore password".toCharArray())
         }
+        try {
+            // --8<-- [start:migration-keygen-jvm]
+        /* (1)! */ val provider = JKSProvider {
+            /* (2)! */ file {
+                    file = keystorePath
+                    password = "keystore password".toCharArray()
+                }
+            }
 
-        val rsaSigner = provider.createSigningKey("my-rsa-key") {
-        /* (6)! */ rsa {
-                bits = 2048
-                digests = setOf(Digest.SHA256)
-                paddings = setOf(RsaAlgorithm.Padding.PSS)
+        /* (3)! */ val ecSigner = provider.createSigningKey("my-ec-key") {
+            /* (4)! */ ec {
+                /* (5)! */ digests = setOf(Digest.SHA256)
+                }
+            /* (6)! */ privateKeyPassword = "key password".toCharArray()
+            /* (7)! */ certificateValidityPeriod = 90.days
             }
+
+            val rsaSigner = provider.createSigningKey("my-rsa-key") {
+            /* (8)! */ rsa {
+                    bits = 2048
+                    digests = setOf(Digest.SHA256)
+                    paddings = setOf(RsaAlgorithm.Padding.PSS)
+                }
+            }
+
+        /* (9)! */ val loaded = JKSProvider {
+                file {
+                    file = keystorePath
+                    password = "keystore password".toCharArray()
+                }
+            }.getSignerForKey("my-ec-key") {
+                privateKeyPassword = "key password".toCharArray()
+            }
+            // --8<-- [end:migration-keygen-jvm]
+            ecSigner.alias shouldBe "my-ec-key"
+            rsaSigner.alias shouldBe "my-rsa-key"
+            loaded.publicKey shouldBe ecSigner.publicKey
+            loaded.signatureAlgorithm shouldBe ecSigner.signatureAlgorithm
+            rsaSigner.signatureAlgorithm shouldBe RsaAlgorithm(RsaAlgorithm.Padding.PSS, Digest.SHA256)
+        } finally {
+            val _ = Files.deleteIfExists(keystorePath)
+            val _ = Files.deleteIfExists(keystorePath.parent)
         }
-        // --8<-- [end:migration-keygen-jvm]
-        ecSigner.alias shouldBe "my-ec-key"
-        rsaSigner.alias shouldBe "my-rsa-key"
     }
 }

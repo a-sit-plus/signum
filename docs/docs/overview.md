@@ -124,7 +124,7 @@ something and verify it again:
 --8<-- "at/asitplus/signum/examples/supreme/ReadmeExample.kt:readme-slice"
 ```
 
-1. `Signer.Ephemeral` creates a signer for a fresh key pair that lives in memory only. `ec { }` picks an elliptic curve key on P-256.
+1. `Signer.Ephemeral` creates a signer for a fresh key pair that lives in memory only. `ec { curve = … }` picks an elliptic curve key on P-384.
 2. Signatures are computed over bytes.
 3. `sign` returns a `SignatureResult`. `.signature` unwraps it and throws if signing failed.
 4. A signer knows its public key and algorithm, so it hands out a matching verifier.

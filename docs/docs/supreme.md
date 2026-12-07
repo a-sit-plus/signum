@@ -131,7 +131,7 @@ For a throwaway key, use an [ephemeral signer](#ephemeral-keys-and-ephemeral-sig
 Once created, a key's properties are set in stone. The fundamental options work on every target and in common code:
 an `ec { … }` or `rsa { … }` block picks the key type and configures curve or modulus size, digests and paddings
 (the [ML-DSA add-on](mldsa.md) adds an `mlDsa { … }` block).
-EC keys default to P-256 and the curve's native digest. RSA keys default to 3072 bits, SHA-384 and PSS padding. You
+EC keys default to P-256 and the curve's native digest. RSA keys default to 3072 bits, SHA-256 and PSS padding. You
 can override the RSA public exponent, too, although not every platform respects that.
 
 A key that should do key agreement has to say so up front: set `keyAgreement = true` in the `purposes { … }` block of
@@ -150,7 +150,9 @@ Here is key generation on each platform:
 
     1. `provider` is a `JKSProvider` from [Provider Initialization](#jvm). `createSigningKey` generates a key pair under the alias `my-ec-key` and returns a signer for it.
     2. `ec { … }` selects and configures an EC key.
-    3. The digests the key may be used with. For EC keys, they are optional.
+    3. The digests the key may be used with. For EC keys, they are optional and default to the curve's native digest.
+       A Java key store keeps no such metadata, so `JKSProvider` records them in the key's self-signed certificate,
+       and every signer for the key picks its digest from them. With a single digest, as here, it needs no telling.
     4. The password protecting the private key inside the keystore. You need it again to load the key (see [Key Loading](#key-loading)).
     5. The validity of the self-signed certificate created along with the key. It defaults to 100 years, which should see you through.
     6. `rsa { … }` selects an RSA key instead: `bits` is the modulus size, `digests` and `paddings` are what the key may be used with.
@@ -160,15 +162,18 @@ Here is key generation on each platform:
     On Android, the `hardware { … }` block exposes everything the Keystore can do: hardware backing, StrongBox,
     attestation and user authentication.
     This snippet generates a P-256 key for signing and ECDH that prefers hardware (and StrongBox) and makes the user
-    authenticate:
+    authenticate. Why P-256, and what to use instead, is in the second annotation:
 
     ```kotlin
     --8<-- "at/asitplus/signum/examples/supreme/AndroidKeyStoreExamples.kt:supreme-keygen-android"
     ```
 
     1. `alias` names the key in the Android Keystore. `createSigningKey` generates the key and returns a signer for it.
-    2. Only EC keys support the `keyAgreement` purpose, and it must be set at generation time. P-256 works in Android
-       hardware and on iOS, so it is the safe choice if your key may also have to live on iOS.
+    2. Only EC keys support the `keyAgreement` purpose, and it must be set at generation time. The curve is P-256,
+       because this key prefers StrongBox, and StrongBox supports no other curve. **P-256 no longer meets current
+       requirements**, so use it only where the hardware leaves no choice: the TEE holds P-384 keys, too. For new
+       signing keys, ML-DSA through the [ML-DSA add-on](mldsa.md#hardware-backed-keys) is the better choice, in the
+       TEE only, since StrongBox does not support it. ML-DSA signs and nothing more, so key agreement stays with EC.
     3. `signing` defaults to `true`, `keyAgreement` to `false`. One key can do both.
     4. The `hardware` block configures secure hardware (the TEE or StrongBox). `PREFERRED` uses it if present and
        quietly falls back to software otherwise; `REQUIRED` fails if the device cannot provide hardware backing.
@@ -182,16 +187,19 @@ Here is key generation on each platform:
 
     On iOS, the `hardware { … }` block controls the Secure Enclave and the Keychain item's accessibility.
     This snippet generates a P-256 key for signing and ECDH that prefers the Secure Enclave, stays out of backups and
-    makes the user authenticate:
+    makes the user authenticate. Why P-256, and what to use instead, is in the second annotation:
 
     ```kotlin
     --8<-- "at/asitplus/signum/examples/supreme/IosKeychainExamples.kt:supreme-keygen-ios"
     ```
 
     1. `alias` names the key in the Keychain. `createSigningKey` generates the key and returns a signer for it.
-    2. Only EC keys support the `keyAgreement` purpose, and it must be set at generation time. For EC keys, the Secure
-       Enclave officially knows only P-256 (P-384 works unofficially, see the
-       [feature matrix](features.md#ios-secure-enclave-keys)).
+    2. Only EC keys support the `keyAgreement` purpose, and it must be set at generation time. The curve is P-256,
+       because this key prefers the Secure Enclave, which officially supports no other curve (P-384 works
+       unofficially, see the [feature matrix](features.md#ios-secure-enclave-keys)). **P-256 no longer meets current
+       requirements**, so use it only where the hardware leaves no choice. For new signing keys, ML-DSA in the
+       Secure Enclave (iOS 26 and later) through the [ML-DSA add-on](mldsa.md#hardware-backed-keys) is the better
+       choice. ML-DSA signs and nothing more, so key agreement stays with EC.
     3. `signing` defaults to `true`, `keyAgreement` to `false`. One key can do both.
     4. The `hardware` block configures the Secure Enclave. `PREFERRED` uses it if present and falls back to a software
        key in the Keychain otherwise; `REQUIRED` fails if the Secure Enclave cannot be used. On iOS, `backing`
@@ -333,7 +341,7 @@ Given a `PrivateKey.WithPublicKey` and a `SignatureAlgorithm`, `signerFor` creat
 ```
 
 1. `pem` holds a PEM-encoded EC private key (PKCS#8). `PrivateKey.fromAsn1` parses PEM and DER alike. Signers need a key with its public key attached, hence the cast to `PrivateKey.WithPublicKey`.
-2. `signerFor` creates a signer for the key using ECDSA with SHA-256. It throws if key and signature algorithm do not fit together.
+2. `signerFor` creates a signer for the key using ECDSA with SHA-384. It throws if key and signature algorithm do not fit together.
 
 An EC private key without its public key becomes an `EcdsaPrivateKey.WithPublicKey` once you call
 `withCurve(ECCurve.SECP_256_R_1)` (or whichever curve it belongs to) on it.
@@ -361,7 +369,7 @@ Ephemeral signers and signers created from a `PrivateKey` can export their key, 
 
 1. An ephemeral EC signer. Its key exists in memory only, which is the only kind of key you can export here.
 2. `exportPrivateKey()` returns the signer's `PrivateKey`, given the `SecretExposure` opt-in.
-3. The same key material, now signing with a different algorithm (ECDSA with SHA-512 instead of SHA-256).
+3. The same key material, now signing with a different algorithm (ECDSA with SHA-512 instead of SHA-384).
 4. This example runs as part of _Signum_'s test suite, which is why it asserts (the new signer has the same public key). Production code has no use for this line.
 
 Signers implementing `Signer.WithExportableKey` offer `exportPrivateKey()`: ephemeral signers and signers created from a `PrivateKey`.
@@ -457,7 +465,7 @@ only ever accepts a key that can do AEAD. Runtime checks catch whatever mix-ups 
 
 !!! note
     This section is about building blocks. Higher-level protocols (key wrapping, envelopes, message formats) should come from vetted constructions, not from primitives glued together on the spot.
-    [Password-Protected Data at Rest](examples.md#password-protected-data-at-rest-nist) puts AES-GCM to work in a complete, standards-based way.
+    [Password-Protected Data at Rest](examples.md#password-protected-data-at-rest-nist-recommendations) puts AES-GCM to work in a complete, standards-based way.
 
 ### On Type Safety
 
@@ -776,7 +784,7 @@ HKDF also exposes its two halves, `extractStep(salt /*nullable*/, inputKeyMateri
     **Do not use them for passwords.** And HKDF is no password hash at all: feed it input that is already high-entropy key material.
     For passwords, the [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) currently recommends 600,000 iterations for PBKDF2-HMAC-SHA256
     and, if Argon2id is not available, scrypt with `cost` 2^17, `blockSize` 8 and `parallelization` 1 (or one of its listed equivalent trade-offs, such as 2^16, 8 and 2).
-    NIST SP 800-132 dates from 2010, and its minimum of 1,000 iterations has not aged well; [Password-Protected Data at Rest](examples.md#password-protected-data-at-rest-nist) works through an example, sources included.
+    NIST SP 800-132 dates from 2010, and its minimum of 1,000 iterations has not aged well; [Password-Protected Data at Rest](examples.md#password-protected-data-at-rest-nist-recommendations) works through an example, sources included.
 
 !!! note
     These are key derivation building blocks. Higher-level protocols should come from vetted constructions, not from KDFs, key agreement and AEADs glued together on the spot.
@@ -798,7 +806,7 @@ encapsulated key:
 --8<-- "at/asitplus/signum/examples/supreme/HpkeExamples.kt:supreme-hpke-base"
 ```
 
-1. An HPKE suite made up of a KEM (DHKEM with P-256 and HKDF-SHA-256), a KDF (HKDF-SHA-256) and an AEAD (AES-128-GCM).
+1. An HPKE suite made up of a KEM (DHKEM with P-384 and HKDF-SHA-384), a KDF (HKDF-SHA-384) and an AEAD (AES-256-GCM).
 2. The recipient generates a key pair: `recipient.pk` is the public key, which gets published, and `recipient.sk` the private key.
 3. The sender sets up a context for the recipient's public key. That yields the encapsulated key, which travels along with the ciphertext, and the sender's context. `info` holds application-specific context bytes, which both sides must use.
 4. `Seal` encrypts `message`. The associated data `aad` is authenticated, but not encrypted.
@@ -902,7 +910,7 @@ which side you call it on. The result is the shared secret as a `ByteArray`:
 --8<-- "at/asitplus/signum/examples/supreme/KeyAgreementExamples.kt:supreme-ecdh-ephemeral"
 ```
 
-1. Alice and Bob each generate an ephemeral EC private value on P-256. Every private value comes with its public value attached.
+1. Alice and Bob each generate an ephemeral EC private value on P-384. Every private value comes with its public value attached.
 2. Alice combines her private value with Bob's public value…
 3. …and Bob combines his private value with Alice's public value.
 4. This example runs as part of _Signum_'s test suite, which is why it asserts. Production code has no use for this line.

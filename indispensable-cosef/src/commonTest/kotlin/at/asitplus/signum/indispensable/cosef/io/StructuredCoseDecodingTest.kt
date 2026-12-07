@@ -209,11 +209,11 @@ private data class PlainPolymorphic(val items: List<PlainSealed>)
 /** One input for a class without [CborRaw] fields, decoded with both formats. */
 private class PlainShape<T>(val name: String, val deserializer: DeserializationStrategy<T>, val input: ByteArray) {
     fun decodedByStructuredCose(): T = coseCompliantSerializer.decodeFromByteArray(deserializer, input)
-    fun decodedByCbor(): T = coseCompliantSerializer.cbor.decodeFromByteArray(deserializer, input)
+    fun decodedByCbor(): T = structuredCose.cbor.decodeFromByteArray(deserializer, input)
 }
 
 private fun <T> plainShape(name: String, serializer: KSerializer<T>, value: T) =
-    PlainShape(name, serializer, coseCompliantSerializer.cbor.encodeToByteArray(serializer, value))
+    PlainShape(name, serializer, structuredCose.cbor.encodeToByteArray(serializer, value))
 
 private class Case(val name: String, val hex: String)
 

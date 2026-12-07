@@ -33,10 +33,10 @@ private class RefusalStructure<T>(val name: String, val serializer: KSerializer<
     fun roundTripWithCoseCompliantSerializer(): ByteArray =
         coseCompliantSerializer.encodeToByteArray(serializer, decodeWithCoseCompliantSerializer())
 
-    fun decodeWithPlainCbor(): T = coseCompliantSerializer.cbor.decodeFromByteArray(serializer, bytes)
+    fun decodeWithPlainCbor(): T = structuredCose.cbor.decodeFromByteArray(serializer, bytes)
 
     fun encodeWithPlainCbor(): ByteArray =
-        coseCompliantSerializer.cbor.encodeToByteArray(serializer, decodeWithCoseCompliantSerializer())
+        structuredCose.cbor.encodeToByteArray(serializer, decodeWithCoseCompliantSerializer())
 }
 
 @Serializable
@@ -113,7 +113,7 @@ val PlainCborRefusalTest by matrixSuite {
         ) test { item ->
             // {"before": 1, "raw": <item>, "after": "x"}
             val input = "A3666265666F72650163726177".hexToByteArray() + item + "6561667465726178".hexToByteArray()
-            shouldBeRefused { coseCompliantSerializer.cbor.decodeFromByteArray(RefusalRawField.serializer(), input) }
+            shouldBeRefused { structuredCose.cbor.decodeFromByteArray(RefusalRawField.serializer(), input) }
         }
 
         property(
@@ -123,7 +123,7 @@ val PlainCborRefusalTest by matrixSuite {
             nameFn = { index, item -> "$index: ${item.toHexString().take(40)}" },
         ) test { item ->
             shouldBeRefused {
-                coseCompliantSerializer.cbor.encodeToByteArray(
+                structuredCose.cbor.encodeToByteArray(
                     RefusalRawField.serializer(),
                     RefusalRawField(1, CborRaw.deserialize(item), "x"),
                 )
@@ -139,11 +139,11 @@ val PlainCborRefusalTest by matrixSuite {
         val bytes = coseCompliantSerializer.encodeToByteArray(RefusalLabels.serializer(), labels)
 
         "still encodes through a plain Cbor as through coseCompliantSerializer" {
-            coseCompliantSerializer.cbor.encodeToByteArray(RefusalLabels.serializer(), labels) shouldBe bytes
+            structuredCose.cbor.encodeToByteArray(RefusalLabels.serializer(), labels) shouldBe bytes
         }
 
         "still decodes through a plain Cbor as through coseCompliantSerializer" {
-            coseCompliantSerializer.cbor.decodeFromByteArray(RefusalLabels.serializer(), bytes) shouldBe labels
+            structuredCose.cbor.decodeFromByteArray(RefusalLabels.serializer(), bytes) shouldBe labels
         }
     }
 }

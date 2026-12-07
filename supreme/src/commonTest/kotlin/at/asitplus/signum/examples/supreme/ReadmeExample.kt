@@ -16,7 +16,7 @@ import io.kotest.matchers.shouldBe
 val ReadmeExample by testSuite {
     test("ephemeral signer: sign and verify") {
         // --8<-- [start:readme-slice]
-    /* (1)! */ val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
+    /* (1)! */ val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
     /* (2)! */ val data = "Hello, Signum!".encodeToByteArray()
 
     /* (3)! */ val signature = signer.sign(data).signature

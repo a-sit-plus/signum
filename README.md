@@ -64,7 +64,7 @@ to create a key, sign with it and verify the result:
 
 <!-- readme-slice:start -->
 ```kotlin
-val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
+val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
 val data = "Hello, Signum!".encodeToByteArray()
 
 val signature = signer.sign(data).signature

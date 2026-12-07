@@ -26,9 +26,9 @@ val CertificateExamples by testSuite {
         val algorithm = certificate.signatureAlgorithm
         // --8<-- [end:core-cert-parse]
         subject.toRfc2253String() shouldBe "CN=Signum Docs Example"
-        validUntil shouldBe Instant.parse("2126-11-06T20:17:33Z")
+        validUntil shouldBe Instant.parse("2126-11-13T13:38:28Z")
         publicKey shouldBe PublicKey.fromAsn1(CoreExampleFixtures.publicKeyPem)
-        algorithm shouldBe EcdsaAlgorithm.withSHA256
+        algorithm shouldBe EcdsaAlgorithm.withSHA384
         tbs.serialNumber.toString() shouldBe "4711"
     }
 
@@ -51,7 +51,7 @@ val CertificateExamples by testSuite {
         // --8<-- [end:core-csr-parse]
         subject.toRfc2253String() shouldBe "CN=Signum Docs Example"
         publicKey shouldBe PublicKey.fromAsn1(CoreExampleFixtures.publicKeyPem)
-        algorithm shouldBe EcdsaAlgorithm.withSHA256
+        algorithm shouldBe EcdsaAlgorithm.withSHA384
         Signum.installSupreme()
         csr.verify() shouldBe SignatureVerifier.Success
     }

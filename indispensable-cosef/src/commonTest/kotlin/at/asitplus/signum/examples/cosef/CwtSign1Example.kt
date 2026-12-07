@@ -2,6 +2,7 @@ package at.asitplus.signum.examples.cosef
 
 import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.ec
+import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.cosef.COSE
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
 import at.asitplus.signum.indispensable.cosef.CoseSign1
@@ -34,7 +35,7 @@ val CwtSign1Example by testSuite {
     Signum.installSupreme()
 
     test("sign, serialize and verify a COSE_Sign1 with CWT claims and x5chain") {
-        val signer = Signer.Ephemeral { ec {} }
+        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
         val publicKey = signer.publicKey
         val certificate = selfSignedCertificateDer(signer)
         val issuedAt = Instant.fromEpochSeconds(1_700_000_000)
@@ -95,14 +96,14 @@ val CwtSign1Example by testSuite {
             verifier.verify(COSE.sign1StructureInput(received.raw.plainProtectedHeader, payload = otherPayload), received.signature)
         }
         // Another key does not verify either.
-        val otherVerifier = algorithm.algorithm.verifierFor(Signer.Ephemeral { ec {} }.publicKey)
+        val otherVerifier = algorithm.algorithm.verifierFor(Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }.publicKey)
         shouldThrow<InvalidSignature> { otherVerifier.verify(received.signatureInput(), received.signature) }
         // Expired once the clock passes `exp`.
         (expiration != null && issuedAt + 2.hours < expiration) shouldBe false
     }
 
     test("verification uses the received protected header bytes") {
-        val signer = Signer.Ephemeral { ec {} }
+        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
         val certificate = selfSignedCertificateDer(signer)
         val claims = SensorClaims(subject = "sensor-42", issuedAt = Instant.fromEpochSeconds(1_700_000_000))
         val reading = SensorReading(sensor = "sensor-42", celsius = 21)

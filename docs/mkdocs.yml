@@ -69,6 +69,7 @@ markdown_extensions:
         - ../indispensable/src/jvmTest/kotlin
         - ../josef-mldsa/src/supremeTest/kotlin
         - ../supreme-mldsa/src/commonTest/kotlin
+        - ../supreme-mldsa/src/androidDeviceTest/kotlin
         - ../supreme-mldsa/src/iosTest/kotlin
         - ../supreme/src/androidDeviceTest/kotlin
         - ../supreme/src/commonTest/kotlin

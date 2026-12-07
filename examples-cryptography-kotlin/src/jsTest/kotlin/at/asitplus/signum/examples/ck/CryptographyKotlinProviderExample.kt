@@ -49,7 +49,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 
 // --8<-- [start:ck-config-dsl]
 /* (1)! */ class CkEcdsaConfiguration : EphemeralSignerConfiguration.AlgorithmSpecific() {
-    /* (2)! */ var curve: ECCurve = ECCurve.SECP_256_R_1
+    /* (2)! */ var curve: ECCurve = ECCurve.SECP_384_R_1
     }
 
 /* (3)! */ val EphemeralSignerConfiguration.ec get() = _algSpecific.defaultOption("CK_ECDSA", ::CkEcdsaConfiguration)
@@ -158,15 +158,18 @@ import io.kotest.matchers.types.shouldBeInstanceOf
     }
 // --8<-- [end:ck-provider]
 
-// Self-signed P-256 / ecdsa-with-SHA256 certificate (CN=foo), taken from indispensable's PemTest.
+// Self-signed P-384 / ecdsa-with-SHA384 certificate (CN=Signum Docs Example), the fixture of the core examples.
 private val certPem = """
     -----BEGIN CERTIFICATE-----
-    MIIBGzCBwqADAgECAhRNToTfnnyTUnaag1qQmgGR+b3WhjAKBggqhkjOPQQDAjAO
-    MQwwCgYDVQQDDANmb28wHhcNMjQwOTE2MDczMDUzWhcNMjUwOTE2MDczMDUzWjAO
-    MQwwCgYDVQQDDANmb28wWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASnuk0LMIGG
-    YF2uoFYQhu/K6j4B9fJSBAWtxIUIUbzPUhu0OdDHJ9KkRFxwdk9NAW1PfJp/K7oK
-    4J+lV0nW7Ms5MAoGCCqGSM49BAMCA0gAMEUCIQDTFPR4YuQWSFB42aC0EQLIzPVS
-    dezRKC3czsyJJ5ofHAIgFFejWT9Fzphb+Mfx51bDRlJo9sd27a3RS7bj5euMliI=
+    MIIBnDCCASOgAwIBAgICEmcwCgYIKoZIzj0EAwMwHjEcMBoGA1UEAwwTU2lnbnVt
+    IERvY3MgRXhhbXBsZTAgFw0yNjEyMDcxMzM4MjhaGA8yMTI2MTExMzEzMzgyOFow
+    HjEcMBoGA1UEAwwTU2lnbnVtIERvY3MgRXhhbXBsZTB2MBAGByqGSM49AgEGBSuB
+    BAAiA2IABP3GHGKTu1ALadOgdT4yrMpTtI5sxpeTSoTC40ocOHNWxWw9FLsTYTKv
+    iP4KUdCz9sIR896gwjaI+Viwbx225hHtMgCKgM02uDSkQhKmxFQHxi6637Vo31M3
+    Inh5ZqQfIqMyMDAwHQYDVR0OBBYEFCHQjy+jP8cfRN7+F3f2y3miAy09MA8GA1Ud
+    EwEB/wQFMAMBAf8wCgYIKoZIzj0EAwMDZwAwZAIwDuQ2fIn6hwUrLAYSVsFwB0N+
+    OCif6amcaYbkEk9SDgmYSRcqNzsrTTlfOCCuKVS/AjBodhf4DLjNgCKX9bKB6JsA
+    U9M3j7ZfZucPGRpG8wLR4JhLDRRYSS2nMfG7/PbrxRA=
     -----END CERTIFICATE-----
 """.trimIndent()
 
@@ -177,7 +180,7 @@ val CryptographyKotlinProviderExample by testSuite {
         // --8<-- [start:ck-register]
     /* (1)! */ Signum.installCK()
         // --8<-- [end:ck-register]
-        // an ephemeral signer without any configuration is served by the new provider (P-256, SHA-256 defaults)
+        // an ephemeral signer without any configuration is served by the new provider (P-384, SHA-384 defaults)
         val signer = Signer.Ephemeral()
         signer.shouldBeInstanceOf<Signer.WithExportableKey>()
         signer::class.simpleName shouldBe "CkSigner"
@@ -206,11 +209,11 @@ val CryptographyKotlinProviderExample by testSuite {
     test("ck-curve-block: the provider's own ec { } block selects the curve") {
         Signum.installCK()
         // --8<-- [start:ck-curve-block]
-    /* (1)! */ val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
+    /* (1)! */ val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_521_R_1 } }
         // --8<-- [end:ck-curve-block]
-        (signer.publicKey as EcdsaPublicKey).curve shouldBe ECCurve.SECP_384_R_1
-        (signer.signatureAlgorithm as EcdsaAlgorithm).digest shouldBe Digest.SHA384
-        val data = "P-384 on the web".encodeToByteArray()
+        (signer.publicKey as EcdsaPublicKey).curve shouldBe ECCurve.SECP_521_R_1
+        (signer.signatureAlgorithm as EcdsaAlgorithm).digest shouldBe Digest.SHA512
+        val data = "P-521 on the web".encodeToByteArray()
         signer.makeVerifier().verify(data, signer.sign(data).signature) shouldBe SignatureVerifier.Success
     }
 
@@ -223,7 +226,7 @@ val CryptographyKotlinProviderExample by testSuite {
         privateKey.publicKey shouldBe original.publicKey
 
         // --8<-- [start:ck-existing-key]
-    /* (1)! */ val signer = (EcdsaAlgorithm.withSHA256 as SignatureAlgorithm).signerFor(privateKey)
+    /* (1)! */ val signer = (EcdsaAlgorithm.withSHA384 as SignatureAlgorithm).signerFor(privateKey)
 
     /* (2)! */ val data = "imported key".encodeToByteArray()
     /* (3)! */ val signature = signer.sign(data).signature

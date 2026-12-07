@@ -1,6 +1,7 @@
 package at.asitplus.signum.indispensable.cosef
 
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
+import at.asitplus.signum.indispensable.cosef.io.structuredCose
 import at.asitplus.testballoon.matrix.*
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -18,7 +19,7 @@ private class Format(val name: String, val format: BinaryFormat) {
 // coseCompliantSerializer looks at the item; a plain Cbor cannot, so CwtAudienceSerializer tries an array first there.
 private val formats = listOf(
     Format("coseCompliantSerializer", coseCompliantSerializer),
-    Format("plain Cbor", coseCompliantSerializer.cbor),
+    Format("plain Cbor", structuredCose.cbor),
 )
 
 val CwtAudienceTest by matrixSuite {

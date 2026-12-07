@@ -47,7 +47,7 @@ import platform.Security.kSecKeyAlgorithmECDSASignatureMessageX962SHA224
         /* (2)! */ kSecKeyAlgorithmECDSASignatureMessageX962SHA224.takeIf { algorithm === EcdsaSha224 }
 
         override fun parseSignatureBytes(algorithm: SignatureAlgorithm, sigBytes: ByteArray): Signature? =
-            if (algorithm === EcdsaSha224) EcdsaSignature.fromRawSignatureValue(sigBytes).withCurve(ECCurve.SECP_256_R_1)
+            if (algorithm === EcdsaSha224) EcdsaSignature.fromRawSignatureValue(sigBytes).withCurve(ECCurve.SECP_384_R_1)
         /* (3)! */ else null
     }
 // --8<-- [end:ext-mapping-ios]
@@ -69,7 +69,7 @@ val IosMappingExamples by testSuite {
             val key = OwnedCFValue(corecall {
                 SecKeyCreateRandomKey(createCFDictionary {
                     kSecAttrKeyType mapsTo kSecAttrKeyTypeECSECPrimeRandom
-                    kSecAttrKeySizeInBits mapsTo 256
+                    kSecAttrKeySizeInBits mapsTo 384
                 }, error)
             })
             val nativeSignature = corecall {

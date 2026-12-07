@@ -33,6 +33,7 @@ private suspend fun generateKeyWithProtection(alias: String): IosSigner {
     // --8<-- [start:supreme-keygen-ios]
 /* (1)! */ val signer = IosKeychainProvider.createSigningKey(alias) {
     /* (2)! */ ec {
+            // P-256, not P-384: the Secure Enclave officially supports no other curve, and this key prefers it.
             curve = ECCurve.SECP_256_R_1
         /* (3)! */ purposes {
                 signing = true
@@ -113,15 +114,15 @@ val IosKeychainExamples by testSuite {
         val alias = uniqueAlias("docs-ecdh")
         try {
             IosKeychainProvider.createSigningKey(alias) {
-                ec { purposes { keyAgreement = true } }
+                ec { curve = ECCurve.SECP_384_R_1; purposes { keyAgreement = true } }
             }
-            val peer = KeyAgreementPrivateValue.ECDH.Ephemeral(ECCurve.SECP_256_R_1)
+            val peer = KeyAgreementPrivateValue.ECDH.Ephemeral(ECCurve.SECP_384_R_1)
 
             // --8<-- [start:supreme-ecdh-platform-ios]
         /* (1)! */ val signer = IosKeychainProvider.getSignerForKey(alias) as IosSigner.ECDSA
         /* (2)! */ val sharedSecret = signer.keyAgreement(peer.publicValue)
             // --8<-- [end:supreme-ecdh-platform-ios]
-            sharedSecret.size shouldBe 32
+            sharedSecret.size shouldBe 48
             sharedSecret.contentEquals(peer.keyAgreement(signer.publicValue)) shouldBe true
         } finally {
             IosKeychainProvider.deleteSigningKey(alias)

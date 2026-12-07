@@ -166,7 +166,7 @@ identity, and since the types are open, a `when` over them needs an `else` branc
 ```
 
 1. `JwsAlgorithm.Signature` entries carry the Signum `SignatureAlgorithm` they stand for.
-2. `JwsAlgorithmSerializer` writes and reads the bare identifier string, such as `"ES256"`.
+2. `JwsAlgorithmSerializer` writes and reads the bare identifier string, such as `"ES384"`.
 
 Not every _Signum_ algorithm has a JOSE name. `toJwsAlgorithm()` throws `UnsupportedCryptoException` for those, such as
 ECDSA with SHA-1 or RSA-PSS with non-default parameters. In the other direction, an unknown identifier in a JWS header

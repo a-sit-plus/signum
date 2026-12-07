@@ -265,7 +265,7 @@ private data class EncPlainWrapped(val wrapped: ByteStringWrapper<EncPlainLabele
 /** One value of a class without [CborRaw] fields, encoded with both formats. */
 private class EncPlainShape<T>(val name: String, val serializer: KSerializer<T>, val value: T) {
     fun encodedByStructuredCose(): ByteArray = coseCompliantSerializer.encodeToByteArray(serializer, value)
-    fun encodedByCbor(): ByteArray = coseCompliantSerializer.cbor.encodeToByteArray(serializer, value)
+    fun encodedByCbor(): ByteArray = structuredCose.cbor.encodeToByteArray(serializer, value)
 }
 
 val StructuredCoseEncodingTest by matrixSuite {

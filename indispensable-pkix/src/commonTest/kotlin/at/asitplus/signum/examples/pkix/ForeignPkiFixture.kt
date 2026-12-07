@@ -8,6 +8,9 @@ package at.asitplus.signum.examples.pkix
  * `2.5.29.15.9.9.9.9`, which no known type understands. The issuer is self-issued and carries SubjectKeyIdentifier,
  * AuthorityKeyIdentifier, BasicConstraints and KeyUsage.
  *
+ * The leaf holds a P-256 key, signed with RSA by its issuer. Unlike the other examples, which use P-384, this chain is
+ * someone else's: the point is to read what a third party issued, on whatever curve they chose.
+ *
  * Deliberately not part of any included snippet region.
  */
 internal val foreignChainPem = """

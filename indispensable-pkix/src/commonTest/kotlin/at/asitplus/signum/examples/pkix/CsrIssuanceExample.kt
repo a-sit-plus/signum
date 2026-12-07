@@ -39,7 +39,7 @@ val CsrIssuanceExample by testSuite {
         Signum.installPkix()
 
         // --8<-- [start:pkix-csr-create]
-    /* (1)! */ val clientSigner = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1; digest = Digest.SHA256 } }
+    /* (1)! */ val clientSigner = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1; digest = Digest.SHA384 } }
 
     /* (2)! */ val csr = clientSigner.sign(
             TbsCertificationRequest(
@@ -60,7 +60,7 @@ val CsrIssuanceExample by testSuite {
 
     /* (3)! */ val requestedSan = received.tbsCsr.extensions.filterIsInstance<SubjectAlternativeName>().single()
 
-    /* (4)! */ val caSigner = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1; digest = Digest.SHA256 } }
+    /* (4)! */ val caSigner = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1; digest = Digest.SHA384 } }
         val caName = Name(listOf(
             RelativeDistinguishedName(Organization("Example PKI")),
             RelativeDistinguishedName(CommonName("Example Device CA")),

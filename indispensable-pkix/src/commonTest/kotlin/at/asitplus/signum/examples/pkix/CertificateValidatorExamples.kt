@@ -38,8 +38,8 @@ private fun name(commonName: String) = Name(listOf(RelativeDistinguishedName(Com
 
 /** Creates a CA and a leaf certificate issued by it. The leaf carries the given [leafExtensions]. */
 private suspend fun createChain(leafExtensions: List<at.asitplus.signum.indispensable.pki.CertificateExtension>): List<Certificate> {
-    val caSigner = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1; digest = Digest.SHA256 } }
-    val leafSigner = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1; digest = Digest.SHA256 } }
+    val caSigner = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1; digest = Digest.SHA384 } }
+    val leafSigner = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1; digest = Digest.SHA384 } }
     val ca = caSigner.sign(
         TbsCertificate(
             serialNumber = BigInteger.fromInt(1), signatureAlgorithm = caSigner.signatureAlgorithm,

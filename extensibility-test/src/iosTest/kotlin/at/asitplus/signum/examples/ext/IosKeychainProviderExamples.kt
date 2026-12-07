@@ -2,6 +2,7 @@ package at.asitplus.signum.examples.ext
 
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
+import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.sign.SignatureVerifier
 import at.asitplus.signum.indispensable.sign.sign
@@ -48,7 +49,7 @@ val IosKeychainProviderExamples by testSuite {
         val alias = "example-keychain-${Uuid.random()}"
         try {
             // --8<-- [start:ext-keystore-ios-use]
-        /* (1)! */ val created = PlatformSigningProvider.createSigningKey(alias) { ec { } }
+        /* (1)! */ val created = PlatformSigningProvider.createSigningKey(alias) { ec { curve = ECCurve.SECP_384_R_1 } }
         /* (2)! */ val loaded = PlatformSigningProvider.getSignerForKey(alias)
 
             val data = byteArrayOf(1, 2, 3)

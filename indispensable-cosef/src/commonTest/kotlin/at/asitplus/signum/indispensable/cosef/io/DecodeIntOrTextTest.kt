@@ -48,7 +48,7 @@ val DecodeIntOrTextTest by matrixSuite {
         }
 
         "decodes the same through a plain Cbor" {
-            coseCompliantSerializer.cbor.decodeFromByteArray(CoseIdentifier.serializer(), case.hex.hexToByteArray()) shouldBe
+            structuredCose.cbor.decodeFromByteArray(CoseIdentifier.serializer(), case.hex.hexToByteArray()) shouldBe
                 case.expected
         }
     }

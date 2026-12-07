@@ -24,9 +24,10 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 
 private const val EC_PRIVATE_KEY_PEM = """-----BEGIN PRIVATE KEY-----
-MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgbAdTcsqPZ8LGJRYH
-vqMKfEg4nYoCBgptgZrKzyH+D6ChRANCAARP5mvy+sX6R2vXOmMre59S/V93sNLS
-zxh/z83LcdvgjntLPbRlpulusOaoUHsCataF16M48ef34ufnWLjZsJ0Z
+MIG2AgEAMBAGByqGSM49AgEGBSuBBAAiBIGeMIGbAgEBBDCZu+DlkIELtNV3rfUE
+M7KC/ier1RZFYFqxEnlabyfQ0+vhLadOR5+rEMExfoH/qGqhZANiAAT9xhxik7tQ
+C2nToHU+MqzKU7SObMaXk0qEwuNKHDhzVsVsPRS7E2Eyr4j+ClHQs/bCEfPeoMI2
+iPlYsG8dtuYR7TIAioDNNrg0pEISpsRUB8Yuut+1aN9TNyJ4eWakHyI=
 -----END PRIVATE KEY-----"""
 
 @OptIn(SecretExposure::class)
@@ -57,7 +58,7 @@ val SignerExamples by testSuite {
         val pem = EC_PRIVATE_KEY_PEM
         // --8<-- [start:supreme-privkey-signer]
     /* (1)! */ val privateKey = PrivateKey.fromAsn1(pem) as PrivateKey.WithPublicKey
-    /* (2)! */ val signer = EcdsaAlgorithm.withSHA256.signerFor(privateKey)
+    /* (2)! */ val signer = EcdsaAlgorithm.withSHA384.signerFor(privateKey)
         // --8<-- [end:supreme-privkey-signer]
         val data = "key import".encodeToByteArray()
         val signature = (signer.sign(data) as SignatureResult.Success<*>).signature
@@ -67,7 +68,7 @@ val SignerExamples by testSuite {
 
     test("supreme-privkey-export") {
         // --8<-- [start:supreme-privkey-export]
-    /* (1)! */ val signer = Signer.Ephemeral { ec {} }
+    /* (1)! */ val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
     /* (2)! */ val privateKey = signer.exportPrivateKey()
 
     /* (3)! */ val sha512Signer = EcdsaAlgorithm.withSHA512.signerFor(privateKey)
@@ -78,7 +79,7 @@ val SignerExamples by testSuite {
     }
 
     test("supreme-sign and supreme-verify") {
-        val signer = Signer.Ephemeral { ec {} }
+        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
         val message = "Sign me!".encodeToByteArray()
         // --8<-- [start:supreme-sign]
     /* (1)! */ val signature = when (val result = signer.sign(message)) {

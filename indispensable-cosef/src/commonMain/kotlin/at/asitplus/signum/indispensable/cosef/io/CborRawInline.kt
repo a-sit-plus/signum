@@ -56,7 +56,7 @@ internal object CborWriter {
  */
 internal fun needsStructuredCose(): SerializationException = SerializationException(
     "CborRaw values, and the COSE structures that hold them, need coseCompliantSerializer: a plain kotlinx Cbor " +
-        "(such as coseCompliantSerializer.cbor) or any other format cannot keep them byte-exact"
+        "or any other format cannot keep them byte-exact"
 )
 
 private val itemDescriptor = PrimitiveSerialDescriptor("at.asitplus.signum.indispensable.cosef.io.CborRaw.Item", PrimitiveKind.STRING)

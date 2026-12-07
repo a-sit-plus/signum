@@ -81,10 +81,38 @@ Post-quantum or not, an ML-DSA key is created like any other key. Ask for `mlDsa
 2. `MlDsaSignatureAlgorithm.ML_DSA_87` hands out a verifier for the public key.
 3. As for every other algorithm, `verify` returns `SignatureVerifier.Success` or throws `InvalidSignature`.
 
-Hardware-backed keys come from `PlatformSigningProvider`, with the same `mlDsa { }` block. The
-[Apple migration guide](migration-apple.md#example-se-key-protected-by-biometrics) creates a Secure Enclave key guarded
-by biometrics, and on Android, the same code creates an Android Keystore key. [Key Generation](supreme.md#key-generation)
-lists all options.
+### Hardware-Backed Keys
+
+Platform keys take the same `mlDsa { }` block, handed to the platform's signing provider. ML-DSA in secure hardware
+is new on both platforms, so both examples prefer hardware and accept a software key where the device offers none.
+
+=== "Android"
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/mldsa/MlDsaAndroidExamples.kt:mldsa-keystore-android"
+    ```
+
+    1. `AndroidKeyStoreProvider` creates the key inside the Android Keystore. For ML-DSA, the Keystore needs API 37
+       and KeyMint 5.
+    2. `PREFERRED` asks for secure hardware and settles for a software-backed Keystore key otherwise. Few devices run
+       ML-DSA in secure hardware yet, so expect software backing for now. StrongBox does not support ML-DSA, so the
+       key goes to the TEE at best. `REQUIRED` fails instead of falling back.
+    3. `isInsideSecureHardware` tells you which one you got.
+
+=== "iOS"
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/mldsa/MlDsaIosExamples.kt:mldsa-keychain-ios"
+    ```
+
+    1. `IosKeychainProvider` creates the key and stores it in the Keychain. ML-DSA needs iOS 26 or later.
+    2. `PREFERRED` puts the key into the Secure Enclave where there is one, and creates a CryptoKit software key
+       otherwise, as on the simulator. Access control (`protection { }`) works inside the Secure Enclave only, so
+       creating a protected key fails on a device without one.
+    3. `isSecureEnclaveKey` tells you which one you got.
+
+The [Apple migration guide](migration-apple.md#example-se-key-protected-by-biometrics) creates a Secure Enclave key
+guarded by biometrics. [Key Generation](supreme.md#key-generation) lists all options.
 
 ### Platform Support
 

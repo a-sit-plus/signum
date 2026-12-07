@@ -23,7 +23,7 @@ import kotlinx.serialization.encodeToByteArray
  * Used by `migration.md` (Where Signum Meets awesn1).
  */
 val Asn1InteropExamples by testSuite {
-    val publicKey: PublicKey = ECCurve.SECP_256_R_1.generator.asPublicKey()
+    val publicKey: PublicKey = ECCurve.SECP_384_R_1.generator.asPublicKey()
 
     test("PEM-capable type: encode to and decode from every ASN.1 form") {
         // --8<-- [start:asn1-seam-pem]
@@ -49,7 +49,7 @@ val Asn1InteropExamples by testSuite {
 
     test("type without a PEM label: DER, TLV and representation only") {
         // --8<-- [start:asn1-seam-nopem]
-        val algorithm = EcdsaAlgorithm.withSHA256
+        val algorithm = EcdsaAlgorithm.withSHA384
 
         val der: ByteArray = algorithm.asn1.toDer()
         val tlv: Asn1Element = algorithm.asn1.toTlv()

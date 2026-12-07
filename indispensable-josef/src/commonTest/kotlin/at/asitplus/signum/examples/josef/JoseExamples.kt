@@ -2,6 +2,7 @@ package at.asitplus.signum.examples.josef
 
 import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.ec
+import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.josef.*
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
@@ -42,7 +43,10 @@ data class AppHeader(
 }
 // --8<-- [end:josef-jws-custom-header]
 
-/** The P-256 key of RFC 7517 Appendix A.1, with the `use` and `kid` its publisher gave it. */
+/**
+ * The example key of RFC 7517 Appendix A.1, with the `use` and `kid` its publisher gave it. It is a P-256 key because
+ * that is what the RFC published: a received key is on whatever curve its publisher chose.
+ */
 private const val receivedJwk = """{"kty":"EC","crv":"P-256","x":"MKBCTNIcKUSDii11ySs3526iDZ8AiTo7Tu6KPAqv7D4",""" +
         """"y":"4Etl6SRW2YiLUrN5vfvVHuhp7x8PxltmWWlbbM4IFyM","use":"enc","kid":"1"}"""
 
@@ -57,16 +61,16 @@ val JoseExamples by testSuite {
     Signum.installSupreme()
 
     test("JWK from a Signum key and back") {
-        val publicKey: PublicKey = Signer.Ephemeral { ec {} }.publicKey
+        val publicKey: PublicKey = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }.publicKey
 
         // --8<-- [start:josef-jwk-from-key]
     /* (1)! */ val jwk: JsonWebKey = publicKey.jsonWebKey.copy(keyId = "signing-key-1")
         // --8<-- [end:josef-jwk-from-key]
         jwk.type shouldBe JwkType.EC
         jwk.keyId shouldBe "signing-key-1"
-        jwk.curve shouldBe at.asitplus.signum.indispensable.ECCurve.SECP_256_R_1
-        jwk.x?.size shouldBe 32
-        jwk.y?.size shouldBe 32
+        jwk.curve shouldBe ECCurve.SECP_384_R_1
+        jwk.x?.size shouldBe 48
+        jwk.y?.size shouldBe 48
 
         // --8<-- [start:josef-jwk-to-key]
         val restored: PublicKey = jwk.toPublicKey()
@@ -90,7 +94,7 @@ val JoseExamples by testSuite {
     }
 
     test("JWK thumbprint") {
-        val publicKey: PublicKey = Signer.Ephemeral { ec {} }.publicKey
+        val publicKey: PublicKey = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }.publicKey
 
         // --8<-- [start:josef-jwk-thumbprint]
         val jwk = publicKey.jsonWebKey.copy(keyId = "signing-key-1")
@@ -120,7 +124,7 @@ val JoseExamples by testSuite {
 
     test("algorithm mapping") {
         // --8<-- [start:josef-alg-mapping]
-        val jws: JwsAlgorithm.Signature = JwsAlgorithm.Signature.ES256
+        val jws: JwsAlgorithm.Signature = JwsAlgorithm.Signature.ES384
     /* (1)! */ val signum = jws.algorithm
         val backAgain: JwsAlgorithm = signum.toJwsAlgorithm()
 
@@ -129,22 +133,22 @@ val JoseExamples by testSuite {
 
         val keyWrap: JweAlgorithm = SymmetricEncryptionAlgorithm.AES_128.WRAP.RFC3394.toJweKwAlgorithm()
         // --8<-- [end:josef-alg-mapping]
-        jws.identifier shouldBe "ES256"
+        jws.identifier shouldBe "ES384"
         backAgain shouldBe jws
-        onTheWire shouldBe "\"ES256\""
+        onTheWire shouldBe "\"ES384\""
         parsed shouldBe jws
         keyWrap shouldBe JweAlgorithm.A128KW
         (jws in JwsAlgorithm.entries) shouldBe true
     }
 
     test("parsing, typing and converting JWS") {
-        val signer = Signer.Ephemeral { ec {} }
+        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
         val token = JwsSigner(listOf(signer))
-            .signCompact(AppHeader(JwsAlgorithm.Signature.ES256, "k1"), AppClaims(subject = "alice"))
+            .signCompact(AppHeader(JwsAlgorithm.Signature.ES384, "k1"), AppClaims(subject = "alice"))
             .toString()
         val flattenedJson = joseCompliantSerializer.encodeToString(
             JwsSigner(listOf(signer))
-                .signFlattened(AppHeader(JwsAlgorithm.Signature.ES256, "k1"), AppClaims(subject = "alice")).raw
+                .signFlattened(AppHeader(JwsAlgorithm.Signature.ES384, "k1"), AppClaims(subject = "alice")).raw
         )
 
         // --8<-- [start:josef-jws-raw-parse]
@@ -159,7 +163,7 @@ val JoseExamples by testSuite {
             is JwsGeneral.Raw -> "general"
         }
         // --8<-- [end:josef-jws-raw-parse]
-        protectedHeaderJson shouldBe """{"alg":"ES256","kid":"k1"}"""
+        protectedHeaderJson shouldBe """{"alg":"ES384","kid":"k1"}"""
         payloadJson shouldBe """{"sub":"alice"}"""
         shape shouldBe "flattened"
         raw.toString() shouldBe token
@@ -189,12 +193,12 @@ val JoseExamples by testSuite {
     }
 
     test("signing a compact JWS") {
-        val signer = Signer.Ephemeral { ec {} }
+        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
 
         // --8<-- [start:josef-jws-sign-minimal]
     /* (1)! */ val jwsSigner = JwsSigner(listOf(signer))
         val jws: JwsCompact<AppHeader, AppClaims> = jwsSigner.signCompact(
-        /* (2)! */ AppHeader(algorithm = JwsAlgorithm.Signature.ES256, tenant = "acme"),
+        /* (2)! */ AppHeader(algorithm = JwsAlgorithm.Signature.ES384, tenant = "acme"),
         /* (3)! */ AppClaims(subject = "alice"),
         )
     /* (4)! */ val compactString: String = jws.toString()
@@ -202,12 +206,12 @@ val JoseExamples by testSuite {
         JwsCompact<AppHeader, AppClaims>(compactString) shouldBe jws
         jws.header.tenant shouldBe "acme"
         jws.payload.subject shouldBe "alice"
-        JwsAlgorithm.Signature.ES256.verifierFor(signer.publicKey)
+        JwsAlgorithm.Signature.ES384.verifierFor(signer.publicKey)
             .verify(jws.signatureInput, jws.signature) shouldBe SignatureVerifier.Success
     }
 
     test("JWKS serialization") {
-        val keys = List(2) { Signer.Ephemeral { ec {} }.publicKey }.mapIndexed { index, key ->
+        val keys = List(2) { Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }.publicKey }.mapIndexed { index, key ->
             key.jsonWebKey.copy(keyId = "key-$index")
         }
 

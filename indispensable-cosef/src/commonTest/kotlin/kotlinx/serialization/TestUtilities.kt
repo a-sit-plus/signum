@@ -6,6 +6,7 @@
 package kotlinx.serialization
 
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
+import at.asitplus.signum.indispensable.cosef.io.structuredCose
 import kotlinx.serialization.cbor.*
 
 /**
@@ -13,7 +14,7 @@ import kotlinx.serialization.cbor.*
  * `ignoreUnknownKeys` and `alwaysUseByteString`. Expected bytes that upstream wrote for another configuration are
  * computed with this instance instead.
  */
-internal val underlyingCbor: Cbor = coseCompliantSerializer.cbor
+internal val underlyingCbor: Cbor = structuredCose.cbor
 
 /** The only format the ported tests run against: `StructuredCose`, which must behave like [underlyingCbor]. */
 internal val format: BinaryFormat = coseCompliantSerializer

@@ -22,18 +22,20 @@ exact bytes that signatures and MACs cover, unknown parameters included, and typ
     [pull request #3036 "Structured CBOR"](https://github.com/Kotlin/kotlinx.serialization/pull/3036), was opened in
     July 2025 and merged into a feature branch in June 2026. No release has shipped it since.
 
-    So `coseCompliantSerializer` is not a `Cbor` but a format of our own, `StructuredCose`. kxs still does the
-    decoding and encoding. `StructuredCose` follows the input alongside it and gives every `CborRaw` its exact bytes,
-    tags included, at any depth. This costs time: every input is parsed twice, and output that holds raw values is
-    parsed once more to splice them in.
+    So behind `coseCompliantSerializer` sits a format of our own, `StructuredCose`. kxs still does the decoding and
+    encoding, and `StructuredCose` gives every `CborRaw` its exact bytes, tags included, at any depth. That costs time:
+    every input is parsed twice.
+
+    The public API knows `coseCompliantSerializer` only as a `BinaryFormat`, not as a `Cbor` and not as a
+    `StructuredCose`. That is deliberate: once a kxs release ships structured CBOR, we switch to it, and your code does
+    not notice.
 
     **If you would rather have this fixed where it belongs, upvote
     [issue #2975](https://github.com/Kotlin/kotlinx.serialization/issues/2975) and join
     [discussion #3165](https://github.com/Kotlin/kotlinx.serialization/discussions/3165).**
 
-    `StructuredCose` covers everything you encode and decode with `coseCompliantSerializer`. A plain `Cbor`, including
-    `coseCompliantSerializer.cbor`, cannot see the bytes, so it refuses `CborRaw` values and COSE messages outright
-    rather than quietly mangling them. The wrapper delegates to kxs, so every kxs upgrade risks a breaking change that
+    A plain `Cbor` cannot see the bytes, so it refuses `CborRaw` values and COSE messages outright rather than quietly
+    mangling them. `StructuredCose` delegates to kxs, so every kxs upgrade risks a breaking change that
     we must review by hand. A test pins the kxs members we delegate, so an upgrade that adds one fails our build
     before it reaches you. Upgrade kxs ahead of us at your own risk.
 
@@ -364,12 +366,12 @@ Embedded in your own serializable classes, raw values behave the same, as long a
 
 !!! warning "COSE structures need `coseCompliantSerializer`"
     A COSE message, a `CoseKey`, a `CoseKeySet` or any `CborRaw` in your own class keeps its bytes through
-    `coseCompliantSerializer`, as described above, which also checks a message the same way as `Raw(bytes)`. A plain `Cbor`,
-    `coseCompliantSerializer.cbor` included, sees neither the received bytes nor the tags, so it throws a
-    `SerializationException` naming `coseCompliantSerializer`. (A `CoseKey` or `CoseKeySet` still encodes there.)
+    `coseCompliantSerializer`, as described above, which also checks a message the same way as `Raw(bytes)`. A plain
+    `Cbor` sees neither the received bytes nor the tags, so it throws a `SerializationException` naming
+    `coseCompliantSerializer`. (A `CoseKey` or `CoseKeySet` still encodes there.)
 
-    `coseCompliantSerializer.cbor` stays useful for everything else: types without `CborRaw` inside, where a plain
-    `Cbor` is what an API asks for.
+    Your own types without `CborRaw` inside are fine under a plain `Cbor`. Where an API insists on a `Cbor`, configure
+    one yourself: `coseCompliantSerializer` is no `Cbor`, and does not hand one out.
 
 ### Payloads of Unknown Structure
 

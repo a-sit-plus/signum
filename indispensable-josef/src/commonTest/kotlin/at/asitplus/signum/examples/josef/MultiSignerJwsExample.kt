@@ -21,25 +21,25 @@ val MultiSignerJwsExample by testSuite {
     Signum.installSupreme()
 
     test("two signers over one payload") {
-        val es256Signer = Signer.Ephemeral { ec {} }
-        val es384Signer = Signer.Ephemeral {
+        val es384Signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
+        val es512Signer = Signer.Ephemeral {
             ec {
-                curve = ECCurve.SECP_384_R_1
-                digest = Digest.SHA384
+                curve = ECCurve.SECP_521_R_1
+                digest = Digest.SHA512
             }
         }
 
         // --8<-- [start:josef-multisig-sign]
-    /* (1)! */ val jwsSigner = JwsSigner(listOf(es256Signer, es384Signer))
+    /* (1)! */ val jwsSigner = JwsSigner(listOf(es384Signer, es512Signer))
         val general: JwsGeneral<AppHeader, AppClaims> = jwsSigner.signGeneral(
             AppClaims(subject = "alice"),
             listOf(
             /* (2)! */ JwsHeaderWrapped(
-                    AppHeader(JwsAlgorithm.Signature.ES256, keyId = "es256-key", tenant = "acme"),
+                    AppHeader(JwsAlgorithm.Signature.ES384, keyId = "es384-key", tenant = "acme"),
                 /* (3)! */ setOf("tenant"),
                 ),
                 JwsHeaderWrapped(
-                    AppHeader(JwsAlgorithm.Signature.ES384, keyId = "es384-key", tenant = "acme"),
+                    AppHeader(JwsAlgorithm.Signature.ES512, keyId = "es512-key", tenant = "acme"),
                     setOf("tenant"),
                 ),
             ),
@@ -50,8 +50,8 @@ val MultiSignerJwsExample by testSuite {
         general.unprotectedHeaderMembers shouldBe listOf(setOf("tenant"), setOf("tenant"))
 
         val verifiers = mapOf(
-            "es256-key" to JwsAlgorithm.Signature.ES256.verifierFor(es256Signer.publicKey),
             "es384-key" to JwsAlgorithm.Signature.ES384.verifierFor(es384Signer.publicKey),
+            "es512-key" to JwsAlgorithm.Signature.ES512.verifierFor(es512Signer.publicKey),
         )
 
         // --8<-- [start:josef-multisig-verify]
@@ -64,7 +64,7 @@ val MultiSignerJwsExample by testSuite {
         }
         // --8<-- [end:josef-multisig-verify]
         received.payload shouldBe AppClaims(subject = "alice")
-        received.headers.map { it.keyId } shouldBe listOf("es256-key", "es384-key")
+        received.headers.map { it.keyId } shouldBe listOf("es384-key", "es512-key")
         received.headers.map { it.tenant } shouldBe listOf("acme", "acme")
 
         suspend fun verifyAll(wire: String): List<SignatureVerifier.Success> =
@@ -92,7 +92,7 @@ val MultiSignerJwsExample by testSuite {
         // Changing the protected header breaks exactly that signature.
         val protectedEdited = withSignature(0) {
             JsonObject(it + ("protected" to JsonPrimitive(
-                """{"alg":"ES256","kid":"es256-key","typ":"JWT"}""".encodeToByteArray().toBase64Url()
+                """{"alg":"ES384","kid":"es384-key","typ":"JWT"}""".encodeToByteArray().toBase64Url()
             )))
         }
         shouldThrow<InvalidSignature> { verifyAll(protectedEdited) }
@@ -113,20 +113,20 @@ val MultiSignerJwsExample by testSuite {
     }
 
     test("flattened signatures combined into a general JWS") {
-        val es256Signer = Signer.Ephemeral { ec {} }
-        val es384Signer = Signer.Ephemeral {
+        val es384Signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
+        val es512Signer = Signer.Ephemeral {
             ec {
-                curve = ECCurve.SECP_384_R_1
-                digest = Digest.SHA384
+                curve = ECCurve.SECP_521_R_1
+                digest = Digest.SHA512
             }
         }
         val claims = AppClaims(subject = "alice")
 
         // --8<-- [start:josef-multisig-flattened]
-    /* (1)! */ val first = JwsSigner(listOf(es256Signer))
-            .signFlattened(AppHeader(JwsAlgorithm.Signature.ES256, keyId = "es256-key"), claims)
-        val second = JwsSigner(listOf(es384Signer))
+    /* (1)! */ val first = JwsSigner(listOf(es384Signer))
             .signFlattened(AppHeader(JwsAlgorithm.Signature.ES384, keyId = "es384-key"), claims)
+        val second = JwsSigner(listOf(es512Signer))
+            .signFlattened(AppHeader(JwsAlgorithm.Signature.ES512, keyId = "es512-key"), claims)
 
     /* (2)! */ val firstOnly: String = joseCompliantSerializer.encodeToString(first.raw)
     /* (3)! */ val both: JwsGeneral.Raw = listOf(first.raw, second.raw).toGeneral()
@@ -139,9 +139,9 @@ val MultiSignerJwsExample by testSuite {
         both.signatureElements.size shouldBe 2
 
         val typed = both.typed<AppHeader, AppClaims>()
-        JwsAlgorithm.Signature.ES256.verifierFor(es256Signer.publicKey)
-            .verify(typed.signatureInputs[0], typed.signatures[0]) shouldBe SignatureVerifier.Success
         JwsAlgorithm.Signature.ES384.verifierFor(es384Signer.publicKey)
+            .verify(typed.signatureInputs[0], typed.signatures[0]) shouldBe SignatureVerifier.Success
+        JwsAlgorithm.Signature.ES512.verifierFor(es512Signer.publicKey)
             .verify(typed.signatureInputs[1], typed.signatures[1]) shouldBe SignatureVerifier.Success
     }
 }

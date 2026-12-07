@@ -6,6 +6,7 @@ import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
+import at.asitplus.signum.indispensable.cosef.io.structuredCose
 import at.asitplus.signum.indispensable.mac.HMAC
 import at.asitplus.signum.internals.test.cborDataItem
 import at.asitplus.testballoon.matrix.matrixSuite
@@ -384,7 +385,7 @@ val CoseKeyParityTest by matrixSuite {
     "plain kotlinx Cbor" - {
         "refuses to decode, naming coseCompliantSerializer" {
             shouldThrow<SerializationException> {
-                coseCompliantSerializer.cbor.decodeFromByteArray(CoseKey.serializer(), bytes(EC2_KEY))
+                structuredCose.cbor.decodeFromByteArray(CoseKey.serializer(), bytes(EC2_KEY))
             }.message shouldContain "coseCompliantSerializer"
         }
         data(

@@ -23,18 +23,10 @@ import platform.Foundation.NSData
 import platform.Security.SecKeyCreateSignature
 import platform.Security.SecKeyVerifySignature
 
-private val pkcs8Pem = """
-    -----BEGIN PRIVATE KEY-----
-    MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgbAdTcsqPZ8LGJRYH
-    vqMKfEg4nYoCBgptgZrKzyH+D6ChRANCAARP5mvy+sX6R2vXOmMre59S/V93sNLS
-    zxh/z83LcdvgjntLPbRlpulusOaoUHsCataF16M48ef34ufnWLjZsJ0Z
-    -----END PRIVATE KEY-----
-""".trimIndent()
-
 val IosConversionExamples by testSuite {
 
     test("core-ios-seckey") {
-        val signumPrivateKey = PrivateKey.fromAsn1(pkcs8Pem) as PrivateKey.WithPublicKey
+        val signumPrivateKey = PrivateKey.fromAsn1(CoreExampleFixtures.pkcs8PrivateKeyPem) as PrivateKey.WithPublicKey
 
         // --8<-- [start:core-ios-seckey]
     /* (1)! */ val secPrivateKey = signumPrivateKey.toSecKey().value
@@ -49,8 +41,8 @@ val IosConversionExamples by testSuite {
     }
 
     test("core-ios-signature") {
-        val signumPrivateKey = PrivateKey.fromAsn1(pkcs8Pem) as PrivateKey.WithPublicKey
-        val algorithm = EcdsaAlgorithm.withSHA256
+        val signumPrivateKey = PrivateKey.fromAsn1(CoreExampleFixtures.pkcs8PrivateKeyPem) as PrivateKey.WithPublicKey
+        val algorithm = EcdsaAlgorithm.withSHA384
         val message = "Hello, Security framework!".encodeToByteArray()
 
         // a signature produced by the Security framework itself

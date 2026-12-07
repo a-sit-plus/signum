@@ -70,6 +70,14 @@ The KMP cryptography operation provider for the JVM, Android and iOS, with hardw
 </div>
 </div>
 
+<div class="sg-module" markdown>
+[![ML-DSA](assets/mldsa.png)](mldsa.md){ .sg-module__logo }
+<div class="sg-module__text" markdown>
+The post-quantum add-on: ML-DSA-65 and ML-DSA-87 throughout, up to hardware-backed keys.<br>
+[![indispensable-mldsa version](https://img.shields.io/maven-central/v/at.asitplus.signum/indispensable-mldsa?label=&logo=apachemaven&logoColor=white&labelColor=141c23&color=005b79)](https://central.sonatype.com/artifact/at.asitplus.signum/indispensable-mldsa){ .sg-module__version } [![Java 17+](https://img.shields.io/badge/-17%2B-ED8B00?logo=openjdk&logoColor=white&labelColor=141c23)](https://www.oracle.com/java/technologies/downloads/#java17){ .sg-module__version } [![Android API 26+](https://img.shields.io/badge/-API_26%2B-37AA55?logo=android&logoColor=white&labelColor=141c23)](https://developer.android.com/tools/releases/platforms){ .sg-module__version } [![iOS 15+](https://img.shields.io/badge/-15%2B-white?logo=apple&logoColor=white&labelColor=141c23)](https://support.apple.com/en-gb/108051){ .sg-module__version }
+</div>
+</div>
+
 </div>
 
 <div class="sg-funding" markdown>

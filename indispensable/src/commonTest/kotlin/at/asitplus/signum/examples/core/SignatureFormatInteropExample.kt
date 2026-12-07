@@ -28,7 +28,7 @@ val SignatureFormatInteropExample by testSuite {
     /* (1)! */ val fromDer = EcdsaSignature.fromRawSignatureValue(derFromX509OrJca)
 
         // raw r‖s (JOSE, COSE): fixed width, two scalars side by side
-    /* (2)! */ val rawRS: ByteArray = fromDer.withCurve(ECCurve.SECP_256_R_1).p1363Bytes
+    /* (2)! */ val rawRS: ByteArray = fromDer.withCurve(ECCurve.SECP_384_R_1).p1363Bytes
 
         // and back: raw r‖s → semantic signature → DER
     /* (3)! */ val fromRaw = EcdsaSignature.fromP1363Bytes(rawRS)
@@ -37,12 +37,12 @@ val SignatureFormatInteropExample by testSuite {
 
         // either way, it is the same signature, and it verifies
     /* (6)! */ fromRaw shouldBe fromDer
-    /* (7)! */ val verifier = EcdsaAlgorithm.withSHA256.verifierFor(publicKey)
+    /* (7)! */ val verifier = EcdsaAlgorithm.withSHA384.verifierFor(publicKey)
     /* (8)! */ val verified = verifier.verify(message, fromRaw)
         // --8<-- [end:core-e10-signature-interop]
-        rawRS.size shouldBe 64
-        rawRS.copyOfRange(0, 32).toList() shouldBe fromDer.r.toByteArray().let { r ->
-            ByteArray(32 - r.size) + r
+        rawRS.size shouldBe 96
+        rawRS.copyOfRange(0, 48).toList() shouldBe fromDer.r.toByteArray().let { r ->
+            ByteArray(48 - r.size) + r
         }.toList()
         backToDer.toList() shouldBe derFromX509OrJca.toList()
         fromRaw shouldBe fromDer

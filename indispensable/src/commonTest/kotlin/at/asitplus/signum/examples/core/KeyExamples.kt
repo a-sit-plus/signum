@@ -21,7 +21,7 @@ val KeyExamples by testSuite {
         val der: ByteArray = publicKey.asn1.toDer()
     /* (2)! */ val reparsed = PublicKey.fromAsn1(der)
         // --8<-- [end:core-pubkey-pem-der]
-        publicKey.shouldBeInstanceOf<EcdsaPublicKey>().curve shouldBe ECCurve.SECP_256_R_1
+        publicKey.shouldBeInstanceOf<EcdsaPublicKey>().curve shouldBe ECCurve.SECP_384_R_1
         reparsed shouldBe publicKey
         publicKey.asn1.toPem() shouldBe CoreExampleFixtures.publicKeyPem
     }
@@ -42,7 +42,7 @@ val KeyExamples by testSuite {
         val privateKey = PrivateKey.fromAsn1(CoreExampleFixtures.pkcs8PrivateKeyPem) as EcdsaPrivateKey
         // --8<-- [start:core-pubkey-derive]
     /* (1)! */ val scalar = privateKey.privateKey
-    /* (2)! */ val derived = EcdsaPrivateKey.WithPublicKey(scalar, ECCurve.SECP_256_R_1)
+    /* (2)! */ val derived = EcdsaPrivateKey.WithPublicKey(scalar, ECCurve.SECP_384_R_1)
         val publicKey = derived.publicKey
         // --8<-- [end:core-pubkey-derive]
         publicKey shouldBe PublicKey.fromAsn1(CoreExampleFixtures.publicKeyPem)

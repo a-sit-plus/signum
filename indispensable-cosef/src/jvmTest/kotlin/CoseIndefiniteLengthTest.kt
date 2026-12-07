@@ -6,6 +6,7 @@ import at.asitplus.signum.indispensable.cosef.CoseSign
 import at.asitplus.signum.indispensable.cosef.CoseSign1
 import at.asitplus.signum.indispensable.cosef.coseBytes
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
+import at.asitplus.signum.indispensable.cosef.io.structuredCose
 import at.asitplus.signum.indispensable.cosef.TestCoseHeader
 import at.asitplus.signum.indispensable.getJCASignatureInstance
 import at.asitplus.signum.indispensable.jcaSignatureBytes
@@ -187,7 +188,7 @@ val CoseIndefiniteLengthTest by matrixSuite {
         }
 
         "is refused by the plain kotlinx Cbor on encoding, which names coseCompliantSerializer" {
-            shouldThrow<SerializationException> { coseCompliantSerializer.cbor.encodeToByteArray(serializer, cose) }
+            shouldThrow<SerializationException> { structuredCose.cbor.encodeToByteArray(serializer, cose) }
                 .message shouldContain "coseCompliantSerializer"
         }
 
@@ -196,7 +197,7 @@ val CoseIndefiniteLengthTest by matrixSuite {
         }
 
         "is refused by the plain kotlinx Cbor on decoding, which names coseCompliantSerializer" {
-            shouldThrow<SerializationException> { coseCompliantSerializer.cbor.decodeFromByteArray(serializer, untagged) }
+            shouldThrow<SerializationException> { structuredCose.cbor.decodeFromByteArray(serializer, untagged) }
                 .message shouldContain "coseCompliantSerializer"
         }
     }
