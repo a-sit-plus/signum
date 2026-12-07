@@ -27,12 +27,12 @@ val Asn1InteropExamples by testSuite {
 
     test("PEM-capable type: encode to and decode from every ASN.1 form") {
         // --8<-- [start:asn1-seam-pem]
-        /* (1)! */ val pem: String = publicKey.asn1.toPem()
-        /* (2)! */ val der: ByteArray = publicKey.asn1.toDer()
-        /* (3)! */ val tlv: Asn1Element = publicKey.asn1.toTlv()
-        /* (4)! */ val wire: SubjectPublicKeyInfo = publicKey.asn1.toRepresentation()
+    /* (1)! */ val pem: String = publicKey.asn1.toPem()
+    /* (2)! */ val der: ByteArray = publicKey.asn1.toDer()
+    /* (3)! */ val tlv: Asn1Element = publicKey.asn1.toTlv()
+    /* (4)! */ val wire: SubjectPublicKeyInfo = publicKey.asn1.toRepresentation()
 
-        /* (5)! */ val fromPem = PublicKey.fromAsn1(pem)
+    /* (5)! */ val fromPem = PublicKey.fromAsn1(pem)
         val fromDer = PublicKey.fromAsn1(der)
         val fromTlv = PublicKey.fromAsn1(tlv)
         val fromWire = PublicKey.fromAsn1(wire)
@@ -53,9 +53,9 @@ val Asn1InteropExamples by testSuite {
 
         val der: ByteArray = algorithm.asn1.toDer()
         val tlv: Asn1Element = algorithm.asn1.toTlv()
-        /* (1)! */ val wire = algorithm.asn1.toRepresentation()
+    /* (1)! */ val wire = algorithm.asn1.toRepresentation()
 
-        /* (2)! */ val decoded = SignatureAlgorithm.fromAsn1(der)
+    /* (2)! */ val decoded = SignatureAlgorithm.fromAsn1(der)
         // --8<-- [end:asn1-seam-nopem]
         tlv.derEncoded.contentEquals(der) shouldBe true
         SignatureAlgorithm.fromAsn1(tlv) shouldBe algorithm

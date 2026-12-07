@@ -184,8 +184,9 @@ CI, and an API change that breaks a snippet breaks the build instead of silently
 
 * The include path is relative to the source root (`<module>/src/<sourceSet>/kotlin`), and the region id follows the
   colon.
-* No Gradle/Maven dependency fences either: coordinates go inline (`` `at.asitplus.signum:supreme:<version>` ``) or
-  into a table.
+* No Gradle/Maven dependency fences either: coordinates go inline or into a table, with the version as a placeholder
+  named after its property in `gradle.properties` (`` `at.asitplus.signum:supreme:<supremeVersion>` ``), never a
+  number that drifts. The overview's module table shows the latest release of each module.
 * `CHANGELOG.md` is exempt; it is not a manual page.
 * The README has exactly one code block, generated from region `readme-slice` between the
   `<!-- readme-slice:start -->` / `<!-- readme-slice:end -->` markers. Never edit it by hand. Run
@@ -209,6 +210,11 @@ Examples are ordinary [TestBalloon](https://github.com/infix-de/testBalloon) tes
 * **Annotations:** Material code annotations are written as a `/* (n)! */` comment at the **start** of the line
   (after the indentation), never at the line end. The page follows the fence with a numbered list of exactly as many
   items as there are markers.
+* **Annotation indentation:** a rendered marker takes four columns, so an annotated line is indented **four spaces
+  less** in the source than its code requires, to line up with its neighbours on the page. Where that is impossible
+  (the annotated line already starts at the region's base indentation, e.g. a top-level declaration), every other
+  line of the region is indented four spaces more instead. The source then looks off by four; that is intended, so
+  don't let the IDE reformat example regions. The README sync puts the four spaces back when it strips the markers.
 * **Targets:** by default examples run on JVM, iOS simulator and the pixelAVD Android device. A module can declare
   different targets with `signumConventions { docsExampleTargets(...) }` (e.g. JS for `examples-cryptography-kotlin`).
   The data modules see _Supreme_ in their examples through `kotlin { useSupremeForDocsExamples() }`.
@@ -311,6 +317,8 @@ The rules:
   noun, analyse). Never respell identifiers, product names or spec titles.
 * **Names:** module names in italics in prose: _Supreme_, _Indispensable_, _Indispensable PKIX_, _Indispensable
   Josef_, _Indispensable Cosef_. _Warden Supreme_ in full. awesn1 in lower case. Identifiers always in backticks.
+  kotlinx.serialization in full in prose, never "kotlinx" alone. An admonition about it may introduce
+  "kotlinx.serialization (kxs)" at its first mention and use kxs for the rest of that admonition.
 * **Terminology:** *semantic class*, *representation*, *wire model*, *platform type*, as defined in
   [Semantic Data Classes vs. Representations](docs/docs/indispensable.md#semantic-data-classes-vs-representations).
   Providers are qualified by what they contribute: *semantic type provider*, *representation provider*,

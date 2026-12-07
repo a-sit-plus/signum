@@ -30,13 +30,13 @@ val MultiSignerJwsExample by testSuite {
         }
 
         // --8<-- [start:josef-multisig-sign]
-        /* (1)! */ val jwsSigner = JwsSigner(listOf(es256Signer, es384Signer))
+    /* (1)! */ val jwsSigner = JwsSigner(listOf(es256Signer, es384Signer))
         val general: JwsGeneral<AppHeader, AppClaims> = jwsSigner.signGeneral(
             AppClaims(subject = "alice"),
             listOf(
-                /* (2)! */ JwsHeaderWrapped(
+            /* (2)! */ JwsHeaderWrapped(
                     AppHeader(JwsAlgorithm.Signature.ES256, keyId = "es256-key", tenant = "acme"),
-                    /* (3)! */ setOf("tenant"),
+                /* (3)! */ setOf("tenant"),
                 ),
                 JwsHeaderWrapped(
                     AppHeader(JwsAlgorithm.Signature.ES384, keyId = "es384-key", tenant = "acme"),
@@ -44,7 +44,7 @@ val MultiSignerJwsExample by testSuite {
                 ),
             ),
         )
-        /* (4)! */ val json: String = joseCompliantSerializer.encodeToString(general.raw)
+    /* (4)! */ val json: String = joseCompliantSerializer.encodeToString(general.raw)
         // --8<-- [end:josef-multisig-sign]
         general.signatures.size shouldBe 2
         general.unprotectedHeaderMembers shouldBe listOf(setOf("tenant"), setOf("tenant"))
@@ -55,12 +55,12 @@ val MultiSignerJwsExample by testSuite {
         )
 
         // --8<-- [start:josef-multisig-verify]
-        /* (1)! */ val received = joseCompliantSerializer
+    /* (1)! */ val received = joseCompliantSerializer
             .decodeFromString<JwsGeneral.Raw>(json)
             .typed<AppHeader, AppClaims>()
         received.headers.forEachIndexed { index, header ->
-            /* (2)! */ val verifier = requireNotNull(verifiers[header.keyId]) { "Unknown key: ${header.keyId}" }
-            /* (3)! */ verifier.verify(received.signatureInputs[index], received.signatures[index])
+        /* (2)! */ val verifier = requireNotNull(verifiers[header.keyId]) { "Unknown key: ${header.keyId}" }
+        /* (3)! */ verifier.verify(received.signatureInputs[index], received.signatures[index])
         }
         // --8<-- [end:josef-multisig-verify]
         received.payload shouldBe AppClaims(subject = "alice")
@@ -123,15 +123,15 @@ val MultiSignerJwsExample by testSuite {
         val claims = AppClaims(subject = "alice")
 
         // --8<-- [start:josef-multisig-flattened]
-        /* (1)! */ val first = JwsSigner(listOf(es256Signer))
+    /* (1)! */ val first = JwsSigner(listOf(es256Signer))
             .signFlattened(AppHeader(JwsAlgorithm.Signature.ES256, keyId = "es256-key"), claims)
         val second = JwsSigner(listOf(es384Signer))
             .signFlattened(AppHeader(JwsAlgorithm.Signature.ES384, keyId = "es384-key"), claims)
 
-        /* (2)! */ val firstOnly: String = joseCompliantSerializer.encodeToString(first.raw)
-        /* (3)! */ val both: JwsGeneral.Raw = listOf(first.raw, second.raw).toGeneral()
-        /* (4)! */ val appended: JwsGeneral.Raw = listOf(first.raw).toGeneral().appendSignature(second.raw)
-        /* (5)! */ appended shouldBe both
+    /* (2)! */ val firstOnly: String = joseCompliantSerializer.encodeToString(first.raw)
+    /* (3)! */ val both: JwsGeneral.Raw = listOf(first.raw, second.raw).toGeneral()
+    /* (4)! */ val appended: JwsGeneral.Raw = listOf(first.raw).toGeneral().appendSignature(second.raw)
+    /* (5)! */ appended shouldBe both
         // --8<-- [end:josef-multisig-flattened]
         firstOnly.contains("\"signature\"") shouldBe true
         firstOnly.contains("\"signatures\"") shouldBe false

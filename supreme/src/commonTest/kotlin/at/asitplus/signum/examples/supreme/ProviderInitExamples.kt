@@ -15,7 +15,7 @@ import io.kotest.matchers.shouldBe
 val ProviderInitExamples by testSuite {
     test("supreme-init") {
         // --8<-- [start:supreme-init]
-        /* (1)! */ Signum.installSupreme()
+    /* (1)! */ Signum.installSupreme()
         // --8<-- [end:supreme-init]
         // installation is idempotent and Supreme's operations are available afterwards
         Signum.installSupreme()

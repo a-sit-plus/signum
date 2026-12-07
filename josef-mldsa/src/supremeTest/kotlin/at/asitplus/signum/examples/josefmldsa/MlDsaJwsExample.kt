@@ -50,19 +50,19 @@ private data class AlgHeader(@SerialName("alg") override val algorithm: JwsAlgor
 
 val MlDsaJwsExample by testSuite {
     // --8<-- [start:josef-mldsa-install]
-    /* (1)! */ Signum.installSupremeMlDsa()
-    /* (2)! */ Signum.installJosefMlDsa()
+/* (1)! */ Signum.installSupremeMlDsa()
+/* (2)! */ Signum.installJosefMlDsa()
     // --8<-- [end:josef-mldsa-install]
 
     test("josef-mldsa-sign: an ML-DSA-65 JWS signs, decodes and verifies") {
         // --8<-- [start:josef-mldsa-sign]
         val signer = Signer.Ephemeral { mlDsa { parameterSet = MlDsaParameterSet.ML_DSA_65 } }
-        /* (1)! */ val algorithm = signer.signatureAlgorithm.toJwsAlgorithm()
-        /* (2)! */ val jws = JwsSigner(listOf(signer)).signCompact(AlgHeader(algorithm), "post-quantum")
+    /* (1)! */ val algorithm = signer.signatureAlgorithm.toJwsAlgorithm()
+    /* (2)! */ val jws = JwsSigner(listOf(signer)).signCompact(AlgHeader(algorithm), "post-quantum")
 
-        /* (3)! */ val received = JwsCompact<AlgHeader, String>(jws.toString())
-        /* (4)! */ received.header.algorithm shouldBe JwsAlgorithm.Signature.ML_DSA_65
-        /* (5)! */ JwsAlgorithm.Signature.ML_DSA_65.verifierFor(signer.publicKey)
+    /* (3)! */ val received = JwsCompact<AlgHeader, String>(jws.toString())
+    /* (4)! */ received.header.algorithm shouldBe JwsAlgorithm.Signature.ML_DSA_65
+    /* (5)! */ JwsAlgorithm.Signature.ML_DSA_65.verifierFor(signer.publicKey)
             .verify(received.signatureInput, received.signature)
         // --8<-- [end:josef-mldsa-sign]
         algorithm shouldBeSameInstanceAs JwsAlgorithm.Signature.ML_DSA_65
@@ -80,9 +80,9 @@ val MlDsaJwsExample by testSuite {
         val signer = Signer.Ephemeral { mlDsa { parameterSet = MlDsaParameterSet.ML_DSA_65 } }
 
         // --8<-- [start:josef-mldsa-akp]
-        /* (1)! */ val jwk: JsonWebKey = signer.publicKey.jsonWebKey
-        /* (2)! */ val published: JsonWebKey = jwk.copy(keyId = jwk.jwkThumbprint.substringAfterLast(':'))
-        /* (3)! */ val received: PublicKey = published.toPublicKey()
+    /* (1)! */ val jwk: JsonWebKey = signer.publicKey.jsonWebKey
+    /* (2)! */ val published: JsonWebKey = jwk.copy(keyId = jwk.jwkThumbprint.substringAfterLast(':'))
+    /* (3)! */ val received: PublicKey = published.toPublicKey()
         // --8<-- [end:josef-mldsa-akp]
         jwk.type shouldBeSameInstanceAs JwkType.AKP
         jwk.algorithm shouldBeSameInstanceAs JwsAlgorithm.Signature.ML_DSA_65

@@ -13,16 +13,16 @@ class LegacyJvmKeyStoreExamples {
     fun jksKeyGeneration() = runTest {
         val provider = JKSProvider.Ephemeral().getOrThrow()
         // --8<-- [start:legacy-keygen-jvm]
-        /* (1)! */ val ecSigner = provider.createSigningKey("my-ec-key") {
-            /* (2)! */ ec {
-                /* (3)! */ digests = setOf(Digest.SHA256)
+    /* (1)! */ val ecSigner = provider.createSigningKey("my-ec-key") {
+        /* (2)! */ ec {
+            /* (3)! */ digests = setOf(Digest.SHA256)
             }
-            /* (4)! */ privateKeyPassword = "key password".toCharArray()
-            /* (5)! */ certificateValidityPeriod = 90.days
+        /* (4)! */ privateKeyPassword = "key password".toCharArray()
+        /* (5)! */ certificateValidityPeriod = 90.days
         }.getOrThrow()
 
         val rsaSigner = provider.createSigningKey("my-rsa-key") {
-            /* (6)! */ rsa {
+        /* (6)! */ rsa {
                 bits = 2048
                 digests = setOf(Digest.SHA256)
                 paddings = setOf(RSAPadding.PSS)

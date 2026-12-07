@@ -41,18 +41,18 @@ private fun uniqueAlias(prefix: String) = prefix + "-" + Random.nextBytes(8).joi
 
 private suspend fun generateKeyWithProtection(alias: String): AndroidKeystoreSigner {
     // --8<-- [start:supreme-keygen-android]
-    /* (1)! */ val signer = AndroidKeyStoreProvider.createSigningKey(alias) {
-        /* (2)! */ ec {
+/* (1)! */ val signer = AndroidKeyStoreProvider.createSigningKey(alias) {
+    /* (2)! */ ec {
             curve = ECCurve.SECP_256_R_1
-            /* (3)! */ purposes {
+        /* (3)! */ purposes {
                 signing = true
                 keyAgreement = true
             }
         }
-        /* (4)! */ hardware {
+    /* (4)! */ hardware {
             backing = PREFERRED
-            /* (5)! */ strongBox = PREFERRED
-            /* (6)! */ protection {
+        /* (5)! */ strongBox = PREFERRED
+        /* (6)! */ protection {
                 timeout = 30.seconds
                 factors {
                     biometry = true
@@ -116,7 +116,7 @@ val AndroidKeyStoreExamples by testSuite {
             val created = AndroidKeyStoreProvider.createSigningKey(alias)
 
             // --8<-- [start:supreme-keyload-android]
-            /* (1)! */ val signer = AndroidKeyStoreProvider.getSignerForKey(alias)
+        /* (1)! */ val signer = AndroidKeyStoreProvider.getSignerForKey(alias)
             // --8<-- [end:supreme-keyload-android]
             signer.publicKey shouldBe created.publicKey
             val data = "keystore".encodeToByteArray()
@@ -124,7 +124,7 @@ val AndroidKeyStoreExamples by testSuite {
             EcdsaAlgorithm.withSHA256.verifierFor(signer.publicKey).verify(data, signature)
 
             // --8<-- [start:supreme-keydelete-android]
-            /* (1)! */ AndroidKeyStoreProvider.deleteSigningKey(alias)
+        /* (1)! */ AndroidKeyStoreProvider.deleteSigningKey(alias)
             // --8<-- [end:supreme-keydelete-android]
             shouldThrow<NoSuchElementException> { AndroidKeyStoreProvider.getSignerForKey(alias) }
         } finally {
@@ -141,8 +141,8 @@ val AndroidKeyStoreExamples by testSuite {
             val peer = KeyAgreementPrivateValue.ECDH.Ephemeral(ECCurve.SECP_256_R_1)
 
             // --8<-- [start:supreme-ecdh-platform-android]
-            /* (1)! */ val signer = AndroidKeyStoreProvider.getSignerForKey(alias) as AndroidKeystoreSigner.ECDSA
-            /* (2)! */ val sharedSecret = signer.keyAgreement(peer.publicValue)
+        /* (1)! */ val signer = AndroidKeyStoreProvider.getSignerForKey(alias) as AndroidKeystoreSigner.ECDSA
+        /* (2)! */ val sharedSecret = signer.keyAgreement(peer.publicValue)
             // --8<-- [end:supreme-ecdh-platform-android]
             sharedSecret.size shouldBe 32
             sharedSecret.contentEquals(peer.keyAgreement(signer.publicValue)) shouldBe true
@@ -158,12 +158,12 @@ val AndroidKeyStoreExamples by testSuite {
             // --8<-- [start:supreme-attestation-android]
             val signer = AndroidKeyStoreProvider.createSigningKey(alias) {
                 hardware {
-                    /* (1)! */ attestation {
-                        /* (2)! */ challenge = serverChallenge
+                /* (1)! */ attestation {
+                    /* (2)! */ challenge = serverChallenge
                     }
                 }
             }
-            /* (3)! */ val attestation = signer.attestation
+        /* (3)! */ val attestation = signer.attestation
             // --8<-- [end:supreme-attestation-android]
             attestation.shouldBeInstanceOf<AndroidKeystoreAttestation>()
             attestation.certificateChain.size shouldNotBe 0

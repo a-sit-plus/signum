@@ -44,18 +44,18 @@ private fun uniqueAlias(prefix: String) = prefix + "-" + Random.nextBytes(8).joi
  */
 private fun createJcaKey(alias: String, serverChallenge: ByteArray): Array<java.security.cert.Certificate> {
     // --8<-- [start:migration-jca-android-keygen-jca]
-    /* (1)! */ val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
+/* (1)! */ val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
         .setAlgorithmParameterSpec(ECGenParameterSpec("secp384r1"))
         .setDigests(KeyProperties.DIGEST_SHA384)
-        /* (2)! */ .setAttestationChallenge(serverChallenge)
-        /* (3)! */ .setUserAuthenticationRequired(true)
+    /* (2)! */ .setAttestationChallenge(serverChallenge)
+    /* (3)! */ .setUserAuthenticationRequired(true)
         .setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG)
         .build()
-    /* (4)! */ val publicKey = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore").run {
+/* (4)! */ val publicKey = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore").run {
         initialize(spec)
         generateKeyPair().public
     }
-    /* (5)! */ val attestationChain = KeyStore.getInstance("AndroidKeyStore").run {
+/* (5)! */ val attestationChain = KeyStore.getInstance("AndroidKeyStore").run {
         load(null)
         getCertificateChain(alias)
     }
@@ -67,13 +67,13 @@ private fun createJcaKey(alias: String, serverChallenge: ByteArray): Array<java.
 @Suppress("unused") // needs an activity and an enrolled fingerprint or face, which no test has
 private suspend fun signJca(activity: FragmentActivity, alias: String, document: ByteArray): ByteArray {
     // --8<-- [start:migration-jca-android-sign-jca]
-    /* (1)! */ val privateKey = KeyStore.getInstance("AndroidKeyStore").run {
+/* (1)! */ val privateKey = KeyStore.getInstance("AndroidKeyStore").run {
         load(null)
         getKey(alias, null)
     } as java.security.PrivateKey
     val signature = Signature.getInstance("SHA384withECDSA").apply { initSign(privateKey) }
 
-    /* (2)! */ val unlocked = suspendCancellableCoroutine { continuation ->
+/* (2)! */ val unlocked = suspendCancellableCoroutine { continuation ->
         val callback = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) =
                 continuation.resume(result.cryptoObject!!.signature!!)
@@ -81,16 +81,16 @@ private suspend fun signJca(activity: FragmentActivity, alias: String, document:
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) =
                 continuation.resumeWithException(IllegalStateException("$errorCode: $errString"))
         }
-        /* (3)! */ val promptInfo = BiometricPrompt.PromptInfo.Builder()
+    /* (3)! */ val promptInfo = BiometricPrompt.PromptInfo.Builder()
             .setTitle("Sign the contract")
             .setNegativeButtonText("Cancel")
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
             .build()
-        /* (4)! */ BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), callback)
+    /* (4)! */ BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), callback)
             .authenticate(promptInfo, BiometricPrompt.CryptoObject(signature))
     }
 
-    /* (5)! */ return unlocked.run {
+/* (5)! */ return unlocked.run {
         update(document)
         sign()
     }
@@ -99,14 +99,14 @@ private suspend fun signJca(activity: FragmentActivity, alias: String, document:
 
 private suspend fun createSignumKeyAndSign(alias: String, serverChallenge: ByteArray, document: ByteArray) {
     // --8<-- [start:migration-jca-android]
-    /* (1)! */ val signer = AndroidKeyStoreProvider.createSigningKey(alias) {
+/* (1)! */ val signer = AndroidKeyStoreProvider.createSigningKey(alias) {
         ec {
             curve = ECCurve.SECP_384_R_1
             digests = setOf(Digest.SHA384)
         }
         hardware {
-            /* (2)! */ attestation { challenge = serverChallenge }
-            /* (3)! */ protection {
+        /* (2)! */ attestation { challenge = serverChallenge }
+        /* (3)! */ protection {
                 factors {
                     biometry = true
                     deviceLock = false
@@ -114,10 +114,10 @@ private suspend fun createSignumKeyAndSign(alias: String, serverChallenge: ByteA
             }
         }
     }
-    /* (4)! */ val attestation = signer.attestation
+/* (4)! */ val attestation = signer.attestation
 
-    /* (5)! */ val signature = signer.sign(document) {
-        /* (6)! */ unlockPrompt { message = "Sign the contract" }
+/* (5)! */ val signature = signer.sign(document) {
+    /* (6)! */ unlockPrompt { message = "Sign the contract" }
     }.signature
     // --8<-- [end:migration-jca-android]
     attestation.shouldBeInstanceOf<AndroidKeystoreAttestation>()

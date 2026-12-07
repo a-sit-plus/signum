@@ -25,14 +25,14 @@ val JksProviderExamples by testSuite {
         val keystorePath = Files.createTempFile("signum-docs", ".p12").also { Files.delete(it) }
         try {
             // --8<-- [start:supreme-init-jks]
-            /* (1)! */ val fileBacked = JKSProvider {
-                /* (2)! */ file {
-                    /* (3)! */ file = keystorePath
-                    /* (4)! */ password = "keystore password".toCharArray()
+        /* (1)! */ val fileBacked = JKSProvider {
+            /* (2)! */ file {
+                /* (3)! */ file = keystorePath
+                /* (4)! */ password = "keystore password".toCharArray()
                 }
             }
 
-            /* (5)! */ val inMemory = JKSProvider.Ephemeral()
+        /* (5)! */ val inMemory = JKSProvider.Ephemeral()
             // --8<-- [end:supreme-init-jks]
             val key = fileBacked.createSigningKey("persisted")
             Files.exists(keystorePath) shouldBe true
@@ -47,17 +47,17 @@ val JksProviderExamples by testSuite {
     test("supreme-keygen-jvm, supreme-keyload-jvm, supreme-keydelete-jvm") {
         val provider = JKSProvider.Ephemeral()
         // --8<-- [start:supreme-keygen-jvm]
-        /* (1)! */ val ecSigner = provider.createSigningKey("my-ec-key") {
-            /* (2)! */ ec {
+    /* (1)! */ val ecSigner = provider.createSigningKey("my-ec-key") {
+        /* (2)! */ ec {
                 curve = ECCurve.SECP_256_R_1
-                /* (3)! */ digests = setOf(Digest.SHA256)
+            /* (3)! */ digests = setOf(Digest.SHA256)
             }
-            /* (4)! */ privateKeyPassword = "key password".toCharArray()
-            /* (5)! */ certificateValidityPeriod = 90.days
+        /* (4)! */ privateKeyPassword = "key password".toCharArray()
+        /* (5)! */ certificateValidityPeriod = 90.days
         }
 
         val rsaSigner = provider.createSigningKey("my-rsa-key") {
-            /* (6)! */ rsa {
+        /* (6)! */ rsa {
                 bits = 2048
                 digests = setOf(Digest.SHA256)
                 paddings = setOf(RsaAlgorithm.Padding.PSS)
@@ -68,8 +68,8 @@ val JksProviderExamples by testSuite {
         rsaSigner.signatureAlgorithm.shouldBeInstanceOf<RsaAlgorithm>()
 
         // --8<-- [start:supreme-keyload-jvm]
-        /* (1)! */ val loaded = provider.getSignerForKey("my-ec-key") {
-            /* (2)! */ privateKeyPassword = "key password".toCharArray()
+    /* (1)! */ val loaded = provider.getSignerForKey("my-ec-key") {
+        /* (2)! */ privateKeyPassword = "key password".toCharArray()
         }
         // --8<-- [end:supreme-keyload-jvm]
         loaded.publicKey shouldBe ecSigner.publicKey
@@ -78,7 +78,7 @@ val JksProviderExamples by testSuite {
         loaded.makeVerifier().verify(data, loaded.sign(data).signature) shouldBe SignatureVerifier.Success
 
         // --8<-- [start:supreme-keydelete-jvm]
-        /* (1)! */ provider.deleteSigningKey("my-ec-key")
+    /* (1)! */ provider.deleteSigningKey("my-ec-key")
         // --8<-- [end:supreme-keydelete-jvm]
         shouldThrow<NoSuchElementException> { provider.getSignerForKey("my-ec-key") }
         provider.getSignerForKey("my-rsa-key").publicKey shouldBe rsaSigner.publicKey

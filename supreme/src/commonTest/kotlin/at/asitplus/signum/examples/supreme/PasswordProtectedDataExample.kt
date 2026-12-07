@@ -18,8 +18,8 @@ import io.kotest.matchers.shouldNotBe
 import org.kotlincrypto.random.CryptoRand
 
 // --8<-- [start:supreme-e9-container]
-// Container: version (1 byte) | iterations (4 bytes) | salt (16 bytes) | nonce (12) | ciphertext | tag (16)
-// The first three fields form the header. It is bound to the ciphertext as associated data.
+    // Container: version (1 byte) | iterations (4 bytes) | salt (16 bytes) | nonce (12) | ciphertext | tag (16)
+    // The first three fields form the header. It is bound to the ciphertext as associated data.
 /* (1)! */ private val AES_256_GCM = SymmetricEncryptionAlgorithm.AES_256.GCM
 /* (2)! */ private const val FORMAT_VERSION: Byte = 1
 /* (3)! */ private const val SALT_BYTES = 16 // SP 800-132, 5.1: at least 128 random bits
@@ -34,36 +34,36 @@ import org.kotlincrypto.random.CryptoRand
 // --8<-- [start:supreme-e9-protect]
 /* (1)! */ suspend fun protect(password: String, plaintext: ByteArray, iterations: Int = ITERATIONS): ByteArray {
     /* (2)! */ require(iterations in MIN_ITERATIONS..MAX_ITERATIONS)
-    // a fresh random salt for every message also yields a fresh key for every message
+        // a fresh random salt for every message also yields a fresh key for every message
     /* (3)! */ val salt = CryptoRand.Default.nextBytes(ByteArray(SALT_BYTES))
     /* (4)! */ val header = byteArrayOf(FORMAT_VERSION) + iterations.encodeTo4Bytes() + salt
 
     /* (5)! */ val key = AES_256_GCM.keyFrom(
         /* (6)! */ PBKDF2.HMAC_SHA256(iterations).deriveKey(salt, password.encodeToByteArray(), AES_256_GCM.keySize)
-    )
+        )
     /* (7)! */ val box = key.encrypt(plaintext, authenticatedData = header)
     /* (8)! */ return header + box.nonce + box.encryptedData + box.authTag
-}
+    }
 // --8<-- [end:supreme-e9-protect]
 
 // --8<-- [start:supreme-e9-unprotect]
 suspend fun unprotect(password: String, container: ByteArray): ByteArray {
-    /* (1)! */ require(container.size >= HEADER_BYTES + NONCE_BYTES + TAG_BYTES) { "Container too short" }
-    /* (2)! */ require(container[0] == FORMAT_VERSION) { "Unknown container version" }
-    /* (3)! */ val header = container.copyOfRange(0, HEADER_BYTES)
-    /* (4)! */ val iterations = container.copyOfRange(1, 5).fold(0) { acc, byte -> (acc shl 8) or (byte.toInt() and 0xff) }
-    /* (5)! */ require(iterations in MIN_ITERATIONS..MAX_ITERATIONS) { "Iteration count out of range" }
-    /* (6)! */ val salt = header.copyOfRange(5, HEADER_BYTES)
+/* (1)! */ require(container.size >= HEADER_BYTES + NONCE_BYTES + TAG_BYTES) { "Container too short" }
+/* (2)! */ require(container[0] == FORMAT_VERSION) { "Unknown container version" }
+/* (3)! */ val header = container.copyOfRange(0, HEADER_BYTES)
+/* (4)! */ val iterations = container.copyOfRange(1, 5).fold(0) { acc, byte -> (acc shl 8) or (byte.toInt() and 0xff) }
+/* (5)! */ require(iterations in MIN_ITERATIONS..MAX_ITERATIONS) { "Iteration count out of range" }
+/* (6)! */ val salt = header.copyOfRange(5, HEADER_BYTES)
     val nonce = container.copyOfRange(HEADER_BYTES, HEADER_BYTES + NONCE_BYTES)
     val ciphertext = container.copyOfRange(HEADER_BYTES + NONCE_BYTES, container.size - TAG_BYTES)
     val tag = container.copyOfRange(container.size - TAG_BYTES, container.size)
 
-    /* (7)! */ val key = AES_256_GCM.keyFrom(
+/* (7)! */ val key = AES_256_GCM.keyFrom(
         PBKDF2.HMAC_SHA256(iterations).deriveKey(salt, password.encodeToByteArray(), AES_256_GCM.keySize)
     )
-    /* (8)! */ val box = AES_256_GCM.sealedBox.withNonce(nonce).from(ciphertext, tag)
+/* (8)! */ val box = AES_256_GCM.sealedBox.withNonce(nonce).from(ciphertext, tag)
     // fails if the password is wrong or if the header or the ciphertext were modified
-    /* (9)! */ return box.decrypt(key, authenticatedData = header)
+/* (9)! */ return box.decrypt(key, authenticatedData = header)
 }
 // --8<-- [end:supreme-e9-unprotect]
 
@@ -72,9 +72,9 @@ val PasswordProtectedDataExample by testSuite {
 
     test("round trip") {
         // --8<-- [start:supreme-e9-usage]
-        /* (1)! */ val container = protect("correct horse battery staple", secret)
-        /* (2)! */ val recovered = unprotect("correct horse battery staple", container)
-        /* (3)! */ recovered shouldBe secret
+    /* (1)! */ val container = protect("correct horse battery staple", secret)
+    /* (2)! */ val recovered = unprotect("correct horse battery staple", container)
+    /* (3)! */ recovered shouldBe secret
         // --8<-- [end:supreme-e9-usage]
         container.size shouldBe HEADER_BYTES + NONCE_BYTES + secret.size + TAG_BYTES
         container[0] shouldBe FORMAT_VERSION

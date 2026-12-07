@@ -24,27 +24,27 @@ class LegacyCoseExamples {
         val protectedHeader = CoseHeader(algorithm = CoseAlgorithm.Signature.ES256)
 
         // --8<-- [start:legacy-cose-sign1]
-        /* (1)! */ val toBeSigned = CoseSigned.prepare(
+    /* (1)! */ val toBeSigned = CoseSigned.prepare(
             protectedHeader = protectedHeader,
             payload = payload,
             payloadSerializer = ByteArraySerializer(),
         )
-        /* (2)! */ val signature = signer.sign(coseCompliantSerializer.encodeToByteArray(toBeSigned)).signature
-        /* (3)! */ val signed = CoseSigned.create(
+    /* (2)! */ val signature = signer.sign(coseCompliantSerializer.encodeToByteArray(toBeSigned)).signature
+    /* (3)! */ val signed = CoseSigned.create(
             protectedHeader = protectedHeader,
             payload = payload,
             signature = signature,
             payloadSerializer = ByteArraySerializer(),
         )
-        /* (4)! */ val bytes = signed.serialize(ByteArraySerializer())
+    /* (4)! */ val bytes = signed.serialize(ByteArraySerializer())
         // --8<-- [end:legacy-cose-sign1]
 
         // --8<-- [start:legacy-cose-verify]
-        /* (1)! */ val received = CoseSigned.deserialize(ByteArraySerializer(), bytes).getOrThrow()
+    /* (1)! */ val received = CoseSigned.deserialize(ByteArraySerializer(), bytes).getOrThrow()
         val algorithm = received.protectedHeader.algorithm
-        /* (2)! */ require(algorithm is CoseAlgorithm.Signature) { "Not a COSE signature algorithm" }
-        /* (3)! */ val verifier = algorithm.algorithm.verifierFor(publicKey).getOrThrow()
-        /* (4)! */ verifier.verify(received.prepareCoseSignatureInput(), received.signature).getOrThrow()
+    /* (2)! */ require(algorithm is CoseAlgorithm.Signature) { "Not a COSE signature algorithm" }
+    /* (3)! */ val verifier = algorithm.algorithm.verifierFor(publicKey).getOrThrow()
+    /* (4)! */ verifier.verify(received.prepareCoseSignatureInput(), received.signature).getOrThrow()
         // --8<-- [end:legacy-cose-verify]
         received.payload?.toList() shouldBe payload.toList()
     }
@@ -62,8 +62,8 @@ class LegacyCoseExamples {
         val docType = coseCompliantSerializer.encodeToByteArray(mapOf("docType" to "org.iso.18013.5.1.mDL"))
 
         // --8<-- [start:legacy-cose-tags]
-        /* (1)! */ val tagged = byteArrayOf(0xD8.toByte(), 18) + bytes
-        /* (2)! */ val embedded = byteArrayOf(0xD8.toByte(), 24) + coseCompliantSerializer.encodeToByteArray(docType)
+    /* (1)! */ val tagged = byteArrayOf(0xD8.toByte(), 18) + bytes
+    /* (2)! */ val embedded = byteArrayOf(0xD8.toByte(), 24) + coseCompliantSerializer.encodeToByteArray(docType)
         // --8<-- [end:legacy-cose-tags]
         tagged.size shouldBe bytes.size + 2
         embedded.size shouldBe docType.size + 4
@@ -74,8 +74,8 @@ class LegacyCoseExamples {
         // --8<-- [start:legacy-cose-header]
         val header = CoseHeader(
             type = "application/example+cose",
-            /* (1)! */ criticalHeaders = "[16]",
-            /* (2)! */ contentType = "application/cbor",
+        /* (1)! */ criticalHeaders = "[16]",
+        /* (2)! */ contentType = "application/cbor",
         )
         // --8<-- [end:legacy-cose-header]
         header.criticalHeaders shouldBe "[16]"
@@ -84,9 +84,9 @@ class LegacyCoseExamples {
     @Test
     fun cwtClaims() {
         // --8<-- [start:legacy-cwt]
-        /* (1)! */ val claims = CborWebToken(issuer = "https://issuer.example", subject = "alice")
-        /* (2)! */ val cbor = coseCompliantSerializer.encodeToByteArray(claims)
-        /* (3)! */ val parsed: CborWebToken = coseCompliantSerializer.decodeFromByteArray(cbor)
+    /* (1)! */ val claims = CborWebToken(issuer = "https://issuer.example", subject = "alice")
+    /* (2)! */ val cbor = coseCompliantSerializer.encodeToByteArray(claims)
+    /* (3)! */ val parsed: CborWebToken = coseCompliantSerializer.decodeFromByteArray(cbor)
         // --8<-- [end:legacy-cwt]
         parsed shouldBe claims
     }
@@ -96,8 +96,8 @@ class LegacyCoseExamples {
         val publicKey = Signer.Ephemeral { ec { } }.getOrThrow().publicKey
 
         // --8<-- [start:legacy-cose-key]
-        /* (1)! */ val coseKey = publicKey.toCoseKey().getOrThrow()
-        /* (2)! */ val restored = coseKey.toCryptoPublicKey().getOrThrow()
+    /* (1)! */ val coseKey = publicKey.toCoseKey().getOrThrow()
+    /* (2)! */ val restored = coseKey.toCryptoPublicKey().getOrThrow()
         // --8<-- [end:legacy-cose-key]
         restored shouldBe publicKey
     }
@@ -111,11 +111,11 @@ class LegacyCoseExamples {
             type = CoseKeyType.SYMMETRIC,
             keyId = "mac-key-1".encodeToByteArray(),
             algorithm = CoseAlgorithm.MAC.HS256,
-            /* (1)! */ operations = arrayOf(CoseKeyOperation.MAC_CREATE, CoseKeyOperation.MAC_VERIFY),
+        /* (1)! */ operations = arrayOf(CoseKeyOperation.MAC_CREATE, CoseKeyOperation.MAC_VERIFY),
             keyParams = CoseKeyParams.SymmKeyParams(rawKey),
         )
-        /* (2)! */ val algorithmId = macKey.algorithm?.coseValue
-        /* (3)! */ val operationIds = macKey.operations.orEmpty().map { it.value }
+    /* (2)! */ val algorithmId = macKey.algorithm?.coseValue
+    /* (3)! */ val operationIds = macKey.operations.orEmpty().map { it.value }
         // --8<-- [end:legacy-cose-key-ops]
         algorithmId shouldBe 5
         operationIds shouldBe listOf(9, 10)

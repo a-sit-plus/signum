@@ -44,37 +44,37 @@ import kotlin.time.Instant
 val CertificateChainExample by testSuite {
     test("A root, an intermediate and a leaf certificate are created with Supreme signers") {
         // --8<-- [start:pkix-chain-keys]
-        /* (1)! */ Signum.installSupreme()
-        /* (2)! */ Signum.installPkix()
+    /* (1)! */ Signum.installSupreme()
+    /* (2)! */ Signum.installPkix()
 
-        /* (3)! */ val validFrom = Instant.parse("2025-01-01T00:00:00Z")
+    /* (3)! */ val validFrom = Instant.parse("2025-01-01T00:00:00Z")
         val validUntil = Instant.parse("2035-01-01T00:00:00Z")
 
-        /* (4)! */ val rootSigner = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1; digest = Digest.SHA256 } }
+    /* (4)! */ val rootSigner = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1; digest = Digest.SHA256 } }
         val intermediateSigner = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1; digest = Digest.SHA256 } }
         val leafSigner = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1; digest = Digest.SHA256 } }
         // --8<-- [end:pkix-chain-keys]
 
         // --8<-- [start:pkix-chain-root]
-        /* (1)! */ val rootName = Name(listOf(
+    /* (1)! */ val rootName = Name(listOf(
             RelativeDistinguishedName(Organization("Example PKI")),
             RelativeDistinguishedName(CommonName("Example Root CA")),
         ))
-        /* (2)! */ val rootKeyId = Digest.SHA256.digest(rootSigner.publicKey.iosEncoded)
+    /* (2)! */ val rootKeyId = Digest.SHA256.digest(rootSigner.publicKey.iosEncoded)
 
-        /* (3)! */ val root = rootSigner.sign(
+    /* (3)! */ val root = rootSigner.sign(
             TbsCertificate(
                 serialNumber = BigInteger.fromInt(1),
                 signatureAlgorithm = rootSigner.signatureAlgorithm,
-                /* (4)! */ issuerName = rootName,
+            /* (4)! */ issuerName = rootName,
                 validFrom = validFrom,
                 validUntil = validUntil,
                 subjectName = rootName,
                 publicKey = rootSigner.publicKey,
                 extensions = listOf(
-                    /* (5)! */ BasicConstraints(ca = true, pathLenConstraint = 1u),
-                    /* (6)! */ KeyUsage(UsageBit.KEY_CERT_SIGN, UsageBit.CRL_SIGN),
-                    /* (7)! */ SubjectKeyIdentifier(rootKeyId),
+                /* (5)! */ BasicConstraints(ca = true, pathLenConstraint = 1u),
+                /* (6)! */ KeyUsage(UsageBit.KEY_CERT_SIGN, UsageBit.CRL_SIGN),
+                /* (7)! */ SubjectKeyIdentifier(rootKeyId),
                 ),
             )
         )
@@ -83,26 +83,26 @@ val CertificateChainExample by testSuite {
         rootSigner.makeVerifier().verify(root)
 
         // --8<-- [start:pkix-chain-intermediate]
-        /* (1)! */ val intermediateName = Name(listOf(
+    /* (1)! */ val intermediateName = Name(listOf(
             RelativeDistinguishedName(Organization("Example PKI")),
             RelativeDistinguishedName(CommonName("Example Issuing CA")),
         ))
         val intermediateKeyId = Digest.SHA256.digest(intermediateSigner.publicKey.iosEncoded)
 
-        /* (2)! */ val intermediate = rootSigner.sign(
+    /* (2)! */ val intermediate = rootSigner.sign(
             TbsCertificate(
                 serialNumber = BigInteger.fromInt(2),
                 signatureAlgorithm = rootSigner.signatureAlgorithm,
-                /* (3)! */ issuerName = rootName,
+            /* (3)! */ issuerName = rootName,
                 validFrom = validFrom,
                 validUntil = validUntil,
                 subjectName = intermediateName,
-                /* (4)! */ publicKey = intermediateSigner.publicKey,
+            /* (4)! */ publicKey = intermediateSigner.publicKey,
                 extensions = listOf(
-                    /* (5)! */ BasicConstraints(ca = true, pathLenConstraint = 0u),
+                /* (5)! */ BasicConstraints(ca = true, pathLenConstraint = 0u),
                     KeyUsage(UsageBit.KEY_CERT_SIGN, UsageBit.CRL_SIGN),
                     SubjectKeyIdentifier(intermediateKeyId),
-                    /* (6)! */ AuthorityKeyIdentifier(keyIdentifier = rootKeyId),
+                /* (6)! */ AuthorityKeyIdentifier(keyIdentifier = rootKeyId),
                 ),
             )
         )
@@ -112,24 +112,24 @@ val CertificateChainExample by testSuite {
         rootSigner.makeVerifier().verify(intermediate)
 
         // --8<-- [start:pkix-chain-leaf]
-        /* (1)! */ val leafKeyId = Digest.SHA256.digest(leafSigner.publicKey.iosEncoded)
+    /* (1)! */ val leafKeyId = Digest.SHA256.digest(leafSigner.publicKey.iosEncoded)
 
-        /* (2)! */ val leaf = intermediateSigner.sign(
+    /* (2)! */ val leaf = intermediateSigner.sign(
             TbsCertificate(
                 serialNumber = BigInteger.fromInt(3),
                 signatureAlgorithm = intermediateSigner.signatureAlgorithm,
-                /* (3)! */ issuerName = intermediateName,
+            /* (3)! */ issuerName = intermediateName,
                 validFrom = validFrom,
                 validUntil = validUntil,
                 subjectName = Name(listOf(RelativeDistinguishedName(CommonName("www.example.com")))),
                 publicKey = leafSigner.publicKey,
                 extensions = listOf(
-                    /* (4)! */ BasicConstraints(ca = false),
-                    /* (5)! */ KeyUsage(UsageBit.DIGITAL_SIGNATURE),
-                    /* (6)! */ ExtendedKeyUsage(setOf(KnownOIDs.serverAuth)),
-                    /* (7)! */ SubjectAlternativeName(listOf(DNSName("www.example.com"), DNSName("example.com"))),
+                /* (4)! */ BasicConstraints(ca = false),
+                /* (5)! */ KeyUsage(UsageBit.DIGITAL_SIGNATURE),
+                /* (6)! */ ExtendedKeyUsage(setOf(KnownOIDs.serverAuth)),
+                /* (7)! */ SubjectAlternativeName(listOf(DNSName("www.example.com"), DNSName("example.com"))),
                     SubjectKeyIdentifier(leafKeyId),
-                    /* (8)! */ AuthorityKeyIdentifier(keyIdentifier = intermediateKeyId),
+                /* (8)! */ AuthorityKeyIdentifier(keyIdentifier = intermediateKeyId),
                 ),
             )
         )
@@ -143,8 +143,8 @@ val CertificateChainExample by testSuite {
         intermediateSigner.makeVerifier().verify(leaf)
 
         // --8<-- [start:pkix-chain-pem]
-        /* (1)! */ val chain: CertificateChain = listOf(leaf, intermediate, root)
-        /* (2)! */ val chainPem = chain.joinToString("\n") { it.asn1.toPem() }
+    /* (1)! */ val chain: CertificateChain = listOf(leaf, intermediate, root)
+    /* (2)! */ val chainPem = chain.joinToString("\n") { it.asn1.toPem() }
         // --8<-- [end:pkix-chain-pem]
         chainPem.lines().count { it == "-----BEGIN CERTIFICATE-----" } shouldBe 3
         chain.leaf shouldBe leaf

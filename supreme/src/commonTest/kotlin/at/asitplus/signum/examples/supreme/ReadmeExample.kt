@@ -16,13 +16,13 @@ import io.kotest.matchers.shouldBe
 val ReadmeExample by testSuite {
     test("ephemeral signer: sign and verify") {
         // --8<-- [start:readme-slice]
-        /* (1)! */ val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
-        /* (2)! */ val data = "Hello, Signum!".encodeToByteArray()
+    /* (1)! */ val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
+    /* (2)! */ val data = "Hello, Signum!".encodeToByteArray()
 
-        /* (3)! */ val signature = signer.sign(data).signature
+    /* (3)! */ val signature = signer.sign(data).signature
 
-        /* (4)! */ val verifier = signer.makeVerifier()
-        /* (5)! */ val result = verifier.verify(data, signature) // throws InvalidSignature if it does not match
+    /* (4)! */ val verifier = signer.makeVerifier()
+    /* (5)! */ val result = verifier.verify(data, signature) // throws InvalidSignature if it does not match
         // --8<-- [end:readme-slice]
         result shouldBe SignatureVerifier.Success
         shouldThrow<InvalidSignature> { verifier.verify("Hello, Mallory!".encodeToByteArray(), signature) }

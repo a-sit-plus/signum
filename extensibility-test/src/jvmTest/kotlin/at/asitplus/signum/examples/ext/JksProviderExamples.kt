@@ -25,17 +25,17 @@ import java.security.PrivateKey
 
 // --8<-- [start:ext-keystore-jks]
 /* (1)! */ class RecordingJksProvider : JavaKeyStoreOperationsProvider {
-    val created = mutableListOf<SignatureAlgorithm>()
-    val loaded = mutableListOf<String>()
+        val created = mutableListOf<SignatureAlgorithm>()
+        val loaded = mutableListOf<String>()
 
     /* (2)! */ override suspend fun createKeyPair(config: JKSSigningKeyConfiguration) =
-        SupremeJKSOperationsProvider.createKeyPair(config)?.also { (algorithm, _) -> created += algorithm }
+            SupremeJKSOperationsProvider.createKeyPair(config)?.also { (algorithm, _) -> created += algorithm }
 
-    override suspend fun getJKSSigner(
-        jcaPrivateKey: PrivateKey, alias: String, config: JKSSignerConfiguration, attestation: SelfAttestation,
-    ): JKSSigner? =
-        SupremeJKSOperationsProvider.getJKSSigner(jcaPrivateKey, alias, config, attestation)?.also { loaded += alias }
-}
+        override suspend fun getJKSSigner(
+            jcaPrivateKey: PrivateKey, alias: String, config: JKSSignerConfiguration, attestation: SelfAttestation,
+        ): JKSSigner? =
+            SupremeJKSOperationsProvider.getJKSSigner(jcaPrivateKey, alias, config, attestation)?.also { loaded += alias }
+    }
 // --8<-- [end:ext-keystore-jks]
 
 private fun registerRecorder(recorder: JavaKeyStoreOperationsProvider) {
@@ -61,8 +61,8 @@ val JksProviderExamples by testSuite {
         withContext(activeRecorder.asContextElement(recorder)) {
             // --8<-- [start:ext-keystore-jks-use]
             val keystore = JKSProvider.Ephemeral()
-            /* (1)! */ val created = keystore.createSigningKey("example") { ec { } }
-            /* (2)! */ val loaded = keystore.getSignerForKey("example")
+        /* (1)! */ val created = keystore.createSigningKey("example") { ec { } }
+        /* (2)! */ val loaded = keystore.getSignerForKey("example")
 
             val signature = loaded.sign("signed through a recorded provider".encodeToByteArray()).signature
             // --8<-- [end:ext-keystore-jks-use]

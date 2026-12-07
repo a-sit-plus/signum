@@ -17,8 +17,8 @@ val SemanticRepresentationExamples by testSuite {
         val receivedDer = PublicKey.fromAsn1(CoreExampleFixtures.publicKeyPem).asn1.toDer()
         // --8<-- [start:core-semantic-decode-retains-source]
         val decoded = PublicKey.fromAsn1(receivedDer)
-        /* (1)! */ val format = decoded.sourceFormat
-        /* (2)! */ val reEncoded = decoded.asn1.toDer()
+    /* (1)! */ val format = decoded.sourceFormat
+    /* (2)! */ val reEncoded = decoded.asn1.toDer()
         // --8<-- [end:core-semantic-decode-retains-source]
         format shouldBe "SubjectPublicKeyInfo"
         reEncoded shouldBe receivedDer
@@ -29,9 +29,9 @@ val SemanticRepresentationExamples by testSuite {
         val decoded = PublicKey.fromAsn1(CoreExampleFixtures.publicKeyPem).shouldBeInstanceOf<EcdsaPublicKey>()
         // --8<-- [start:core-semantic-construct-no-source]
         val constructed = EcdsaPublicKey(decoded.publicPoint, preferCompressedRepresentation = true)
-        /* (1)! */ val before = constructed.sourceFormat
+    /* (1)! */ val before = constructed.sourceFormat
         val encoded = constructed.asn1.toDer()
-        /* (2)! */ val after = constructed.sourceFormat
+    /* (2)! */ val after = constructed.sourceFormat
         // --8<-- [end:core-semantic-construct-no-source]
         before shouldBe "<no source>"
         after shouldBe "<no source>"
@@ -46,8 +46,8 @@ val SemanticRepresentationExamples by testSuite {
         val compressedDer = EcdsaPublicKey(decoded.publicPoint, preferCompressedRepresentation = true).asn1.toDer()
         // --8<-- [start:core-semantic-equality]
         val uncompressed = PublicKey.fromAsn1(CoreExampleFixtures.publicKeyPem)
-        /* (1)! */ val compressed = PublicKey.fromAsn1(compressedDer)
-        /* (2)! */ val sameMeaning = uncompressed == compressed
+    /* (1)! */ val compressed = PublicKey.fromAsn1(compressedDer)
+    /* (2)! */ val sameMeaning = uncompressed == compressed
         // --8<-- [end:core-semantic-equality]
         sameMeaning shouldBe true
         uncompressed.hashCode() shouldBe compressed.hashCode()
@@ -57,9 +57,9 @@ val SemanticRepresentationExamples by testSuite {
     test("core-semantic-explicit-vs-provider-conversion") {
         val der = PublicKey.fromAsn1(CoreExampleFixtures.publicKeyPem).asn1.toDer()
         // --8<-- [start:core-semantic-explicit-vs-provider-conversion]
-        /* (1)! */ val explicit = EcdsaPublicKey.fromAsn1(der)
-        /* (2)! */ val viaProvider = PublicKey.fromAsn1(der)
-        /* (3)! */ val wireModel = viaProvider.asn1.toRepresentation()
+    /* (1)! */ val explicit = EcdsaPublicKey.fromAsn1(der)
+    /* (2)! */ val viaProvider = PublicKey.fromAsn1(der)
+    /* (3)! */ val wireModel = viaProvider.asn1.toRepresentation()
         val tlv = viaProvider.asn1.toTlv()
         // --8<-- [end:core-semantic-explicit-vs-provider-conversion]
         viaProvider shouldBe explicit

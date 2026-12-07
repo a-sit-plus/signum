@@ -33,18 +33,18 @@ zxh/z83LcdvgjntLPbRlpulusOaoUHsCataF16M48ef34ufnWLjZsJ0Z
 val SignerExamples by testSuite {
     test("supreme-ephemeral") {
         // --8<-- [start:supreme-ephemeral]
-        /* (1)! */ val ecSigner = Signer.Ephemeral {
-            /* (2)! */ ec {
-                /* (3)! */ curve = ECCurve.SECP_384_R_1
-                /* (4)! */ digest = Digest.SHA384
+    /* (1)! */ val ecSigner = Signer.Ephemeral {
+        /* (2)! */ ec {
+            /* (3)! */ curve = ECCurve.SECP_384_R_1
+            /* (4)! */ digest = Digest.SHA384
             }
         }
 
-        /* (5)! */ val rsaSigner = Signer.Ephemeral {
-            /* (6)! */ rsa {
-                /* (7)! */ bits = 2048
+    /* (5)! */ val rsaSigner = Signer.Ephemeral {
+        /* (6)! */ rsa {
+            /* (7)! */ bits = 2048
                 digest = Digest.SHA256
-                /* (8)! */ padding = RsaAlgorithm.Padding.PSS
+            /* (8)! */ padding = RsaAlgorithm.Padding.PSS
             }
         }
         // --8<-- [end:supreme-ephemeral]
@@ -56,8 +56,8 @@ val SignerExamples by testSuite {
     test("supreme-privkey-signer") {
         val pem = EC_PRIVATE_KEY_PEM
         // --8<-- [start:supreme-privkey-signer]
-        /* (1)! */ val privateKey = PrivateKey.fromAsn1(pem) as PrivateKey.WithPublicKey
-        /* (2)! */ val signer = EcdsaAlgorithm.withSHA256.signerFor(privateKey)
+    /* (1)! */ val privateKey = PrivateKey.fromAsn1(pem) as PrivateKey.WithPublicKey
+    /* (2)! */ val signer = EcdsaAlgorithm.withSHA256.signerFor(privateKey)
         // --8<-- [end:supreme-privkey-signer]
         val data = "key import".encodeToByteArray()
         val signature = (signer.sign(data) as SignatureResult.Success<*>).signature
@@ -67,11 +67,11 @@ val SignerExamples by testSuite {
 
     test("supreme-privkey-export") {
         // --8<-- [start:supreme-privkey-export]
-        /* (1)! */ val signer = Signer.Ephemeral { ec {} }
-        /* (2)! */ val privateKey = signer.exportPrivateKey()
+    /* (1)! */ val signer = Signer.Ephemeral { ec {} }
+    /* (2)! */ val privateKey = signer.exportPrivateKey()
 
-        /* (3)! */ val sha512Signer = EcdsaAlgorithm.withSHA512.signerFor(privateKey)
-        /* (4)! */ sha512Signer.publicKey shouldBe signer.publicKey
+    /* (3)! */ val sha512Signer = EcdsaAlgorithm.withSHA512.signerFor(privateKey)
+    /* (4)! */ sha512Signer.publicKey shouldBe signer.publicKey
         // --8<-- [end:supreme-privkey-export]
         privateKey.publicKey shouldBe signer.publicKey
         sha512Signer.signatureAlgorithm shouldBe EcdsaAlgorithm.withSHA512
@@ -81,20 +81,20 @@ val SignerExamples by testSuite {
         val signer = Signer.Ephemeral { ec {} }
         val message = "Sign me!".encodeToByteArray()
         // --8<-- [start:supreme-sign]
-        /* (1)! */ val signature = when (val result = signer.sign(message)) {
-            /* (2)! */ is SignatureResult.Success -> result.signature
-            /* (3)! */ is SignatureResult.Failure -> throw result.problem
+    /* (1)! */ val signature = when (val result = signer.sign(message)) {
+        /* (2)! */ is SignatureResult.Success -> result.signature
+        /* (3)! */ is SignatureResult.Failure -> throw result.problem
         }
         // --8<-- [end:supreme-sign]
 
         // --8<-- [start:supreme-verify]
-        /* (1)! */ val verifier = signer.signatureAlgorithm.verifierFor(signer.publicKey)
+    /* (1)! */ val verifier = signer.signatureAlgorithm.verifierFor(signer.publicKey)
 
-        /* (2)! */ val success = verifier.verify(message, signature)
+    /* (2)! */ val success = verifier.verify(message, signature)
 
-        /* (3)! */ val tamperedMessageRejected = try {
-            /* (4)! */ verifier.verify("Sign me?".encodeToByteArray(), signature)
-            /* (5)! */ false
+    /* (3)! */ val tamperedMessageRejected = try {
+        /* (4)! */ verifier.verify("Sign me?".encodeToByteArray(), signature)
+        /* (5)! */ false
         } /* (6)! */ catch (_: InvalidSignature) {
             true
         }

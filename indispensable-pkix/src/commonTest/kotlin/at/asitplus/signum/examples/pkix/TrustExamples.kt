@@ -13,16 +13,16 @@ import io.kotest.matchers.shouldBe
 val TrustExamples by testSuite {
     test("A trust anchor is built from a certificate or from a name and a key") {
         // --8<-- [start:pkix-trustanchor]
-        /* (1)! */ val chain = Certificate.fromAsn1.list(foreignChainPem).toList()
+    /* (1)! */ val chain = Certificate.fromAsn1.list(foreignChainPem).toList()
         val leaf = chain.leaf
         val issuer = chain.root
 
-        /* (2)! */ val certificateAnchor = TrustAnchor.Certificate(issuer)
-        /* (3)! */ val keyAnchor = TrustAnchor.PublicKey(issuer.publicKey, issuer.tbsCertificate.subjectName)
+    /* (2)! */ val certificateAnchor = TrustAnchor.Certificate(issuer)
+    /* (3)! */ val keyAnchor = TrustAnchor.PublicKey(issuer.publicKey, issuer.tbsCertificate.subjectName)
 
-        /* (4)! */ val certificateMatches = certificateAnchor.matchesCertificate(issuer)
+    /* (4)! */ val certificateMatches = certificateAnchor.matchesCertificate(issuer)
         val keyMatches = keyAnchor.matchesCertificate(issuer)
-        /* (5)! */ val leafMatches = certificateAnchor.matchesCertificate(leaf)
+    /* (5)! */ val leafMatches = certificateAnchor.matchesCertificate(leaf)
         // --8<-- [end:pkix-trustanchor]
         certificateMatches shouldBe true
         keyMatches shouldBe true
@@ -35,11 +35,11 @@ val TrustExamples by testSuite {
 
     test("A trust store hands out a fixed set of anchors") {
         // --8<-- [start:pkix-truststore]
-        /* (1)! */ val issuer = Certificate.fromAsn1.list(foreignChainPem).toList().root
-        /* (2)! */ val anchor = TrustAnchor.Certificate(issuer)
-        /* (3)! */ val trustStore = TrustStore(setOf(anchor))
+    /* (1)! */ val issuer = Certificate.fromAsn1.list(foreignChainPem).toList().root
+    /* (2)! */ val anchor = TrustAnchor.Certificate(issuer)
+    /* (3)! */ val trustStore = TrustStore(setOf(anchor))
 
-        /* (4)! */ val anchors = trustStore.anchors
+    /* (4)! */ val anchors = trustStore.anchors
         // --8<-- [end:pkix-truststore]
         anchors.size shouldBe 1
         anchors.single() shouldBe anchor

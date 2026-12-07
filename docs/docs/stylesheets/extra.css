@@ -315,8 +315,11 @@
     border-radius: 0 var(--sg-radius) var(--sg-radius) 0;
 }
 
+/* Inline code only: Material pads it by almost a third of an em on each side, which reads as a space next to the
+ * surrounding text ("`CoseKey`s" looked like "CoseKey s"). Keep just enough padding for the rounded background. */
 .md-typeset :not(pre) > code {
     border-radius: .25rem;
+    padding-inline: .1em;
 }
 
 .md-typeset .admonition,

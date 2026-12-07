@@ -22,11 +22,11 @@ private fun uniqueAlias(prefix: String) =
 
 private suspend fun createBiometricKeyAndSign(alias: String, document: ByteArray) {
     // --8<-- [start:migration-apple-biometric]
-    /* (1)! */ val signer = PlatformSigningProvider.createSigningKey(alias) {
-        /* (2)! */ mlDsa { parameterSet = MlDsaParameterSet.ML_DSA_87 }
+/* (1)! */ val signer = PlatformSigningProvider.createSigningKey(alias) {
+    /* (2)! */ mlDsa { parameterSet = MlDsaParameterSet.ML_DSA_87 }
         hardware {
-            /* (3)! */ backing = REQUIRED
-            /* (4)! */ protection {
+        /* (3)! */ backing = REQUIRED
+        /* (4)! */ protection {
                 factors {
                     biometry = true
                     deviceLock = false
@@ -35,8 +35,8 @@ private suspend fun createBiometricKeyAndSign(alias: String, document: ByteArray
         }
     }
 
-    /* (5)! */ val signature = signer.sign(document) {
-        /* (6)! */ unlockPrompt { message = "Sign the contract" }
+/* (5)! */ val signature = signer.sign(document) {
+    /* (6)! */ unlockPrompt { message = "Sign the contract" }
     }.signature
     // --8<-- [end:migration-apple-biometric]
     signature shouldNotBe null

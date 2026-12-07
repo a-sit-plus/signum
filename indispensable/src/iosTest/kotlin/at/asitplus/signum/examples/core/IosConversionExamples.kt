@@ -37,10 +37,10 @@ val IosConversionExamples by testSuite {
         val signumPrivateKey = PrivateKey.fromAsn1(pkcs8Pem) as PrivateKey.WithPublicKey
 
         // --8<-- [start:core-ios-seckey]
-        /* (1)! */ val secPrivateKey = signumPrivateKey.toSecKey().value
+    /* (1)! */ val secPrivateKey = signumPrivateKey.toSecKey().value
         val secPublicKey = signumPrivateKey.publicKey.toSecKey().value
 
-        /* (2)! */ val restoredPrivateKey = secPrivateKey.toPrivateKey()
+    /* (2)! */ val restoredPrivateKey = secPrivateKey.toPrivateKey()
         val restoredPublicKey = secPublicKey.toPublicKey()
         // --8<-- [end:core-ios-seckey]
         restoredPublicKey shouldBe signumPrivateKey.publicKey
@@ -64,9 +64,9 @@ val IosConversionExamples by testSuite {
         }
 
         // --8<-- [start:core-ios-signature]
-        /* (1)! */ val secKeyAlgorithm = algorithm.secKeyAlgorithm
-        /* (2)! */ val signature = algorithm.parseSecKeySignature(nativeSignature)
-        /* (3)! */ val backToNative = signature.secKeySignature
+    /* (1)! */ val secKeyAlgorithm = algorithm.secKeyAlgorithm
+    /* (2)! */ val signature = algorithm.parseSecKeySignature(nativeSignature)
+    /* (3)! */ val backToNative = signature.secKeySignature
         // --8<-- [end:core-ios-signature]
         backToNative.toList() shouldBe nativeSignature.toList()
         memScoped {

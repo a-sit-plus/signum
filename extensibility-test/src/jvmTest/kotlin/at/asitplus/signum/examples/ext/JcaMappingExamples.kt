@@ -19,30 +19,30 @@ import java.security.PublicKey as JcaPublicKey
 
 // --8<-- [start:ext-mapping-jca]
 /* (1)! */ class CursoryJcaPublicKey(val bit: Boolean) : JcaPublicKey {
-    override fun getAlgorithm() = "CURSORY"
-    override fun getFormat() = "X.509"
-    override fun getEncoded() = CursoryPublicKey(bit).asn1.toDer()
-}
+        override fun getAlgorithm() = "CURSORY"
+        override fun getFormat() = "X.509"
+        override fun getEncoded() = CursoryPublicKey(bit).asn1.toDer()
+    }
 
-class XorMessageDigest : MessageDigest("XOR-8") {
-    private var state: Byte = 0
-    override fun engineUpdate(input: Byte) { state = (state.toInt() xor input.toInt()).toByte() }
-    override fun engineUpdate(input: ByteArray, offset: Int, len: Int) =
-        (offset until offset + len).forEach { engineUpdate(input[it]) }
-    override fun engineDigest() = byteArrayOf(state).also { engineReset() }
-    override fun engineReset() { state = 0 }
-}
+    class XorMessageDigest : MessageDigest("XOR-8") {
+        private var state: Byte = 0
+        override fun engineUpdate(input: Byte) { state = (state.toInt() xor input.toInt()).toByte() }
+        override fun engineUpdate(input: ByteArray, offset: Int, len: Int) =
+            (offset until offset + len).forEach { engineUpdate(input[it]) }
+        override fun engineDigest() = byteArrayOf(state).also { engineReset() }
+        override fun engineReset() { state = 0 }
+    }
 
 /* (2)! */ object CursoryJcaMapping : JcaMappingProvider {
-    override fun publicKeyToJcaPublicKey(publicKey: PublicKey): JcaPublicKey? =
+        override fun publicKeyToJcaPublicKey(publicKey: PublicKey): JcaPublicKey? =
         /* (3)! */ (publicKey as? CursoryPublicKey)?.let { CursoryJcaPublicKey(it.bit) }
 
-    override fun jcaPublicKeyToPublicKey(publicKey: JcaPublicKey): PublicKey? =
-        (publicKey as? CursoryJcaPublicKey)?.let { CursoryPublicKey(it.bit) }
+        override fun jcaPublicKeyToPublicKey(publicKey: JcaPublicKey): PublicKey? =
+            (publicKey as? CursoryJcaPublicKey)?.let { CursoryPublicKey(it.bit) }
 
-    override fun getJCAMessageDigestInstance(digest: Digest, jcaProviderRef: JCAProviderRef): MessageDigest? =
-        if (digest == XorDigest) XorMessageDigest() else null
-}
+        override fun getJCAMessageDigestInstance(digest: Digest, jcaProviderRef: JCAProviderRef): MessageDigest? =
+            if (digest == XorDigest) XorMessageDigest() else null
+    }
 // --8<-- [end:ext-mapping-jca]
 
 val JcaMappingExamples by testSuite {
@@ -52,10 +52,10 @@ val JcaMappingExamples by testSuite {
         ServiceLoader.register<JcaMappingProvider>(CursoryJcaMapping)
         // --8<-- [end:ext-mapping-jca-register]
         // --8<-- [start:ext-mapping-jca-use]
-        /* (1)! */ val jcaKey = CursoryPublicKey(true).toJcaPublicKey()
+    /* (1)! */ val jcaKey = CursoryPublicKey(true).toJcaPublicKey()
         val backAgain = jcaKey.toPublicKey()
 
-        /* (2)! */ val digest = XorDigest.getJCAMessageDigestInstance()
+    /* (2)! */ val digest = XorDigest.getJCAMessageDigestInstance()
         val result = digest.digest(byteArrayOf(0x0f, 0x33, 0x01))
         // --8<-- [end:ext-mapping-jca-use]
         jcaKey.shouldBeInstanceOf<CursoryJcaPublicKey>()

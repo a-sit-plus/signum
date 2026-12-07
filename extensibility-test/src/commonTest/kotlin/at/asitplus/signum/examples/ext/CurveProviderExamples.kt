@@ -15,15 +15,15 @@ import io.kotest.matchers.shouldBe
 
 // --8<-- [start:ext-curve-provider]
 /* (1)! */ object DemoCurve : ECCurve {
-    override val name = "DEMO_CURVE"
-    override val oid = ObjectIdentifier("1.3.6.1.4.1.55555.11.1")
-    override val order = ECCurve.SECP_256_R_1.order
-    override val cofactor = 1
-}
+        override val name = "DEMO_CURVE"
+        override val oid = ObjectIdentifier("1.3.6.1.4.1.55555.11.1")
+        override val order = ECCurve.SECP_256_R_1.order
+        override val cofactor = 1
+    }
 
-object DemoCurveProvider : ECCurveProvider {
+    object DemoCurveProvider : ECCurveProvider {
     /* (2)! */ override val curves get() = listOf(DemoCurve)
-}
+    }
 // --8<-- [end:ext-curve-provider]
 
 val CurveProviderExamples by testSuite {

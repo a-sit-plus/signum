@@ -9,9 +9,36 @@ _Indispensable_: a [COSE_Key](#cose_key) converts to a `PublicKey` and back, and
 [`CoseAlgorithm`](#algorithm-mapping) maps to a `SignatureAlgorithm`.
 
 You bring your own header models and decide which parameters are protected and which are not
-([Header Models](#header-models)). `CoseSigner` and `CoseMacCreator` create `COSE_Sign1`, `COSE_Sign` and `COSE_Mac0`
-([COSE_Sign1](#cose_sign1)). Received messages keep the exact bytes that signatures and MACs cover, unknown parameters
+([Header Models](#header-models)). `CoseSigner` and `CoseMacCreator` create
+[`COSE_Sign1`](#cose_sign1), [`COSE_Sign`](#cose_sign) and [`COSE_Mac0`](#cose_mac0). Received messages keep the exact bytes that signatures and MACs cover, unknown parameters
 included, and typed views sit on top ([Raw and Typed Views](#raw-and-typed-views)).
+
+<div id="kxs-limitations" markdown>
+
+!!! warning "kotlinx.serialization has no structured CBOR"
+    The CBOR format of kotlinx.serialization (kxs) hands a serializer a `Decoder` and nothing else: no bytes, and no
+    tags, because the decoder consumes those before any serializer sees the item. The fix,
+    [pull request #3036 "Structured CBOR"](https://github.com/Kotlin/kotlinx.serialization/pull/3036), was opened in
+    July 2025 and merged into a feature branch in June 2026. No release has shipped it since.
+
+    So `coseCompliantSerializer` is not a `Cbor` but a format of our own, `StructuredCose`. kxs still does all the
+    work. We walk along in step and hand every `CborRaw` its exact bytes, tags included, at any depth. That is not
+    free: every input is parsed twice, and output that holds raw values is parsed once more to splice them in.
+
+    **If you would rather have this fixed where it belongs, upvote
+    [issue #2975](https://github.com/Kotlin/kotlinx.serialization/issues/2975) and join
+    [discussion #3165](https://github.com/Kotlin/kotlinx.serialization/discussions/3165).**
+
+    `StructuredCose` covers everything you encode and decode with `coseCompliantSerializer`. A plain `Cbor`, including
+    `coseCompliantSerializer.cbor`, cannot see the bytes, so it refuses `CborRaw` values and COSE messages outright
+    rather than quietly mangling them. The wrapper delegates to kxs, so every kxs upgrade risks a breaking change that
+    we must review by hand. A test pins the kxs members we delegate, so an upgrade that adds one fails our build
+    before it reaches you. Upgrade kxs ahead of us at your own risk.
+
+    One more kxs quirk shines through: for a nullable property, kxs reads an empty map (`A0`) as `null`, exactly like
+    `null` itself. A model whose optional map-valued property arrives as `{}` therefore decodes it as absent.
+
+</div>
 
 !!! tip
     The [API docs](dokka/indispensable-cosef/index.html) list every COSE data type this module has to offer.
@@ -23,7 +50,8 @@ _Indispensable Cosef_ is built for [Kotlin Multiplatform](https://kotlinlang.org
 every target of the data modules: the JVM, Android, the Apple platforms, JavaScript and Wasm, Linux, Windows (MinGW)
 and Android native. The [feature matrix](features.md#targets) has the details.
 
-Add `at.asitplus.signum:indispensable-cosef:4.0.0` to your dependencies, and you are good to go. Parsing and
+Add `at.asitplus.signum:indispensable-cosef:<indispensableVersion>` to your dependencies (the latest release is in the
+[overview](overview.md#using-it-in-your-projects)), and you are good to go. Parsing and
 serializing need nothing else. Signing, verifying and MACs need an operation provider such as [_Supreme_](supreme.md),
 which you add yourself: it does not come along transitively.
 
@@ -33,7 +61,7 @@ which you add yourself: it does not come along transitively.
     [cursory signature scheme](examples.md#bring-your-own-signature-scheme) walks through a complete one.
     COSE signature algorithms come from providers, so a third-party scheme brings its own
     `CoseSignatureAlgorithmProvider` ([JOSE and COSE](extensibility.md#jose-and-cose)). The other COSE algorithms are a
-    fixed set in this release, and the COSE mapping rejects curves contributed by third-party providers
+    fixed set **in this release**, and the COSE mapping rejects curves contributed by third-party providers
     ([Current Limitations](extensibility.md#current-limitations)).
 
 ## Semantic Types and Representations
@@ -64,8 +92,9 @@ computed over its protected-header and payload bytes, and re-encoding it must no
 A `CoseKey` is the COSE representation of a public key or a symmetric key. `coseKey` turns a `PublicKey` into one,
 and `toPublicKey()` brings it back. EC2 keys on P-256, P-384 and P-521 and RSA keys are built in, ML-DSA keys arrive
 as AKP keys with [`cosef-mldsa`](#ml-dsa), and any other key type needs a provider that claims it
-([Keys as JWK and COSE_Key](extensibility.md#keys-as-jwk-and-cose_key)). Serialization goes through
-`coseCompliantSerializer`, and decoding works with nothing else. A `CoseKey` holds public and symmetric keys only, and
+([Keys as JWK and COSE_Key](extensibility.md#keys-as-jwk-and-cose_key)). Serialization absolutely has to go
+through `coseCompliantSerializer`, due to
+[current limitations of kotlinx.serialization](#kxs-limitations). A `CoseKey` holds public and symmetric keys only, and
 decoding keeps what it can name and drops the rest ([Unknown Values](#unknown-values)).
 
 ```kotlin
@@ -169,7 +198,7 @@ Algorithms are compared by identity, and since `CoseAlgorithm` and its families 
 
 Not every _Signum_ algorithm has a COSE identifier. `toCoseAlgorithm()` throws `UnsupportedCryptoException` for those,
 such as RSA-PSS with non-default parameters. In the other direction, an unknown identifier in a header `alg` throws a
-`SerializationException`, while the `alg` of a `CoseKey` is more forgiving and keeps it as `CoseAlgorithm.UNKNOWN`.
+`SerializationException`, while the `alg` of a `CoseKey` is more forgiving and keeps it as `CoseAlgorithm.UNKNOWN`.  
 COSE identifiers are integers or text strings, so `identifier` is a `CoseIdentifier`. The known families also offer
 the integer as `coseValue`. Unlike the known algorithms, `UNKNOWN` compares by its identifier, so a COSE_Key with an
 `alg` nobody registered still equals itself after a round trip. [Unknown Values](#unknown-values) lists what happens
@@ -265,8 +294,9 @@ holds the payload bytes you transport separately in `detachedPayload`, and verif
 `signatureInput(detachedPayload = …)`. External AAD must be supplied for verification exactly as it was on creation.
 An attached empty byte string stays attached, and detached payload bytes for an attached message are rejected.
 
-&rarr; [COSE_Sign1 as a CWT](examples.md#cose_sign1-as-a-cwt) walks through the whole thing, with CWT claims and a
-certificate in the protected header.
+!!! tip "A complete CWT: claims, certificate, signature and verification"
+    A full example, with CWT claims and a certificate in the protected header, can be found at
+    [COSE_Sign1 as a CWT](examples.md#cose_sign1-as-a-cwt).
 
 `CwtClaims` defines the common CWT claims, like `JwtPayload` does in _Indispensable Josef_. We do not ship a claim set
 of our own: implement `CwtClaims` in your claims model, with exactly the claims your protocol uses, and narrow the
@@ -330,30 +360,6 @@ Embedded in your own serializable classes, raw values behave the same, as long a
 1. A `COSE_Sign1` inside your own class, its unprotected header carrying a tagged parameter.
 2. Decoding and re-encoding through `coseCompliantSerializer` keeps the tagged parameter. This message arrived untagged and with definite lengths, so here even the whole delivery comes back byte for byte.
 
-!!! info "kotlinx has no structured CBOR, so we brought our own"
-    kotlinx-serialization-cbor hands a serializer a `Decoder` and nothing else: no bytes, and no tags, because the
-    decoder consumes those before any serializer sees the item. The fix,
-    [pull request #3036 "Structured CBOR"](https://github.com/Kotlin/kotlinx.serialization/pull/3036), was opened in
-    July 2025 and merged into a feature branch in June 2026. No release has shipped it since.
-
-    So `coseCompliantSerializer` is not a `Cbor` but a format of our own, `StructuredCose`. kotlinx still does all the
-    work. We walk along in step and hand every `CborRaw` its exact bytes, tags included, at any depth. That is not
-    free: every input is parsed twice, and output that holds raw values is parsed once more to splice them in.
-
-    It covers everything you encode and decode with `coseCompliantSerializer`. A plain `Cbor`, including
-    `coseCompliantSerializer.cbor`, cannot see the bytes, so it refuses `CborRaw` values and COSE messages outright
-    rather than quietly mangling them. The wrapper delegates to kotlinx, so every kotlinx upgrade risks a breaking
-    change that we must review by hand. A test pins the kotlinx members we delegate, so an upgrade that adds one fails
-    our build before it reaches you. Upgrade kotlinx.serialization ahead of us at your own risk.
-
-    One more kotlinx quirk shines through: for a nullable property, kotlinx reads an empty map (`A0`) as `null`,
-    exactly like `null` itself. A model whose optional map-valued property arrives as `{}` therefore decodes it as
-    absent.
-
-    If you would rather have this fixed where it belongs, upvote
-    [issue #2975](https://github.com/Kotlin/kotlinx.serialization/issues/2975) and join
-    [discussion #3165](https://github.com/Kotlin/kotlinx.serialization/discussions/3165).
-
 !!! warning "COSE structures need `coseCompliantSerializer`"
     A COSE message, a `CoseKey`, a `CoseKeySet` or any `CborRaw` in your own class keeps its bytes through
     `coseCompliantSerializer`, as described above, which also checks a message exactly as `Raw(bytes)` does. A plain `Cbor`,
@@ -388,7 +394,7 @@ guessing:
 
 `CborRaw` builds nothing from scratch, with two exceptions that only wrap an item you already have. `tagged(tag)` puts
 a tag in front of it, and `embedded()` wraps it as `24(<< … >>)`, the reverse of `unwrapEmbedded()`. Both write the
-shortest heads and leave the item's own bytes alone. They cover the one thing kotlinx cannot do: tag a value at the top
+shortest heads and leave the item's own bytes alone. They cover the one thing kotlinx.serialization cannot do: tag a value at the top
 level, such as a CWT published with tag 61 ([RFC 8392, Section 6](https://www.rfc-editor.org/rfc/rfc8392.html#section-6)),
 or the embedded structures ISO/IEC 18013-5 signs and hashes. For the tag of a COSE message itself,
 `encodeToByteArray(tagged = true)` is shorter. The [migration guide](migration.md#tags-and-embedded-items) shows both.
@@ -542,7 +548,8 @@ end, decode the bytes as `CoseMac0`, recompute the tag over `macInput()` and com
 and key you trust, not the ones the message names, and check the tag before you touch the content. The raw message
 `CoseMac0.Raw` holds the received tag bytes as `plainTag`, next to `plainProtectedHeader` and `plainPayload`.
 
-&rarr; [COSE_Mac0](examples.md#cose_mac0) shows the complete flow.
+!!! tip "A complete COSE_Mac0: create, serialize and verify with an HMAC key"
+    A full example can be found at [COSE_Mac0](examples.md#cose_mac0).
 
 !!! note
     _Signum_ has no public constant-time comparison for MAC tags, and the example compares tags with `contentEquals`.
@@ -582,32 +589,37 @@ value turns into:
 
 Headers fare well: a received message keeps its protected header bytes and its unprotected header as a `CborRaw`, so a
 parameter we do not model is still part of what you verify and what you forward. Keys and key sets fare worse. The
-rows marked **no** are limitations we know about, not the design we are aiming for, and the next three sections say
-what they mean for you.
+rows marked **no** are limitations we know about, not the design we are aiming for, and the warning and the two
+sections below say what they mean for you.
 
 "Unknown" means unknown at the time of decoding: a key decoded before the provider of its algorithm was registered,
 such as an ML-DSA key decoded before `Signum.installCosefMlDsa()`, keeps its `UNKNOWN` algorithm for good, and
 `toPublicKey()` throws an `UnsupportedCryptoException` for it. Register your providers at startup
 ([ML-DSA](#ml-dsa)), or decode the key again.
 
-### A `null` Means Unknown or Absent
+<div id="null-means-unknown" markdown>
 
-A COSE_Key with an unknown `kty` or `crv` decodes, but the value is gone: `type` or the `curve` of the key parameters is
-`null`, exactly as if the parameter had never been there. Without a key type, nobody can tell whether label -1 is a
-curve, a modulus or a secret, so `keyParams` is `null` as well. Encode such a key again and you get a COSE_Key without
-`kty`, which [RFC 9052 Section 7.1](https://www.rfc-editor.org/rfc/rfc9052.html#section-7.1) does not allow.
+!!! warning "Current Limitation: A `null` Means Unknown or Absent"
+    A COSE_Key with an unknown `kty` or `crv` decodes, but the value is gone: `type` or the `curve` of the key
+    parameters is `null`, exactly as if the parameter had never been there. Without a key type, nobody can tell
+    whether label -1 is a curve, a modulus or a secret, so `keyParams` is `null` as well. Encode such a key again and
+    you get a COSE_Key without `kty`, which [RFC 9052 Section 7.1](https://www.rfc-editor.org/rfc/rfc9052.html#section-7.1)
+    does not allow.
 
-Unknown labels go the same way. `CoseKey` reads the labels it models and nothing else, so a COSE_Key that came with
-other parameters comes back without them. The private key parameters share that fate (EC2 `d`, the RSA private
-parameters, AKP `priv`): like a `JsonWebKey`, a `CoseKey` holds public and symmetric keys only. That complies with the
-RFC, but a key you decode and encode again is not the key you received.
+    Unknown labels go the same way. `CoseKey` reads the labels it models and nothing else, so a COSE_Key that came
+    with other parameters comes back without them. The private key parameters share that fate (EC2 `d`, the RSA
+    private parameters, AKP `priv`): like a `JsonWebKey`, a `CoseKey` holds public and symmetric keys only. That
+    complies with the RFC, but a key you decode and encode again is not the key you received.
+
+    **Don't re-encode what you could not read.** A `CoseKey` whose `type` is `null` cannot be written out as a valid
+    COSE_Key. Skip it, or keep the item you received as a `CborRaw` and forward that instead.
+
+    This is a limitation of this release, listed with the others under [Current Limitations](extensibility.md#current-limitations).
+
+</div>
 
 What we do not forgive is a malformed key. A label that appears twice, a tagged label, or a value of the wrong type
 fails decoding with a `SerializationException`.
-
-!!! warning "Don't re-encode what you could not read"
-    A `CoseKey` whose `type` is `null` cannot be written out as a valid COSE_Key. Skip it, or keep the item you
-    received as a `CborRaw` and forward that instead.
 
 ### Key Sets Keep What They Cannot Use
 
@@ -685,8 +697,3 @@ Header models with explicit placement replace `CoseSigned`, `CoseMac` and the `C
 versions, and your own `CwtClaims` replace `CborWebToken`. `CoseKey` decodes differently, too
 ([Unknown Values](#unknown-values)). The [migration guide](migration.md#cose-indispensable-cosef) puts the old and the
 new API side by side.
-
-## Examples
-
-&rarr; [COSE_Sign1 as a CWT](examples.md#cose_sign1-as-a-cwt): CWT claims and `x5chain` in the protected header; sign, serialize, verify<br>
-&rarr; [COSE_Mac0](examples.md#cose_mac0): the same flow with an HMAC key

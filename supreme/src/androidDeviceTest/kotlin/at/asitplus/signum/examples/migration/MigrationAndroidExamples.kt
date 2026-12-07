@@ -17,17 +17,17 @@ import kotlin.time.Duration.Companion.seconds
 @Suppress("unused")
 internal suspend fun migrationAndroidKeyGeneration(alias: String): AndroidKeystoreSigner {
     // --8<-- [start:migration-keygen-android]
-    /* (1)! */ val signer = AndroidKeyStoreProvider.createSigningKey(alias) {
-        /* (2)! */ ec {
-            /* (3)! */ purposes {
+/* (1)! */ val signer = AndroidKeyStoreProvider.createSigningKey(alias) {
+    /* (2)! */ ec {
+        /* (3)! */ purposes {
                 signing = true
                 keyAgreement = true
             }
         }
-        /* (4)! */ hardware {
+    /* (4)! */ hardware {
             backing = PREFERRED
-            /* (5)! */ strongBox = PREFERRED
-            /* (6)! */ protection {
+        /* (5)! */ strongBox = PREFERRED
+        /* (6)! */ protection {
                 timeout = 30.seconds
                 factors {
                     biometry = true

@@ -31,19 +31,19 @@ private fun uniqueAlias(prefix: String) = prefix + "-" + Random.nextBytes(8).joi
 
 private suspend fun generateKeyWithProtection(alias: String): IosSigner {
     // --8<-- [start:supreme-keygen-ios]
-    /* (1)! */ val signer = IosKeychainProvider.createSigningKey(alias) {
-        /* (2)! */ ec {
+/* (1)! */ val signer = IosKeychainProvider.createSigningKey(alias) {
+    /* (2)! */ ec {
             curve = ECCurve.SECP_256_R_1
-            /* (3)! */ purposes {
+        /* (3)! */ purposes {
                 signing = true
                 keyAgreement = true
             }
         }
-        /* (4)! */ hardware {
+    /* (4)! */ hardware {
             backing = PREFERRED
             allowBackup = false
-            /* (5)! */ availability = IosSecureEnclaveConfiguration.Availability.WHILE_UNLOCKED
-            /* (6)! */ protection {
+        /* (5)! */ availability = IosSecureEnclaveConfiguration.Availability.WHILE_UNLOCKED
+        /* (6)! */ protection {
                 timeout = 30.seconds
                 factors {
                     biometry = true
@@ -93,7 +93,7 @@ val IosKeychainExamples by testSuite {
             val created = IosKeychainProvider.createSigningKey(alias)
 
             // --8<-- [start:supreme-keyload-ios]
-            /* (1)! */ val signer = IosKeychainProvider.getSignerForKey(alias)
+        /* (1)! */ val signer = IosKeychainProvider.getSignerForKey(alias)
             // --8<-- [end:supreme-keyload-ios]
             signer.publicKey shouldBe created.publicKey
             val data = "keychain".encodeToByteArray()
@@ -101,7 +101,7 @@ val IosKeychainExamples by testSuite {
             EcdsaAlgorithm.withSHA256.verifierFor(signer.publicKey).verify(data, signature)
 
             // --8<-- [start:supreme-keydelete-ios]
-            /* (1)! */ IosKeychainProvider.deleteSigningKey(alias)
+        /* (1)! */ IosKeychainProvider.deleteSigningKey(alias)
             // --8<-- [end:supreme-keydelete-ios]
             shouldThrow<NoSuchElementException> { IosKeychainProvider.getSignerForKey(alias) }
         } finally {
@@ -118,8 +118,8 @@ val IosKeychainExamples by testSuite {
             val peer = KeyAgreementPrivateValue.ECDH.Ephemeral(ECCurve.SECP_256_R_1)
 
             // --8<-- [start:supreme-ecdh-platform-ios]
-            /* (1)! */ val signer = IosKeychainProvider.getSignerForKey(alias) as IosSigner.ECDSA
-            /* (2)! */ val sharedSecret = signer.keyAgreement(peer.publicValue)
+        /* (1)! */ val signer = IosKeychainProvider.getSignerForKey(alias) as IosSigner.ECDSA
+        /* (2)! */ val sharedSecret = signer.keyAgreement(peer.publicValue)
             // --8<-- [end:supreme-ecdh-platform-ios]
             sharedSecret.size shouldBe 32
             sharedSecret.contentEquals(peer.keyAgreement(signer.publicValue)) shouldBe true
@@ -135,13 +135,13 @@ val IosKeychainExamples by testSuite {
             // --8<-- [start:supreme-attestation-ios]
             val signer = IosKeychainProvider.createSigningKey(alias) {
                 hardware {
-                    /* (1)! */ backing = PREFERRED
-                    /* (2)! */ attestation {
-                        /* (3)! */ challenge = serverChallenge
+                /* (1)! */ backing = PREFERRED
+                /* (2)! */ attestation {
+                    /* (3)! */ challenge = serverChallenge
                     }
                 }
             }
-            /* (4)! */ val attestation = signer.attestation
+        /* (4)! */ val attestation = signer.attestation
             // --8<-- [end:supreme-attestation-ios]
             // the simulator has neither a Secure Enclave nor App Attest, so there is nothing to attest
             attestation shouldBe null

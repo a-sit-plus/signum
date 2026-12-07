@@ -23,7 +23,8 @@ _Indispensable Josef_ is built for [Kotlin Multiplatform](https://kotlinlang.org
 every target of the data modules: the JVM, Android, the Apple platforms, JavaScript and Wasm, Linux, Windows (MinGW)
 and Android native. The [feature matrix](features.md#targets) has the details.
 
-Add `at.asitplus.signum:indispensable-josef:4.0.0` to your dependencies, and you are good to go. Parsing and
+Add `at.asitplus.signum:indispensable-josef:<indispensableVersion>` to your dependencies (the latest release is in the
+[overview](overview.md#using-it-in-your-projects)), and you are good to go. Parsing and
 serializing need nothing else. Signing and verifying need an operation provider such as [_Supreme_](supreme.md), which
 you add yourself: it does not come along transitively.
 
@@ -32,7 +33,7 @@ you add yourself: it does not come along transitively.
     exactly like the built-in ones. [Extensibility](extensibility.md) explains how, and the
     [cursory signature scheme](examples.md#bring-your-own-signature-scheme) walks through a complete one.
     JWS signature algorithms come from providers, so a third-party scheme brings its own `JwsSignatureAlgorithmProvider`
-    ([JOSE and COSE](extensibility.md#jose-and-cose)). MAC and JWE algorithms are a fixed set in this release
+    ([JOSE and COSE](extensibility.md#jose-and-cose)). MAC and JWE algorithms are a fixed set **in this release**
     ([Current Limitations](extensibility.md#current-limitations)).
 
 ## Semantic Types and Representations
@@ -403,21 +404,25 @@ distinction. This is what an unknown value turns into:
 
 Headers fare well: a received JWS keeps its protected header bytes, so a parameter we do not model is still part of
 what you verify and what you forward. Keys and key sets fare worse. The rows marked **no** are limitations we know
-about, not the design we are aiming for, and the next three sections say what they mean for you.
+about, not the design we are aiming for, and the warning and the two sections below say what they mean for you.
 
-### A `null` Means Unknown or Absent
+<div id="null-means-unknown" markdown>
 
-A JWK with an unknown `kty` or `crv` decodes, but the value is gone: `type` or `curve` is `null`, exactly as if the
-member had never been there. Encode the key again and you get a JWK without `kty`, which RFC 7517 Section 4.1 does not
-allow. An unknown `enc` in a JWE header ends up the same way.
+!!! warning "Current Limitation: A `null` Means Unknown or Absent"
+    A JWK with an unknown `kty` or `crv` decodes, but the value is gone: `type` or `curve` is `null`, exactly as if
+    the member had never been there. Encode the key again and you get a JWK without `kty`, which RFC 7517 Section 4.1
+    does not allow. An unknown `enc` in a JWE header ends up the same way.
 
-Unknown members go the same way. `joseCompliantSerializer` ignores unknown keys, so a JWK that came with members we do
-not model comes back without them. That complies with the RFC, but a key you decode and encode again is not the key
-you received.
+    Unknown members go the same way. `joseCompliantSerializer` ignores unknown keys, so a JWK that came with members
+    we do not model comes back without them. That complies with the RFC, but a key you decode and encode again is not
+    the key you received.
 
-!!! warning "Don't re-encode what you could not read"
-    A `JsonWebKey` whose `type` is `null` cannot be written out as a valid JWK. Skip it, or forward the JSON you
-    received instead.
+    **Don't re-encode what you could not read.** A `JsonWebKey` whose `type` is `null` cannot be written out as a
+    valid JWK. Skip it, or forward the JSON you received instead.
+
+    This is a limitation of this release, listed with the others under [Current Limitations](extensibility.md#current-limitations).
+
+</div>
 
 ### Key Sets Keep What They Cannot Use
 

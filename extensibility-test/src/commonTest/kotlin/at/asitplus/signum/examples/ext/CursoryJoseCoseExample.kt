@@ -59,78 +59,78 @@ import kotlinx.serialization.cbor.CborLabel
 
 // --8<-- [start:ext-cursory-jose-cose-formats]
 /* (1)! */ object CursoryJoseCoseFormats : JwsSignatureAlgorithmProvider, CoseSignatureAlgorithmProvider,
-    Asn1SignatureAlgorithmProvider by CursoryFormats, SignatureFormatProvider by CursoryFormats {
+        Asn1SignatureAlgorithmProvider by CursoryFormats, SignatureFormatProvider by CursoryFormats {
 
     /* (2)! */ val CURSORY_JWS = JwsAlgorithm.Signature("X-CURSORY", CursorySignatureScheme)
     /* (3)! */ val CURSORY_COSE = CoseAlgorithm.Signature(-65600, CursorySignatureScheme)
 
     /* (4)! */ override val knownJwsAlgorithms: Iterable<JwsAlgorithm.Signature> get() = listOf(CURSORY_JWS)
-    override val knownCoseAlgorithms: Iterable<CoseAlgorithm.Signature> get() = listOf(CURSORY_COSE)
+        override val knownCoseAlgorithms: Iterable<CoseAlgorithm.Signature> get() = listOf(CURSORY_COSE)
 
     /* (5)! */ override fun encodeToJws(value: SignatureAlgorithm) = CURSORY_JWS.takeIf { value == CursorySignatureScheme }
-    override fun encodeToCose(value: SignatureAlgorithm) = CURSORY_COSE.takeIf { value == CursorySignatureScheme }
+        override fun encodeToCose(value: SignatureAlgorithm) = CURSORY_COSE.takeIf { value == CursorySignatureScheme }
 
     /* (6)! */ override fun parseJwsSignature(signatureAlgorithm: SignatureAlgorithm, signature: JwsSignatureValue) =
-        parse(signatureAlgorithm, signature.bytes)
+            parse(signatureAlgorithm, signature.bytes)
 
-    override fun parseCoseSignature(signatureAlgorithm: SignatureAlgorithm, signature: CoseSignatureValue) =
-        parse(signatureAlgorithm, signature.bytes)
+        override fun parseCoseSignature(signatureAlgorithm: SignatureAlgorithm, signature: CoseSignatureValue) =
+            parse(signatureAlgorithm, signature.bytes)
 
     /* (7)! */ override fun encodeToJws(value: Signature) = encode(value)?.let(::JwsSignatureValue)
-    override fun encodeToCose(value: Signature) = encode(value)?.let(::CoseSignatureValue)
+        override fun encodeToCose(value: Signature) = encode(value)?.let(::CoseSignatureValue)
 
     /* (8)! */ private fun parse(signatureAlgorithm: SignatureAlgorithm, bytes: ByteArray): Signature? =
-        bytes.takeIf { signatureAlgorithm == CursorySignatureScheme }?.let {
+            bytes.takeIf { signatureAlgorithm == CursorySignatureScheme }?.let {
             /* (9)! */ require(it.size == 1 && it[0] in 0..1) { "A cursory signature is a single byte, 0 or 1" }
-            CursorySignature(it[0] == 1.toByte())
-        }
+                CursorySignature(it[0] == 1.toByte())
+            }
 
-    private fun encode(value: Signature): ByteArray? =
-        (value as? CursorySignature)?.let { byteArrayOf(if (it.bit) 1 else 0) }
-}
+        private fun encode(value: Signature): ByteArray? =
+            (value as? CursorySignature)?.let { byteArrayOf(if (it.bit) 1 else 0) }
+    }
 // --8<-- [end:ext-cursory-jose-cose-formats]
 
 // --8<-- [start:ext-cursory-key-formats]
 /* (1)! */ object CursoryKeyFormats : JwkPublicKeyFormatProvider, CosePublicKeyFormatProvider {
 
     /* (2)! */ override fun encodeToJwk(value: PublicKey) = (value as? CursoryPublicKey)?.let {
-        JsonWebKey(type = JwkType.AKP, algorithm = CursoryJoseCoseFormats.CURSORY_JWS, pub = it.pub())
-    }
+            JsonWebKey(type = JwkType.AKP, algorithm = CursoryJoseCoseFormats.CURSORY_JWS, pub = it.pub())
+        }
 
-    override fun encodeToCose(value: PublicKey) = (value as? CursoryPublicKey)?.let {
-        CoseKey(
-            type = CoseKeyType.AKP,
-            algorithm = CursoryJoseCoseFormats.CURSORY_COSE,
-            keyParams = CoseKeyParams.AkpParams(it.pub()),
-        )
-    }
+        override fun encodeToCose(value: PublicKey) = (value as? CursoryPublicKey)?.let {
+            CoseKey(
+                type = CoseKeyType.AKP,
+                algorithm = CursoryJoseCoseFormats.CURSORY_COSE,
+                keyParams = CoseKeyParams.AkpParams(it.pub()),
+            )
+        }
 
     /* (3)! */ override fun decodeFromJwk(jwk: JsonWebKey) =
-        if (jwk.type !== JwkType.AKP || (jwk.algorithm as? JwsAlgorithm.Signature)?.algorithm != CursorySignatureScheme) null
-        else decode(jwk.pub)
+            if (jwk.type !== JwkType.AKP || (jwk.algorithm as? JwsAlgorithm.Signature)?.algorithm != CursorySignatureScheme) null
+            else decode(jwk.pub)
 
-    override fun decodeFromCose(key: CoseKey) =
-        if (key.type !== CoseKeyType.AKP || (key.algorithm as? CoseAlgorithm.Signature)?.algorithm != CursorySignatureScheme) null
-        else decode((key.keyParams as? CoseKeyParams.AkpParams)?.pub)
+        override fun decodeFromCose(key: CoseKey) =
+            if (key.type !== CoseKeyType.AKP || (key.algorithm as? CoseAlgorithm.Signature)?.algorithm != CursorySignatureScheme) null
+            else decode((key.keyParams as? CoseKeyParams.AkpParams)?.pub)
 
-    private fun CursoryPublicKey.pub() = byteArrayOf(if (bit) 1 else 0)
+        private fun CursoryPublicKey.pub() = byteArrayOf(if (bit) 1 else 0)
 
     /* (4)! */ private fun decode(pub: ByteArray?): CursoryPublicKey {
-        require(pub != null && pub.size == 1 && pub[0] in 0..1) { "A cursory public key is a single byte, 0 or 1" }
-        return CursoryPublicKey(pub[0] == 1.toByte())
+            require(pub != null && pub.size == 1 && pub[0] in 0..1) { "A cursory public key is a single byte, 0 or 1" }
+            return CursoryPublicKey(pub[0] == 1.toByte())
+        }
     }
-}
 // --8<-- [end:ext-cursory-key-formats]
 
 // --8<-- [start:ext-cursory-jose-cose-register]
-private val cursoryJoseCose by lazy {
+    private val cursoryJoseCose by lazy {
     /* (1)! */ Signum.installJosef()
-    Signum.installCosef()
+        Signum.installCosef()
     /* (2)! */ ServiceLoader.register<JwsSignatureAlgorithmProvider>(CursoryJoseCoseFormats)
-    ServiceLoader.register<CoseSignatureAlgorithmProvider>(CursoryJoseCoseFormats)
-    ServiceLoader.register<JwkPublicKeyFormatProvider>(CursoryKeyFormats)
-    ServiceLoader.register<CosePublicKeyFormatProvider>(CursoryKeyFormats)
-}
+        ServiceLoader.register<CoseSignatureAlgorithmProvider>(CursoryJoseCoseFormats)
+        ServiceLoader.register<JwkPublicKeyFormatProvider>(CursoryKeyFormats)
+        ServiceLoader.register<CosePublicKeyFormatProvider>(CursoryKeyFormats)
+    }
 
 /* (3)! */ fun Signum.installCursoryJoseCose() { cursoryJoseCose }
 // --8<-- [end:ext-cursory-jose-cose-register]
@@ -157,7 +157,7 @@ private data class CursoryCoseHeader(@CborLabel(1) override val algorithm: CoseA
 val CursoryJoseCoseExample by testSuite {
     Signum.installCursory()
     // --8<-- [start:ext-cursory-jose-cose-register-call]
-    /* (1)! */ Signum.installCursoryJoseCose()
+/* (1)! */ Signum.installCursoryJoseCose()
     // --8<-- [end:ext-cursory-jose-cose-register-call]
 
     test("ext-cursory-jose-cose-register: the scheme maps to its JWS and COSE identifiers") {
@@ -168,12 +168,12 @@ val CursoryJoseCoseExample by testSuite {
     test("ext-cursory-jws: a compact JWS signed and verified with the cursory scheme") {
         // --8<-- [start:ext-cursory-jws]
         val signer = Signer.Ephemeral { cursory { bit = true } }
-        /* (1)! */ val algorithm = signer.signatureAlgorithm.toJwsAlgorithm()
-        /* (2)! */ val jws = JwsSigner(listOf(signer)).signCompact(CursoryJwsHeader(algorithm), "cursory")
+    /* (1)! */ val algorithm = signer.signatureAlgorithm.toJwsAlgorithm()
+    /* (2)! */ val jws = JwsSigner(listOf(signer)).signCompact(CursoryJwsHeader(algorithm), "cursory")
 
-        /* (3)! */ val received = JwsCompact<CursoryJwsHeader, String>(jws.toString())
-        /* (4)! */ received.header.algorithm shouldBe CursoryJoseCoseFormats.CURSORY_JWS
-        /* (5)! */ CursorySignatureScheme.verifierFor(signer.publicKey).verify(received.signatureInput, received.signature)
+    /* (3)! */ val received = JwsCompact<CursoryJwsHeader, String>(jws.toString())
+    /* (4)! */ received.header.algorithm shouldBe CursoryJoseCoseFormats.CURSORY_JWS
+    /* (5)! */ CursorySignatureScheme.verifierFor(signer.publicKey).verify(received.signatureInput, received.signature)
         // --8<-- [end:ext-cursory-jws]
         received.signature.shouldBeInstanceOf<CursorySignature>()
         received.signature.sourceFormat shouldBe "JwsSignatureValue"
@@ -190,9 +190,9 @@ val CursoryJoseCoseExample by testSuite {
         val publicKey = Signer.Ephemeral { cursory { bit = true } }.publicKey
 
         // --8<-- [start:ext-cursory-akp]
-        /* (1)! */ val jwk: JsonWebKey = publicKey.jsonWebKey
-        /* (2)! */ val coseKey: CoseKey = publicKey.coseKey
-        /* (3)! */ jwk.toPublicKey() shouldBe publicKey
+    /* (1)! */ val jwk: JsonWebKey = publicKey.jsonWebKey
+    /* (2)! */ val coseKey: CoseKey = publicKey.coseKey
+    /* (3)! */ jwk.toPublicKey() shouldBe publicKey
         coseKey.toPublicKey() shouldBe publicKey
         // --8<-- [end:ext-cursory-akp]
         val json = joseCompliantSerializer.encodeToString(JsonWebKey.serializer(), jwk)
@@ -213,12 +213,12 @@ val CursoryJoseCoseExample by testSuite {
     test("ext-cursory-cose: a COSE_Sign1 signed and verified with the cursory scheme") {
         // --8<-- [start:ext-cursory-cose]
         val signer = Signer.Ephemeral { cursory { bit = false } }
-        /* (1)! */ val header = CursoryCoseHeader(signer.signatureAlgorithm.toCoseAlgorithm())
+    /* (1)! */ val header = CursoryCoseHeader(signer.signatureAlgorithm.toCoseAlgorithm())
         val bytes = CoseSigner(signer).sign1(header, byteArrayOf(0x80.toByte())).encodeToByteArray()
 
-        /* (2)! */ val received = CoseSign1<CursoryCoseHeader, ByteArray>(bytes)
+    /* (2)! */ val received = CoseSign1<CursoryCoseHeader, ByteArray>(bytes)
         received.header.algorithm shouldBe CursoryJoseCoseFormats.CURSORY_COSE
-        /* (3)! */ CursorySignatureScheme.verifierFor(signer.publicKey).verify(received.signatureInput(), received.signature)
+    /* (3)! */ CursorySignatureScheme.verifierFor(signer.publicKey).verify(received.signatureInput(), received.signature)
         // --8<-- [end:ext-cursory-cose]
         received.signature.sourceFormat shouldBe "CoseSignatureValue"
         received.signature.coseBytes shouldBe received.raw.plainSignature

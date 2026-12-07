@@ -51,10 +51,10 @@ val MigrationPkixExamples by testSuite {
     test("create a certificate with the current PKIX model") {
         val signer = Signer.Ephemeral { ec { } }
         // --8<-- [start:migration-cert-create]
-        /* (1)! */ val name = Name(listOf(
+    /* (1)! */ val name = Name(listOf(
             RelativeDistinguishedName(CommonName("Example CA")),
         ))
-        /* (2)! */ val tbs = TbsCertificate(
+    /* (2)! */ val tbs = TbsCertificate(
             serialNumber = BigInteger.ONE,
             signatureAlgorithm = EcdsaAlgorithm.withSHA256,
             issuerName = name,
@@ -63,7 +63,7 @@ val MigrationPkixExamples by testSuite {
             subjectName = name,
             publicKey = signer.publicKey,
         )
-        /* (3)! */ val certificate: Certificate = signer.sign(tbs)
+    /* (3)! */ val certificate: Certificate = signer.sign(tbs)
         // --8<-- [end:migration-cert-create]
         certificate.tbsCertificate.serialNumber shouldBe BigInteger.ONE
         certificate.tbsCertificate.subjectName shouldBe name
@@ -72,17 +72,17 @@ val MigrationPkixExamples by testSuite {
     test("create a CSR with a typed extension") {
         val signer = Signer.Ephemeral { ec { } }
         // --8<-- [start:migration-csr-create]
-        /* (1)! */ val subject = Name(listOf(
+    /* (1)! */ val subject = Name(listOf(
             RelativeDistinguishedName(CommonName("device.example.com")),
         ))
-        /* (2)! */ val tbs = TbsCertificationRequest(
+    /* (2)! */ val tbs = TbsCertificationRequest(
             subjectName = subject,
             publicKey = signer.publicKey,
             extensions = listOf(
                 BasicConstraints(ca = false),
             ),
         )
-        /* (3)! */ val request: CertificationRequest = signer.sign(tbs)
+    /* (3)! */ val request: CertificationRequest = signer.sign(tbs)
         // --8<-- [end:migration-csr-create]
         request.tbsCsr.subjectName shouldBe subject
         request.tbsCsr.extensions shouldBe listOf(BasicConstraints(ca = false))
@@ -90,8 +90,8 @@ val MigrationPkixExamples by testSuite {
 
     test("look up a typed extension") {
         // --8<-- [start:migration-cert-extensions]
-        /* (1)! */ val certificate = Certificate.fromAsn1(certificatePem)
-        /* (2)! */ val basicConstraints = certificate.findExtension<BasicConstraints>()
+    /* (1)! */ val certificate = Certificate.fromAsn1(certificatePem)
+    /* (2)! */ val basicConstraints = certificate.findExtension<BasicConstraints>()
         // --8<-- [end:migration-cert-extensions]
         basicConstraints shouldNotBe null
         basicConstraints?.ca shouldBe true
@@ -99,12 +99,12 @@ val MigrationPkixExamples by testSuite {
 
     test("distinguished names") {
         // --8<-- [start:migration-names]
-        /* (1)! */ val name = Name(listOf(
+    /* (1)! */ val name = Name(listOf(
             RelativeDistinguishedName(Country("AT")),
             RelativeDistinguishedName(Organization("Example PKI")),
             RelativeDistinguishedName(CommonName("Example Issuing CA")),
         ))
-        /* (2)! */ val commonName = name.commonNames.single()
+    /* (2)! */ val commonName = name.commonNames.single()
         // --8<-- [end:migration-names]
         commonName.text shouldBe "Example Issuing CA"
         name shouldBe Name.fromString("CN=Example Issuing CA,O=Example PKI,C=AT")

@@ -24,26 +24,26 @@ val CoseMac0Example by testSuite {
         val issuedAt = Instant.fromEpochSeconds(1_700_000_000)
 
         // --8<-- [start:cose-mac0-create]
-        /* (1)! */ val algorithm = CoseAlgorithm.MAC.HS256
+    /* (1)! */ val algorithm = CoseAlgorithm.MAC.HS256
         val protectedHeader = CwtHeader(
             algorithm = algorithm,
             type = "application/example+cwt",
-            /* (2)! */ cwtClaims = SensorClaims(subject = "sensor-42", issuedAt = issuedAt, expiration = issuedAt + 1.hours),
+        /* (2)! */ cwtClaims = SensorClaims(subject = "sensor-42", issuedAt = issuedAt, expiration = issuedAt + 1.hours),
         )
         val reading = SensorReading(sensor = "sensor-42", celsius = 21)
 
-        /* (3)! */ val mac = CoseMacCreator(algorithm, key).mac0(header = protectedHeader, payload = reading)
-        /* (4)! */ val bytes: ByteArray = mac.encodeToByteArray()
+    /* (3)! */ val mac = CoseMacCreator(algorithm, key).mac0(header = protectedHeader, payload = reading)
+    /* (4)! */ val bytes: ByteArray = mac.encodeToByteArray()
         // --8<-- [end:cose-mac0-create]
         mac.tag.size shouldBe 32
         mac.payload shouldBe reading
 
         // --8<-- [start:cose-mac0-verify]
-        /* (1)! */ val received = CoseMac0<CwtHeader, SensorReading>(bytes)
+    /* (1)! */ val received = CoseMac0<CwtHeader, SensorReading>(bytes)
         val receivedAlgorithm = received.header.algorithm
-        /* (2)! */ require(receivedAlgorithm is CoseAlgorithm.MAC) { "Not a COSE MAC algorithm" }
-        /* (3)! */ val expected = receivedAlgorithm.mac(key, received.macInput())
-        /* (4)! */ val authentic = expected.contentEquals(received.tag)
+    /* (2)! */ require(receivedAlgorithm is CoseAlgorithm.MAC) { "Not a COSE MAC algorithm" }
+    /* (3)! */ val expected = receivedAlgorithm.mac(key, received.macInput())
+    /* (4)! */ val authentic = expected.contentEquals(received.tag)
         // --8<-- [end:cose-mac0-verify]
         authentic shouldBe true
         received.payload shouldBe reading

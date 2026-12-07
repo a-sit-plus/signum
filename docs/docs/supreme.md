@@ -24,7 +24,8 @@ authenticated. The [showcase app](app.md) shows it in action.
 ## Using it in your Projects
 
 _Supreme_ is built for [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html) and targets the JVM,
-Android and iOS. Add `at.asitplus.signum:supreme:1.0.0` to your dependencies, and you're good to go.
+Android and iOS. Add `at.asitplus.signum:supreme:<supremeVersion>` to your dependencies (the latest release is in the
+[overview](overview.md#using-it-in-your-projects)), and you're good to go.
 
 !!! tip "Extensible by design"
     _Signum_ is open for extension: third-party libraries can add digests, MACs, KDFs, signature algorithms, keys, elliptic curves and platform key stores, and these integrate with the rest of _Signum_ exactly like the built-ins.

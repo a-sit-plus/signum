@@ -26,11 +26,11 @@ val MigrationJoseExamples by testSuite {
 
     test("header") {
         // --8<-- [start:migration-jws-header]
-        /* (1)! */ val header = AppHeader(
+    /* (1)! */ val header = AppHeader(
             algorithm = JwsAlgorithm.Signature.ES256,
             keyId = "key-1",
             type = "JWT",
-            /* (2)! */ tenant = "acme",
+        /* (2)! */ tenant = "acme",
         )
         // --8<-- [end:migration-jws-header]
         header.keyId shouldBe "key-1"
@@ -38,9 +38,9 @@ val MigrationJoseExamples by testSuite {
 
     test("JWT claims") {
         // --8<-- [start:migration-jwt]
-        /* (1)! */ val claims = AppClaims(issuer = "https://issuer.example", subject = "alice")
-        /* (2)! */ val json = joseCompliantSerializer.encodeToString(claims)
-        /* (3)! */ val parsed: AppClaims = joseCompliantSerializer.decodeFromString(json)
+    /* (1)! */ val claims = AppClaims(issuer = "https://issuer.example", subject = "alice")
+    /* (2)! */ val json = joseCompliantSerializer.encodeToString(claims)
+    /* (3)! */ val parsed: AppClaims = joseCompliantSerializer.decodeFromString(json)
         // --8<-- [end:migration-jwt]
         parsed shouldBe claims
     }
@@ -51,18 +51,18 @@ val MigrationJoseExamples by testSuite {
         val claims = AppClaims(issuer = "https://issuer.example", subject = "alice")
 
         // --8<-- [start:migration-jws-sign]
-        /* (1)! */ val jwsSigner = JwsSigner(listOf(signer))
-        /* (2)! */ val jws: JwsCompact<AppHeader, AppClaims> = jwsSigner.signCompact(
+    /* (1)! */ val jwsSigner = JwsSigner(listOf(signer))
+    /* (2)! */ val jws: JwsCompact<AppHeader, AppClaims> = jwsSigner.signCompact(
             protectedHeader = header,
             payload = claims,
         )
-        /* (3)! */ val compact: String = jws.toString()
+    /* (3)! */ val compact: String = jws.toString()
         // --8<-- [end:migration-jws-sign]
 
         // --8<-- [start:migration-jws-parse]
-        /* (1)! */ val received: JwsCompact<AppHeader, AppClaims> = JwsCompact(compact)
-        /* (2)! */ val keyId = received.header.keyId
-        /* (3)! */ val subject = received.payload.subject
+    /* (1)! */ val received: JwsCompact<AppHeader, AppClaims> = JwsCompact(compact)
+    /* (2)! */ val keyId = received.header.keyId
+    /* (3)! */ val subject = received.payload.subject
         // --8<-- [end:migration-jws-parse]
         keyId shouldBe "key-1"
         subject shouldBe "alice"
@@ -73,9 +73,9 @@ val MigrationJoseExamples by testSuite {
         val publicKey: PublicKey = Signer.Ephemeral { ec { } }.publicKey
 
         // --8<-- [start:migration-jwk]
-        /* (1)! */ val jwk: JsonWebKey = publicKey.jsonWebKey.copy(keyId = "signing-key-1")
-        /* (2)! */ val restored: PublicKey = jwk.toPublicKey()
-        /* (3)! */ val keyId: String? = restored.jwkId
+    /* (1)! */ val jwk: JsonWebKey = publicKey.jsonWebKey.copy(keyId = "signing-key-1")
+    /* (2)! */ val restored: PublicKey = jwk.toPublicKey()
+    /* (3)! */ val keyId: String? = restored.jwkId
         // --8<-- [end:migration-jwk]
         restored shouldBe publicKey
         keyId shouldBe "signing-key-1"

@@ -24,10 +24,11 @@ wherever _Indispensable_ does. Declare it like any other _Signum_ module:
 
 | What | Coordinates |
 |:--|:--|
-| PKIX types, extensions, names, trust anchors, validation interfaces | `at.asitplus.signum:indispensable-pkix:4.0.0` |
-| Signing certificates and certification requests (used in the examples) | `at.asitplus.signum:supreme:1.0.0` |
+| PKIX types, extensions, names, trust anchors, validation interfaces | `at.asitplus.signum:indispensable-pkix:<indispensableVersion>` |
+| Signing certificates and certification requests (used in the examples) | `at.asitplus.signum:supreme:<supremeVersion>` |
 
-_Indispensable PKIX_ brings _Indispensable_ along as an API dependency.
+_Indispensable PKIX_ brings _Indispensable_ along as an API dependency. The [overview](overview.md#using-it-in-your-projects) shows the latest
+release of every module.
 It does not sign anything itself: to create a certificate or CSR, hand it to a `Signer`, for example one from
 [_Supreme_](supreme.md).
 

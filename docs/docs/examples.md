@@ -1,4 +1,4 @@
-# Signum Examples
+# Examples
 
 Real tasks, solved end to end: a small PKI, JWTs and key rotation, CWTs, password-protected data, and two providers
 of our own. Every example on this page compiles and runs in _Signum_'s test suite on every documented target, so if
@@ -7,9 +7,11 @@ it is printed here, it works. The modules each example needs are listed right be
 That is also why some examples end in an assertion: the test suite checks that the example does what we claim. Your
 production code can do without those lines.
 
-Looking for ASN.1? That's awesn1's job, and [Where Signum Meets awesn1](migration.md#where-signum-meets-awesn1) shows
-how the two fit together. End-to-end attestation flows, such as issuing binding certificates, are what
-[_Warden Supreme_](https://a-sit-plus.github.io/warden-supreme/) is for.
+!!! tip "Looking for ASN.1 or Attestation?"
+    * Handling ASN.1 has become awesn1's job, and [Where Signum Meets awesn1](migration.md#where-signum-meets-awesn1) shows
+      how the two fit together.
+    * End-to-end attestation flows, such as issuing binding certificates, are what
+      [_Warden Supreme_](https://a-sit-plus.github.io/warden-supreme/) is for.
 
 ## Mini PKI: Certificate Chain Creation
 

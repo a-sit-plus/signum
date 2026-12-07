@@ -63,17 +63,17 @@ val JcaMigrationExamples by testSuite {
 
     test("migration-jca-sign") {
         // --8<-- [start:migration-jca-sign-jca]
-        /* (1)! */ val keyPairGenerator = KeyPairGenerator.getInstance("EC")
-        /* (2)! */ keyPairGenerator.initialize(ECGenParameterSpec("secp384r1"))
+    /* (1)! */ val keyPairGenerator = KeyPairGenerator.getInstance("EC")
+    /* (2)! */ keyPairGenerator.initialize(ECGenParameterSpec("secp384r1"))
         val keyPair = keyPairGenerator.generateKeyPair()
 
-        /* (3)! */ val signature = Signature.getInstance("SHA384withECDSA").run {
+    /* (3)! */ val signature = Signature.getInstance("SHA384withECDSA").run {
             initSign(keyPair.private)
             update(message)
             sign()
         }
 
-        /* (4)! */ val valid = Signature.getInstance("SHA384withECDSA").run {
+    /* (4)! */ val valid = Signature.getInstance("SHA384withECDSA").run {
             initVerify(keyPair.public)
             update(message)
             verify(signature)
@@ -82,16 +82,16 @@ val JcaMigrationExamples by testSuite {
         valid shouldBe true
 
         // --8<-- [start:migration-jca-sign]
-        /* (1)! */ val signer = Signer.Ephemeral {
-            /* (2)! */ ec {
+    /* (1)! */ val signer = Signer.Ephemeral {
+        /* (2)! */ ec {
                 curve = ECCurve.SECP_384_R_1
                 digest = Digest.SHA384
             }
         }
 
-        /* (3)! */ val signumSignature = signer.sign(message).signature
+    /* (3)! */ val signumSignature = signer.sign(message).signature
 
-        /* (4)! */ val verifier = EcdsaAlgorithm.withSHA384.verifierFor(signer.publicKey)
+    /* (4)! */ val verifier = EcdsaAlgorithm.withSHA384.verifierFor(signer.publicKey)
         val result = verifier.verify(message, signumSignature)
         // --8<-- [end:migration-jca-sign]
         result shouldBe SignatureVerifier.Success
@@ -99,9 +99,9 @@ val JcaMigrationExamples by testSuite {
 
     test("migration-jca-bc") {
         // --8<-- [start:migration-jca-bc-jca]
-        /* (1)! */ Security.addProvider(BouncyCastleProvider())
+    /* (1)! */ Security.addProvider(BouncyCastleProvider())
 
-        /* (2)! */ val keyPairGenerator = KeyPairGenerator.getInstance("EC", "BC")
+    /* (2)! */ val keyPairGenerator = KeyPairGenerator.getInstance("EC", "BC")
         keyPairGenerator.initialize(ECGenParameterSpec("secp384r1"))
         val keyPair = keyPairGenerator.generateKeyPair()
         val signature = Signature.getInstance("SHA384withECDSA", "BC").run {
@@ -110,7 +110,7 @@ val JcaMigrationExamples by testSuite {
             sign()
         }
 
-        /* (3)! */ val valid = Signature.getInstance("SHA384withECDSA", BouncyCastleProvider()).run {
+    /* (3)! */ val valid = Signature.getInstance("SHA384withECDSA", BouncyCastleProvider()).run {
             initVerify(keyPair.public)
             update(message)
             verify(signature)
@@ -119,9 +119,9 @@ val JcaMigrationExamples by testSuite {
         valid shouldBe true
 
         // --8<-- [start:migration-jca-bc]
-        /* (1)! */ Security.addProvider(BouncyCastleProvider())
+    /* (1)! */ Security.addProvider(BouncyCastleProvider())
 
-        /* (2)! */ val signer = Signer.Ephemeral {
+    /* (2)! */ val signer = Signer.Ephemeral {
             ec {
                 curve = ECCurve.SECP_384_R_1
                 digest = Digest.SHA384
@@ -130,7 +130,7 @@ val JcaMigrationExamples by testSuite {
         }
         val signumSignature = signer.sign(message).signature
 
-        /* (3)! */ val verifier = EcdsaAlgorithm.withSHA384.verifierFor(signer.publicKey) {
+    /* (3)! */ val verifier = EcdsaAlgorithm.withSHA384.verifierFor(signer.publicKey) {
             jvm { provider = JCAProviderRef.Of(BouncyCastleProvider()) }
         }
         val result = verifier.verify(message, signumSignature)
@@ -149,13 +149,13 @@ val JcaMigrationExamples by testSuite {
         }
 
         // --8<-- [start:migration-jca-interop]
-        /* (1)! */ val publicKey = jcaKeyPair.public.toPublicKey()
-        /* (2)! */ val jcaPublicKey = publicKey.toJcaPublicKey()
+    /* (1)! */ val publicKey = jcaKeyPair.public.toPublicKey()
+    /* (2)! */ val jcaPublicKey = publicKey.toJcaPublicKey()
 
-        /* (3)! */ val signature = EcdsaAlgorithm.withSHA384.parseJCASignature(jcaSignatureBytes)
-        /* (4)! */ val signatureBytes = signature.jcaSignatureBytes
+    /* (3)! */ val signature = EcdsaAlgorithm.withSHA384.parseJCASignature(jcaSignatureBytes)
+    /* (4)! */ val signatureBytes = signature.jcaSignatureBytes
 
-        /* (5)! */ val signer = EcdsaAlgorithm.withSHA384.signerFor(jcaKeyPair.private.toPrivateKey())
+    /* (5)! */ val signer = EcdsaAlgorithm.withSHA384.signerFor(jcaKeyPair.private.toPrivateKey())
         // --8<-- [end:migration-jca-interop]
         jcaPublicKey.encoded shouldBe jcaKeyPair.public.encoded
         signatureBytes shouldBe jcaSignatureBytes
@@ -167,18 +167,18 @@ val JcaMigrationExamples by testSuite {
         val macKey = "Jefe".encodeToByteArray()
 
         // --8<-- [start:migration-jca-digest-jca]
-        /* (1)! */ val digest = MessageDigest.getInstance("SHA-256").digest(message)
+    /* (1)! */ val digest = MessageDigest.getInstance("SHA-256").digest(message)
 
-        /* (2)! */ val tag = Mac.getInstance("HmacSHA256").run {
+    /* (2)! */ val tag = Mac.getInstance("HmacSHA256").run {
             init(SecretKeySpec(macKey, "HmacSHA256"))
             doFinal(message)
         }
         // --8<-- [end:migration-jca-digest-jca]
 
         // --8<-- [start:migration-jca-digest]
-        /* (1)! */ val signumDigest = Digest.SHA256.digest(message)
+    /* (1)! */ val signumDigest = Digest.SHA256.digest(message)
 
-        /* (2)! */ val signumTag = HMAC.SHA256.mac(macKey, message)
+    /* (2)! */ val signumTag = HMAC.SHA256.mac(macKey, message)
         // --8<-- [end:migration-jca-digest]
         signumDigest shouldBe digest
         signumTag shouldBe tag
@@ -189,16 +189,16 @@ val JcaMigrationExamples by testSuite {
         val context = "Bound to this context".encodeToByteArray()
 
         // --8<-- [start:migration-jca-aes-gcm-jca]
-        /* (1)! */ val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+    /* (1)! */ val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
 
-        /* (2)! */ val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
+    /* (2)! */ val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
         val ciphertext = Cipher.getInstance("AES/GCM/NoPadding").run {
             init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, iv))
-            /* (3)! */ updateAAD(context)
+        /* (3)! */ updateAAD(context)
             doFinal(secret)
         }
 
-        /* (4)! */ val decrypted = Cipher.getInstance("AES/GCM/NoPadding").run {
+    /* (4)! */ val decrypted = Cipher.getInstance("AES/GCM/NoPadding").run {
             init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
             updateAAD(context)
             doFinal(ciphertext)
@@ -207,14 +207,14 @@ val JcaMigrationExamples by testSuite {
         decrypted shouldBe secret
 
         // --8<-- [start:migration-jca-aes-gcm]
-        /* (1)! */ val signumKey = SymmetricEncryptionAlgorithm.AES_256.GCM.randomKey()
+    /* (1)! */ val signumKey = SymmetricEncryptionAlgorithm.AES_256.GCM.randomKey()
 
-        /* (2)! */ val sealedBox = signumKey.encrypt(
+    /* (2)! */ val sealedBox = signumKey.encrypt(
             secret,
-            /* (3)! */ authenticatedData = context
+        /* (3)! */ authenticatedData = context
         )
 
-        /* (4)! */ val signumDecrypted = sealedBox.decrypt(signumKey, authenticatedData = context)
+    /* (4)! */ val signumDecrypted = sealedBox.decrypt(signumKey, authenticatedData = context)
         // --8<-- [end:migration-jca-aes-gcm]
         signumDecrypted shouldBe secret
     }
@@ -226,14 +226,14 @@ val JcaMigrationExamples by testSuite {
         val secret = "Short secret".encodeToByteArray()
 
         // --8<-- [start:migration-jca-rsa-oaep-jca]
-        /* (1)! */ val oaep = OAEPParameterSpec("SHA-256", "MGF1", MGF1ParameterSpec.SHA256, PSource.PSpecified.DEFAULT)
+    /* (1)! */ val oaep = OAEPParameterSpec("SHA-256", "MGF1", MGF1ParameterSpec.SHA256, PSource.PSpecified.DEFAULT)
 
-        /* (2)! */ val encrypted = Cipher.getInstance("RSA/ECB/OAEPPadding", "BC").run {
+    /* (2)! */ val encrypted = Cipher.getInstance("RSA/ECB/OAEPPadding", "BC").run {
             init(Cipher.ENCRYPT_MODE, keyPair.public, oaep)
             doFinal(secret)
         }
 
-        /* (3)! */ val decrypted = Cipher.getInstance("RSA/ECB/OAEPPadding", "BC").run {
+    /* (3)! */ val decrypted = Cipher.getInstance("RSA/ECB/OAEPPadding", "BC").run {
             init(Cipher.DECRYPT_MODE, keyPair.private, oaep)
             doFinal(encrypted)
         }
@@ -241,11 +241,11 @@ val JcaMigrationExamples by testSuite {
         decrypted shouldBe secret
 
         // --8<-- [start:migration-jca-rsa-oaep]
-        /* (1)! */ val algorithm = AsymmetricEncryptionAlgorithm.RSA.OAEP.SHA256
+    /* (1)! */ val algorithm = AsymmetricEncryptionAlgorithm.RSA.OAEP.SHA256
 
-        /* (2)! */ val signumEncrypted = algorithm.encryptorFor(publicKey) { provider = "BC" }.encrypt(secret)
+    /* (2)! */ val signumEncrypted = algorithm.encryptorFor(publicKey) { provider = "BC" }.encrypt(secret)
 
-        /* (3)! */ val signumDecrypted = algorithm.decryptorFor(privateKey) { provider = "BC" }.decrypt(signumEncrypted)
+    /* (3)! */ val signumDecrypted = algorithm.decryptorFor(privateKey) { provider = "BC" }.decrypt(signumEncrypted)
         // --8<-- [end:migration-jca-rsa-oaep]
         signumDecrypted shouldBe secret
         // Both sides are the same scheme: each decrypts what the other encrypted.

@@ -39,14 +39,14 @@ val MlDsaExamples by testSuite {
 
     test("mldsa-sign: an ML-DSA-87 signature verifies") {
         // --8<-- [start:mldsa-sign]
-        /* (1)! */ val signer = Signer.Ephemeral {
+    /* (1)! */ val signer = Signer.Ephemeral {
                 mlDsa { parameterSet = MlDsaParameterSet.ML_DSA_87 }
             }
             val signature = signer.sign(document).signature
 
-        /* (2)! */ val verifier = MlDsaSignatureAlgorithm.ML_DSA_87
+    /* (2)! */ val verifier = MlDsaSignatureAlgorithm.ML_DSA_87
                 .verifierFor(signer.publicKey)
-        /* (3)! */ val result = verifier.verify(document, signature)
+    /* (3)! */ val result = verifier.verify(document, signature)
         // --8<-- [end:mldsa-sign]
         signature.shouldBeInstanceOf<MlDsaSignature>()
         result shouldBe SignatureVerifier.Success
@@ -57,10 +57,10 @@ val MlDsaExamples by testSuite {
         val publicKey = Signer.Ephemeral { mlDsa { parameterSet = MlDsaParameterSet.ML_DSA_65 } }.publicKey
 
         // --8<-- [start:mldsa-public-key]
-        /* (1)! */ val pem = publicKey.asn1.toPem()
+    /* (1)! */ val pem = publicKey.asn1.toPem()
             val fromPem = PublicKey.fromAsn1(pem) as MlDsaPublicKey
 
-        /* (2)! */ val did = publicKey.didEncoded
+    /* (2)! */ val did = publicKey.didEncoded
             val fromDid = PublicKey.fromDid(did)
         // --8<-- [end:mldsa-public-key]
         pem shouldStartWith "-----BEGIN PUBLIC KEY-----"
@@ -75,10 +75,10 @@ val MlDsaExamples by testSuite {
         val pkcs8Pem = (signer as Signer.WithExportableKey).exportPrivateKey().asn1.toPem()
 
         // --8<-- [start:mldsa-private-key]
-        /* (1)! */ val privateKey =
+    /* (1)! */ val privateKey =
                 PrivateKey.fromAsn1(pkcs8Pem) as MlDsaPrivateKey.WithoutPublicKey
-        /* (2)! */ val withPublicKey = privateKey.withPublicKey()
-        /* (3)! */ val imported = MlDsaSignatureAlgorithm.ML_DSA_65.signerFor(withPublicKey)
+    /* (2)! */ val withPublicKey = privateKey.withPublicKey()
+    /* (3)! */ val imported = MlDsaSignatureAlgorithm.ML_DSA_65.signerFor(withPublicKey)
         // --8<-- [end:mldsa-private-key]
         imported.publicKey shouldBe signer.publicKey
         privateKey.seed shouldBe (signer.exportPrivateKey() as MlDsaPrivateKey).seed

@@ -30,9 +30,9 @@ val MigrationJvmExamples by testSuite {
         val signature = signer.sign(data).signature
 
         // --8<-- [start:migration-kmmresult]
-        /* (1)! */ val jcaKey = key.toJcaPublicKey()
-        /* (2)! */ val verifier = algorithm.verifierFor(key)
-        /* (3)! */ val result: KmmResult<SignatureVerifier.Success> = catching { verifier.verify(data, signature) }
+    /* (1)! */ val jcaKey = key.toJcaPublicKey()
+    /* (2)! */ val verifier = algorithm.verifierFor(key)
+    /* (3)! */ val result: KmmResult<SignatureVerifier.Success> = catching { verifier.verify(data, signature) }
         // --8<-- [end:migration-kmmresult]
 
         jcaKey.algorithm shouldBe "EC"
@@ -43,16 +43,16 @@ val MigrationJvmExamples by testSuite {
         Signum.installSupreme()
         val provider = JKSProvider.Ephemeral()
         // --8<-- [start:migration-keygen-jvm]
-        /* (1)! */ val ecSigner = provider.createSigningKey("my-ec-key") {
-            /* (2)! */ ec {
-                /* (3)! */ digests = setOf(Digest.SHA256)
+    /* (1)! */ val ecSigner = provider.createSigningKey("my-ec-key") {
+        /* (2)! */ ec {
+            /* (3)! */ digests = setOf(Digest.SHA256)
             }
-            /* (4)! */ privateKeyPassword = "key password".toCharArray()
-            /* (5)! */ certificateValidityPeriod = 90.days
+        /* (4)! */ privateKeyPassword = "key password".toCharArray()
+        /* (5)! */ certificateValidityPeriod = 90.days
         }
 
         val rsaSigner = provider.createSigningKey("my-rsa-key") {
-            /* (6)! */ rsa {
+        /* (6)! */ rsa {
                 bits = 2048
                 digests = setOf(Digest.SHA256)
                 paddings = setOf(RsaAlgorithm.Padding.PSS)

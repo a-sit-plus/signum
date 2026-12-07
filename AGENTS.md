@@ -19,7 +19,9 @@ and the agent-specific ones; where it seems to disagree with `DEVELOPMENT.md`, `
 * **Deprecations** keep a `ReplaceWith` with the imports its expression needs.
 * **Tests** use `matrixSuite`: parameter spaces as `data(…, nameFn = …)` (no `forEach` creating tests), wide input
   spaces as `property` tests with `Arb`s, one behaviour per named test ([Writing Tests](DEVELOPMENT.md#writing-tests)).
-* **Annotations** in example code: `/* (n)! */` at the start of the line, never at the end.
+* **Annotations** in example code: `/* (n)! */` at the start of the line, never at the end, and the annotated line
+  indented four spaces less than its code requires (the rendered marker takes four columns). If that is impossible,
+  indent the rest of the region four spaces more ([Documentation Examples](DEVELOPMENT.md#documentation-examples)).
 * **Migration guide:** legacy snippets live only in `docs/migration-legacy` (pinned 3.26.0 / 0.16.0, no
   `mavenLocal()`); tab pairs are equivalent; no assertions and no curve constants there.
 

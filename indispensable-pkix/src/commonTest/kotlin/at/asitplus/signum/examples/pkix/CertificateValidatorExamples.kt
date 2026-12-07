@@ -69,28 +69,28 @@ val CertificateValidatorExamples by testSuite {
         val rejected = createChain(listOf(BasicConstraints(ca = false)))
 
         // --8<-- [start:pkix-validator-custom]
-        /* (1)! */ @OptIn(ExperimentalPkiApi::class)
+    /* (1)! */ @OptIn(ExperimentalPkiApi::class)
         class RequiresExtension(private val required: ObjectIdentifier) : CertificateValidator {
-            /* (2)! */ override suspend fun check(currCert: Certificate): Set<ObjectIdentifier> {
-                /* (3)! */ val extension = currCert.tbsCertificate.extensions.firstOrNull { it.oid == required }
+        /* (2)! */ override suspend fun check(currCert: Certificate): Set<ObjectIdentifier> {
+            /* (3)! */ val extension = currCert.tbsCertificate.extensions.firstOrNull { it.oid == required }
                     ?: throw CertificateException("Certificate lacks the required extension $required")
-                /* (4)! */ return if (extension.critical) setOf(required) else emptySet()
+            /* (4)! */ return if (extension.critical) setOf(required) else emptySet()
             }
         }
 
-        /* (5)! */ val validator = RequiresExtension(KeyUsage.oid)
+    /* (5)! */ val validator = RequiresExtension(KeyUsage.oid)
 
-        /* (6)! */ suspend fun run(chain: List<Certificate>): Map<Certificate, Set<ObjectIdentifier>> {
-            /* (7)! */ val anchor = TrustAnchor.Certificate(chain.root)
+    /* (6)! */ suspend fun run(chain: List<Certificate>): Map<Certificate, Set<ObjectIdentifier>> {
+        /* (7)! */ val anchor = TrustAnchor.Certificate(chain.root)
             @OptIn(ExperimentalPkiApi::class)
-            /* (8)! */ return validator.validate(
+        /* (8)! */ return validator.validate(
                 anchoredChain = AnchoredCertificateChain(chain, anchor),
                 context = CertificateValidationContext(date = validationDate, trustAnchors = setOf(anchor)),
             )
         }
 
-        /* (9)! */ val processed = run(accepted)
-        /* (10)! */ val failure = runCatching { run(rejected) }.exceptionOrNull()
+    /* (9)! */ val processed = run(accepted)
+    /* (10)! */ val failure = runCatching { run(rejected) }.exceptionOrNull()
         // --8<-- [end:pkix-validator-custom]
         processed.keys.toSet() shouldBe accepted.toSet()
         processed.values.toSet() shouldBe setOf(setOf(KeyUsage.oid))

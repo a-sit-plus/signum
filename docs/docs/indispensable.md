@@ -28,7 +28,8 @@ _Indispensable_ is built for [Kotlin Multiplatform](https://kotlinlang.org/docs/
 JVM, Android, the Apple platforms (macOS, iOS, tvOS and watchOS), JavaScript and Wasm, Linux, MinGW and Android native.
 The [feature matrix](features.md#targets) has the details.
 
-Declare `at.asitplus.signum:indispensable:4.0.0`, and you are good to go.
+Declare `at.asitplus.signum:indispensable:<indispensableVersion>`, and you are good to go. The [overview](overview.md#using-it-in-your-projects) shows the latest
+release of every module.
 
 !!! tip "Extensible by design"
     Third-party libraries can add digests, MACs, KDFs, signature algorithms, key formats, curves and platform type mappings, and _Signum_ treats them exactly like its own.

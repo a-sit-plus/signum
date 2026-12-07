@@ -25,20 +25,20 @@ val SignatureFormatInteropExample by testSuite {
         Signum.installSupreme()
         // --8<-- [start:core-e10-signature-interop]
         // DER (X.509, JCA): SEQUENCE { r INTEGER, s INTEGER }
-        /* (1)! */ val fromDer = EcdsaSignature.fromRawSignatureValue(derFromX509OrJca)
+    /* (1)! */ val fromDer = EcdsaSignature.fromRawSignatureValue(derFromX509OrJca)
 
         // raw r‖s (JOSE, COSE): fixed width, two scalars side by side
-        /* (2)! */ val rawRS: ByteArray = fromDer.withCurve(ECCurve.SECP_256_R_1).p1363Bytes
+    /* (2)! */ val rawRS: ByteArray = fromDer.withCurve(ECCurve.SECP_256_R_1).p1363Bytes
 
         // and back: raw r‖s → semantic signature → DER
-        /* (3)! */ val fromRaw = EcdsaSignature.fromP1363Bytes(rawRS)
-        /* (4)! */ val backToDer: ByteArray = fromRaw.asn1.toRepresentation().rawBytes
-        /* (5)! */ backToDer shouldBe derFromX509OrJca
+    /* (3)! */ val fromRaw = EcdsaSignature.fromP1363Bytes(rawRS)
+    /* (4)! */ val backToDer: ByteArray = fromRaw.asn1.toRepresentation().rawBytes
+    /* (5)! */ backToDer shouldBe derFromX509OrJca
 
         // either way, it is the same signature, and it verifies
-        /* (6)! */ fromRaw shouldBe fromDer
-        /* (7)! */ val verifier = EcdsaAlgorithm.withSHA256.verifierFor(publicKey)
-        /* (8)! */ val verified = verifier.verify(message, fromRaw)
+    /* (6)! */ fromRaw shouldBe fromDer
+    /* (7)! */ val verifier = EcdsaAlgorithm.withSHA256.verifierFor(publicKey)
+    /* (8)! */ val verified = verifier.verify(message, fromRaw)
         // --8<-- [end:core-e10-signature-interop]
         rawRS.size shouldBe 64
         rawRS.copyOfRange(0, 32).toList() shouldBe fromDer.r.toByteArray().let { r ->
