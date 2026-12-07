@@ -191,6 +191,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * COSE: Add `CborRaw`, a read-only, byte-exact view of a single CBOR data item that retains all tags, for data of unknown structure
     * `CborRaw.deserialize()` validates the input strictly (well-formed indefinite lengths, valid UTF-8, bounded nesting); `type`, `tags`, typed accessors, `items()`, `entries()` (order and duplicates preserved), `get()` and `unwrapEmbedded()` navigate it, and `decodeAs()` hands any part to a typed serializer
     * `CborRaw.tagged()` puts a tag in front of an item, and `CborRaw.embedded()` wraps it as `24(<< … >>)` (the reverse of `unwrapEmbedded()`); both write shortest heads and leave the item unchanged, for top-level values that kotlinx-serialization cannot tag
+    * The extension `CborRaw.unwrapEmbeddedOrNull()` unwraps a tag-24 byte string and returns `null` for any other item, for values that may arrive embedded or as they are
     * `CborRaw.ByteStringSerializer` (de)serializes CBOR embedded in a byte string; use it as the payload serializer of typed views such as `CoseSign1`/`CoseMac0`; raw messages also hold their unprotected headers as `CborRaw`
     * `CborRaw.InlineSerializer` (de)serializes a `CborRaw` as the data item itself, for `CborRaw` properties of your own classes and your own serializers; byte-exact under `coseCompliantSerializer`, refused by any other format
 * COSE: `coseCompliantSerializer` is a `StructuredCose` (a `BinaryFormat`) instead of a `Cbor`, and keeps `CborRaw`

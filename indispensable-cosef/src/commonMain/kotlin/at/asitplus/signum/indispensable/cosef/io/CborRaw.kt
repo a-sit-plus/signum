@@ -266,3 +266,17 @@ class CborRaw private constructor(
         override fun deserialize(decoder: Decoder): CborRaw = decoder.decodeCurrentView().toCborRaw()
     }
 }
+
+/**
+ * Parses the content of this item if it is an embedded CBOR data item, i.e. a [CborRaw.Type.BYTE_STRING] tagged with
+ * exactly tag 24 ([RFC 8949, Section 3.4.5.1](https://www.rfc-editor.org/rfc/rfc8949.html#name-encoded-cbor-data-item)),
+ * and returns `null` for any other item. Use it where a value may arrive embedded or as it is:
+ * `item.unwrapEmbeddedOrNull() ?: item`.
+ *
+ * Only the shape decides: an item that is a tag-24 byte string, but whose content is not exactly one well-formed data
+ * item, is malformed rather than "not embedded", and throws like [CborRaw.unwrapEmbedded].
+ * @throws SerializationException if this is an embedded data item, but its content is not exactly one well-formed
+ * data item
+ */
+fun CborRaw.unwrapEmbeddedOrNull(): CborRaw? =
+    if (tags == listOf(24uL) && type == CborRaw.Type.BYTE_STRING) unwrapEmbedded() else null

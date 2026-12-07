@@ -389,7 +389,7 @@ guessing:
 
 1. `CborRaw` has no default serializer: `CborRaw.ByteStringSerializer` reads the payload bytes as one CBOR data item, without assuming any structure. As in _Indispensable Josef_, the payload serializer comes first.
 2. `payload` is `null` only for `nil`, that is, a detached payload. An empty byte string is something else and does not decode to `null`.
-3. `tags` lists the tags of the data item, outermost first. `unwrapEmbedded()` parses the content of a tag-24 byte string.
+3. `unwrapEmbeddedOrNull()` parses the content of a tag-24 byte string and returns `null` for any other item. To look at the tags yourself, `tags` lists them, outermost first.
 4. Navigating the data item is plain Kotlin: `get` looks up map entries, `entries()` lists all of them in order (duplicates included), and `items()` lists array elements.
 
 `CborRaw` builds nothing from scratch, with two exceptions that only wrap an item you already have. `tagged(tag)` puts

@@ -2,6 +2,7 @@ package at.asitplus.signum.indispensable.cosef
 
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
+import at.asitplus.signum.indispensable.cosef.io.unwrapEmbeddedOrNull
 import at.asitplus.signum.internals.test.cborDataItem
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
@@ -184,6 +185,29 @@ val CborRawTest by matrixSuite {
         shouldThrow<SerializationException> { raw("d818a10126").unwrapEmbedded() }
         // content must be exactly one item
         shouldThrow<SerializationException> { raw("d8184401020304").unwrapEmbedded() }
+    }
+
+    "unwrapEmbeddedOrNull" - {
+        "parses the content of a byte string tagged with 24" {
+            raw("d81843a10126").unwrapEmbeddedOrNull().shouldNotBeNull()[1]!!.long() shouldBe -7L
+        }
+
+        data(
+            "returns null for an item that is not embedded",
+            listOf(
+                "an untagged byte string" to "43a10126",
+                "a map tagged with 24" to "d818a10126",
+                "a byte string tagged with 256" to "d9010043a10126",
+                "an untagged map" to "a10126",
+            ),
+            nameFn = { it.first },
+        ) test { (_, hex) ->
+            raw(hex).unwrapEmbeddedOrNull().shouldBeNull()
+        }
+
+        "throws for a byte string tagged with 24 whose content is malformed" {
+            shouldThrow<SerializationException> { raw("d8184401020304").unwrapEmbeddedOrNull() }
+        }
     }
 
     "tagged" - {

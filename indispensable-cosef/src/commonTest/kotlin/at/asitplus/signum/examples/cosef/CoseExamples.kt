@@ -18,6 +18,7 @@ import at.asitplus.signum.indispensable.cosef.CoseHeaderWrapped
 import at.asitplus.signum.indispensable.cosef.CoseSigner
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
+import at.asitplus.signum.indispensable.cosef.io.unwrapEmbeddedOrNull
 import at.asitplus.signum.indispensable.cosef.coseKey
 import at.asitplus.signum.indispensable.cosef.toCoseAlgorithm
 import at.asitplus.signum.indispensable.digest.Digest
@@ -277,7 +278,7 @@ val CoseExamples by testSuite {
     /* (1)! */ val received = CoseSign1.Raw(bytes)
             .typed(payloadSerializer = CborRaw.ByteStringSerializer, headerSerializer = SigningHeader.serializer())
     /* (2)! */ val payload: CborRaw = requireNotNull(received.payload) { "Detached payload" }
-    /* (3)! */ val claims = if (payload.tags == listOf(24uL)) payload.unwrapEmbedded() else payload
+    /* (3)! */ val claims = payload.unwrapEmbeddedOrNull() ?: payload
     /* (4)! */ val issuer: String? = claims["iss"]?.text()
         // --8<-- [end:cose-payload-cborraw]
         issuer shouldBe "https://issuer.example"

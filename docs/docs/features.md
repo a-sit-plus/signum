@@ -3,7 +3,7 @@ hide:
   - navigation
 ---
 
-# Signum Feature Matrix
+# Features
 
 What runs where, what is supported, and where the edges are, at a glance.
 
