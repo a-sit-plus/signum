@@ -33,15 +33,15 @@ import java.util.UUID
 // --8<-- [start:ext-keystore-android]
 class ExampleKeyConfiguration : DSL.Data()
 
-val AndroidSigningKeyConfiguration.exampleKey get() = /* (1)! */
+/* (1)! */ val AndroidSigningKeyConfiguration.exampleKey get() =
     _algSpecific.option("EXAMPLE_KEY", ::ExampleKeyConfiguration)
 
 object ExampleAndroidProvider : AndroidKeyStoreOperationsProvider {
     override fun initKeyGenSpec(
         alias: String, config: AndroidSigningKeyConfiguration,
     ): Pair<String, KeyGenParameterSpec.Builder>? {
-        if (config.exampleKey.v == null) return null /* (2)! */
-        val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN) /* (3)! */
+        /* (2)! */ if (config.exampleKey.v == null) return null
+        /* (3)! */ val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
             .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
             .setDigests(KeyProperties.DIGEST_SHA256)
         return KeyProperties.KEY_ALGORITHM_EC to spec
@@ -51,7 +51,7 @@ object ExampleAndroidProvider : AndroidKeyStoreOperationsProvider {
         jcaPrivateKey: PrivateKey, alias: String, keyInfo: KeyInfo, config: AndroidSignerConfiguration,
         publicKey: PublicKey, attestation: AndroidKeystoreAttestation?,
     ): AndroidKeystoreSigner? {
-        if (!alias.startsWith("example-") || publicKey !is EcdsaPublicKey) return null /* (4)! */
+        /* (4)! */ if (!alias.startsWith("example-") || publicKey !is EcdsaPublicKey) return null
         return object : AndroidKeystoreSigner(jcaPrivateKey, alias, keyInfo, "SHA256withECDSA", config, attestation) {
             override val publicKey = publicKey
             override val signatureAlgorithm = EcdsaAlgorithm(Digest.SHA256, publicKey.curve)
@@ -70,8 +70,8 @@ val AndroidKeystoreProviderExamples by testSuite {
         val alias = "example-" + UUID.randomUUID()
         try {
             // --8<-- [start:ext-keystore-android-use]
-            val created = AndroidKeyStoreProvider.createSigningKey(alias) { exampleKey {} } /* (1)! */
-            val loaded = AndroidKeyStoreProvider.getSignerForKey(alias) /* (2)! */
+            /* (1)! */ val created = AndroidKeyStoreProvider.createSigningKey(alias) { exampleKey {} }
+            /* (2)! */ val loaded = AndroidKeyStoreProvider.getSignerForKey(alias)
 
             val data = byteArrayOf(4, 5, 6)
             val signature = loaded.sign(data).signature

@@ -196,12 +196,12 @@ fun SpecializedSignatureAlgorithm.parseJCASignature(sigBytes: ByteArray) =
     this.algorithm.parseJCASignature(sigBytes)
 
 /** Parses the signature produced by the instances from [SignatureAlgorithm.getJCASignatureInstance]. */
-@Deprecated("Use algorithm.parseJCASignature", replaceWith = ReplaceWith("algorithm.parseJCASignature(input)"))
+@Deprecated("Use algorithm.parseJCASignature", replaceWith = ReplaceWith("algorithm.parseJCASignature(input)", "at.asitplus.signum.indispensable.parseJCASignature"))
 fun Signature.Companion.parseFromJca(input: ByteArray, algorithm: SignatureAlgorithm): Signature =
     algorithm.parseJCASignature(input)
 
 /** Parses the signature produced by the instances from [SignatureAlgorithm.getJCASignatureInstance]. */
-@Deprecated("Use algorithm.parseJCASignature", replaceWith = ReplaceWith("algorithm.parseJCASignature(input)"))
+@Deprecated("Use algorithm.parseJCASignature", replaceWith = ReplaceWith("algorithm.parseJCASignature(input)", "at.asitplus.signum.indispensable.parseJCASignature"))
 fun Signature.Companion.parseFromJca(input: ByteArray, algorithm: SpecializedSignatureAlgorithm) =
     algorithm.algorithm.parseJCASignature(input)
 

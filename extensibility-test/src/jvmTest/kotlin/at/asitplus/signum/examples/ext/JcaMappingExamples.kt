@@ -18,7 +18,7 @@ import java.security.MessageDigest
 import java.security.PublicKey as JcaPublicKey
 
 // --8<-- [start:ext-mapping-jca]
-class CursoryJcaPublicKey(val bit: Boolean) : JcaPublicKey { /* (1)! */
+/* (1)! */ class CursoryJcaPublicKey(val bit: Boolean) : JcaPublicKey {
     override fun getAlgorithm() = "CURSORY"
     override fun getFormat() = "X.509"
     override fun getEncoded() = CursoryPublicKey(bit).asn1.toDer()
@@ -33,9 +33,9 @@ class XorMessageDigest : MessageDigest("XOR-8") {
     override fun engineReset() { state = 0 }
 }
 
-object CursoryJcaMapping : JcaMappingProvider { /* (2)! */
+/* (2)! */ object CursoryJcaMapping : JcaMappingProvider {
     override fun publicKeyToJcaPublicKey(publicKey: PublicKey): JcaPublicKey? =
-        (publicKey as? CursoryPublicKey)?.let { CursoryJcaPublicKey(it.bit) } /* (3)! */
+        /* (3)! */ (publicKey as? CursoryPublicKey)?.let { CursoryJcaPublicKey(it.bit) }
 
     override fun jcaPublicKeyToPublicKey(publicKey: JcaPublicKey): PublicKey? =
         (publicKey as? CursoryJcaPublicKey)?.let { CursoryPublicKey(it.bit) }
@@ -52,10 +52,10 @@ val JcaMappingExamples by testSuite {
         ServiceLoader.register<JcaMappingProvider>(CursoryJcaMapping)
         // --8<-- [end:ext-mapping-jca-register]
         // --8<-- [start:ext-mapping-jca-use]
-        val jcaKey = CursoryPublicKey(true).toJcaPublicKey() /* (1)! */
+        /* (1)! */ val jcaKey = CursoryPublicKey(true).toJcaPublicKey()
         val backAgain = jcaKey.toPublicKey()
 
-        val digest = XorDigest.getJCAMessageDigestInstance() /* (2)! */
+        /* (2)! */ val digest = XorDigest.getJCAMessageDigestInstance()
         val result = digest.digest(byteArrayOf(0x0f, 0x33, 0x01))
         // --8<-- [end:ext-mapping-jca-use]
         jcaKey.shouldBeInstanceOf<CursoryJcaPublicKey>()

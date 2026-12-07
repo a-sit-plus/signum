@@ -7,64 +7,60 @@
 </picture>
 
 
-# Signum – Kotlin Multiplatform Crypto/PKI Library
+# Signum – Kotlin Multiplatform Cryptography and PKI
+
+
+**Crypto-Agile and Cryptocalypse-Ready**
 
 [![A-SIT Plus Official](https://raw.githubusercontent.com/a-sit-plus/a-sit-plus.github.io/709e802b3e00cb57916cbb254ca5e1a5756ad2a8/A-SIT%20Plus_%20official_opt.svg)](https://plus.a-sit.at/open-source.html)
 [![GitHub licence](https://img.shields.io/badge/license-Apache%20License%202.0-brightgreen.svg?style=flat)](http://www.apache.org/licenses/LICENSE-2.0)
 [![Kotlin](https://img.shields.io/badge/kotlin-multiplatform-orange.svg?logo=kotlin)](http://kotlinlang.org)
-[![Kotlin](https://img.shields.io/badge/kotlin-2.3.20-blue.svg?logo=kotlin)](http://kotlinlang.org)
-[![Java](https://img.shields.io/badge/java-17+-blue.svg?logo=OPENJDK)](https://www.oracle.com/java/technologies/downloads/#java17)
-[![iOS](https://img.shields.io/badge/iOS-15-white?logo=apple)](https://support.apple.com/en-gb/108051)
-
-| [![Android](https://img.shields.io/badge/Android_(indispensable)-SDK--26-37AA55?logo=android)](https://developer.android.com/tools/releases/platforms#8.0) |  [![Maven Central (indispensable)](https://img.shields.io/maven-central/v/at.asitplus.signum/indispensable?label=maven-central%20%28indispensable%29)](https://mvnrepository.com/artifact/at.asitplus.signum/)  |  [![Maven SNAPSHOT (indispensable)](https://img.shields.io/nexus/snapshots/https/s01.oss.sonatype.org/at.asitplus.signum/indispensable?label=SNAPSHOT%20%28indispensable%29)](https://s01.oss.sonatype.org/content/repositories/snapshots/at/asitplus/signum/indispensable/)  |
-|:----------------------------------------------------------------------------------------------------------------------------------------------------------:|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------:|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------:|
-|    [![Android](https://img.shields.io/badge/Android_(Supreme)-SDK--30-37AA55?logo=android)](https://developer.android.com/tools/releases/platforms#11)     |       [![Maven Central (Supreme)](https://img.shields.io/maven-central/v/at.asitplus.signum/supreme?label=maven-central%20%28Supreme%29)](https://mvnrepository.com/artifact/at.asitplus.signum/supreme)        |              [![Maven SNAPSHOT (Supreme)](https://img.shields.io/nexus/snapshots/https/s01.oss.sonatype.org/at.asitplus.signum/supreme?label=SNAPSHOT%20%28Supreme%29)](https://s01.oss.sonatype.org/content/repositories/snapshots/at/asitplus/signum/supreme/)              |
-
+[![Kotlin](https://img.shields.io/badge/kotlin-2.4.21-blue.svg?logo=kotlin)](http://kotlinlang.org)
 
 </div>
 
-**Cryptographic data types and platform-native crypto for Kotlin Multiplatform.**
-
-</div>
-
-Signum is a [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html) library providing platform-independent
-data types and platform-native functionality for crypto and PKI applications: keys, signatures, certificates, CSRs,
-JOSE and COSE structures, and a crypto provider (_Supreme_) that signs, verifies, encrypts and derives keys on the JVM,
-Android and iOS, using platform-native crypto hardware where available.
+Signum is a [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html) library for cryptography and PKI.
+It gives you one set of types for keys, signatures, certificates, CSRs, JOSE and COSE on every target, and one API
+that signs, verifies, encrypts and agrees on keys with whatever the platform offers: the JCA on the JVM, the Android
+Keystore, and the Secure Enclave and Keychain on iOS.
 
 ## Why Signum
 
-* **Multiplatform, platform-native crypto** &rarr; hardware-backed keys, attestation and biometric authentication on
-  Android and iOS, without callbacks or activity passing
-* **Extensible by design** &rarr; any algorithm, any provider, any platform: plug in your own signature schemes,
-  digests, curves, key stores, encodings and crypto providers
-* **Semantic data types first** &rarr; keys, signatures, algorithm identifiers, certificates, certification requests,
-  typed extensions and names, independent of how they are encoded
-* **JOSE and COSE** &rarr; JWS, JWK, JWT, COSE_Sign1, COSE_Mac0 and CWT, built on kotlinx.serialization and mapped to
-  the core types
-* **Arbitrary encodings, retaining what you received** &rarr; ASN.1 ships through awesn1, new encodings can be added
-  without touching the semantic classes, and decoded values round-trip byte-exact
-* **Minimal dependencies** &rarr; use the data modules without pulling in a crypto provider
+* **Hardware keys without the ceremony** &rarr; hardware-backed keys, attestation and biometric authentication on
+  Android and iOS, from common code, without callbacks or activity passing
+* **Crypto-agile by design** &rarr; signature schemes, digests, curves, key stores and encodings are all pluggable,
+  and the post-quantum ML-DSA add-on is built on the same extension points
+* **Meaning first, bytes second** &rarr; keys, signatures, algorithm identifiers, certificates, CSRs, typed extensions
+  and names are semantic classes, independent of how they are encoded, and decoded values round-trip byte-exact
+* **JOSE and COSE** &rarr; JWS, JWE, JWK, JWT, COSE_Sign, COSE_Sign1, COSE_Mac0, COSE_Key and CWT, built on
+  kotlinx.serialization and mapped to the core types
+* **ASN.1 done right** &rarr; through [awesn1](https://a-sit-plus.github.io/awesn1/), with PKCS#1, PKCS#8, SEC1,
+  SPKI and PEM as ready-made representations
+* **Pay only for what you use** &rarr; the data modules work without _Supreme_, so a service that only parses
+  certificates pulls in no operation provider at all
 
 ## Pick your module
 
 | Module                                                                                    | Coordinates                                        | Use it when you need...                                                                     |
 |-------------------------------------------------------------------------------------------|----------------------------------------------------|---------------------------------------------------------------------------------------------|
-| [Indispensable](https://a-sit-plus.github.io/signum/indispensable/)                       | `at.asitplus.signum:indispensable:4.0.0`           | keys, signatures, algorithm identifiers, X.509 certificates and CSRs                        |
-| [Indispensable PKIX](https://a-sit-plus.github.io/signum/indispensable-pkix/)             | `at.asitplus.signum:indispensable-pkix:4.0.0`      | typed certificate extensions, general names, distinguished names and trust anchors          |
-| [Indispensable Josef](https://a-sit-plus.github.io/signum/indispensable-josef/)           | `at.asitplus.signum:indispensable-josef:4.0.0`     | JWS, JWK, JWT and JWE data structures                                                       |
-| [Indispensable Cosef](https://a-sit-plus.github.io/signum/indispensable-cosef/)           | `at.asitplus.signum:indispensable-cosef:4.0.0`     | COSE_Sign1, COSE_Mac0, COSE_Key and CWT data structures                                     |
-| [Supreme](https://a-sit-plus.github.io/signum/supreme/)                                   | `at.asitplus.signum:supreme:1.0.0`                 | signing, verification, encryption, key agreement, HPKE and platform key stores (JVM, Android, iOS) |
+| [Indispensable](https://a-sit-plus.github.io/signum/indispensable/)                       | `at.asitplus.signum:indispensable`<br>[![indispensable version](https://img.shields.io/maven-central/v/at.asitplus.signum/indispensable?label=&logo=apachemaven&logoColor=white&labelColor=141c23&color=005b79)](https://central.sonatype.com/artifact/at.asitplus.signum/indispensable) [![Java 17+](https://img.shields.io/badge/-17%2B-ED8B00?logo=openjdk&logoColor=white&labelColor=141c23)](https://www.oracle.com/java/technologies/downloads/#java17) [![Android API 26+](https://img.shields.io/badge/-API_26%2B-37AA55?logo=android&logoColor=white&labelColor=141c23)](https://developer.android.com/tools/releases/platforms) [![iOS 15+](https://img.shields.io/badge/-15%2B-white?logo=apple&logoColor=white&labelColor=141c23)](https://support.apple.com/en-gb/108051) | keys, signatures, algorithm identifiers, X.509 certificates and CSRs                        |
+| [Indispensable PKIX](https://a-sit-plus.github.io/signum/indispensable-pkix/)             | `at.asitplus.signum:indispensable-pkix`<br>[![indispensable-pkix version](https://img.shields.io/maven-central/v/at.asitplus.signum/indispensable-pkix?label=&logo=apachemaven&logoColor=white&labelColor=141c23&color=005b79)](https://central.sonatype.com/artifact/at.asitplus.signum/indispensable-pkix) [![Java 17+](https://img.shields.io/badge/-17%2B-ED8B00?logo=openjdk&logoColor=white&labelColor=141c23)](https://www.oracle.com/java/technologies/downloads/#java17) [![Android API 26+](https://img.shields.io/badge/-API_26%2B-37AA55?logo=android&logoColor=white&labelColor=141c23)](https://developer.android.com/tools/releases/platforms) [![iOS 15+](https://img.shields.io/badge/-15%2B-white?logo=apple&logoColor=white&labelColor=141c23)](https://support.apple.com/en-gb/108051) | typed certificate extensions, general names, distinguished names and trust anchors          |
+| [Indispensable Josef](https://a-sit-plus.github.io/signum/indispensable-josef/)           | `at.asitplus.signum:indispensable-josef`<br>[![indispensable-josef version](https://img.shields.io/maven-central/v/at.asitplus.signum/indispensable-josef?label=&logo=apachemaven&logoColor=white&labelColor=141c23&color=005b79)](https://central.sonatype.com/artifact/at.asitplus.signum/indispensable-josef) [![Java 17+](https://img.shields.io/badge/-17%2B-ED8B00?logo=openjdk&logoColor=white&labelColor=141c23)](https://www.oracle.com/java/technologies/downloads/#java17) [![Android API 26+](https://img.shields.io/badge/-API_26%2B-37AA55?logo=android&logoColor=white&labelColor=141c23)](https://developer.android.com/tools/releases/platforms) [![iOS 15+](https://img.shields.io/badge/-15%2B-white?logo=apple&logoColor=white&labelColor=141c23)](https://support.apple.com/en-gb/108051) | JWS, JWK, JWT and JWE data structures                                                       |
+| [Indispensable Cosef](https://a-sit-plus.github.io/signum/indispensable-cosef/)           | `at.asitplus.signum:indispensable-cosef`<br>[![indispensable-cosef version](https://img.shields.io/maven-central/v/at.asitplus.signum/indispensable-cosef?label=&logo=apachemaven&logoColor=white&labelColor=141c23&color=005b79)](https://central.sonatype.com/artifact/at.asitplus.signum/indispensable-cosef) [![Java 17+](https://img.shields.io/badge/-17%2B-ED8B00?logo=openjdk&logoColor=white&labelColor=141c23)](https://www.oracle.com/java/technologies/downloads/#java17) [![Android API 26+](https://img.shields.io/badge/-API_26%2B-37AA55?logo=android&logoColor=white&labelColor=141c23)](https://developer.android.com/tools/releases/platforms) [![iOS 15+](https://img.shields.io/badge/-15%2B-white?logo=apple&logoColor=white&labelColor=141c23)](https://support.apple.com/en-gb/108051) | COSE_Sign, COSE_Sign1, COSE_Mac0, COSE_Key and CWT data structures                          |
+| [Supreme](https://a-sit-plus.github.io/signum/supreme/)                                   | `at.asitplus.signum:supreme`<br>[![supreme version](https://img.shields.io/maven-central/v/at.asitplus.signum/supreme?label=&logo=apachemaven&logoColor=white&labelColor=141c23&color=005b79)](https://central.sonatype.com/artifact/at.asitplus.signum/supreme) [![Java 17+](https://img.shields.io/badge/-17%2B-ED8B00?logo=openjdk&logoColor=white&labelColor=141c23)](https://www.oracle.com/java/technologies/downloads/#java17) [![Android API 30+](https://img.shields.io/badge/-API_30%2B-37AA55?logo=android&logoColor=white&labelColor=141c23)](https://developer.android.com/tools/releases/platforms) [![iOS 15+](https://img.shields.io/badge/-15%2B-white?logo=apple&logoColor=white&labelColor=141c23)](https://support.apple.com/en-gb/108051) | signing, verification, encryption, key agreement, HPKE and platform key stores (JVM, Android, iOS) |
 
-ASN.1 is handled by [awesn1](https://a-sit-plus.github.io/awesn1/); see the [ASN.1 page](https://a-sit-plus.github.io/signum/indispensable-asn1/)
-for how it fits together with Signum.
+Post-quantum signatures come as an add-on: `at.asitplus.signum:indispensable-mldsa` and
+`at.asitplus.signum:supreme-mldsa` bring ML-DSA to the data modules and to _Supreme_, and `josef-mldsa` and
+`cosef-mldsa` connect it to JOSE and COSE. The [ML-DSA page](https://a-sit-plus.github.io/signum/mldsa/) explains
+what runs where.
+
+ASN.1 lives in [awesn1](https://a-sit-plus.github.io/awesn1/). If you come from Signum 3.x, the
+[migration guide](https://a-sit-plus.github.io/signum/migration/#asn1-and-awesn1) shows what moved where.
 
 ## Get started
 
-Add the module(s) you need as a dependency, using the coordinates above. For example, _Supreme_ brings the data types
-along; it is all you need to create and verify signatures.
-
-Create a signer, sign, and verify:
+Add the modules you need, using the coordinates above. _Supreme_ brings _Indispensable_ along, so it is all you need
+to create a key, sign with it and verify the result:
 
 <!-- readme-slice:start -->
 ```kotlin
@@ -80,13 +76,16 @@ val result = verifier.verify(data, signature) // throws InvalidSignature if it d
 
 ## What Next
 
-The full manual has separate pages for each module, real-world examples, a feature matrix and the complete API docs:
+The [manual](https://a-sit-plus.github.io/signum/) has a page for each module, worked examples, a feature matrix and
+the complete API docs:
 
-- [Overview](https://a-sit-plus.github.io/signum/)
+- [Overview](https://a-sit-plus.github.io/signum/overview/)
 - [Examples](https://a-sit-plus.github.io/signum/examples/)
 - [Extensibility](https://a-sit-plus.github.io/signum/extensibility/)
 - [Feature Matrix](https://a-sit-plus.github.io/signum/features/)
 - [Indispensable](https://a-sit-plus.github.io/signum/indispensable/), [PKIX](https://a-sit-plus.github.io/signum/indispensable-pkix/), [Josef](https://a-sit-plus.github.io/signum/indispensable-josef/), [Cosef](https://a-sit-plus.github.io/signum/indispensable-cosef/), [Supreme](https://a-sit-plus.github.io/signum/supreme/)
+- [ML-DSA](https://a-sit-plus.github.io/signum/mldsa/) (post-quantum signatures add-on)
+- [Migrating from Signum 3.x](https://a-sit-plus.github.io/signum/migration/)
 - [Showcase App](https://a-sit-plus.github.io/signum/app/)
 - [API Docs](https://a-sit-plus.github.io/signum/dokka/)
 

@@ -23,18 +23,18 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.uuid.Uuid
 
 // --8<-- [start:ext-keystore-ios]
-class RecordingKeychainProvider : IosKeychainOperationsProvider { /* (1)! */
+/* (1)! */ class RecordingKeychainProvider : IosKeychainOperationsProvider {
     var keyRequests = 0
     val signers = mutableListOf<String>()
 
     override fun getOperationsBundle(config: IosSigningKeyConfiguration) =
-        SupremeIosKeychainOperationsProvider.getOperationsBundle(config)?.also { keyRequests++ } /* (2)! */
+        /* (2)! */ SupremeIosKeychainOperationsProvider.getOperationsBundle(config)?.also { keyRequests++ }
 
     override fun makeIosSigner(
         alias: String, publicKey: PublicKey, metadata: IosKeyMetadata, config: IosSignerConfiguration,
     ): IosSigner? =
         SupremeIosKeychainOperationsProvider.makeIosSigner(alias, publicKey, metadata, config)
-            ?.also { signers += alias } /* (3)! */
+            /* (3)! */ ?.also { signers += alias }
 }
 // --8<-- [end:ext-keystore-ios]
 
@@ -48,8 +48,8 @@ val IosKeychainProviderExamples by testSuite {
         val alias = "example-keychain-${Uuid.random()}"
         try {
             // --8<-- [start:ext-keystore-ios-use]
-            val created = PlatformSigningProvider.createSigningKey(alias) { ec { } } /* (1)! */
-            val loaded = PlatformSigningProvider.getSignerForKey(alias) /* (2)! */
+            /* (1)! */ val created = PlatformSigningProvider.createSigningKey(alias) { ec { } }
+            /* (2)! */ val loaded = PlatformSigningProvider.getSignerForKey(alias)
 
             val data = byteArrayOf(1, 2, 3)
             val signature = loaded.sign(data).signature

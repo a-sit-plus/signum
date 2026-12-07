@@ -139,6 +139,10 @@ updates, and platform or packaging changes (e.g. XCFramework exports).
 * Identifiers in backticks, written exactly as in the code.
 * Breaking changes discovered later (e.g. while writing the migration guide) are added too, so the changelog stays a
   complete record. The [migration guide](docs/docs/migration.md) explains them; the changelog lists them.
+* **Changelog and migration guide divide the work.** The changelog is the concise record: one line per change, what
+  changed and what replaces it. The migration guide holds the explanations, examples and full rename tables. Don't
+  copy guide content into the changelog; link to the guide instead. When the two disagree, check the code and fix
+  whichever is wrong.
 * Edit only the root `CHANGELOG.md`. `docs/docs/CHANGELOG.md` is a generated copy (`copyChangelog`, git-ignored).
 
 ## Documentation
@@ -204,6 +208,11 @@ Examples are ordinary [TestBalloon](https://github.com/infix-de/testBalloon) tes
   sources; never weaken it.
 * Both tabs of a pair are functionally equivalent: same data, key types and sizes, same formatting, annotations on the
   same lines, named arguments on both sides or neither. No assertions and no built-in curve constants in either tab.
+* The guide has two audiences: people, and the coding assistants they hand the migration to. So it states everything
+  outright: the fate of every old name (the status words **Breaks**, **Deprecated** / **Deprecated alias** and
+  **Compiles**, defined in "Reading This Guide"), the package of every moved type, and every behaviour change the
+  compiler does not catch. It never relies on an IDE quick fix. The folded box "For LLMs and agents" explains how the
+  Markdown source embeds code, tabs and folded tables; keep it in step when the page's structure changes.
 
 ### Gradle Tasks
 
@@ -247,22 +256,73 @@ For text-only changes, after one `mkDocsPrepare`, running `python3 -I docs/tools
 
 The manual reads as one voice. Before editing a page, read it and one or two neighbouring pages.
 
-* **Tone:** direct and confident. Second person for instructions, "we" for the authors. Short paragraphs (1–4
-  sentences). Exclamation marks and humour sparingly, never in warnings or security-relevant statements.
+The voice is that of the people who built _Signum_, explaining it to a colleague: "we" for the authors, "you" for the
+reader. It is opinionated where we have an opinion, and it says why. The danger is never too much character, but
+prose that reads like a specification. Two examples of the difference:
+
+* Flat: "Registering providers after startup is supported on a best-effort basis." Ours: "So yes, you can register
+  providers after startup. Please don't. Late registration works on a best-effort basis only."
+* Flat: "The Secure Enclave supports the following algorithms: P-256, ML-DSA-65, ML-DSA-87." Ours: "Officially,
+  P-256 for EC keys, plus ML-DSA-65 and ML-DSA-87 on iOS 26 and later. That's it."
+
+The rules:
+
+* **Tone:** direct and confident. Short paragraphs (1–4 sentences), one idea each, active voice ("_Supreme_ generates
+  the nonce", not "a nonce is generated").
+* **Humour is part of the voice, not an optional extra.** Prefer the sentence with character over the neutral one,
+  and write like someone who enjoys the subject: wry remarks about platform quirks and design choices, playful
+  example data, a punchy aside ("P-256, and that's it."). Most pages earn a few of these; a page without any is
+  probably too flat. Humour never obscures a fact, never replaces an explanation, and never makes an unbacked claim
+  ("the best", "in the known universe"). Emoji and "magic" are out; "just works" may appear once in the whole manual.
+* **Contractions** belong to the voice's asides, imperatives and punchlines ("That's it.", "Please don't.",
+  "Don't re-encode the protected header"). Explanations and statements of fact spell them out ("does not", "cannot",
+  "is not").
+* **Lead with the point.** A section opens with what the reader gets or can do, then shows how. Explain the reasoning
+  behind design decisions and trade-offs ("we keep the signature input because you need it again to serialize").
+* **Be honest about limits.** Name what a platform cannot do and what _Signum_ does about it, plainly ("iOS has no key
+  attestation, so we build one on App Attest").
+* **Warnings** carry a descriptive title that states the pitfall (`!!! warning "The Secure Enclave knows few
+  algorithms"`), not the bare admonition type. The body says what goes wrong and what to do instead. Bold marks the
+  single thing a reader must not miss, at most once per paragraph. Exclamation marks are rare.
+* **Annotations** (the numbered lists under code) say what a line does and why, in one or two sentences. They do not
+  repeat the code in words.
+* **Avoid:** "simply", "just" as a minimizer, "straightforward", "it is possible to", "note that", "as can be seen",
+  "utilize", "in order to", and "here" or "click here" as link text: a link names its target. No dates ("as of 2025")
+  and no "currently" for things that are not about to change.
 * **Spelling:** British English with Oxford `-ize` (initialize, serialization; but behaviour, colour, licence as a
   noun, analyse). Never respell identifiers, product names or spec titles.
 * **Names:** module names in italics in prose: _Supreme_, _Indispensable_, _Indispensable PKIX_, _Indispensable
   Josef_, _Indispensable Cosef_. _Warden Supreme_ in full. awesn1 in lower case. Identifiers always in backticks.
-* **Terminology:** *semantic class*, *representation*, *wire model*, *platform type*, as defined on the overview page.
+* **Terminology:** *semantic class*, *representation*, *wire model*, *platform type*, as defined in
+  [Semantic Data Classes vs. Representations](docs/docs/indispensable.md#semantic-data-classes-vs-representations).
+  Providers are qualified by what they contribute: *semantic type provider*, *representation provider*,
+  *operation provider* and *platform mapping provider*, as defined in the [Terminology](docs/docs/extensibility.md#terminology)
+  section of the extensibility page. An unqualified *provider* can be any combination of these.
 * **Headings** in Title Case (with lower-case short words: "Using it in your Projects"). Renaming a heading changes
   its anchor, so check incoming links.
 * **Admonitions:** `tip` (pointers, recommended practice), `note`, `info` (background), `warning` (pitfalls,
-  platform limits), `danger` (insecure demonstration code), `bug` (platform bugs), `abstract`. `inline end` variants
-  sit directly before the fence they accompany.
+  platform limits), `danger` (insecure demonstration code), `bug` (platform bugs), `abstract` (folded reference
+  material, see below). `inline end` variants sit directly before the fence they accompany. An admonition body is no
+  wall of text: past three sentences, split it into short paragraphs or a list.
+* **Folded reference material:** exhaustive tables that a reader looks things up in rather than reads (every rename,
+  every moved package, every changed function) go into a collapsed `??? abstract` admonition. A short visible summary
+  precedes it, naming the changes most readers will meet, so that the page reads well with every box closed. The
+  title says what is inside ("Every moved type, from its old package to its new one"), never "Full list" or
+  "Details".
+* **Table layout:** a table whose first column carries the content and whose other columns are short goes inside
+  `<div class="sg-table-fill" markdown>`, which stretches it to the content width and gives the first column the
+  extra space. `<div class="sg-nowrap-code" markdown>` keeps code in table cells from breaking mid-word.
 * **Links:** relative Markdown links between pages (`features.md#supported-algorithms`), and
   `dokka/<module>/index.html`-relative links into the API docs. Both must resolve under `--strict`.
 * **Present tense** for current behaviour; past tense only for legacy behaviour in the migration guide.
-* Theme: the site is dark-only (`asp-dark` in `docs/mkdocs.yml`, styles in `docs/docs/stylesheets/extra.css`).
+* Theme: the site is dark only (`asp-dark` in `docs/mkdocs.yml`); there is no light scheme. Styles are in
+  `docs/docs/stylesheets/extra.css`. Headings, tabs, navigation and buttons use Play (bundled in `docs/docs/fonts`,
+  SIL Open Font License), body text Roboto, code Fantasque. Keep it flat: rounded corners, no shadows, glows or
+  gradients. A top-level heading gets a rounded underline unless the page opens with a module logo.
+  A page may open with one lead paragraph, marked `{ .sg-lead }`, set slightly larger. Long introductions are split
+  under `###` headings rather than packed into bold-led paragraphs.
+* The landing page `docs/docs/index.md` is not in the nav. It hides navigation and table of contents and loads
+  `docs/docs/stylesheets/landing.css`. The manual starts at `overview.md`.
 
 ### Checklist for a Pull Request
 

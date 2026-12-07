@@ -264,7 +264,10 @@ data class JweHeader(
     val certificateSha256Thumbprint: ByteArray? = null,
 ) {
 
-    @Deprecated("To be removed in next release")
+    @Deprecated(
+        "Use joseCompliantSerializer directly; to be removed in the next release",
+        ReplaceWith("joseCompliantSerializer.encodeToString(this)", "at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer", "kotlinx.serialization.encodeToString")
+    )
     fun serialize() = joseCompliantSerializer.encodeToString(this)
 
     override fun equals(other: Any?): Boolean {
@@ -330,7 +333,10 @@ data class JweHeader(
 
     companion object {
 
-        @Deprecated("To be removed in next release")
+        @Deprecated(
+            "Use joseCompliantSerializer directly; to be removed in the next release",
+            ReplaceWith("joseCompliantSerializer.decodeFromString<JweHeader>(it)", "at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer", "kotlinx.serialization.decodeFromString")
+        )
         @Throws(Throwable::class)
         fun deserialize(it: String) =
             joseCompliantSerializer.decodeFromString<JweHeader>(it)

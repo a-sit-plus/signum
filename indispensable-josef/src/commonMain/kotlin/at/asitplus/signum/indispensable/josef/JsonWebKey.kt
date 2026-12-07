@@ -213,7 +213,10 @@ data class JsonWebKey(
     }
 
 
-    @Deprecated("To be removed in next release")
+    @Deprecated(
+        "Use joseCompliantSerializer directly; to be removed in the next release",
+        ReplaceWith("joseCompliantSerializer.encodeToString(this)", "at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer", "kotlinx.serialization.encodeToString")
+    )
     fun serialize() = joseCompliantSerializer.encodeToString(this)
 
     val didEncoded: String? by lazy { catchingUnwrapped { toPublicKey().didEncoded }.getOrNull() }
@@ -341,7 +344,10 @@ data class JsonWebKey(
      */
     companion object {
 
-        @Deprecated("To be removed in next release")
+        @Deprecated(
+            "Use joseCompliantSerializer directly; to be removed in the next release",
+            ReplaceWith("joseCompliantSerializer.decodeFromString<JsonWebKey>(it)", "at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer", "kotlinx.serialization.decodeFromString")
+        )
         @Throws(Throwable::class)
         fun deserialize(it: String): JsonWebKey =
             joseCompliantSerializer.decodeFromString<JsonWebKey>(it)

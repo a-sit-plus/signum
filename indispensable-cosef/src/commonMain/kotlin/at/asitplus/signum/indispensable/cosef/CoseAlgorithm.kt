@@ -53,7 +53,7 @@ interface CoseAlgorithm {
      */
     val coseValue: Int
 
-    @Deprecated("Use value instead", ReplaceWith("coseValue"))
+    @Deprecated("Use coseValue instead", ReplaceWith("coseValue"))
     val value get() = coseValue
 
     /** COSE algorithms that provide data integrity: the union of [CoseAlgorithm.Signature] and [CoseAlgorithm.MAC] algorithms. */

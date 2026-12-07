@@ -11,7 +11,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
   (cryptographically equal algorithm, ECDSA key on a curve both algorithms admit, RSA key of at least the minimum size)
 * Add ML-DSA-65 and ML-DSA-87 formats on all Indispensable targets via `indispensable-mldsa` and
   signature operations for JVM, Android and iOS via `supreme-mldsa`, which brings `indispensable-mldsa`
-  and `supreme` with it.
+  and `supreme` with it. Call `Signum.installIndispensableMlDsa()` or `Signum.installSupremeMlDsa()` before use.
     * Publish `indispensable-mldsa`, `supreme-mldsa`, `josef-mldsa` and `cosef-mldsa` with their own version
       (`mldsaVersion`, starting at 0.1.0), depending on the matching `indispensable`, `indispensable-josef`,
       `indispensable-cosef` and `supreme` versions.
@@ -38,7 +38,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       it, and JCA private keys convert to and from it.
     * Sign and generate keys in memory with Bouncy Castle on the JVM and Android (`supreme-mldsa` depends on it there),
       and with CryptoKit on iOS (iOS 26 and later). Verify with the platform's ML-DSA where available (Android 17 and
-      later, JDK 24 and later), and with Bouncy Castle otherwise.
+      later, JDK 24 and later), and with Bouncy Castle otherwise; on iOS, verification needs iOS 26 and later.
     * Create persistent ML-DSA keys with the `mlDsa` signing-key option in the Android Keystore (Android 17 and later),
       the iOS Keychain (through CryptoKit) and `JKSProvider`.
     * On iOS, CryptoKit restores private keys only from their seed: `signerFor` and
@@ -54,8 +54,12 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 
 * Replace `indispensable-asn1` and `indispensable-oids` with the external [awesn1](https://a-sit-plus.github.io/awesn1/)
   library (**breaking**): _Indispensable_ exposes `at.asitplus.awesn1:crypto`, `at.asitplus.awesn1:oids` and
-  `at.asitplus.awesn1:kxs-io` as API dependencies, and the old artefacts are no longer published
-* Remove the unused `kotlinx-datetime` exports from Signum XCFrameworks (**breaking**)
+  `at.asitplus.awesn1:kxs-io` as API dependencies, and the old artefacts are no longer published. Packages move from
+  `at.asitplus.signum.indispensable.asn1` to `at.asitplus.awesn1`, and some members are renamed (e.g. `BitSet.from` is
+  `BitSet.fromBytes`; the `…Safe` variants returning `KmmResult` are gone), as are 22 generated OID constants (e.g.
+  `curveEd25519` is `ed25519`; `KnownOIDs.Camerfirma_EV_policy` and `KnownOIDs.digiCertEVCert` now name different OIDs)
+* Remove the unused `kotlinx-datetime` exports from Signum XCFrameworks (**breaking**); _Indispensable_ exports awesn1
+  `crypto` and `oids` instead of `indispensable-asn1` and `indispensable-oids`
 * Move `InvalidSignature` from Supreme (`at.asitplus.signum.supreme.sign`) to Indispensable (`at.asitplus.signum.indispensable.sign`), so that all signature verifiers, including third-party providers, share one failure type; a deprecated typealias remains in Supreme
 * Publish `javadoc` jars that only contain a README linking to the hosted API docs, to save space
 * Make signer and verifier lookup `suspend`, so that providers can be backed by asynchronous or remote services (**breaking**):
@@ -72,13 +76,13 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Add `IosSigner.authenticationTimeout`, the key's authentication reuse window
     * Roll back persisted Keychain items when key creation fails. Apps and extensions sharing a Keychain access group must coordinate concurrent creation of the same alias.
 * Android Keystore:
-    * StrongBox `PREFERRED` keeps keys out of StrongBox (TEE, or software if `backing` allows) unless every StrongBox supports them (EC on P-256 or
-      RSA 2048 with public exponent 65537, with SHA-256 or no digest). StrongBox may create other keys and then refuse to
+    * StrongBox `PREFERRED` keeps keys out of StrongBox (TEE, or software if `backing` allows) unless every StrongBox supports them (EC on P-256
+      with SHA-256 or no digest, or RSA 2048 with public exponent 65537 and SHA-256). StrongBox may create other keys and then refuse to
       use them, as Titan M2 does for SHA-512 RSA signing. Use `REQUIRED` to put such keys into StrongBox anyway
     * Roll back Android Key Store entries left by failed key creation
 * Rework `indispensable-josef` (**breaking**):
     * Remove monolithic `JwsHeader` implementation; replaced by `JwsHeader` interface
-    * Remove deprecated `JwsSigned` (use `JwsCompact`), `JsonWebToken`, and related JWT/attestation models
+    * Remove the deprecated `JwsSigned` (use `JwsCompact`), as well as `JsonWebToken` and the related JWT and attestation models (implement `JwtPayload`)
     * Separate decoded `JwsCompact<H, P>`, `JwsFlattened<H, P>`, and `JwsGeneral<H, P>` views (replacing `JwsTyped<J, P>` and its `JwsCompactTyped`, `JwsFlattenedTyped` and `JwsGeneralTyped` aliases) from `JwsRaw` and nested `.Raw` wire representations, allowing raw parsing of custom headers and unsupported algorithms
     * Replace `JwsHeader.Part` and `protectedHeader` constructor parameters with `JwsHeaderWrapped<H>` for combined headers and protected/unprotected member placement; it validates the placement of and references in `crit`
     * Typed access now uses `.typed<H, P>()`; add `JwsTypedSerializerTemplate`, which takes header and payload serializers and creates concrete serializers through `jwsCompactSerializer()`, `jwsFlattenedSerializer()`, and `jwsGeneralSerializer()`
@@ -107,8 +111,8 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       `NoSuchElementException`. `JwaSerializer` decodes identifiers contributed by a provider (e.g. `ML-DSA-65` once
       `josef-mldsa` is installed) to the provider's value instead of `JsonWebAlgorithm.UNKNOWN`, which changes the
       `algorithm` and the equality of a decoded `JsonWebKey`
-    * `JwsRaw.getSignature` throws `SerializationException` instead of `IllegalArgumentException` for malformed
-      signatures, such as an ECDSA signature of the wrong length
+    * `JWS.getSignature` becomes `JwsRaw.getSignature`, returns a `Signature` and throws `SerializationException`
+      instead of `IllegalArgumentException` for malformed signatures, such as an ECDSA signature of the wrong length
     * Deprecate `JwsAlgorithm.Signature.digest`; use `algorithm.preHashedSignatureFormat`
     * `JwsSigner` maps every signer's algorithm to JWS when it is constructed, so register JWS signature providers
       before constructing it
@@ -125,8 +129,9 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       before signature algorithms)
     * `SignatureAlgorithm.toCoseAlgorithm()` throws `UnsupportedCryptoException` for RSA-PSS with non-default
       parameters, instead of mapping it to `PS256`, `PS384` or `PS512` by digest
-    * `COSE.getSignature` throws `SerializationException` instead of `IllegalArgumentException` for malformed signature
-      values; a missing or non-signature algorithm still throws `IllegalArgumentException`
+    * Add `COSE.getSignature`, which decodes a signature value for the header's algorithm and throws
+      `SerializationException` for malformed values and `IllegalArgumentException` for a missing or non-signature
+      algorithm
     * `PublicKey.toCoseKey(algorithm)` accepts every COSE signature algorithm for RSA as the algorithm of an RSA key,
       including those of providers
     * `CoseHeaderWrapped` checks that the header serializer preserves the algorithm identifier (`coseValue`), not the
@@ -202,18 +207,21 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Non-finite and out-of-range values are rejected with a `SerializationException`
     * The deprecated `at.asitplus.signum.indispensable.cosef.InstantLongSerializer` now delegates to `at.asitplus.signum.indispensable.io.InstantLongSerializer`
 * Retire `EphemeralKey` (**breaking**): use `Signer.Ephemeral` instead
-* Remove `KmmResult` wrappers from key and algorithm conversions (including specialized-key conversions), JOSE and COSE codecs, and encryption and decryption (**breaking**). These APIs return values directly and throw on failure. Remove the corresponding `getOrThrow()` calls.
+* Remove `KmmResult` wrappers from key and algorithm conversions (including specialized-key and JCA conversions), signer and verifier creation, verification, private-key export, signing certificates and CSRs, digests, MACs, key derivation, key agreement, JOSE and COSE codecs, and encryption and decryption (**breaking**). These APIs return values directly and throw on failure. Remove the corresponding `getOrThrow()` calls.
 * Compile with Kotlin's return value checker (`-Xreturn-value-checker=full`) instead of relying on `KmmResult`: Signum's API is marked must-use, and functions whose result may be ignored, such as `SignatureVerifier.verify`, carry `@IgnorableReturnValue`. Enable `-Xreturn-value-checker=check` in your build to get warnings for ignored results
-* Change `Base64Strict` and `Base64UrlStrict` to no longer be lenient during de-/encoding.
+* Change `Base64Strict` and `Base64UrlStrict` to no longer be lenient during de-/encoding: decoding rejects whitespace (**breaking**)
 * Extend provider contracts for custom curves, ECDH and signature verification. Allow external symmetric and asymmetric encryption algorithm types with their own operations.
 * Reshape the core data types (**breaking**; deprecated typealiases remain where noted):
-    * `CryptoPublicKey`, `CryptoPrivateKey` and `CryptoSignature` become the interfaces `PublicKey`, `PrivateKey` and `Signature`, with `EcdsaPublicKey`/`RsaPublicKey`, `EcdsaPrivateKey`/`RsaPrivateKey` and `EcdsaSignature`/`RsaSignature` in `at.asitplus.signum.indispensable.sign` (deprecated typealiases remain). Keys and signatures are no longer kotlinx-serializable
+    * `CryptoPublicKey`, `CryptoPrivateKey` and `CryptoSignature` become the interfaces `PublicKey`, `PrivateKey` and `Signature`, with `EcdsaPublicKey`/`RsaPublicKey`, `EcdsaPrivateKey`/`RsaPrivateKey` and `EcdsaSignature`/`RsaSignature` in `at.asitplus.signum.indispensable.sign` (deprecated typealiases remain). `Signature` is no longer kotlinx-serializable (`CryptoSignatureSerializer` is removed)
+    * `SignatureAlgorithm` moves to `at.asitplus.signum.indispensable.sign`, `Digest` to `…indispensable.digest`, and `HMAC` and `MessageAuthenticationCode` to `…indispensable.mac`, without aliases
     * `SignatureAlgorithm.ECDSA`/`.RSA` become `EcdsaAlgorithm`/`RsaAlgorithm` in `at.asitplus.signum.indispensable.sign` (deprecated typealiases and `ECDSAwithSHA*`/`RSAwithSHA*` constants remain); `RSAPadding` (signatures) becomes `RsaAlgorithm.Padding`
     * Remove `X509SignatureAlgorithm`, `X509SignatureAlgorithmDescription` and `DataIntegrityAlgorithm`. Use `SignatureAlgorithm` directly, with `.asn1` and `SignatureAlgorithm.fromAsn1(…)`
     * `Digest`, `HMAC`, `HKDF` and `PBKDF2` are no longer enums; `Digest` is an interface with `WellKnownDigest` for the built-ins, and `MessageAuthenticationCode` and `KDF` are open interfaces. Constants such as `Digest.SHA256`, `HMAC.SHA256` and `HKDF.SHA256` still compile, but `values()`, `ordinal` and exhaustive `when` are gone
-    * `ECCurve` is an interface (built-ins via `ECCurve.SECP_256_R_1` etc.), and `ECPoint` becomes `ShortWeierstrassCurve.Point`
+    * `ECCurve` is an interface (built-ins via `ECCurve.SECP_256_R_1` etc.). The point API of the sealed class `ECPoint` moves to `ShortWeierstrassCurve.Point`; `ECPoint` is a marker interface
     * `SymmetricEncryptionAlgorithm<A, I, K>` becomes `SymmetricEncryptionAlgorithm<A, I>`, and `SymmetricKey` and `SealedBox` take the algorithm type as their only type parameter; `KeyType` has been removed
     * Remove `CryptoException`; `UnsupportedCryptoException` now extends `UnsupportedOperationException` and `CryptoOperationFailed` extends `RuntimeException`
+    * PKCS#1, SEC1 and PKCS#8 encodings move behind `.asn1` and `fromAsn1` (e.g. `RsaPublicKey.fromAsn1.PKCS1(…)`, `rsaKey.asn1.pkcs1`, `EcdsaPrivateKey.fromAsn1.SEC1(…)`, `ecKey.asn1.sec1`), replacing `fromPKCS1encoded`, `pkcsEncoded`, `asPKCS1`, `FromPKCS1`, `asSEC1`, `FromSEC1`, `asPKCS8` and `FromPKCS8`. The `encodeCurve` and `encodePublicKey` flags of EC private keys are removed, and so are `CryptoSignature.x509Encoded` and `fromX509Encoded`
+    * JCA conversions return values directly: `toCryptoPublicKey()` and `toCryptoPrivateKey()` on JCA keys become `toPublicKey()` and `toPrivateKey()` (deprecated aliases remain), and the `getJcaPublicKey()` and `fromJcaPublicKey(…)` aliases are removed
 * Certificates and CSRs (**breaking**):
     * New module `indispensable-pkix` with typed certificate extensions, general names, X.500 attributes, trust anchors, trust stores and certificate validation interfaces. Call `Signum.installPkix()` to decode these into their typed classes; otherwise, they are retained as generic values
     * Decode PKIX `OtherName` values through ordered provider dispatch, and retain unrecognized ASN.1 values as generic DER data
@@ -222,9 +230,11 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Add `Name.commonNames` to read the common names of a distinguished name
     * Add `Certificate.findExtension<T>()` to look up a typed extension
     * `Certificate.toJcaCertificate()` returns the JCA certificate directly, and `toKmpCertificate()` is defined on `java.security.cert.Certificate`
+    * Remove `X509Certificate.decodeFromByteArray` (use `Certificate.fromAsn1`), `rawTbsCertificate`, `rawSignatureAlgorithm`, `rawSignature`, `decodedSignature` and `decodedPublicKey`. `TbsCertificate.extensions` is non-null (empty if absent), and `issuerUniqueID` and `subjectUniqueID` are `ByteArray`s. Decoding rejects certificates whose outer signature algorithm differs from the TBS certificate's
     * Remove `SubjectAltNameImplicitTags`, `Asn1BitStringSerializer` and `ListSerializerTemplate`
 * Signing and verification (**breaking**):
-    * Signing and verification types (`Signer`, `SignatureVerifier`, `SignatureResult`, `SignatureInput`, `verifierFor`, `signerFor`, `makeVerifier`, signing of `TbsCertificate`s and `TbsCertificationRequest`s) move from Supreme to `at.asitplus.signum.indispensable.sign`; deprecated typealiases remain in Supreme for `Signer`, `SignatureResult`, `UserInitiatedCancellation` and `UnlockFailed`
+    * Signing and verification types (`Signer`, `SignatureResult`, `SignatureInput`, `verifierFor`, `signerFor`, `makeVerifier`, signing of `TbsCertificate`s and `TbsCertificationRequest`s) move from Supreme to `at.asitplus.signum.indispensable.sign`; deprecated typealiases remain in Supreme for `Signer`, `SignatureResult`, `UserInitiatedCancellation` and `UnlockFailed`. Supreme's `Verifier` becomes `SignatureVerifier`, without an alias
+    * `Signer.sign(ByteArray)` and `sign(Sequence<ByteArray>)` become extension functions (import `at.asitplus.signum.indispensable.sign.sign`). The `SignatureResult` helpers `signatureOrNull`, `isSuccess`, `asKmmResult()`, `modify` and `FromException` are removed
     * Remove `SignatureResult.Error`: unexpected signing failures are thrown. `UserInitiatedCancellationReason` becomes `UserInitiatedCancellation`
     * `exportPrivateKey()` is only available on `Signer.WithExportableKey`
     * Remove `PlatformVerifier`, `KotlinVerifier`, their configuration and `Signer.makePlatformVerifier`; verifiers are selected through providers and configured with `VerifierConfiguration`, and `platformVerifierFor` is a deprecated alias of `verifierFor`
@@ -232,6 +242,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * `Signer.Ephemeral`, `Signer.WithExportableKey.exportPrivateKey`, `SignatureVerifier.verify`, `SignatureInput.convertTo`, `digest`, `mac`, `ECDH.Ephemeral` and the HPKE operations are now `suspend` (signing of `TbsCertificate`s and `TbsCertificationRequest`s, `deriveKey` and `keyAgreement` already were)
     * DSL types move to `at.asitplus.signum.dsl`, and the DSL accessors (`ec`, `rsa`, `hardware`, `purposes`, …) are extension properties that need to be imported from there
     * `Signum.installSupreme()` must be called before using any Supreme operation
+    * Ephemeral RSA signers default to SHA-512 instead of SHA-256, and RSA keys of signing providers to SHA-384 instead of SHA-256 (`SigningKeyConfiguration.RSAConfiguration.digests`); `JKSProvider` signers still default to SHA-256
     * `JKSProvider` is now also available on Android
     * Fix ECDSA verification on JVM, Android and iOS accepting zero-padded IEEE P1363 signatures (e.g. a curveless COSE
       `ES256` signature with 33-byte scalars): every built-in ECDSA verifier now throws `InvalidSignature` for an
@@ -250,7 +261,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Route typed SPKI conversion for non-built-in EC curves through registered public-key codecs
     * Select ECDH-capable provider results for ephemeral ECDH and private-key agreement. Fall back to the built-in NIST JCA mapping when registered providers decline.
     * Add `SignatureAlgorithm.equalsCryptographically` and `cryptographicHashCode`, which ignore format-specific metadata such as an ECDSA required curve. Certificates and CSRs compare and hash their signature algorithms this way, so values signed with a curve-bound signer equal their decoded X.509 form, and decoded `TbsCertificate`s can be signed and verified with curve-bound signers and verifiers
-    * Preserve unsupported PKCS#8 as byte-exact `PrivateKey.Unknown` values.
+    * Preserve unsupported PKCS#8 as byte-exact `PrivateKey.Unknown` values, and unsupported SubjectPublicKeyInfo as `PublicKey.Unknown`, instead of throwing (**breaking**)
     * Add `JavaKeyStoreOperationsProvider` (with `suspend` `createKeyPair` and `getJKSSigner`) for further key types in `JKSProvider`. JKS publishes an alias after key creation and signer resolution succeed, and concurrent creates for the alias preserve the first successful entry.
 * Provider-backed `entries` (**breaking**):
     * Remove the `Enumerable` marker interface. `Enumeration<out T>` now means "currently known values" (built-ins plus registered providers' contributions, not exhaustive), returns `Set<T>`, and may be provider-backed. Providers that fail non-fatally while contributing `entries` are skipped
@@ -279,7 +290,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Authenticate an empty protected header received as an empty map (`h'A0'`) as the zero-length byte string, as RFC 9052 Sections 3 and 4.4 and the cose-wg examples do, and keep the `h'A0'` on the wire ([#570](https://github.com/a-sit-plus/signum/issues/570))
     * Check both buckets over all labels, including undeclared ones: reject duplicate labels, bucket overlaps, non-protected or dangling `crit` references, `IV` with `Partial IV`, algorithm/curve/key-ID mismatches, and unprocessed critical parameters before signing
     * Add `CwtClaims` for application-owned CWT implementations; `CborWebToken` implements it
-    * Remove the legacy signed/MAC factories, `CoseSigned`, `CoseMac`, `CoseBytes`, `CoseInput` and `CoseHeaderSerializer`. See the [migration guide](https://a-sit-plus.github.io/signum/migration/#cose-indispensable-cosef)
+    * Remove the legacy signed/MAC factories, `CoseSigned`, `CoseMac`, `CoseBytes`, `CoseInput`, `CoseHeaderSerializer`, `CoseSignedSerializer` and `CoseMacSerializer` (use `CoseTypedSerializerTemplate`). See the [migration guide](https://a-sit-plus.github.io/signum/migration/#cose-indispensable-cosef)
 
 ## 3.26.0 / 0.16.0
 * Fix StrongBox `PREFERRED` actually preferring strongbox, which is now the default for HW-backed keys on Android

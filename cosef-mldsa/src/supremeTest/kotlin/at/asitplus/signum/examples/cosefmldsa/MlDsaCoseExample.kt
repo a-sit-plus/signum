@@ -4,10 +4,16 @@ package at.asitplus.signum.examples.cosefmldsa
 
 import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.mlDsa
+import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
 import at.asitplus.signum.indispensable.cosef.CoseHeader
+import at.asitplus.signum.indispensable.cosef.CoseKey
+import at.asitplus.signum.indispensable.cosef.CoseKeyType
 import at.asitplus.signum.indispensable.cosef.CoseSign1
 import at.asitplus.signum.indispensable.cosef.CoseSigner
+import at.asitplus.signum.indispensable.cosef.coseKey
+import at.asitplus.signum.indispensable.cosef.coseKid
+import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.signum.indispensable.cosef.mldsa.ML_DSA_87
 import at.asitplus.signum.indispensable.cosef.mldsa.installCosefMlDsa
 import at.asitplus.signum.indispensable.cosef.toCoseAlgorithm
@@ -59,5 +65,21 @@ val MlDsaCoseExample by testSuite {
             CoseAlgorithm.Signature.ML_DSA_87.verifierFor(signer.publicKey)
                 .verify(received.signatureInput() + 0.toByte(), received.signature)
         }
+    }
+
+    test("cosef-mldsa-akp: an ML-DSA public key travels as an AKP COSE_Key") {
+        val signer = Signer.Ephemeral { mlDsa { parameterSet = MlDsaParameterSet.ML_DSA_87 } }
+
+        // --8<-- [start:cosef-mldsa-akp]
+        /* (1)! */ val coseKey: CoseKey = signer.publicKey.coseKey
+        /* (2)! */ val published: CoseKey = coseKey.copy(keyId = coseKey.coseKeyThumbprint())
+        /* (3)! */ val received: PublicKey = published.toPublicKey()
+        // --8<-- [end:cosef-mldsa-akp]
+        coseKey.type shouldBeSameInstanceAs CoseKeyType.AKP
+        coseKey.algorithm shouldBeSameInstanceAs CoseAlgorithm.Signature.ML_DSA_87
+        received shouldBe signer.publicKey
+        received.coseKid shouldBe published.keyId
+        val bytes = coseCompliantSerializer.encodeToByteArray(CoseKey.serializer(), published)
+        coseCompliantSerializer.decodeFromByteArray(CoseKey.serializer(), bytes).toPublicKey() shouldBe signer.publicKey
     }
 }

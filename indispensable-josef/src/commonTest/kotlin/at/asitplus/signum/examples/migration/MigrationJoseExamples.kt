@@ -10,8 +10,8 @@ import at.asitplus.signum.indispensable.josef.JwsAlgorithm
 import at.asitplus.signum.indispensable.josef.JwsCompact
 import at.asitplus.signum.indispensable.josef.JwsSigner
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
+import at.asitplus.signum.indispensable.josef.jsonWebKey
 import at.asitplus.signum.indispensable.josef.jwkId
-import at.asitplus.signum.indispensable.josef.toJsonWebKey
 import at.asitplus.signum.indispensable.sign.Signer
 import at.asitplus.signum.supreme.installSupreme
 import de.infix.testBalloon.framework.core.testSuite
@@ -73,7 +73,7 @@ val MigrationJoseExamples by testSuite {
         val publicKey: PublicKey = Signer.Ephemeral { ec { } }.publicKey
 
         // --8<-- [start:migration-jwk]
-        /* (1)! */ val jwk: JsonWebKey = publicKey.toJsonWebKey(keyId = "signing-key-1")
+        /* (1)! */ val jwk: JsonWebKey = publicKey.jsonWebKey.copy(keyId = "signing-key-1")
         /* (2)! */ val restored: PublicKey = jwk.toPublicKey()
         /* (3)! */ val keyId: String? = restored.jwkId
         // --8<-- [end:migration-jwk]

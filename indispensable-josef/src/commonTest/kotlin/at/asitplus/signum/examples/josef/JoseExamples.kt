@@ -17,6 +17,7 @@ import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -41,6 +42,10 @@ data class AppHeader(
 }
 // --8<-- [end:josef-jws-custom-header]
 
+/** The P-256 key of RFC 7517 Appendix A.1, with the `use` and `kid` its publisher gave it. */
+private const val receivedJwk = """{"kty":"EC","crv":"P-256","x":"MKBCTNIcKUSDii11ySs3526iDZ8AiTo7Tu6KPAqv7D4",""" +
+        """"y":"4Etl6SRW2YiLUrN5vfvVHuhp7x8PxltmWWlbbM4IFyM","use":"enc","kid":"1"}"""
+
 private const val receivedJwe =
     "eyJhbGciOiJBMTI4S1ciLCJlbmMiOiJBMTI4Q0JDLUhTMjU2In0." +
             "6KB707dM9YTIgHtLvtgWQ8mKwboJW3of9locizkDTHzBC2IlrT1oOQ." +
@@ -55,7 +60,7 @@ val JoseExamples by testSuite {
         val publicKey: PublicKey = Signer.Ephemeral { ec {} }.publicKey
 
         // --8<-- [start:josef-jwk-from-key]
-        val jwk: JsonWebKey = publicKey.toJsonWebKey(keyId = "signing-key-1")
+        /* (1)! */ val jwk: JsonWebKey = publicKey.jsonWebKey.copy(keyId = "signing-key-1")
         // --8<-- [end:josef-jwk-from-key]
         jwk.type shouldBe JwkType.EC
         jwk.keyId shouldBe "signing-key-1"
@@ -69,20 +74,33 @@ val JoseExamples by testSuite {
         // --8<-- [end:josef-jwk-to-key]
         restored shouldBe publicKey
         restoredKeyId shouldBe "signing-key-1"
+        publicKey.jsonWebKey.keyId shouldBe null
+    }
+
+    test("a key decoded from a JWK keeps the JWK") {
+        val received: JsonWebKey = joseCompliantSerializer.decodeFromString(receivedJwk)
+
+        // --8<-- [start:josef-jwk-retained]
+        val publicKey: PublicKey = received.toPublicKey()
+        /* (1)! */ val forwarded: JsonWebKey = publicKey.jsonWebKey
+        // --8<-- [end:josef-jwk-retained]
+        forwarded shouldBeSameInstanceAs received
+        forwarded.publicKeyUse shouldBe "enc"
+        joseCompliantSerializer.encodeToString(forwarded) shouldBe joseCompliantSerializer.encodeToString(received)
     }
 
     test("JWK thumbprint") {
         val publicKey: PublicKey = Signer.Ephemeral { ec {} }.publicKey
 
         // --8<-- [start:josef-jwk-thumbprint]
-        val jwk = publicKey.toJsonWebKey(keyId = "signing-key-1")
+        val jwk = publicKey.jsonWebKey.copy(keyId = "signing-key-1")
         /* (1)! */ val thumbprint: String = jwk.jwkThumbprint
         /* (2)! */ val kid: String = thumbprint.substringAfterLast(':')
         // --8<-- [end:josef-jwk-thumbprint]
         thumbprint shouldStartWith "urn:ietf:params:oauth:jwk-thumbprint:sha-256:"
         kid.length shouldBe 43 // unpadded base64url of a SHA-256 digest
         // the thumbprint covers the required members only: key ID and other metadata are irrelevant
-        publicKey.toJsonWebKey(keyId = "something-else").jwkThumbprint shouldBe thumbprint
+        publicKey.jsonWebKey.copy(keyId = "something-else").jwkThumbprint shouldBe thumbprint
         jwk.toMinimalJsonWebKey().jwkThumbprint shouldBe thumbprint
     }
 
@@ -190,7 +208,7 @@ val JoseExamples by testSuite {
 
     test("JWKS serialization") {
         val keys = List(2) { Signer.Ephemeral { ec {} }.publicKey }.mapIndexed { index, key ->
-            key.toJsonWebKey(keyId = "key-$index")
+            key.jsonWebKey.copy(keyId = "key-$index")
         }
 
         // --8<-- [start:josef-jwks-serialize]

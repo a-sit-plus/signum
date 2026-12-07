@@ -15,14 +15,20 @@ data class JsonWebKeySet(
 ) {
 
     
-    @Deprecated("To be removed in next release")
+    @Deprecated(
+        "Use joseCompliantSerializer directly; to be removed in the next release",
+        ReplaceWith("joseCompliantSerializer.encodeToString(this)", "at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer", "kotlinx.serialization.encodeToString")
+    )
     @Throws(Throwable::class)
     fun serialize() =
         joseCompliantSerializer.encodeToString(this)
 
     companion object {
 
-        @Deprecated("To be removed in next release")
+        @Deprecated(
+            "Use joseCompliantSerializer directly; to be removed in the next release",
+            ReplaceWith("joseCompliantSerializer.decodeFromString<JsonWebKeySet>(it)", "at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer", "kotlinx.serialization.decodeFromString")
+        )
         @Throws(Throwable::class)
         fun deserialize(it: String) =
             joseCompliantSerializer.decodeFromString<JsonWebKeySet>(it)
