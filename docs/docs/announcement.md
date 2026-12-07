@@ -140,13 +140,16 @@ of its own that keeps embedded raw values byte-exact. The [JOSE](indispensable-j
 Some things did not make the cut for the alpha. We will address them in the coming releases.
 
 * **Not everything is a provider.** Symmetric and asymmetric encryption, key agreement other than ECDH, and HPKE are
-  closed to third-party providers.
+  closed to third-party providers. Some others might also have slipped through the cracks.
 * **JOSE and COSE have extensibility limits.** MAC, JWE, content encryption, hash and HPKE algorithms are fixed sets, and
   so are the JWK and COSE_Key types; keys of new schemes use the generic AKP key type. Parameters of unknown keys are
   lost on decoding. 
   We are working closely with kotlinx.serialization upstream to address remaining shortcomings in the CBOR format required to close these gaps on our end.
 * **Multiplatform Certificate validation has interfaces only.** You implement `CertificateValidator` and its siblings yourself; there
   is no built-in implementation yet, but we have one on the backburner.
+* **Hardening is an ongoing effort.** We have performed automated analyses of Signum 4's codebase and fixed what we found.
+  AI is _great_ at finding vulnerabilities and _suggesting_ fixes (looking at you, [Flawrence](https://github.com/mschwarzl/flawrence))
+  but thoroughly reviewing still consumes resources. Hence, expect ongoing hardening across upcoming releases.
 
 [Current Limitations](extensibility.md#current-limitations) has the complete list.
 
