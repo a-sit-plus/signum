@@ -28,7 +28,7 @@ Android and iOS. Add `at.asitplus.signum:supreme:<supremeVersion>` to your depen
 [overview](overview.md#using-it-in-your-projects)), and you're good to go.
 
 !!! tip "Extensible by design"
-    _Signum_ is open for extension: third-party libraries can add digests, MACs, KDFs, signature algorithms, keys, elliptic curves and platform key stores, and these integrate with the rest of _Signum_ exactly like the built-ins.
+    _Signum_ is open for extension: third-party libraries can add digests, MACs, KDFs, signature algorithms, keys, elliptic curves and platform key stores, and these integrate with the rest of _Signum_ like the built-ins.
     [Extensibility](extensibility.md) explains how, and the [cursory signature scheme](examples.md#bring-your-own-signature-scheme) walks through a complete one.
     Symmetric and asymmetric encryption, HPKE and key agreement other than ECDH do not plug in yet; see [current limitations](extensibility.md#current-limitations).
 
@@ -190,7 +190,7 @@ Here is key generation on each platform:
 
     1. `alias` names the key in the Keychain. `createSigningKey` generates the key and returns a signer for it.
     2. Only EC keys support the `keyAgreement` purpose, and it must be set at generation time. For EC keys, the Secure
-       Enclave officially knows P-256 and nothing else (P-384 works unofficially, see the
+       Enclave officially knows only P-256 (P-384 works unofficially, see the
        [feature matrix](features.md#ios-secure-enclave-keys)).
     3. `signing` defaults to `true`, `keyAgreement` to `false`. One key can do both.
     4. The `hardware` block configures the Secure Enclave. `PREFERRED` uses it if present and falls back to a software

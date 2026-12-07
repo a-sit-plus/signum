@@ -153,7 +153,7 @@ the algorithm constant fixes all of them. This example also selects Bouncy Castl
 
     1. Digest, mask generation function and its digest, all spelled out.
     2. Encryption takes the public key and the parameters.
-    3. Decryption needs the very same parameters. Miss one and you get a `BadPaddingException` and a long afternoon.
+    3. Decryption needs the same parameters. Miss one and you get a `BadPaddingException` and a long afternoon.
 
 === "Signum"
 

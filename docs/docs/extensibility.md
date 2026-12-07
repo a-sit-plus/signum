@@ -1,7 +1,7 @@
 # Extensibility
 
 _Signum_ is built to be extended. Third-party libraries can add algorithms, curves, key types, encodings, key stores
-and implementations, and what they add works with the rest of _Signum_ exactly like the built-ins do.
+and implementations, and what they add works with the rest of _Signum_ like the built-ins do.
 This page is the contract for library authors: what you can extend, how to register it, and which rules your provider
 has to play by.
 
@@ -80,7 +80,7 @@ custom provider can extend, what it cannot, and which interfaces to implement.
 
 !!! info "Not everything is a provider yet"
     The areas marked **No** above are closed to providers in this release. We plan to open them up, too.
-    Until then, the list below marks exactly where the boundaries are.
+    Until then, the list below marks where the boundaries are.
 
 - **Symmetric and asymmetric encryption** are closed to _Supreme_'s built-in algorithms. You can define your own `SymmetricEncryptionAlgorithm`, `AsymmetricEncryptionAlgorithm` or `SymmetricKey` types, but _Supreme_ will not run them: its `encrypt` and `decrypt` operations throw `UnsupportedCryptoException`, so such types must bring their own operations. See [Encryption and Key Agreement](#encryption-and-key-agreement).
 - **Key agreement** is extensible for ECDH only. Any other `KeyAgreementPrivateValue` makes `keyAgreement` throw `UnsupportedCryptoException`.
@@ -264,7 +264,7 @@ All of _Signum_'s ASN.1 and PEM helpers use `Signum.Der`. Its `maxInputLength` l
 decoding included. It does not limit encoded output, and it does not re-check the byte size of an already-parsed TLV
 element.
 
-A decoded value retains its source wire model, and encoding it to the same model type returns exactly that model.
+A decoded value retains its source wire model, and encoding it to the same model type returns that model.
 Encoding to any other format is computed fresh, never cached, and leaves the retained source alone. Constructed values
 have empty storage, even after encoding, and copies of a decoded value drop its source.
 
@@ -297,7 +297,7 @@ Representation authors play by three rules:
 --8<-- "at/asitplus/signum/examples/ext/CustomRepresentationExample.kt:ext-representation-retain"
 ```
 
-1. The decoded value hands back its retained source, the very same `String` instance it was decoded from.
+1. The decoded value hands back its retained source, the same `String` instance it was decoded from.
 2. A constructed value has no source, so its text is computed fresh.
 
 Equality works across representations:
@@ -428,7 +428,7 @@ The scheme's types come first: an algorithm, a signature, a public key and a pri
 4. The scheme's X.509 algorithm identifier, without parameters. There is nothing to parameterize here, which is about the only thing this scheme has in common with a one-time pad.
 5. Signatures are semantic classes, too. This one carries a single bit: an attacker who guesses it is right half of the time, without any effort. That is not a bug, it is the security level.
 6. Signatures are semantic classes, so they carry source storage, too.
-7. One bit of public key. The private key is the very same bit, which makes this a rather symmetric flavour of asymmetric cryptography.
+7. One bit of public key. The private key is the same bit, which makes this a rather symmetric flavour of asymmetric cryptography.
 8. The multicodec prefix identifies this key type in `did:key` encodings. The value is made up.
 9. The raw key material for `did:key`: one byte to carry one bit. The other seven bits are, informationally speaking, pure padding.
 10. Keys get an identifier of their own, which is distinct from the algorithm's.
@@ -543,7 +543,7 @@ And because the scheme implements `SignatureAlgorithm`, `PublicKey` and `Signatu
 3. A fixed instant keeps the example deterministic.
 4. The to-be-signed part of the certificate. The named arguments speak for themselves.
 5. The certificate names the scheme as its signature algorithm. This works because the scheme is registered as an `Asn1SignatureAlgorithmProvider`.
-6. The certificate is signed with the new scheme. A DER `SEQUENCE` always starts with the byte `0x30`, so the one bit that is signed is always zero. Every certificate signed with the same key therefore carries the very same signature.
+6. The certificate is signed with the new scheme. A DER `SEQUENCE` always starts with the byte `0x30`, so the one bit that is signed is always zero. Every certificate signed with the same key therefore carries the same signature.
 7. A DER round trip, which parses the certificate through the scheme's representation providers.
 8. The parsed certificate equals the original. The assertion is there because this example runs as a test.
 9. The parsed certificate verifies against its own key.
@@ -722,7 +722,7 @@ From then on, cursory keys travel like any other:
 2. `{1: 7, 3: -65600, -1: h'01'}`: AKP, the scheme's private-use COSE identifier, and the key byte.
 3. Both convert back through `CursoryKeyFormats`. Thumbprints need no extra work: JWK and COSE Key Thumbprints of AKP keys hash `kty`, `alg` and `pub` ([RFC 9964 Section 6](https://www.rfc-editor.org/rfc/rfc9964#section-6)).
 
-The ML-DSA bridges `josef-mldsa` and `cosef-mldsa` are built exactly this way, for algorithms and keys alike; see
+The ML-DSA bridges `josef-mldsa` and `cosef-mldsa` are built this way, for algorithms and keys alike; see
 [ML-DSA](mldsa.md#using-it-in-your-projects).
 
 ## Curves
@@ -1063,7 +1063,7 @@ Under the hood, it is built on our DSL data structures; [`ConfigurationDSL.kt`](
 has the details, if you are curious.
 
 The DSL grows through extension properties, which is how a module adds blocks of its own. Some extension points ask
-you to define algorithm-specific options. Here is how:
+you to define algorithm-specific options:
 
 - To **define a new mutually exclusive option**, define an extension property on the DSL structure using the `option(...)` member of the given generic:
   `_algSpecific.option("at.mypackage.mylibrary.foobar", ::FoobarAlgSpecificConfiguration)`.

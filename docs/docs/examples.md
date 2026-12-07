@@ -371,7 +371,7 @@ The header holds the algorithm, the type, the claims and the chain, all of them 
 --8<-- "at/asitplus/signum/examples/cosef/CoseHeaders.kt:cose-cwt-header"
 ```
 
-1. `SensorClaims` is the sensor's CWT claim set. It implements `CwtClaims`, which defines the registered claims, and declares exactly the ones the sensor uses.
+1. `SensorClaims` is the sensor's CWT claim set. It implements `CwtClaims`, which defines the registered claims, and declares the ones the sensor uses.
 2. Kotlin does not inherit annotations from interfaces, so every claim needs its key. `CwtClaimKeys` has the keys of the IANA-registered claims, grouped by specification, here RFC 8392.
 3. `CoseHeader.Labels` does the same for the header parameters that `CoseHeader` defines.
 4. `cwtClaims` is the CWT Claims header parameter of RFC 9597, narrowed to `SensorClaims`.
@@ -403,7 +403,7 @@ The recipient parses the bytes, verifies the signature and inspects claims and c
 5. As with JWT, a valid signature says nothing about time. Check `exp` yourself. `now` is the current time.
 6. _Signum_ hands you the certificates; whether to trust them is up to you. See the [validation interfaces](indispensable-pkix.md#validation-interfaces).
 
-Protected headers are signed as bytes, and another implementation may well encode the very same header differently
+Protected headers are signed as bytes, and another implementation may well encode the same header differently
 than _Signum_ would. CBOR leaves room for that. This is why _Signum_ keeps the received bytes:
 
 ```kotlin
@@ -584,7 +584,7 @@ carries its own source storage.
 4. The scheme's X.509 algorithm identifier, without parameters. There is nothing to parameterize here, which is about the only thing this scheme has in common with a one-time pad.
 5. Signatures are semantic classes, too. This one carries a single bit: an attacker who guesses it is right half of the time, without any effort. That is not a bug, it is the security level.
 6. Signatures are semantic classes, so they carry source storage, too.
-7. One bit of public key. The private key is the very same bit, which makes this a rather symmetric flavour of asymmetric cryptography.
+7. One bit of public key. The private key is the same bit, which makes this a rather symmetric flavour of asymmetric cryptography.
 8. The multicodec prefix identifies this key type in `did:key` encodings. The value is made up.
 9. The raw key material for `did:key`: one byte to carry one bit. The other seven bits are, informationally speaking, pure padding.
 10. Keys get an identifier of their own, which is distinct from the algorithm's.
@@ -700,7 +700,7 @@ will ever accept them, but that's hardly the scheme's fault. Well, it is.
 3. A fixed instant keeps the example deterministic.
 4. The to-be-signed part of the certificate. Its named arguments are self-explanatory.
 5. The certificate names the scheme as its signature algorithm. This works because the scheme is registered as an `Asn1SignatureAlgorithmProvider`.
-6. The certificate is signed with the new scheme. A DER `SEQUENCE` always starts with the byte `0x30`, so the one bit that is signed is always zero. Every certificate signed with the same key therefore carries the very same signature.
+6. The certificate is signed with the new scheme. A DER `SEQUENCE` always starts with the byte `0x30`, so the one bit that is signed is always zero. Every certificate signed with the same key therefore carries the same signature.
 7. A DER round trip, which parses the certificate through the scheme's representation providers.
 8. The parsed certificate equals the original. The test suite enforces this; production code has no use for it.
 9. The parsed certificate verifies against its own key.

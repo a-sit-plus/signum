@@ -10,20 +10,22 @@ _Indispensable_: a [COSE_Key](#cose_key) converts to a `PublicKey` and back, and
 
 You bring your own header models and decide which parameters are protected and which are not
 ([Header Models](#header-models)). `CoseSigner` and `CoseMacCreator` create
-[`COSE_Sign1`](#cose_sign1), [`COSE_Sign`](#cose_sign) and [`COSE_Mac0`](#cose_mac0). Received messages keep the exact bytes that signatures and MACs cover, unknown parameters
-included, and typed views sit on top ([Raw and Typed Views](#raw-and-typed-views)).
+[`COSE_Sign1`](#cose_sign1), [`COSE_Sign`](#cose_sign) and [`COSE_Mac0`](#cose_mac0). Received messages keep the
+exact bytes that signatures and MACs cover, unknown parameters included, and typed views sit on top
+([Raw and Typed Views](#raw-and-typed-views)).
 
 <div id="kxs-limitations" markdown>
 
 !!! warning "kotlinx.serialization has no structured CBOR"
-    The CBOR format of kotlinx.serialization (kxs) hands a serializer a `Decoder` and nothing else: no bytes, and no
-    tags, because the decoder consumes those before any serializer sees the item. The fix,
+    The CBOR format of kotlinx.serialization (kxs) hands a serializer only a `Decoder`. The serializer never sees the
+    bytes or the tags, because the decoder consumes them before it gets to the item. The fix,
     [pull request #3036 "Structured CBOR"](https://github.com/Kotlin/kotlinx.serialization/pull/3036), was opened in
     July 2025 and merged into a feature branch in June 2026. No release has shipped it since.
 
-    So `coseCompliantSerializer` is not a `Cbor` but a format of our own, `StructuredCose`. kxs still does all the
-    work. We walk along in step and hand every `CborRaw` its exact bytes, tags included, at any depth. That is not
-    free: every input is parsed twice, and output that holds raw values is parsed once more to splice them in.
+    So `coseCompliantSerializer` is not a `Cbor` but a format of our own, `StructuredCose`. kxs still does the
+    decoding and encoding. `StructuredCose` follows the input alongside it and gives every `CborRaw` its exact bytes,
+    tags included, at any depth. This costs time: every input is parsed twice, and output that holds raw values is
+    parsed once more to splice them in.
 
     **If you would rather have this fixed where it belongs, upvote
     [issue #2975](https://github.com/Kotlin/kotlinx.serialization/issues/2975) and join
@@ -35,8 +37,8 @@ included, and typed views sit on top ([Raw and Typed Views](#raw-and-typed-views
     we must review by hand. A test pins the kxs members we delegate, so an upgrade that adds one fails our build
     before it reaches you. Upgrade kxs ahead of us at your own risk.
 
-    One more kxs quirk shines through: for a nullable property, kxs reads an empty map (`A0`) as `null`, exactly like
-    `null` itself. A model whose optional map-valued property arrives as `{}` therefore decodes it as absent.
+    One more kxs quirk remains visible: for a nullable property, kxs reads an empty map (`A0`) the same way as
+    `null`. A model whose optional map-valued property arrives as `{}` therefore decodes it as absent.
 
 </div>
 
@@ -51,13 +53,13 @@ every target of the data modules: the JVM, Android, the Apple platforms, JavaScr
 and Android native. The [feature matrix](features.md#targets) has the details.
 
 Add `at.asitplus.signum:indispensable-cosef:<indispensableVersion>` to your dependencies (the latest release is in the
-[overview](overview.md#using-it-in-your-projects)), and you are good to go. Parsing and
-serializing need nothing else. Signing, verifying and MACs need an operation provider such as [_Supreme_](supreme.md),
-which you add yourself: it does not come along transitively.
+[overview](overview.md#using-it-in-your-projects)), and you are good to go, as far as parsing and serializing are
+concerned. Signing, verifying and MACs need an operation provider such as [_Supreme_](supreme.md), which you add
+yourself: it does not come along transitively.
 
 !!! tip "Extensible by design"
     Third-party libraries can add signature schemes, digests and other building blocks that work with the rest of
-    _Signum_ exactly like the built-in ones. [Extensibility](extensibility.md) explains how, and the
+    _Signum_ the same way as the built-in ones. [Extensibility](extensibility.md) explains how, and the
     [cursory signature scheme](examples.md#bring-your-own-signature-scheme) walks through a complete one.
     COSE signature algorithms come from providers, so a third-party scheme brings its own
     `CoseSignatureAlgorithmProvider` ([JOSE and COSE](extensibility.md#jose-and-cose)). The other COSE algorithms are a
@@ -80,9 +82,9 @@ semantic types of _Indispensable_:
 | `CoseHeader` and `CwtClaims` implementations, `CoseHeaderWrapped` | none; these are COSE wire models | No |
 
 Signatures and public keys remember where they came from: a signature decoded from a COSE structure keeps its
-`CoseSignatureValue`, and a public key decoded from a `CoseKey` keeps that COSE_Key ([COSE_Key](#cose_key)). Every
-other decoded value forgets. What is kept as well is the received message itself, because signatures and MACs are
-computed over its protected-header and payload bytes, and re-encoding it must not lose a single parameter
+`CoseSignatureValue`, and a public key decoded from a `CoseKey` keeps that COSE_Key ([COSE_Key](#cose_key)). Other
+decoded values do not. Received messages are kept as well, because signatures and MACs are computed over their
+protected-header and payload bytes, and re-encoding a message must not drop any of its parameters
 ([Protected-Header Retention](#protected-header-retention)).
 [_Indispensable_](indispensable.md#semantic-data-classes-vs-representations) and
 [Extensibility](extensibility.md#representations-and-encoding) explain how semantic types and representations relate.
@@ -101,7 +103,7 @@ decoding keeps what it can name and drops the rest ([Unknown Values](#unknown-va
 --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-key-from-key"
 ```
 
-1. `coseKey` carries key type, curve and coordinates, and nothing else. A `kid`, an `alg` or key operations go in with `copy`.
+1. `coseKey` only sets the key type, curve and coordinates. A `kid`, an `alg` or key operations go in with `copy`.
 2. Always use `coseCompliantSerializer` for COSE data structures.
 
 ```kotlin
@@ -117,7 +119,7 @@ of computing a new one:
 --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-key-retained"
 ```
 
-1. `forwarded` is `received`, the very same instance, `kid` and all.
+1. `forwarded` is `received`, the same instance, including its `kid`.
 
 A key that never was a COSE_Key gets a fresh one with `kty` and its key parameters. An EC2 key that prefers point
 compression is encoded with a compressed point, `y` being the sign bit.
@@ -159,8 +161,7 @@ integers, and a value we do not know survives decoding as a `CoseKeyOperation.UN
 
 `CoseKeySet` is the COSE counterpart of a JWK Set: a COSE_KeySet
 ([RFC 9052 Section 7](https://www.rfc-editor.org/rfc/rfc9052.html#section-7)) holds a list of `CoseKey`s in its `keys`
-member, and that is all it does. Picking a key by `kid` is up to you. Encode and decode it with
-`coseCompliantSerializer`:
+member. Picking a key by `kid` is up to you. Encode and decode it with `coseCompliantSerializer`:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-key-set"
@@ -208,7 +209,7 @@ to everything else we do not know.
 
 A COSE structure has two header buckets: the protected header, which the signature or MAC covers, and the unprotected
 header, which it does not. We don't guess which parameters your application needs. `CoseHeader` is an interface, and you
-declare a serializable model with exactly the parameters you use. As in
+declare a serializable model with the parameters you use. As in
 [_Indispensable Josef_](indispensable-josef.md#custom-headers-and-typed-access), one model covers both buckets:
 
 ```kotlin
@@ -299,13 +300,14 @@ An attached empty byte string stays attached, and detached payload bytes for an 
     [COSE_Sign1 as a CWT](examples.md#cose_sign1-as-a-cwt).
 
 `CwtClaims` defines the common CWT claims, like `JwtPayload` does in _Indispensable Josef_. We do not ship a claim set
-of our own: implement `CwtClaims` in your claims model, with exactly the claims your protocol uses, and narrow the
+of our own: implement `CwtClaims` in your claims model, with the claims your protocol uses, and narrow the
 `cwtClaims` property of your header model to that type. Annotations are not inherited, so every claim needs its key,
 and `CwtClaimKeys` has the keys of the IANA-registered claims and confirmation methods, grouped by specification.
 Serializers are not inherited either. `aud` may be a single text string or an array of them
 ([RFC 8392 Section 3.1.3](https://www.rfc-editor.org/rfc/rfc8392.html#section-3.1.3)), so `audience` is a list, and
 your override needs `@Serializable(with = CwtAudienceSerializer::class)` to read both forms. The time claims need
-`InstantLongSerializer`. Payloads that are not CWTs need not bother.
+`InstantLongSerializer`, which reads NumericDates both as integers and as floating-point numbers. Payloads that are
+not CWTs need not bother.
 
 ### Raw and Typed Views
 
@@ -320,13 +322,13 @@ view adds the header model and the payload type:
 2. `typed` decodes the header and the payload. Its `raw` property is the message it was decoded from.
 
 What is signed stays verbatim, for raw messages and typed views alike: the protected header, the payload and the
-signature or MAC tag come out of `encodeToByteArray()` exactly as they went into `Raw(bytes)`. The unprotected header
-is written as it arrived, including parameters your model does not declare, down to the last indefinite length.
+signature or MAC tag come out of `encodeToByteArray()` as they went into `Raw(bytes)`. The unprotected header is
+written as it arrived, including parameters your model does not declare and any indefinite lengths.
 
 Everything else round-trips to an equal message, not necessarily to the same bytes. The outer array gets a definite
 length, and a byte string the sender chunked comes out in one piece. No signature covers any of that, so the
-re-encoded message verifies exactly like the original. If you need to forward a message byte for byte, send the bytes
-you received. We don't keep a second copy of every message on the off chance that you might.
+re-encoded message verifies like the original. If you need to forward a message byte for byte, send the bytes you
+received. A decoded message does not keep a copy of them, since that would double its size.
 
 The outer COSE tag (18, 17 or 98) is not kept either. Whether to tag is up to the application profile
 ([RFC 9052 Section 2](https://www.rfc-editor.org/rfc/rfc9052.html#section-2)), and no signature covers it, so messages
@@ -340,8 +342,8 @@ outer tag, like `JwsRaw` picks the JWS serialization by its shape. An untagged m
 anything, and we don't guess. If you know what you expect, decode that type directly. For the same reason,
 `CoseRawSerializer` always writes the tag, so that it can read its own output.
 
-A new empty protected header is written as an empty byte string. A received one is kept as it was, whether it arrived as an empty byte string
-or as an encoded empty map. Either way, the signature or MAC covers it as an empty byte string, as
+A new empty protected header is written as an empty byte string. A received one is kept as it was, whether it
+arrived as an empty byte string or as an encoded empty map. Either way, the signature or MAC covers it as an empty byte string, as
 [RFC 9052 Section 4.4](https://www.rfc-editor.org/rfc/rfc9052.html#section-4.4) specifies.
 
 `sign1(header, payload, payloadSerializer, headerSerializer, …)` and `typed(payloadSerializer, headerSerializer)` take
@@ -358,11 +360,11 @@ Embedded in your own serializable classes, raw values behave the same, as long a
 ```
 
 1. A `COSE_Sign1` inside your own class, its unprotected header carrying a tagged parameter.
-2. Decoding and re-encoding through `coseCompliantSerializer` keeps the tagged parameter. This message arrived untagged and with definite lengths, so here even the whole delivery comes back byte for byte.
+2. Decoding and re-encoding through `coseCompliantSerializer` keeps the tagged parameter. This message arrived untagged and with definite lengths, so here the whole message comes back byte for byte.
 
 !!! warning "COSE structures need `coseCompliantSerializer`"
     A COSE message, a `CoseKey`, a `CoseKeySet` or any `CborRaw` in your own class keeps its bytes through
-    `coseCompliantSerializer`, as described above, which also checks a message exactly as `Raw(bytes)` does. A plain `Cbor`,
+    `coseCompliantSerializer`, as described above, which also checks a message the same way as `Raw(bytes)`. A plain `Cbor`,
     `coseCompliantSerializer.cbor` included, sees neither the received bytes nor the tags, so it throws a
     `SerializationException` naming `coseCompliantSerializer`. (A `CoseKey` or `CoseKeySet` still encodes there.)
 
@@ -374,8 +376,6 @@ Embedded in your own serializable classes, raw values behave the same, as long a
 When signing, a `ByteArray` payload is used as it is, a `CborRaw` payload is written verbatim, and any other payload
 is CBOR-encoded, wrapped in a byte string and tagged with 24. Re-serializing a typed view reuses the original payload
 bytes rather than encoding the decoded value again.
-For the date claims of your own CWT models, use `InstantLongSerializer`, which reads NumericDates both as integers and
-as floating-point numbers.
 
 Usually you know the payload type in advance. When you don't, decode the payload as `CborRaw`: a read-only view of a
 single CBOR data item that keeps its exact bytes and all of its tags. Raw messages hold the unprotected header the same
@@ -394,9 +394,10 @@ guessing:
 
 `CborRaw` builds nothing from scratch, with two exceptions that only wrap an item you already have. `tagged(tag)` puts
 a tag in front of it, and `embedded()` wraps it as `24(<< … >>)`, the reverse of `unwrapEmbedded()`. Both write the
-shortest heads and leave the item's own bytes alone. They cover the one thing kotlinx.serialization cannot do: tag a value at the top
-level, such as a CWT published with tag 61 ([RFC 8392, Section 6](https://www.rfc-editor.org/rfc/rfc8392.html#section-6)),
-or the embedded structures ISO/IEC 18013-5 signs and hashes. For the tag of a COSE message itself,
+shortest heads and leave the item's own bytes alone. They fill a gap in kotlinx.serialization, which cannot tag a
+value at the top level: a CWT published with tag 61
+([RFC 8392, Section 6](https://www.rfc-editor.org/rfc/rfc8392.html#section-6)), for example, or the embedded
+structures ISO/IEC 18013-5 signs and hashes. For the tag of a COSE message itself,
 `encodeToByteArray(tagged = true)` is shorter. The [migration guide](migration.md#tags-and-embedded-items) shows both.
 
 A `CborRaw` property of your own class names its serializer. `CborRaw.InlineSerializer` keeps the data item in place,
@@ -405,11 +406,11 @@ byte string, as payloads are.
 
 ### What Decoding Keeps in Memory
 
-A decoded message keeps its parts and nothing else: the protected header, the payload and the signature or tag as byte
-arrays, and the unprotected header as a `CborRaw`. That is the size of the message, once. Decoding parses your input
-in place and copies out what it keeps, so nothing references your array afterwards. Overwrite it, reuse it, drop it.
+A decoded message holds its protected header, payload and signature (or tag) as byte arrays, and its unprotected
+header as a `CborRaw`, so it takes up about as much memory as the encoded message. Decoding parses your input in place
+and copies only what it keeps, so your input array is yours again as soon as decoding returns.
 
-Every `CborRaw` owns exactly its own bytes, too. Its accessors (`items()`, `entries()`, `get`, `untagged`) hand you a
+A `CborRaw` owns its bytes as well. Its accessors (`items()`, `entries()`, `get`, `untagged`) hand you a
 copy of the child, so walking a deeply nested item by hand copies it once per level you step into. If you need the
 whole structure, decode it into a model instead: serializers copy each value once.
 
@@ -450,7 +451,7 @@ A signer's key ID is `publicKey.coseKid` where available, and key IDs are compar
 compares a supplied key ID with its own, if one is configured.
 
 !!! info
-    A key ID selects a key, nothing more. It is no trust anchor: whether a key is trusted is up to your application.
+    A key ID only selects a key. It is no trust anchor: whether a key is trusted is up to your application.
 
 ## Headers
 
@@ -519,8 +520,8 @@ mean. So signing asks you to confirm every one of them, and after decoding, enfo
 ## Protected-Header Retention
 
 Signatures and MACs cover the protected header **as the sender encoded it**
-([RFC 9052, Section 4.4](https://www.rfc-editor.org/rfc/rfc9052.html#section-4.4)). Two encoders may write the very
-same header with its entries in a different order, so re-encoding a parsed header does not necessarily reproduce the
+([RFC 9052, Section 4.4](https://www.rfc-editor.org/rfc/rfc9052.html#section-4.4)). Two encoders may write the same
+header with its entries in a different order, so re-encoding a parsed header does not necessarily reproduce the
 signed bytes. That is why _Signum_ keeps the received bytes of the protected header (`raw.plainProtectedHeader`) next to
 the parsed header, and uses them to rebuild the signature or MAC input, for serialization, and for equality.
 
@@ -568,9 +569,9 @@ string in `alg` or `key_ops` is perfectly valid COSE. Nobody registered it, that
 unknown, and a `CoseIdentifier` keeps either kind (`Numeric` or `Text`).
 
 "Ignore" means "do not act on it", not "forget it was ever there". _Indispensable Cosef_ does not always make that
-distinction, and it slips in exactly the places where [_Indispensable Josef_](indispensable-josef.md#unknown-values)
-does. We kept the two in step, limitations included, so you only have to learn the rules once. This is what an unknown
-value turns into:
+distinction, and where it does not, [_Indispensable Josef_](indispensable-josef.md#unknown-values) does not either. We
+kept the two consistent, limitations included, so you only have to learn the rules once. This is what an unknown value
+turns into:
 
 <div class="sg-table-fill" markdown>
 
@@ -587,28 +588,28 @@ value turns into:
 
 </div>
 
-Headers fare well: a received message keeps its protected header bytes and its unprotected header as a `CborRaw`, so a
-parameter we do not model is still part of what you verify and what you forward. Keys and key sets fare worse. The
-rows marked **no** are limitations we know about, not the design we are aiming for, and the warning and the two
+Headers are fully covered: a received message keeps its protected header bytes and its unprotected header as a
+`CborRaw`, so a parameter we do not model is still part of what you verify and what you forward. Keys and key sets are
+not, yet, and we are not proud of it. The rows marked **no** are known limitations, and the warning and the two
 sections below say what they mean for you.
 
 "Unknown" means unknown at the time of decoding: a key decoded before the provider of its algorithm was registered,
-such as an ML-DSA key decoded before `Signum.installCosefMlDsa()`, keeps its `UNKNOWN` algorithm for good, and
-`toPublicKey()` throws an `UnsupportedCryptoException` for it. Register your providers at startup
+such as an ML-DSA key decoded before `Signum.installCosefMlDsa()`, keeps its `UNKNOWN` algorithm after registration,
+and `toPublicKey()` throws an `UnsupportedCryptoException` for it. Register your providers at startup
 ([ML-DSA](#ml-dsa)), or decode the key again.
 
 <div id="null-means-unknown" markdown>
 
 !!! warning "Current Limitation: A `null` Means Unknown or Absent"
-    A COSE_Key with an unknown `kty` or `crv` decodes, but the value is gone: `type` or the `curve` of the key
-    parameters is `null`, exactly as if the parameter had never been there. Without a key type, nobody can tell
+    A COSE_Key with an unknown `kty` or `crv` decodes, but the value is lost: `type` or the `curve` of the key
+    parameters is `null`, as if the parameter were absent. Without a key type, nobody can tell
     whether label -1 is a curve, a modulus or a secret, so `keyParams` is `null` as well. Encode such a key again and
     you get a COSE_Key without `kty`, which [RFC 9052 Section 7.1](https://www.rfc-editor.org/rfc/rfc9052.html#section-7.1)
     does not allow.
 
-    Unknown labels go the same way. `CoseKey` reads the labels it models and nothing else, so a COSE_Key that came
-    with other parameters comes back without them. The private key parameters share that fate (EC2 `d`, the RSA
-    private parameters, AKP `priv`): like a `JsonWebKey`, a `CoseKey` holds public and symmetric keys only. That
+    Unknown labels are lost, too. `CoseKey` reads only the labels it models, so a COSE_Key that came with other
+    parameters comes back without them. This includes the private key parameters (EC2 `d`, the RSA private
+    parameters, AKP `priv`): like a `JsonWebKey`, a `CoseKey` holds public and symmetric keys only. That
     complies with the RFC, but a key you decode and encode again is not the key you received.
 
     **Don't re-encode what you could not read.** A `CoseKey` whose `type` is `null` cannot be written out as a valid
@@ -618,7 +619,7 @@ such as an ML-DSA key decoded before `Signum.installCosefMlDsa()`, keeps its `UN
 
 </div>
 
-What we do not forgive is a malformed key. A label that appears twice, a tagged label, or a value of the wrong type
+Malformed keys, however, are rejected outright. A label that appears twice, a tagged label, or a value of the wrong type
 fails decoding with a `SerializationException`.
 
 ### Key Sets Keep What They Cannot Use
@@ -663,7 +664,7 @@ carries the ML-DSA version ([ML-DSA](mldsa.md#using-it-in-your-projects)). Signi
 --8<-- "at/asitplus/signum/examples/cosefmldsa/MlDsaCoseExample.kt:cosef-mldsa-sign"
 ```
 
-1. ML-DSA signers map to their COSE algorithm, exactly like ECDSA and RSA signers. `AlgHeader` is a minimal header model with nothing but `alg`.
+1. ML-DSA signers map to their COSE algorithm, like ECDSA and RSA signers. `AlgHeader` is a minimal header model with nothing but `alg`.
 2. Decoding checks that the signature has exactly the length of its parameter set.
 3. This example runs as part of _Signum_'s test suite, which is why it asserts. Verification throws `InvalidSignature` if the signature does not match.
 
@@ -678,7 +679,7 @@ ML-DSA keys travel as COSE_Keys, too, of the AKP key type (`kty` 7) of
 ```
 
 1. `{1: 7, 3: -50, -1: h'…'}`: AKP, ML-DSA-87 and the raw public key, all 2592 bytes of it.
-2. The COSE Key Thumbprint of an AKP key covers `kty`, `alg` and `pub` ([RFC 9964 Section 6](https://www.rfc-editor.org/rfc/rfc9964#section-6)), which makes it a fine `kid`. The example keys of RFC 9964 use it exactly that way.
+2. The COSE Key Thumbprint of an AKP key covers `kty`, `alg` and `pub` ([RFC 9964 Section 6](https://www.rfc-editor.org/rfc/rfc9964#section-6)), which makes it a fine `kid`. The example keys of RFC 9964 use it that way.
 3. The bridge claims AKP keys whose `alg` is an ML-DSA algorithm and turns them into `MlDsaPublicKey`s, with the `kid` as `coseKid`.
 
 We do public keys only: `CoseKey` does not model `priv` (label -2), so decoding a private AKP COSE_Key, such as the

@@ -104,7 +104,7 @@ which has the hooks and the details.
 
 !!! info "Not everything is a provider yet"
     The areas marked **no** are closed to custom providers in this release. Future releases will open them up.
-    Until then, [Current Limitations](extensibility.md#current-limitations) shows exactly where the boundaries are.
+    Until then, [Current Limitations](extensibility.md#current-limitations) shows where the boundaries are.
 
 <div class="sg-table-fill" markdown>
 
@@ -197,7 +197,7 @@ The last column says whether a decoded value remembers the bytes it came from.
 
 [cryptography-kotlin](https://whyoleg.github.io/cryptography-kotlin/) can serve as an operation provider wherever
 _Supreme_ does not run: [Signum on the Web with cryptography-kotlin](examples.md#signum-on-the-web-with-cryptography-kotlin)
-builds one in about 90 lines. So the two are not either-or. Here is how they compare.
+builds one in about 90 lines. So the two are not either-or. The table below compares them.
 The cryptography-kotlin column follows its [official documentation](https://whyoleg.github.io/cryptography-kotlin/)
 for version 0.6.0.
 

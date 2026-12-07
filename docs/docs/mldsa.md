@@ -81,7 +81,7 @@ Post-quantum or not, an ML-DSA key is created like any other key. Ask for `mlDsa
 2. `MlDsaSignatureAlgorithm.ML_DSA_87` hands out a verifier for the public key.
 3. As for every other algorithm, `verify` returns `SignatureVerifier.Success` or throws `InvalidSignature`.
 
-Hardware-backed keys come from `PlatformSigningProvider`, with the very same `mlDsa { }` block. The
+Hardware-backed keys come from `PlatformSigningProvider`, with the same `mlDsa { }` block. The
 [Apple migration guide](migration-apple.md#example-se-key-protected-by-biometrics) creates a Secure Enclave key guarded
 by biometrics, and on Android, the same code creates an Android Keystore key. [Key Generation](supreme.md#key-generation)
 lists all options.
@@ -125,7 +125,7 @@ raw public key and names its algorithm. With the bridges installed, ML-DSA publi
 thumbprints included. Private keys stay out of both.
 
 Install the bridges before you decode keys, not only before you convert them. A JWK or COSE_Key decoded earlier keeps
-its ML-DSA `alg` as an unknown algorithm (`JsonWebAlgorithm.UNKNOWN` or `CoseAlgorithm.UNKNOWN`) for good, and
+its ML-DSA `alg` as an unknown algorithm (`JsonWebAlgorithm.UNKNOWN` or `CoseAlgorithm.UNKNOWN`) after installation, and
 `toPublicKey()` refuses it with an `UnsupportedCryptoException`. Decoding it again after installation fixes that, but
 installing at startup means you never have to.
 
@@ -150,12 +150,12 @@ public key, and _Supreme ML-DSA_ derives it for you:
 3. `signerFor` imports the key into a signer.
 
 !!! warning "iOS wants the seed"
-    CryptoKit restores private keys from their seed and nothing else. On iOS, `signerFor` and public key derivation
+    CryptoKit restores private keys from their seed only. On iOS, `signerFor` and public key derivation
     therefore accept the `seed` and `both` forms (ignoring the expanded key in the latter), but reject keys that hold
     only the expanded key. If you need a key on iOS later, keep its seed. Ephemeral keys on iOS export with their seed.
 
 !!! note "NULL parameters"
     RFC 9881 requires the algorithm parameters to be absent. Not every implementation out there got the memo, so when
     decoding public keys, private keys and signature algorithms, we accept an explicit ASN.1 `NULL` as well and treat
-    it exactly like absent parameters. Decoded values re-encode to the bytes they were decoded from, while newly
+    it like absent parameters. Decoded values re-encode to the bytes they were decoded from, while newly
     constructed values leave the parameters out.

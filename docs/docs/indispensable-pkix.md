@@ -33,14 +33,14 @@ It does not sign anything itself: to create a certificate or CSR, hand it to a `
 [_Supreme_](supreme.md).
 
 !!! tip "Extensible by design"
-    Third-party libraries can add certificate extensions, attributes, names, OtherNames, policy qualifiers and CSR attributes, and plug in certificate validators through the validation interfaces. _Signum_ treats them exactly like its own.
+    Third-party libraries can add certificate extensions, attributes, names, OtherNames, policy qualifiers and CSR attributes, and plug in certificate validators through the validation interfaces. _Signum_ treats them like its own.
     [Extensibility](extensibility.md) explains how, and the [cursory signature scheme](examples.md#bring-your-own-signature-scheme) walks through a complete extension.
 
 ## Semantic Types and Representations
 
 Every PKIX type is a _semantic_ class: it models what a value means, independent of how it is encoded. The ASN.1
 encoding is one _representation_ of it. A decoded value remembers the representation it came from and encodes back to
-exactly that. A value you construct yourself starts without one.
+it. A value you construct yourself starts without one.
 
 | Semantic type(s) | ASN.1 representation | Remembers its source when decoded |
 |:--|:--|:--|
@@ -90,8 +90,7 @@ fetches one, or returns `null` if the certificate has none. Here, we look at the
 3. This certificate has no `BasicConstraints` extension, so the result is `null`.
 
 Creating an extension is a constructor call. The `critical` flag has a sensible default per extension
-(`BasicConstraints` is critical unless you say otherwise). The [Mini PKI example](examples.md#mini-pki-certificate-chain-creation)
-uses the whole set to issue a certificate chain.
+(`BasicConstraints` is critical unless you say otherwise).
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-ext-build"
@@ -99,6 +98,11 @@ uses the whole set to issue a certificate chain.
 1. Builds the extension from its fields. `critical` keeps its default, `true` for `BasicConstraints`.
 2. Encodes the extension to DER.
 3. Decodes the DER bytes again. The result equals `constraints`, because equality ignores the retained source.
+
+!!! tip "Complete workflows: a certificate chain, and a CSR turned into a certificate"
+    Full examples can be found at [Mini PKI: Certificate Chain Creation](examples.md#mini-pki-certificate-chain-creation),
+    which issues a root, an intermediate and a leaf certificate, and [CSR to Certificate](examples.md#csr-to-certificate),
+    where a back-end verifies a CSR with an extension request and issues the certificate.
 
 ## Names
 
@@ -160,8 +164,11 @@ can still read its OID and critical flag, and it encodes back to identical bytes
     Reading, storing or re-encoding the extension does not.
 
 Registered the missing provider later? Decode the unknown value's retained source representation again, and you get
-the typed value. The [foreign PKI example](examples.md#working-with-someone-elses-pki) shows both cases on a certificate
-chain created by someone else.
+the typed value.
+
+!!! tip "Typed and unknown extensions on someone else's certificate chain"
+    A full example, including byte-exact re-encoding of the foreign chain, can be found at
+    [Working with Someone Else's PKI](examples.md#working-with-someone-elses-pki).
 
 ## Trust Anchors and Trust Stores
 
@@ -223,9 +230,3 @@ validation.
 8. `validate` applies `check` to every certificate on the path. The context carries the validation date (`validationDate`, a fixed instant) and the trust anchors.
 9. `accepted` is a leaf-first chain whose leaf has a `KeyUsage` extension, so validation succeeds and returns the processed OIDs per certificate.
 10. `rejected` is a chain whose leaf lacks `KeyUsage`, so validation throws a `CertificateException`, which we capture here.
-
-## Examples
-
-* [Mini PKI: certificate chain creation](examples.md#mini-pki-certificate-chain-creation): a root, an intermediate and a leaf certificate, signed with _Supreme_ signers
-* [CSR to certificate](examples.md#csr-to-certificate): a client creates a signed CSR with an extension request, and a back-end verifies it and issues a certificate
-* [Working with someone else's PKI](examples.md#working-with-someone-elses-pki): typed extensions, unknown extensions and byte-exact re-encoding of a foreign chain

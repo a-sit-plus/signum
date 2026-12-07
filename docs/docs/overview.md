@@ -15,7 +15,7 @@ types, encodings and platform integration, _Signum_'s own included.
 
 A type-safe Kotlin DSL grows right along with them. Add a module, and its algorithms, operations and platform-specific
 options show up, like `mlDsa { … }` the moment the [ML-DSA add-on](mldsa.md) lands on your classpath. Your own
-signature schemes, digests, curves, key stores and encodings plug in the very same way and work wherever the built-in
+signature schemes, digests, curves, key stores and encodings plug in the same way and work wherever the built-in
 ones do.
 
 Any algorithm, any provider, any platform. [Extensibility](extensibility.md) shows how.
@@ -205,7 +205,7 @@ creates a whole chain.
 ### COSE and JOSE
 
 _Indispensable Josef_ and _Indispensable Cosef_ bring the data structures of JOSE and COSE. They map to and from
-_Indispensable_'s types, such as `PublicKey`, and serialize exactly as the specifications demand. They are separate
+_Indispensable_'s types, such as `PublicKey`, and serialize as the specifications demand. They are separate
 modules so that _Indispensable_ stays small for everyone who needs neither.
 
 Signing a JWS with a _Signum_ signer looks like this:

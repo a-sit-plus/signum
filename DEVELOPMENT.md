@@ -281,8 +281,8 @@ For text-only changes, after one `mkDocsPrepare`, running `python3 -I docs/tools
 The manual reads as one voice. Before editing a page, read it and one or two neighbouring pages.
 
 The voice is that of the people who built _Signum_, explaining it to a colleague: "we" for the authors, "you" for the
-reader. It is opinionated where we have an opinion, and it says why. The danger is never too much character, but
-prose that reads like a specification. Two examples of the difference:
+reader. It is opinionated where we have an opinion, and it says why. The base is plain prose, neither a
+specification nor a show. Two examples of the difference:
 
 * Flat: "Registering providers after startup is supported on a best-effort basis." Ours: "So yes, you can register
   providers after startup. Please don't. Late registration works on a best-effort basis only."
@@ -293,11 +293,13 @@ The rules:
 
 * **Tone:** direct and confident. Short paragraphs (1–4 sentences), one idea each, active voice ("_Supreme_ generates
   the nonce", not "a nonce is generated").
-* **Humour is part of the voice, not an optional extra.** Prefer the sentence with character over the neutral one,
-  and write like someone who enjoys the subject: wry remarks about platform quirks and design choices, playful
-  example data, a punchy aside ("P-256, and that's it."). Most pages earn a few of these; a page without any is
-  probably too flat. Humour never obscures a fact, never replaces an explanation, and never makes an unbacked claim
-  ("the best", "in the known universe"). Emoji and "magic" are out; "just works" may appear once in the whole manual.
+* **Wit is rare and earned.** A wry remark belongs where a platform quirk or a design choice earns it, about one per
+  section at most ("P-256, and that's it."). Playful example data is welcome. Wit never obscures a fact, never
+  replaces an explanation, and never makes an unbacked claim ("the best", "in the known universe"). Emoji and
+  "magic" are out; "just works" may appear once in the whole manual.
+* **No stock phrases.** Formulaic emphasis reads as filler: "and nothing else", "not a byte more", "the very same",
+  "exactly" where nothing is measured, "fare well/worse", "for good", "is gone", staccato triplets ("Overwrite it,
+  reuse it, drop it."). Say the fact plainly instead ("`coseKey` only sets the key type, curve and coordinates").
 * **Contractions** belong to the voice's asides, imperatives and punchlines ("That's it.", "Please don't.",
   "Don't re-encode the protected header"). Explanations and statements of fact spell them out ("does not", "cannot",
   "is not").

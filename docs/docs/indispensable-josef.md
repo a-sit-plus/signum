@@ -4,11 +4,11 @@
 # Indispensable JOSE Data Structures
 
 _Indispensable Josef_ brings JOSE to every Kotlin target: JWS, JWK, JWT and JWE. Its algorithm identifiers and
-kotlinx.serialization serializers produce exactly what the RFCs ask for. Everything connects to _Indispensable_: a
+kotlinx.serialization serializers follow the RFCs. Everything connects to _Indispensable_: a
 [JSON Web Key](#json-web-keys) converts to a `PublicKey` and back, and a [`JwsAlgorithm`](#algorithm-mapping) maps to a
 `SignatureAlgorithm`.
 
-JWS comes in all three serializations: compact, flattened and general. We keep the signed bytes exactly as received, so
+JWS comes in all three serializations: compact, flattened and general. We keep the signed bytes as received, so
 verification never depends on re-encoding, and you still get typed headers and payload
 ([JWS Representations](#jws-representations)). Signing goes through a `JwsSigner`
 ([Signing and Verification](#signing-and-verification)). JWE is modelled and parsed, but not encrypted or decrypted
@@ -24,13 +24,13 @@ every target of the data modules: the JVM, Android, the Apple platforms, JavaScr
 and Android native. The [feature matrix](features.md#targets) has the details.
 
 Add `at.asitplus.signum:indispensable-josef:<indispensableVersion>` to your dependencies (the latest release is in the
-[overview](overview.md#using-it-in-your-projects)), and you are good to go. Parsing and
-serializing need nothing else. Signing and verifying need an operation provider such as [_Supreme_](supreme.md), which
-you add yourself: it does not come along transitively.
+[overview](overview.md#using-it-in-your-projects)), and you are good to go, as far as parsing and serializing are
+concerned. Signing and verifying need an operation provider such as [_Supreme_](supreme.md), which you add yourself:
+it does not come along transitively.
 
 !!! tip "Extensible by design"
     Third-party libraries can add signature schemes, digests and other primitives that work with the rest of _Signum_
-    exactly like the built-in ones. [Extensibility](extensibility.md) explains how, and the
+    the same way as the built-in ones. [Extensibility](extensibility.md) explains how, and the
     [cursory signature scheme](examples.md#bring-your-own-signature-scheme) walks through a complete one.
     JWS signature algorithms come from providers, so a third-party scheme brings its own `JwsSignatureAlgorithmProvider`
     ([JOSE and COSE](extensibility.md#jose-and-cose)). MAC and JWE algorithms are a fixed set **in this release**
@@ -41,7 +41,7 @@ you add yourself: it does not come along transitively.
 JOSE gets no keys or algorithms of its own. A JWK is one more *representation* of a _Signum_ key, and `ES256` is one
 more name for a _Signum_ signature algorithm. [_Indispensable_](indispensable.md#semantic-data-classes-vs-representations)
 and [Extensibility](extensibility.md#representations-and-encoding) explain how _Signum_ separates semantic classes from
-their representations. Here is how that plays out for JOSE:
+their representations. For JOSE, they map like this:
 
 | Semantic type | JOSE representation(s) | Retains its source? |
 |:--|:--|:--|
@@ -55,10 +55,10 @@ their representations. Here is how that plays out for JOSE:
 | JWE header and encrypted value | `JweHeader`, `JweEncrypted` (compact serialization) | Keeps the received protected-header bytes in its own wire fields |
 | JWT claims | Application class implementing `JwtPayload`, encoded as JWS payload JSON | No |
 
-**A JWK stays with its key.** A key decoded from a JWK keeps that JWK, so `jsonWebKey` hands back exactly what you
+**A JWK stays with its key.** A key decoded from a JWK keeps that JWK, so `jsonWebKey` hands back the JWK you
 received, `kid`, `use` and `x5c` included ([JSON Web Keys](#json-web-keys)).
-The JWS and JWE wire types go one step further and keep the received bytes, because a signature must verify over
-exactly what was received.
+The JWS and JWE wire types go one step further and keep the received bytes, because a signature must verify over the
+received bytes, not over a re-encoding.
 
 ## Key Design Principles
 
@@ -89,14 +89,14 @@ internal, so a typed view can never drift away from the bytes it stands for.
 brings it back. EC keys on P-256, P-384 and P-521 and RSA keys are built in, ML-DSA keys arrive as AKP keys with
 [`josef-mldsa`](#ml-dsa), and any other key type needs a provider that claims it
 ([Keys as JWK and COSE_Key](extensibility.md#keys-as-jwk-and-cose_key)). Keys on curves contributed by third-party
-providers have no JWK form: `crv` knows the three built-in curves and nothing else. Symmetric `oct` keys have
+providers have no JWK form: `crv` only knows the three built-in curves. Symmetric `oct` keys have
 [a conversion of their own](#symmetric-keys).
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwk-from-key"
 ```
 
-1. `jsonWebKey` computes `kty` and the key members, and not a byte more. Whatever else you want to publish, such as the `kid`, goes in with `copy`.
+1. `jsonWebKey` only sets `kty` and the key members. Whatever else you want to publish, such as the `kid`, goes in with `copy`.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwk-to-key"
@@ -111,7 +111,7 @@ stripped-down copy:
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwk-retained"
 ```
 
-1. `forwarded` is `received`, the very same instance, with the `use` and `kid` its publisher gave it.
+1. `forwarded` is `received`, the same instance, with the `use` and `kid` its publisher gave it.
 
 We keep the JWK because its metadata is part of what the publisher said about the key. Forwarding a key should not
 quietly drop its `use`, its `key_ops` or its certificate chain on the way: a JWK that came in with an `x5c` goes out
@@ -216,7 +216,8 @@ forwarding the retained `raw` loses nothing.
 
 ### Parsing, Typing and Converting
 
-Received data starts out as a raw representation. Its protected header and payload bytes are exactly the ones that were signed.
+Received data starts out as a raw representation. Its protected header and payload bytes are exactly the ones that
+were signed.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-raw-parse"
@@ -232,7 +233,7 @@ declared in [Custom Headers](#custom-headers-and-typed-access) and [JWT Payloads
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-typed"
 ```
 
-1. The type arguments are inferred from the declared type. `typed.raw` is the very same `raw` instance.
+1. The type arguments are inferred from the declared type. `typed.raw` is the same `raw` instance.
 
 Converting between forms leaves the signature input and the protected bytes untouched:
 
@@ -322,8 +323,9 @@ duplicates, and that it only names protected parameters that are present. Signin
 `crit` names, so rejecting the ones you do not process, and processing the rest, is your job before you accept a
 verified message ([Typed Decoding Accepts Every Critical Parameter](#typed-decoding-accepts-every-critical-parameter)).
 
-[Issue and Verify a JWT](examples.md#issue-and-verify-a-jwt) and [Multi-Signer JWS](examples.md#multi-signer-jws) put
-all of this together in complete workflows.
+!!! tip "Complete workflows: a JWT and a JWS with several signers"
+    Full examples can be found at [Issue and Verify a JWT](examples.md#issue-and-verify-a-jwt) and
+    [Multi-Signer JWS](examples.md#multi-signer-jws).
 
 ## Custom Headers and Typed Access
 
@@ -361,8 +363,8 @@ decode. As with other typed classes, `joseCompliantSerializer` ignores unknown k
 
 ## JSON Web Key Sets
 
-`JsonWebKeySet` holds a list of `JsonWebKey`s in its `keys` member, and that is all it does: picking a key by `kid`
-is up to you. Serialize it with `joseCompliantSerializer`.
+`JsonWebKeySet` holds a list of `JsonWebKey`s in its `keys` member. Picking a key by `kid` is up to you. Serialize it
+with `joseCompliantSerializer`.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwks-serialize"
@@ -371,9 +373,12 @@ is up to you. Serialize it with `joseCompliantSerializer`.
 !!! warning "A published JWKS is public"
     A JWKS you publish must only contain **public** keys. Symmetric (`oct`) JWKs carry the secret key itself.
 
-[JWKS and Key Rotation](examples.md#jwks-and-key-rotation) publishes a key set, selects keys by `kid` (with the
-thumbprint as `kid`) and rotates them. A received set may hold keys you cannot use, and it does not sort them out for
-you ([Key Sets Keep What They Cannot Use](#key-sets-keep-what-they-cannot-use)).
+A received set may hold keys you cannot use, and it does not sort them out for you
+([Key Sets Keep What They Cannot Use](#key-sets-keep-what-they-cannot-use)).
+
+!!! tip "A complete JWKS: publish, select by `kid` and rotate"
+    A full example, with the thumbprint as `kid`, can be found at
+    [JWKS and Key Rotation](examples.md#jwks-and-key-rotation).
 
 ## Unknown Values
 
@@ -402,19 +407,19 @@ distinction. This is what an unknown value turns into:
 
 </div>
 
-Headers fare well: a received JWS keeps its protected header bytes, so a parameter we do not model is still part of
-what you verify and what you forward. Keys and key sets fare worse. The rows marked **no** are limitations we know
-about, not the design we are aiming for, and the warning and the two sections below say what they mean for you.
+Headers are fully covered: a received JWS keeps its protected header bytes, so a parameter we do not model is still
+part of what you verify and what you forward. Keys and key sets are not, yet, and we are not proud of it. The rows
+marked **no** are known limitations, and the warning and the two sections below say what they mean for you.
 
 <div id="null-means-unknown" markdown>
 
 !!! warning "Current Limitation: A `null` Means Unknown or Absent"
-    A JWK with an unknown `kty` or `crv` decodes, but the value is gone: `type` or `curve` is `null`, exactly as if
-    the member had never been there. Encode the key again and you get a JWK without `kty`, which RFC 7517 Section 4.1
-    does not allow. An unknown `enc` in a JWE header ends up the same way.
+    A JWK with an unknown `kty` or `crv` decodes, but the value is lost: `type` or `curve` is `null`, as if the member
+    were absent. Encode the key again and you get a JWK without `kty`, which RFC 7517 Section 4.1 does not allow. An
+    unknown `enc` in a JWE header is lost the same way.
 
-    Unknown members go the same way. `joseCompliantSerializer` ignores unknown keys, so a JWK that came with members
-    we do not model comes back without them. That complies with the RFC, but a key you decode and encode again is not
+    Unknown members are lost, too. `joseCompliantSerializer` ignores unknown keys, so a JWK that came with members we
+    do not model comes back without them. That complies with the RFC, but a key you decode and encode again is not
     the key you received.
 
     **Don't re-encode what you could not read.** A `JsonWebKey` whose `type` is `null` cannot be written out as a
@@ -462,7 +467,7 @@ _Indispensable Josef_ and _Indispensable ML-DSA_ and carries the ML-DSA version
 --8<-- "at/asitplus/signum/examples/josefmldsa/MlDsaJwsExample.kt:josef-mldsa-sign"
 ```
 
-1. ML-DSA signers map to their JWS algorithm, exactly like ECDSA and RSA signers.
+1. ML-DSA signers map to their JWS algorithm, like ECDSA and RSA signers.
 2. `AlgHeader` is a minimal `JwsHeader` with nothing but `alg` ([Custom Headers](#custom-headers-and-typed-access)). The protected header is `{"alg":"ML-DSA-65"}`.
 3. Decoding checks that the signature has exactly the length of its parameter set.
 4. This example runs as part of _Signum_'s test suite, which is why it asserts.
@@ -479,7 +484,7 @@ into the AKP key type, a generic key type that carries the raw public key in `pu
 ```
 
 1. `{"alg":"ML-DSA-65","kty":"AKP","pub":"…"}`, with the raw public key in `pub`: 1952 bytes of it, the price of post-quantum security.
-2. The thumbprint of an AKP key covers `alg`, `kty` and `pub` ([RFC 9964 Section 6](https://www.rfc-editor.org/rfc/rfc9964#section-6)), which makes it a fine `kid`. The example keys of RFC 9964 use it exactly that way.
+2. The thumbprint of an AKP key covers `alg`, `kty` and `pub` ([RFC 9964 Section 6](https://www.rfc-editor.org/rfc/rfc9964#section-6)), which makes it a fine `kid`. The example keys of RFC 9964 use it that way.
 3. The bridge claims AKP keys whose `alg` is an ML-DSA algorithm and turns them into `MlDsaPublicKey`s, with the `kid` as `jwkId`.
 
 So a `jwk` header can carry an ML-DSA key, and `JwsSigner` checks it against the signer's key like any other.
@@ -506,7 +511,7 @@ not supported.
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwe-parse"
 ```
 
-1. `JweEncrypted.deserialize` parses the five compact segments and nothing more. Nothing is decrypted or authenticated, and `serialize()` reproduces the input.
+1. `JweEncrypted.deserialize` only parses the five compact segments. Nothing is decrypted or authenticated, and `serialize()` reproduces the input.
 
 ## Migration
 

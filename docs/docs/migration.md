@@ -1425,7 +1425,7 @@ dance are gone. In short:
 * **Signing:** `CoseSigner` creates `COSE_Sign1` and `COSE_Sign` from Signum `Signer`s, and `CoseMacCreator` creates `COSE_Mac0`.
 * **CWT:** `CborWebToken` was removed. Implement `CwtClaims` for your claims.
 * **Keys:** `CoseKey` keeps its structure, but it decodes like a `JsonWebKey` now and holds public and symmetric keys only ([What a COSE_Key Holds](#what-a-cose_key-holds)).
-* **Serialization:** `coseCompliantSerializer` is a format of its own. COSE messages, `CoseKey`, `CoseKeySet` and `CborRaw` work with it and with nothing else: a plain `Cbor` throws at runtime.
+* **Serialization:** `coseCompliantSerializer` is a format of its own. COSE messages, `CoseKey`, `CoseKeySet` and `CborRaw` work with it only: a plain `Cbor` throws at runtime.
 * **Results:** no function returns a `KmmResult` anymore. Malformed input throws a `SerializationException`.
 
 ### Changed Types and Functions
@@ -1449,7 +1449,7 @@ decoding.
     | `prepareCoseSignatureInput()` and `prepareCoseMacInput()` | `signatureInput()` and `macInput()`, built from the received protected-header bytes. |
     | `CoseBytes.protectedHeader` was the parsed header, re-encoded for the signature input. | `raw.plainProtectedHeader` holds the protected header bytes as received. `header` is the parsed model of both buckets, and `unprotectedLabels` names the parameters that came unprotected. |
     | `CoseHeader.criticalHeaders` was a `String?`. | **Breaks.** Renamed to `crit`, after `JwsHeader`, without an alias. It is a `List<CoseIdentifier>?`, serialized with `CriticalHeadersSerializer`. RFC 9052 requires it to be non-empty, and signing requires you to process every critical parameter. |
-    | `CoseHeader.kid` | Renamed to `keyId`, after `JwsHeader`. Reading `header.kid` **compiles** through a **deprecated alias**, an extension property. A header model overrides `keyId`: signing reads nothing else. |
+    | `CoseHeader.kid` | Renamed to `keyId`, after `JwsHeader`. Reading `header.kid` **compiles** through a **deprecated alias**, an extension property. A header model overrides `keyId`, the only key ID signing reads. |
     | `CoseHeader` had no label constants. | `CoseHeader.Labels` holds the labels of the header parameters `CoseHeader` defines, such as `CoseHeader.Labels.KEY_ID`. |
     | `CoseHeader.contentType` was a `String?`. | `contentType` is a `CoseContentType?`: either a `MediaType` or a CoAP `ContentFormat`. |
     | `CoseHeader.certificateChain` was handled by `CoseHeaderSerializer`. | Annotate the property with `X5ChainSerializer`. |
