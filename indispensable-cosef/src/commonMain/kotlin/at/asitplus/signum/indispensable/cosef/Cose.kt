@@ -5,6 +5,7 @@ package at.asitplus.signum.indispensable.cosef
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.cosef.io.ByteStringWrapper
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
+import at.asitplus.signum.indispensable.cosef.io.CborView
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.signum.UnsupportedCryptoException
 import kotlinx.serialization.BinaryFormat
@@ -138,9 +139,9 @@ internal fun <Payload> ByteArray.toTypedPayload(
         ByteArraySerializer() -> this as Payload
         CborRaw.ByteStringSerializer -> CborRaw.deserialize(this) as Payload
         else -> {
-            val raw = CborRaw.deserialize(this)
-            val content = if (raw.tags == EMBEDDED_CBOR_TAGS && raw.type == CborRaw.Type.BYTE_STRING)
-                raw.untagged.bytes() else this
+            val item = CborView.parse(this)
+            val content = if (item.tags == EMBEDDED_CBOR_TAGS && item.type == CborRaw.Type.BYTE_STRING)
+                item.untagged.bytes() else this
             decodingStep("COSE payload") { serialFormat.decodeFromByteArray(serializer, content) }
         }
     }
@@ -159,5 +160,5 @@ internal fun <Payload> encodePayload(payload: Payload, serializer: KSerializer<P
     is ByteArray -> payload.copyOf()
     is CborRaw -> payload.encoded
     is ByteStringWrapper<*> -> throw IllegalArgumentException("Payload must not be a ByteStringWrapper")
-    else -> CborRaw.deserialize(coseCompliantSerializer.encodeToByteArray(serializer, payload)).embedded().encoded
+    else -> CborRaw.wrapFresh(coseCompliantSerializer.encodeToByteArray(serializer, payload)).embedded().encoded
 }

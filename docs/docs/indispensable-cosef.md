@@ -48,13 +48,13 @@ semantic types of _Indispensable_:
 | `CoseKeySet` | none; a list of `CoseKey`s | No |
 | `CoseAlgorithm` | `SignatureAlgorithm`, `MessageAuthenticationCode`, `Digest` (via `toCoseAlgorithm()` / `algorithm`) | No |
 | `CoseSignatureValue` | `Signature` (the `signature` bytes of a `COSE_Sign1` or `COSE_Signature`; IEEE P1363 for ECDSA) | Yes: a decoded `Signature` retains it, and `coseBytes` returns the received bytes |
-| `CoseSign1`, `CoseSign`, `CoseMac0` | none; these are COSE wire models | The received message (`raw`, a `CoseRaw`), byte-exact |
+| `CoseSign1`, `CoseSign`, `CoseMac0` | none; these are COSE wire models | The received message (`raw`, a `CoseRaw`): the authenticated bytes verbatim, the unprotected header as received |
 | `CoseHeader` and `CwtClaims` implementations, `CoseHeaderWrapped` | none; these are COSE wire models | No |
 
 Signatures and public keys remember where they came from: a signature decoded from a COSE structure keeps its
 `CoseSignatureValue`, and a public key decoded from a `CoseKey` keeps that COSE_Key ([COSE_Key](#cose_key)). Every
 other decoded value forgets. What is kept as well is the received message itself, because signatures and MACs are
-computed over its protected-header and payload bytes, and forwarding it must not lose a single parameter
+computed over its protected-header and payload bytes, and re-encoding it must not lose a single parameter
 ([Protected-Header Retention](#protected-header-retention)).
 [_Indispensable_](indispensable.md#semantic-data-classes-vs-representations) and
 [Extensibility](extensibility.md#representations-and-encoding) explain how semantic types and representations relate.
@@ -289,20 +289,26 @@ view adds the header model and the payload type:
 1. `CoseSign1.Raw` keeps the protected header and the payload as received bytes, and the unprotected header as a `CborRaw` ([Payloads of Unknown Structure](#payloads-of-unknown-structure)).
 2. `typed` decodes the header and the payload. Its `raw` property is the message it was decoded from.
 
-`Raw(bytes)` and `encodeToByteArray()` are byte-exact, for raw messages and typed views alike. A forwarded message goes
-out exactly as it came in: protected header, payload and unprotected header, including parameters your model does not
-declare, down to the last indefinite length.
+What is signed stays verbatim, for raw messages and typed views alike: the protected header, the payload and the
+signature or MAC tag come out of `encodeToByteArray()` exactly as they went into `Raw(bytes)`. The unprotected header
+is written as it arrived, including parameters your model does not declare, down to the last indefinite length.
 
-That includes the outer COSE tag (18, 17 or 98): a message that arrived tagged leaves tagged, one that arrived untagged
-leaves untagged. Whether to tag is up to the application profile
-([RFC 9052 Section 2](https://www.rfc-editor.org/rfc/rfc9052.html#section-2)), and a forwarder should not have to know
-it. Messages you create are written untagged. If your profile wants a tag, add it, but only to messages you created.
+Everything else round-trips to an equal message, not necessarily to the same bytes. The outer array gets a definite
+length, and a byte string the sender chunked comes out in one piece. No signature covers any of that, so the
+re-encoded message verifies exactly like the original. If you need to forward a message byte for byte, send the bytes
+you received. We don't keep a second copy of every message on the off chance that you might.
+
+The outer COSE tag (18, 17 or 98) is not kept either. Whether to tag is up to the application profile
+([RFC 9052 Section 2](https://www.rfc-editor.org/rfc/rfc9052.html#section-2)), and no signature covers it, so messages
+are written untagged, received ones included. If your profile wants the tag, ask for it with
+`encodeToByteArray(tagged = true)`. In your own classes, `@ValueTags(18u)` on the property does the same.
 `CoseSign1.CBOR_TAG`, `CoseMac0.CBOR_TAG` and `CoseSign.CBOR_TAG` hold the tag numbers.
 
 The tag is also the only thing that tells the three kinds of message apart. `CoseSign1.Raw`, `CoseMac0.Raw` and
 `CoseSign.Raw` share the sealed base `CoseRaw`, and decoding a `CoseRaw` (`CoseRawSerializer`) picks the type by the
 outer tag, like `JwsRaw` picks the JWS serialization by its shape. An untagged message is rejected: it could be
-anything, and we don't guess. If you know what you expect, decode that type directly.
+anything, and we don't guess. If you know what you expect, decode that type directly. For the same reason,
+`CoseRawSerializer` always writes the tag, so that it can read its own output.
 
 A new empty protected header is written as an empty byte string. A received one is kept as it was, whether it arrived as an empty byte string
 or as an encoded empty map. Either way, the signature or MAC covers it as an empty byte string, as
@@ -314,7 +320,7 @@ explicit serializers, in the same order as `JwsSigner` and `JwsFlattened.Raw.typ
 `at.asitplus.signum.indispensable.cosef.typed`. To embed a typed view in your own serializable classes,
 `CoseTypedSerializerTemplate` creates its serializer from the header and payload serializers.
 
-Embedded in your own serializable classes, raw values stay byte-exact as well, as long as you encode and decode with
+Embedded in your own serializable classes, raw values behave the same, as long as you encode and decode with
 `coseCompliantSerializer`:
 
 ```kotlin
@@ -322,7 +328,7 @@ Embedded in your own serializable classes, raw values stay byte-exact as well, a
 ```
 
 1. A `COSE_Sign1` inside your own class, its unprotected header carrying a tagged parameter.
-2. Decoding and re-encoding through `coseCompliantSerializer` gives back the exact bytes, tag included.
+2. Decoding and re-encoding through `coseCompliantSerializer` keeps the tagged parameter. This message arrived untagged and with definite lengths, so here even the whole delivery comes back byte for byte.
 
 !!! info "kotlinx has no structured CBOR, so we brought our own"
     kotlinx-serialization-cbor hands a serializer a `Decoder` and nothing else: no bytes, and no tags, because the
@@ -349,8 +355,8 @@ Embedded in your own serializable classes, raw values stay byte-exact as well, a
     [discussion #3165](https://github.com/Kotlin/kotlinx.serialization/discussions/3165).
 
 !!! warning "COSE structures need `coseCompliantSerializer`"
-    A COSE message, a `CoseKey`, a `CoseKeySet` or any `CborRaw` in your own class stays byte-exact through
-    `coseCompliantSerializer`, which also checks a message exactly as `Raw(bytes)` does. A plain `Cbor`,
+    A COSE message, a `CoseKey`, a `CoseKeySet` or any `CborRaw` in your own class keeps its bytes through
+    `coseCompliantSerializer`, as described above, which also checks a message exactly as `Raw(bytes)` does. A plain `Cbor`,
     `coseCompliantSerializer.cbor` included, sees neither the received bytes nor the tags, so it throws a
     `SerializationException` naming `coseCompliantSerializer`. (A `CoseKey` or `CoseKeySet` still encodes there.)
 
@@ -383,12 +389,23 @@ guessing:
 `CborRaw` builds nothing from scratch, with two exceptions that only wrap an item you already have. `tagged(tag)` puts
 a tag in front of it, and `embedded()` wraps it as `24(<< … >>)`, the reverse of `unwrapEmbedded()`. Both write the
 shortest heads and leave the item's own bytes alone. They cover the one thing kotlinx cannot do: tag a value at the top
-level, such as a `COSE_Sign1` that must be published tagged, or the embedded structures ISO/IEC 18013-5 signs and
-hashes. The [migration guide](migration.md#tags-and-embedded-items) shows both.
+level, such as a CWT published with tag 61 ([RFC 8392, Section 6](https://www.rfc-editor.org/rfc/rfc8392.html#section-6)),
+or the embedded structures ISO/IEC 18013-5 signs and hashes. For the tag of a COSE message itself,
+`encodeToByteArray(tagged = true)` is shorter. The [migration guide](migration.md#tags-and-embedded-items) shows both.
 
 A `CborRaw` property of your own class names its serializer. `CborRaw.InlineSerializer` keeps the data item in place,
 byte-exact under `coseCompliantSerializer` and refused by any other format. `CborRaw.ByteStringSerializer` wraps it in a
 byte string, as payloads are.
+
+### What Decoding Keeps in Memory
+
+A decoded message keeps its parts and nothing else: the protected header, the payload and the signature or tag as byte
+arrays, and the unprotected header as a `CborRaw`. That is the size of the message, once. Decoding parses your input
+in place and copies out what it keeps, so nothing references your array afterwards. Overwrite it, reuse it, drop it.
+
+Every `CborRaw` owns exactly its own bytes, too. Its accessors (`items()`, `entries()`, `get`, `untagged`) hand you a
+copy of the child, so walking a deeply nested item by hand copies it once per level you step into. If you need the
+whole structure, decode it into a model instead: serializers copy each value once.
 
 ## COSE_Sign
 
@@ -509,7 +526,7 @@ the parsed header, and uses them to rebuild the signature or MAC input, for seri
 2. The bytes exactly as they were transferred.
 3. `publicKey` is the sender's public key. The cast assumes a signature algorithm; check it as shown in [COSE_Sign1](#cose_sign1).
 4. Verification runs over the received bytes, not over a re-encoding of the parsed header.
-5. Forwarding the structure writes the received bytes unchanged.
+5. Re-encoding writes the received protected header bytes unchanged, and the payload and signature with them. This sender used definite lengths and no tag, so here the whole message comes back byte for byte.
 6. This example runs as part of _Signum_'s test suite, which is why it asserts. Production code has no use for this line.
 
 !!! warning "Don't re-encode the protected header"

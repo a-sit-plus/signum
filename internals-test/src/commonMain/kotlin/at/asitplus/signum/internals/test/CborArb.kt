@@ -76,6 +76,16 @@ fun Arb.Companion.cborIndefiniteLengthVariant(
     }
 }
 
+/**
+ * This definite-length data item re-encoded with random indefinite lengths, exactly as [cborIndefiniteLengthVariant]
+ * re-encodes its random items: for an item built by hand, such as a signed COSE message.
+ *
+ * @param chunklessStrings whether an empty string may be written without any chunk (`0x5FFF`, `0x7FFF`), which is
+ * well-formed, but which kotlinx-serialization-cbor cannot decode
+ */
+fun ByteArray.withRandomIndefiniteLengths(random: Random, chunklessStrings: Boolean = true): ByteArray =
+    IndefiniteLengthRewriter(random, this, chunklessStrings).rewrite()
+
 /** The edge cases of [cborIndefiniteLengthVariant] that are strings without any chunk. */
 private val chunklessEdgeCases = setOf("5fff", "7fff")
 

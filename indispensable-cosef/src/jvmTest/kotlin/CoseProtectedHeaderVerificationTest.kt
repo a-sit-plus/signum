@@ -170,7 +170,8 @@ val CoseProtectedHeaderVerificationTest by matrixSuite {
         cose.header.algorithm shouldBe CoseAlgorithm.Signature.ES256
         cose.header.type shouldBe "application/statuslist+cwt"
         cose.verify(publicKey) shouldBe true
-        // input is tagged with 18 (COSE_Sign1), as Token Status List Section 5.2 requires; re-encoding keeps the tag
-        coseCompliantSerializer.encodeToByteArray(cose) shouldBe eudiwStatusListCwt
+        // input is tagged with 18 (COSE_Sign1), as Token Status List Section 5.2 requires; the profile asks for the
+        // tag on re-encoding, and the input uses definite lengths, so it comes back unchanged
+        cose.encodeToByteArray(tagged = true) shouldBe eudiwStatusListCwt
     }
 }

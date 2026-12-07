@@ -15,7 +15,7 @@ val EmptyProtectedHeaderTest by matrixSuite {
             example.authenticationInput().hex() shouldBe example.toBeAuthenticated
         }
 
-        "keep the empty map on the wire, tag included" {
+        "keep the empty map on the wire" {
             example.reencoded().hex() shouldBe example.wire
         }
     }
@@ -85,12 +85,12 @@ internal enum class CoseWgEmptyMapExample(
         }
     }
 
-    /** The received message, encoded again (byte-exact, outer tag included). */
+    /** The received message, encoded again with its outer tag (every example is tagged). */
     fun reencoded(): ByteArray = wire.hexBytes().let {
         when (this) {
-            SIGN1 -> CoseSign1.Raw(it).encodeToByteArray()
-            MAC0 -> CoseMac0.Raw(it).encodeToByteArray()
-            SIGN -> CoseSign.Raw(it).encodeToByteArray()
+            SIGN1 -> CoseSign1.Raw(it).encodeToByteArray(tagged = true)
+            MAC0 -> CoseMac0.Raw(it).encodeToByteArray(tagged = true)
+            SIGN -> CoseSign.Raw(it).encodeToByteArray(tagged = true)
         }
     }
 

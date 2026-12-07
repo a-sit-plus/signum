@@ -3,6 +3,8 @@
 package at.asitplus.signum.indispensable.cosef
 
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
+import at.asitplus.signum.indispensable.cosef.io.CborView
+import at.asitplus.signum.indispensable.cosef.io.decodeCurrentView
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import kotlinx.serialization.BinaryFormat
 import kotlinx.serialization.KSerializer
@@ -13,8 +15,9 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.serializer
 
 /**
- * Retained wire bytes of the COSE messages: [CoseSign1.Raw], [CoseMac0.Raw] and [CoseSign.Raw]. This mirrors `JwsRaw`
- * of _Indispensable Josef_.
+ * The wire representation of the COSE messages: [CoseSign1.Raw], [CoseMac0.Raw] and [CoseSign.Raw]. Each keeps the
+ * bytes its signatures or tag cover verbatim, and the unprotected header as received. This mirrors `JwsRaw` of
+ * _Indispensable Josef_.
  *
  * Use the corresponding [CoseTyped] view to decode the headers, the payload and the signatures or tag. Decode a message
  * whose type you do not know with [CoseRawSerializer], which picks the type by the outer COSE tag.
@@ -54,14 +57,18 @@ sealed class CoseRaw {
         getPayload(payloadFormat.serializersModule.serializer<P>(), payloadFormat)
 
     /**
-     * The CBOR encoding. A received message comes back exactly as it was received: tagged if it arrived tagged,
-     * indefinite lengths included. A created one is untagged, uses definite lengths and writes the unprotected
-     * header verbatim.
+     * The CBOR encoding, built from the parts: the protected header, payload and signature or tag bytes verbatim, the
+     * unprotected header as received, the arrays with definite lengths. Decoding it yields an equal message, whose
+     * signatures or tag still verify.
+     *
+     * Whether a message carries its COSE tag (RFC 9052, Section 2) is up to your application profile, so it is
+     * written untagged unless [tagged] is `true`. A received message therefore comes back without its tag, unless you
+     * ask for it. To forward a message byte-exactly, send the bytes you received.
      */
-    abstract fun encodeToByteArray(): ByteArray
+    abstract fun encodeToByteArray(tagged: Boolean = false): ByteArray
 
-    /** This message as one [CborRaw], for its serializer. */
-    internal abstract fun toCborRaw(): CborRaw
+    /** This message as one [CborRaw], for its serializer, preceded by its COSE tag if [tagged]. */
+    internal abstract fun toCborRaw(tagged: Boolean): CborRaw
 
     internal companion object {
         /**
@@ -70,7 +77,7 @@ sealed class CoseRaw {
          * @throws SerializationException if the message is untagged, its tag names no COSE message type this module
          * models, or it is no well-formed message of that type
          */
-        fun fromCbor(message: CborRaw): CoseRaw = when (val tag = message.tags.firstOrNull()) {
+        fun fromCbor(message: CborView): CoseRaw = when (val tag = message.tags.firstOrNull()) {
             CoseSign1.CBOR_TAG -> CoseSign1.Raw.fromCbor(message)
             CoseMac0.CBOR_TAG -> CoseMac0.Raw.fromCbor(message)
             CoseSign.CBOR_TAG -> CoseSign.Raw.fromCbor(message)
@@ -84,19 +91,20 @@ sealed class CoseRaw {
 }
 
 /**
- * Serializes any [CoseRaw], top-level or embedded in another serializable class, byte-exactly.
+ * Serializes any [CoseRaw], top-level or embedded in another serializable class, always with its COSE tag.
  *
  * Decoding picks the message type by the outer COSE tag (RFC 9052, Section 2): 18 for [CoseSign1.Raw], 17 for
  * [CoseMac0.Raw] and 98 for [CoseSign.Raw], and then parses exactly as the serializer of that type does. An untagged
  * message, or one with another tag, fails with a [SerializationException], since its type is unknown. Encoding writes
- * the message as its own serializer does. It works under [coseCompliantSerializer] only.
+ * the message as `encodeToByteArray(tagged = true)` does, so that this serializer can always decode its own output.
+ * It works under [coseCompliantSerializer] only.
  */
 object CoseRawSerializer : KSerializer<CoseRaw> {
     override val descriptor = coseMessageDescriptor("at.asitplus.signum.indispensable.cosef.CoseRaw")
 
     override fun serialize(encoder: Encoder, value: CoseRaw) =
-        encoder.encodeSerializableValue(CborRaw.InlineSerializer, value.toCborRaw())
+        encoder.encodeSerializableValue(CborRaw.InlineSerializer, value.toCborRaw(tagged = true))
 
     override fun deserialize(decoder: Decoder): CoseRaw =
-        CoseRaw.fromCbor(decoder.decodeSerializableValue(CborRaw.InlineSerializer))
+        CoseRaw.fromCbor(decoder.decodeCurrentView())
 }

@@ -2,6 +2,7 @@ package at.asitplus.signum.indispensable.cosef
 
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
+import at.asitplus.signum.indispensable.cosef.io.CborView
 import at.asitplus.signum.indispensable.cosef.io.CborWriter
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import kotlinx.serialization.BinaryFormat
@@ -63,10 +64,10 @@ class CoseHeaderWrapped<out H : CoseHeader> private constructor(
             // Deliberately this generic, so that moving to upstream CBOR later breaks nothing.
             serialFormat: BinaryFormat = coseCompliantSerializer,
         ): CoseHeaderWrapped<H> {
-            val encoded = CborRaw.deserialize(serialFormat.encodeToByteArray(serializer, header)).requireHeaderMap()
+            val encoded = CborView.parse(serialFormat.encodeToByteArray(serializer, header)).requireHeaderMap()
             val (unprotected, protected) = encoded.labelledEntries().partition { it.label in unprotectedLabels }
             val protectedBytes = if (protected.isEmpty()) byteArrayOf() else protected.toMapBytes()
-            val wrapped = fromBuckets(serializer, protectedBytes, CborRaw.deserialize(unprotected.toMapBytes()), serialFormat, ::misuse)
+            val wrapped = fromBuckets(serializer, protectedBytes, CborRaw.wrapFresh(unprotected.toMapBytes()), serialFormat, ::misuse)
             // Algorithms are compared by identifier: a provider may shadow a built-in identifier, in which case the
             // header decodes to the shadow, while the identifier on the wire is unchanged.
             require(wrapped.header.algorithm?.identifier == header.algorithm?.identifier &&
@@ -115,8 +116,8 @@ class CoseHeaderWrapped<out H : CoseHeader> private constructor(
             fail: (String) -> Nothing,
         ): CoseHeaderWrapped<H> {
             val protected = if (protectedHeader.isEmpty()) emptyList()
-            else CborRaw.deserialize(protectedHeader).requireHeaderMap().labelledEntries()
-            val unprotected = unprotectedHeader.requireHeaderMap().labelledEntries()
+            else CborView.parse(protectedHeader).requireHeaderMap().labelledEntries()
+            val unprotected = unprotectedHeader.view.requireHeaderMap().labelledEntries()
             val wireCriticalLabels = validateBuckets(protected, unprotected, fail)
             val header = decodingStep("COSE header") {
                 serialFormat.decodeFromByteArray(serializer, (protected + unprotected).toMapBytes())
@@ -157,14 +158,14 @@ private val KID = CoseIdentifier.Numeric(CoseHeader.Labels.KEY_ID.toInt())
 private val IV = CoseIdentifier.Numeric(CoseHeader.Labels.IV.toInt())
 private val PARTIAL_IV = CoseIdentifier.Numeric(CoseHeader.Labels.PARTIAL_IV.toInt())
 
-internal class LabelledEntry(val label: CoseIdentifier, val key: CborRaw, val value: CborRaw)
+internal class LabelledEntry(val label: CoseIdentifier, val key: CborView, val value: CborView)
 
-internal fun CborRaw.requireHeaderMap(): CborRaw {
+internal fun CborView.requireHeaderMap(): CborView {
     if (type != CborRaw.Type.MAP || tags.isNotEmpty()) throw SerializationException("A COSE header bucket must be an untagged map")
     return this
 }
 
-internal fun CborRaw.toHeaderLabel(): CoseIdentifier = when {
+internal fun CborView.toHeaderLabel(): CoseIdentifier = when {
     tags.isNotEmpty() -> throw SerializationException("COSE header labels must not be tagged")
     type == CborRaw.Type.UNSIGNED_INT || type == CborRaw.Type.NEGATIVE_INT -> {
         val value = long()
@@ -175,9 +176,9 @@ internal fun CborRaw.toHeaderLabel(): CoseIdentifier = when {
     else -> throw SerializationException("COSE header labels must be integers or text strings")
 }
 
-internal fun CborRaw.labelledEntries(): List<LabelledEntry> = entries().map { (key, value) -> LabelledEntry(key.toHeaderLabel(), key, value) }
+internal fun CborView.labelledEntries(): List<LabelledEntry> = entries().map { (key, value) -> LabelledEntry(key.toHeaderLabel(), key, value) }
 
-internal fun List<LabelledEntry>.toMapBytes(): ByteArray = CborWriter.map(map { it.key.encoded to it.value.encoded })
+internal fun List<LabelledEntry>.toMapBytes(): ByteArray = CborWriter.map(map { it.key.encoded() to it.value.encoded() })
 
 /**
  * Validates both buckets and returns the protected `crit` list (RFC 9052, Section 3). A violation is reported through

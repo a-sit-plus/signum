@@ -32,11 +32,11 @@ object X5ChainSerializer : KSerializer<List<ByteArray>> {
     }
 
     override fun deserialize(decoder: Decoder): List<ByteArray> {
-        val certificates = if (decoder is StructuredCoseDecoder) when (decoder.currentRaw.type) {
+        val certificates = if (decoder is StructuredCoseDecoder) when (decoder.currentView.type) {
             CborRaw.Type.ARRAY -> decoder.decodeSerializableValue(chain)
             CborRaw.Type.BYTE_STRING -> listOf(decoder.decodeSerializableValue(ByteArraySerializer()))
             else -> throw SerializationException(
-                "x5chain must be a byte string or an array of byte strings, but found ${decoder.currentRaw.type}"
+                "x5chain must be a byte string or an array of byte strings, but found ${decoder.currentView.type}"
             )
         } else try {
             decoder.decodeSerializableValue(chain)

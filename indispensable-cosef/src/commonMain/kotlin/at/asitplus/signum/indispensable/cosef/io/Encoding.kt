@@ -55,7 +55,7 @@ private fun Long.toIntExact(): Int =
  * Decodes a CBOR value that is either an integer or a text string (`int / tstr`), as used for COSE labels and
  * content types (RFC 9052 Section 3). Integers outside the [Int] range are rejected.
  *
- * Under [StructuredCose], the type of [StructuredCoseDecoder.currentRaw] picks the read, and the integer's range is
+ * Under [StructuredCose], the type of [StructuredCoseDecoder.currentView] picks the read, and the integer's range is
  * checked on that item, so an integer beyond the [Long] range is rejected instead of wrapping around, as it does in
  * kotlinx's [Decoder.decodeLong].
  *
@@ -69,7 +69,7 @@ private fun Long.toIntExact(): Int =
  */
 internal inline fun <T> Decoder.decodeIntOrText(fromInt: (Int) -> T, fromText: (String) -> T): T {
     if (this is StructuredCoseDecoder) {
-        val raw = currentRaw
+        val raw = currentView
         return when (raw.type) {
             CborRaw.Type.UNSIGNED_INT, CborRaw.Type.NEGATIVE_INT -> {
                 val number = raw.long()

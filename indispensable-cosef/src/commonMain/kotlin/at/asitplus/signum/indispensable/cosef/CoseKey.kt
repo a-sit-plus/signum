@@ -4,10 +4,9 @@ import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.cosef.io.Base16Strict
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
-import at.asitplus.signum.indispensable.cosef.io.CborRawSkipSerializer
-import at.asitplus.signum.indispensable.cosef.io.StructuredCoseDecoder
+import at.asitplus.signum.indispensable.cosef.io.CborView
+import at.asitplus.signum.indispensable.cosef.io.decodeCurrentView
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
-import at.asitplus.signum.indispensable.cosef.io.needsStructuredCose
 import at.asitplus.signum.indispensable.mac.MessageAuthenticationCode
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
@@ -380,10 +379,7 @@ object CoseKeySerializer : KSerializer<CoseKey> {
     override val descriptor: SerialDescriptor = buildClassSerialDescriptor("at.asitplus.signum.indispensable.cosef.CoseKey")
 
     override fun deserialize(decoder: Decoder): CoseKey {
-        if (decoder !is StructuredCoseDecoder) throw needsStructuredCose()
-        val raw = decoder.currentRaw
-        decoder.decodeSerializableValue(CborRawSkipSerializer)
-        return coseKeyFromRaw(raw)
+        return coseKeyFromRaw(decoder.decodeCurrentView())
     }
 
     override fun serialize(encoder: Encoder, value: CoseKey) {
@@ -446,9 +442,9 @@ object CoseKeySerializer : KSerializer<CoseKey> {
  *
  * @throws SerializationException for every malformed key
  */
-internal fun coseKeyFromRaw(raw: CborRaw): CoseKey {
+internal fun coseKeyFromRaw(raw: CborView): CoseKey {
     if (raw.type != CborRaw.Type.MAP) throw SerializationException("A COSE_Key is a map, not ${raw.type}")
-    val labels = HashMap<Long, CborRaw>()
+    val labels = HashMap<Long, CborView>()
     for ((key, value) in raw.entries()) {
         if (key.tags.isNotEmpty()) throw SerializationException("A COSE_Key label is an untagged int / tstr: $key")
         when (key.type) {
@@ -532,7 +528,7 @@ private object CoseKeyLabels {
 }
 
 /** This `int / tstr` item as a [CoseIdentifier]; [what] names it in the exception. */
-private fun CborRaw.identifier(what: String): CoseIdentifier = when (type) {
+private fun CborView.identifier(what: String): CoseIdentifier = when (type) {
     CborRaw.Type.UNSIGNED_INT, CborRaw.Type.NEGATIVE_INT -> long().let {
         if (it !in Int.MIN_VALUE..Int.MAX_VALUE) throw SerializationException("COSE_Key $what $it is out of Int range")
         CoseIdentifier.Numeric(it.toInt())

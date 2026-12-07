@@ -6,6 +6,8 @@ import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.contentEqualsIfArray
 import at.asitplus.signum.indispensable.contentHashCodeIfArray
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
+import at.asitplus.signum.indispensable.cosef.io.CborView
+import at.asitplus.signum.indispensable.cosef.io.decodeCurrentView
 import at.asitplus.signum.indispensable.cosef.io.CborWriter
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.signum.indispensable.io.TransformingSerializerTemplate
@@ -61,11 +63,12 @@ class CoseMac0<out H : CoseHeader, out P> internal constructor(
      * `COSE_Mac0` over-the-wire format: the protected header bytes, the unprotected header map as a [CborRaw], the
      * payload bytes (`null` if detached) and the tag.
      *
-     * Parse received bytes with `Raw(bytes)` and write them with [encodeToByteArray]: a received message comes back
-     * byte for byte, so a forwarded message keeps its outer tag (or its lack of one), unknown unprotected parameters,
-     * indefinite lengths and every other detail of its encoding. So does its serializer, top-level or embedded in
-     * another serializable class, which accepts and rejects exactly what `Raw(bytes)` does. It works under
-     * [coseCompliantSerializer] only.
+     * Parse received bytes with `Raw(bytes)` and write them with [encodeToByteArray]. What the MAC covers stays
+     * verbatim: the protected header bytes, the payload and the tag. Everything else round-trips to an equal message:
+     * the unprotected header is written as received, the outer array with a definite length, and the outer COSE tag
+     * only if you ask for it. To forward a message byte-exactly, send the bytes you received. The serializer,
+     * top-level or embedded in another serializable class, accepts and rejects exactly what `Raw(bytes)` does. It
+     * works under [coseCompliantSerializer] only.
      *
      * Use [typed] to decode a [CoseMac0] view.
      */
@@ -76,11 +79,9 @@ class CoseMac0<out H : CoseHeader, out P> internal constructor(
         override val plainPayload: ByteArray?,
         /** The MAC tag. */
         val plainTag: ByteArray,
-        /** The encoding this message was received in, its outer tag (if any) included; `null` if it was created. */
-        internal val received: ByteArray? = null,
     ) : CoseRaw() {
         init {
-            val _ = unprotectedHeader.requireHeaderMap()
+            val _ = unprotectedHeader.view.requireHeaderMap()
         }
 
         /**
@@ -91,35 +92,45 @@ class CoseMac0<out H : CoseHeader, out P> internal constructor(
         fun macInput(externalAad: ByteArray = byteArrayOf(), detachedPayload: ByteArray? = null): ByteArray =
             COSE.mac0StructureInput(plainProtectedHeader, externalAad, authenticationPayload(plainPayload, detachedPayload))
 
-        override fun encodeToByteArray(): ByteArray = encoded().copyOf()
+        override fun encodeToByteArray(tagged: Boolean): ByteArray = encodeCoseMessage(
+            CBOR_TAG, tagged, listOf(
+                CborWriter.byteString(plainProtectedHeader),
+                unprotectedHeader.encoded,
+                encodeOptionalByteString(plainPayload),
+                CborWriter.byteString(plainTag),
+            )
+        )
 
-        private fun encoded(): ByteArray = received ?: (byteArrayOf(0x84.toByte()) + CborWriter.byteString(plainProtectedHeader) +
-                unprotectedHeader.encoded + encodeOptionalByteString(plainPayload) + CborWriter.byteString(plainTag))
+        override fun toCborRaw(tagged: Boolean): CborRaw = CborRaw.wrapFresh(encodeToByteArray(tagged))
 
-        override fun toCborRaw(): CborRaw = CborRaw.deserialize(encoded())
+        override fun equals(other: Any?) = other is Raw &&
+                plainProtectedHeader.contentEquals(other.plainProtectedHeader) &&
+                unprotectedHeader == other.unprotectedHeader &&
+                plainPayload.contentEquals(other.plainPayload) &&
+                plainTag.contentEquals(other.plainTag)
 
-        override fun equals(other: Any?) = other is Raw && encoded().contentEquals(other.encoded())
-        override fun hashCode() = encoded().contentHashCode()
+        override fun hashCode() = 31 * (31 * (31 * plainProtectedHeader.contentHashCode() + unprotectedHeader.hashCode()) +
+                plainPayload.contentHashCode()) + plainTag.contentHashCode()
+
         override fun toString(): String = "CoseMac0.Raw(protectedHeader=${plainProtectedHeader.toHexString()}, " +
                 "unprotectedHeader=$unprotectedHeader, payload=${plainPayload?.toHexString()}, tag=${plainTag.toHexString()})"
 
         companion object {
             /**
-             * Parses a `COSE_Mac0`, optionally tagged with 17, byte-exactly.
+             * Parses a `COSE_Mac0`, optionally tagged with 17. Nothing references [bytes] afterwards.
              * @throws SerializationException if [bytes] are no well-formed `COSE_Mac0`
              */
             @Throws(SerializationException::class)
-            operator fun invoke(bytes: ByteArray): Raw = fromCbor(CborRaw.deserialize(bytes))
+            operator fun invoke(bytes: ByteArray): Raw = fromCbor(CborView.parse(bytes))
 
             /** Parses a received `COSE_Mac0`, as `Raw(bytes)` and [CoseMac0RawSerializer] do. */
-            internal fun fromCbor(message: CborRaw): Raw {
+            internal fun fromCbor(message: CborView): Raw {
                 val items = message.coseMessageItems(CBOR_TAG, 4, "COSE_Mac0")
                 return Raw(
                     items[0].requireByteString("protected"),
-                    items[1].requireHeaderMap(),
+                    items[1].requireHeaderMap().toCborRaw(),
                     items[2].optionalByteString("payload"),
                     items[3].requireByteString("tag"),
-                    message.encoded,
                 )
             }
         }
@@ -130,7 +141,7 @@ class CoseMac0<out H : CoseHeader, out P> internal constructor(
         const val CBOR_TAG: ULong = 17uL
 
         /**
-         * Parses [bytes] byte-exactly and decodes a typed view.
+         * Parses [bytes] and decodes a typed view.
          * @throws SerializationException if [bytes] are no well-formed `COSE_Mac0` or do not decode, see [typed]
          */
         @Throws(SerializationException::class, UnsupportedCryptoException::class)
@@ -176,16 +187,17 @@ fun <H : CoseHeader, P> CoseMac0.Raw.typed(
 )
 
 /**
- * Serializes a [CoseMac0.Raw], top-level or embedded in another serializable class, byte-exactly, and accepts and
- * rejects exactly what `CoseMac0.Raw(bytes)` does. It works under [coseCompliantSerializer] only.
+ * Serializes a [CoseMac0.Raw], top-level or embedded in another serializable class, as
+ * [CoseMac0.Raw.encodeToByteArray] writes it (untagged), and accepts and rejects exactly what `CoseMac0.Raw(bytes)`
+ * does. It works under [coseCompliantSerializer] only.
  */
 object CoseMac0RawSerializer : KSerializer<CoseMac0.Raw> {
     override val descriptor = coseMessageDescriptor("at.asitplus.signum.indispensable.cosef.CoseMac0.Raw")
     override fun serialize(encoder: Encoder, value: CoseMac0.Raw) =
-        encoder.encodeSerializableValue(CborRaw.InlineSerializer, value.toCborRaw())
+        encoder.encodeSerializableValue(CborRaw.InlineSerializer, value.toCborRaw(tagged = false))
 
     override fun deserialize(decoder: Decoder): CoseMac0.Raw =
-        CoseMac0.Raw.fromCbor(decoder.decodeSerializableValue(CborRaw.InlineSerializer))
+        CoseMac0.Raw.fromCbor(decoder.decodeCurrentView())
 }
 
 /**

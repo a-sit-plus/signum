@@ -36,11 +36,11 @@ object CwtAudienceSerializer : KSerializer<List<String>> {
     }
 
     override fun deserialize(decoder: Decoder): List<String> =
-        if (decoder is StructuredCoseDecoder) when (decoder.currentRaw.type) {
+        if (decoder is StructuredCoseDecoder) when (decoder.currentView.type) {
             CborRaw.Type.ARRAY -> decoder.decodeSerializableValue(audiences)
             CborRaw.Type.TEXT_STRING -> listOf(decoder.decodeString())
             else -> throw SerializationException(
-                "aud must be a text string or an array of text strings, but found ${decoder.currentRaw.type}"
+                "aud must be a text string or an array of text strings, but found ${decoder.currentView.type}"
             )
         } else try {
             decoder.decodeSerializableValue(audiences)

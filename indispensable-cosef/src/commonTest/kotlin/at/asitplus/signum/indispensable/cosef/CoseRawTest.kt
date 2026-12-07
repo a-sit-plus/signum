@@ -61,7 +61,7 @@ val CoseRawTest by matrixSuite {
             decodeCoseRaw(type.tagged) shouldBe type.parse(type.tagged)
         }
 
-        "a tagged message decoded as CoseRaw re-encodes byte-exactly" {
+        "a tagged message decoded as CoseRaw re-encodes byte-exactly, since CoseRaw always writes the tag" {
             coseCompliantSerializer.encodeToByteArray<CoseRaw>(decodeCoseRaw(type.tagged)) shouldBe type.tagged
         }
 
@@ -73,17 +73,40 @@ val CoseRawTest by matrixSuite {
             type.parse(type.untagged).encodeToByteArray() shouldBe type.untagged
         }
 
-        "a created message encodes as CoseRaw like with its own serializer, untagged" {
-            val created = type.parse(type.untagged)
-            coseCompliantSerializer.encodeToByteArray<CoseRaw>(created) shouldBe type.untagged
+        "a message received untagged encodes as CoseRaw with its tag, so that CoseRaw decodes it again" {
+            val received = type.parse(type.untagged)
+            coseCompliantSerializer.encodeToByteArray<CoseRaw>(received) shouldBe type.tagged
         }
 
-        "a tagged message embedded in another class round-trips byte-exactly" {
+        "a tagged message is written untagged by its own encoding" {
+            type.parse(type.tagged).encodeToByteArray() shouldBe type.untagged
+        }
+
+        "encodeToByteArray(tagged = true)" - {
+            val encoded = type.parse(type.untagged).encodeToByteArray(tagged = true)
+
+            "writes the tag once" {
+                encoded shouldBe type.tagged
+            }
+
+            "decodes to an equal message" {
+                type.parse(encoded) shouldBe type.parse(type.untagged)
+            }
+        }
+
+        "a tagged message embedded in another class" - {
             val envelope = Envelope("alice", decodeCoseRaw(type.tagged))
             val bytes = coseCompliantSerializer.encodeToByteArray(envelope)
             val decoded = coseCompliantSerializer.decodeFromByteArray<Envelope>(bytes)
-            decoded shouldBe envelope
-            decoded.message.encodeToByteArray() shouldBe type.tagged
+
+            "decodes to an equal envelope" {
+                decoded shouldBe envelope
+            }
+
+            "keeps its tag through CoseRaw" {
+                decoded.message.encodeToByteArray(tagged = true) shouldBe type.tagged
+                bytes.toHexString().contains(type.tagged.toHexString()) shouldBe true
+            }
         }
 
         property(

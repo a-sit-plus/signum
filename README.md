@@ -31,7 +31,7 @@ Keystore, and the Secure Enclave and Keychain on iOS.
 * **Crypto-agile by design** &rarr; signature schemes, digests, curves, key stores and encodings are all pluggable,
   and the post-quantum ML-DSA add-on is built on the same extension points
 * **Meaning first, bytes second** &rarr; keys, signatures, algorithm identifiers, certificates, CSRs, typed extensions
-  and names are semantic classes, independent of how they are encoded, and decoded values round-trip byte-exact
+  and names are semantic classes, independent of how they are encoded, and decoded values round-trip to equal values
 * **JOSE and COSE** &rarr; JWS, JWE, JWK, JWT, COSE_Sign, COSE_Sign1, COSE_Mac0, COSE_Key and CWT, built on
   kotlinx.serialization and mapped to the core types
 * **ASN.1 done right** &rarr; through [awesn1](https://a-sit-plus.github.io/awesn1/), with PKCS#1, PKCS#8, SEC1,

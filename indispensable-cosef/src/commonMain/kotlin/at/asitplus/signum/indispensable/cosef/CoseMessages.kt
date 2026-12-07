@@ -5,6 +5,8 @@ package at.asitplus.signum.indispensable.cosef
 import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
+import at.asitplus.signum.indispensable.cosef.io.CborRawParser.MAJOR_TAG
+import at.asitplus.signum.indispensable.cosef.io.CborView
 import at.asitplus.signum.indispensable.cosef.io.CborWriter
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -14,7 +16,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
  * serializers both parse with this, so that a message is accepted or rejected the same way on every path.
  * @throws SerializationException if this is no such message
  */
-internal fun CborRaw.coseMessageItems(tag: ULong, size: Int, name: String): List<CborRaw> {
+internal fun CborView.coseMessageItems(tag: ULong, size: Int, name: String): List<CborView> {
     if (tags.isNotEmpty() && tags != listOf(tag)) throw SerializationException("Unexpected tags $tags for $name")
     val untagged = untagged
     if (untagged.type != CborRaw.Type.ARRAY) throw SerializationException("$name must be an array")
@@ -30,16 +32,25 @@ internal fun CborRaw.coseMessageItems(tag: ULong, size: Int, name: String): List
 internal fun coseMessageDescriptor(serialName: String): SerialDescriptor =
     SerialDescriptor(serialName, CborRaw.InlineSerializer.descriptor)
 
-internal fun CborRaw.requireByteString(what: String): ByteArray {
+internal fun CborView.requireByteString(what: String): ByteArray {
     if (type != CborRaw.Type.BYTE_STRING || tags.isNotEmpty()) throw SerializationException("$what must be an untagged byte string")
     return bytes()
 }
 
-internal fun CborRaw.optionalByteString(what: String): ByteArray? =
+internal fun CborView.optionalByteString(what: String): ByteArray? =
     if (type == CborRaw.Type.NULL && tags.isEmpty()) null else requireByteString(what)
 
 internal fun encodeOptionalByteString(value: ByteArray?): ByteArray =
     value?.let { CborWriter.byteString(it) } ?: byteArrayOf(0xF6.toByte())
+
+/**
+ * A COSE message from its encoded [items]: a definite-length array, preceded by the head of [tag] if [tagged]. This is
+ * how every message is written, received or created.
+ */
+internal fun encodeCoseMessage(tag: ULong, tagged: Boolean, items: List<ByteArray>): ByteArray {
+    val array = CborWriter.array(items)
+    return if (tagged) CborWriter.head(MAJOR_TAG, tag) + array else array
+}
 
 /**
  * Runs [block], a step of decoding a received COSE message that calls into code this module does not control (a

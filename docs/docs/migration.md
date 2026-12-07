@@ -1442,7 +1442,7 @@ decoding.
     | `CoseMac<P>` | `CoseMac0<H, P>`, a typed view of `CoseMac0.Raw`, whose received tag is `plainTag`. Like `CoseSigned`, `CoseMac` had a base64 string form under JSON, and `CoseMac0` has none. |
     | `CoseSigned.prepare(…)`, signing the encoded `CoseInput`, and `CoseSigned.create(…)` | `CoseSigner(signers).sign1(…)` builds the `Sig_structure`, signs it and assembles the structure. `CoseSigner.sign(…)` creates a `COSE_Sign` with several signatures. |
     | `CoseMac.prepare(…)`, computing the tag, and `CoseMac.create(…)` | `CoseMacCreator(algorithm, key).mac0(…)` |
-    | `CoseSigned.serialize(…)` and `CoseSigned.deserialize(…)` | `encodeToByteArray()`, and `CoseSign1<H, P>(bytes)` or `CoseSign1.Raw(bytes).typed<H, P>()` to decode. Both are byte-exact. `typed` is an extension function, as in _Indispensable Josef_: import `at.asitplus.signum.indispensable.cosef.typed`. A message whose type you do not know decodes as a `CoseRaw`, by its outer tag. |
+    | `CoseSigned.serialize(…)` and `CoseSigned.deserialize(…)` | `encodeToByteArray()`, and `CoseSign1<H, P>(bytes)` or `CoseSign1.Raw(bytes).typed<H, P>()` to decode. A decoded message re-encodes to an equal message, its authenticated bytes unchanged; `encodeToByteArray(tagged = true)` adds the outer COSE tag. `typed` is an extension function, as in _Indispensable Josef_: import `at.asitplus.signum.indispensable.cosef.typed`. A message whose type you do not know decodes as a `CoseRaw`, by its outer tag. |
     | Decoding a message failed with whatever exception the failing step threw, wrapped in a `KmmResult`. | Every decoding failure throws a `SerializationException`, with the original exception as its cause, including those of your own header and payload serializers. An `UnsupportedCryptoException` passes unchanged. A `COSE_Sign` without signatures is rejected. |
     | `CoseSignedSerializer(payloadSerializer)` and `CoseMacSerializer(payloadSerializer)` embedded COSE messages in your own `@Serializable` classes. | `CoseTypedSerializerTemplate(headerSerializer, payloadSerializer)` creates the serializers with `coseSign1Serializer()`, `coseMac0Serializer()` and `coseSignSerializer(…)`. `CoseSign1.Raw`, `CoseMac0.Raw` and `CoseSign.Raw` are `@Serializable` themselves. Embedded messages keep their unprotected header byte-exact through `coseCompliantSerializer`; see [Raw and Typed Views](indispensable-cosef.md#raw-and-typed-views). |
     | `coseCompliantSerializer` was a `Cbor`. | It is a `StructuredCose`, a `BinaryFormat` that keeps embedded `CborRaw` values byte-exact. **Compiles** wherever you use it as a `BinaryFormat`: `encodeToByteArray`, `decodeFromByteArray`, the hex variants, and kotlinx's reified extensions. **Breaks** where you need a `Cbor`, such as `Cbor(from = coseCompliantSerializer)`, `.configuration` or a `Cbor` parameter: use `coseCompliantSerializer.cbor` for types without `CborRaw`. COSE messages, `CborRaw` values and the decoding of `CoseKey` and `CoseKeySet` **break at runtime** under any plain `Cbor`, `coseCompliantSerializer.cbor` included: they throw a `SerializationException` naming `coseCompliantSerializer`. In 3.x, any `Cbor` worked. Malformed input fails with a different message text than before (same `SerializationException`). |
@@ -1497,8 +1497,8 @@ are now kept exactly as they were received:
 
 * `raw.plainProtectedHeader` holds the received bytes.
 * `signatureInput()` and `macInput()` build the input from these bytes, as RFC 9052, Sections 4.4 and 6.3, requires. Signum 3.x re-encoded the parsed header instead, so verification failed for senders that encode their headers differently, for example in a different member order.
-* `encodeToByteArray()` writes the received message unchanged, including unprotected parameters your model does not declare, so forwarding a message no longer breaks its signature or loses parameters.
-* That includes the outer COSE tag. Signum 3.x always wrote messages untagged, even ones that arrived tagged. Now a message that arrived tagged is written tagged. If your code adds the tag itself, for example because Token Status List Section 5.2 requires a tagged `COSE_Sign1`, do so only for messages you created (see [Tags and Embedded Items](#tags-and-embedded-items)). Otherwise a received message ends up with two tags. Messages you create are still written untagged.
+* `encodeToByteArray()` writes the received protected header, payload and signature or tag bytes unchanged, and the unprotected header as received, including parameters your model does not declare. So re-encoding a message no longer breaks its signature or loses parameters. Indefinite lengths of the outer arrays and chunked byte strings are not kept, as in 3.x: no signature covers them. To forward a message byte for byte, send the bytes you received.
+* Messages are still written untagged, received ones included, as in 3.x. `encodeToByteArray(tagged = true)` adds the outer COSE tag, for example because Token Status List Section 5.2 requires a tagged `COSE_Sign1`.
 
 See [Protected-Header Retention](indispensable-cosef.md#protected-header-retention) for an example.
 
@@ -1743,15 +1743,14 @@ item itself alone.
     --8<-- "at/asitplus/signum/examples/migration/MigrationCoseExamples.kt:migration-cose-tags"
     ```
 
-    1. `tagged(18u)` puts tag 18 in front of the message, with the shortest head, `D2`. The message bytes stay as they are.
+    1. `tagged(18u)` puts tag 18 in front of the message, with the shortest head, `D2`. The message bytes stay as they are. For a COSE message, `encodeToByteArray(tagged = true)` does the same in one step.
     2. `embedded()` wraps the encoded structure as `24(<< … >>)`. `unwrapEmbedded()` takes it apart again.
 
 !!! warning "Tag only what is not tagged yet"
-    `tagged` always adds the tag, even to an item that already carries it. A message you received keeps the tag it
-    arrived with (see [Received Protected Headers](#received-protected-headers)), so `tagged(18u)` on a received tagged
-    message gives you `18(18(…))`.
+    `tagged` always adds the tag, even to an item that already carries it, so `tagged(18u)` on bytes that start with
+    tag 18 gives you `18(18(…))`. Check `CborRaw.deserialize(bytes).tags` first.
 
-    Check `CborRaw.deserialize(bytes).tags` first. The messages you create are untagged, so those are always safe to
+    `encodeToByteArray()` of a COSE message is always untagged, received or created, so its output is always safe to
     tag.
 
 <!-- migration:jc:end -->

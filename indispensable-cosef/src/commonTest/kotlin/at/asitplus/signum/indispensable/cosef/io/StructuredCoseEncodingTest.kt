@@ -627,16 +627,16 @@ val StructuredCoseEncodingTest by matrixSuite {
                     cborHex("A2", "66 6265666F7265 01", "63 726177 C1C2190001").hex
         }
 
-        "makes encoding throw when the CborRaw carries no tag" {
-            shouldThrow<SerializationException> {
-                encode(EncValueTaggedRaw.serializer(), EncValueTaggedRaw(1, raw("190001")))
-            }
+        "writes the field's tag in front of a CborRaw that carries no tag" {
+            // {"before": 1, "raw": 1(1_1)}
+            encode(EncValueTaggedRaw.serializer(), EncValueTaggedRaw(1, raw("190001"))).hex shouldBe
+                    cborHex("A2", "66 6265666F7265 01", "63 726177 C1190001").hex
         }
 
-        "makes encoding throw when the CborRaw carries a different tag" {
-            shouldThrow<SerializationException> {
-                encode(EncValueTaggedRaw.serializer(), EncValueTaggedRaw(1, raw("C2190001")))
-            }
+        "writes the field's tag in front of a CborRaw that carries a different tag" {
+            // {"before": 1, "raw": 1(2(1_1))}
+            encode(EncValueTaggedRaw.serializer(), EncValueTaggedRaw(1, raw("C2190001"))).hex shouldBe
+                    cborHex("A2", "66 6265666F7265 01", "63 726177 C1C2190001").hex
         }
     }
 

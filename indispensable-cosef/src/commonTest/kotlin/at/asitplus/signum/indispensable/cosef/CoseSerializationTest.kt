@@ -1,6 +1,7 @@
 package at.asitplus.signum.indispensable.cosef
 
 import at.asitplus.signum.indispensable.cosef.io.ByteStringWrapper
+import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.testballoon.matrix.*
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -43,15 +44,17 @@ private class Decoded(
 
 private fun Message3x.decode(): Decoded {
     val bytes = wire.hexBytes()
+    // the outer tag is not kept: it is up to the application, so it is written only when asked for
+    val tagged = CborRaw.deserialize(bytes).tags.isNotEmpty()
     @Suppress("UNCHECKED_CAST")
     val serializer = payloadSerializer as KSerializer<Any?>
     return when (structure) {
         Structure.SIGN1 -> CoseSign1.Raw(bytes).typed(serializer, TestCoseHeader.serializer()).let {
-            Decoded(it.header, it.payload, it.raw.plainPayload, it.encodeToByteArray(), it.signatureInput(externalAad, detachedPayload))
+            Decoded(it.header, it.payload, it.raw.plainPayload, it.encodeToByteArray(tagged), it.signatureInput(externalAad, detachedPayload))
         }
 
         Structure.MAC0 -> CoseMac0.Raw(bytes).typed(serializer, TestCoseHeader.serializer()).let {
-            Decoded(it.header, it.payload, it.raw.plainPayload, it.encodeToByteArray(), it.macInput(externalAad, detachedPayload))
+            Decoded(it.header, it.payload, it.raw.plainPayload, it.encodeToByteArray(tagged), it.macInput(externalAad, detachedPayload))
         }
     }
 }
@@ -189,7 +192,7 @@ val CoseSerializationTest by matrixSuite {
             message.decode().plainPayload?.hex() shouldBe message.plainPayload
         }
 
-        "are written back unchanged" {
+        "are written back unchanged, the outer tag when asked for" {
             message.decode().encoded.hex() shouldBe message.wire
         }
 

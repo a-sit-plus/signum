@@ -99,6 +99,8 @@ val CoseIndefiniteLengthTest by matrixSuite {
         val input = cbor("D2 9F") + protectedEs256.chunkedBstr(1, 4) + unprotectedKid + payload.chunkedBstr(10) +
                 signature.chunkedBstr(32) + cbor("FF")
         val untagged = input.copyOfRange(1, input.size)
+        // [h'<protected>', {_ 4: …}, h'<payload>', h'<signature>']: the parts, the outer array with a definite length
+        val reencoded = cbor("84") + protectedEs256.bstr() + unprotectedKid + payload.bstr() + signature.bstr()
         val cose = CoseSign1<TestCoseHeader, ByteArray>(input)
         val serializer = CoseSign1.serializer(TestCoseHeader.serializer(), ByteArraySerializer())
 
@@ -126,46 +128,61 @@ val CoseIndefiniteLengthTest by matrixSuite {
             cose.raw.unprotectedHeader.encoded shouldBe unprotectedKid
         }
 
-        "re-encodes byte-exactly, tag included" {
-            cose.encodeToByteArray() shouldBe input
+        "re-encodes its parts unchanged, with definite lengths and untagged" {
+            cose.encodeToByteArray() shouldBe reencoded
         }
 
-        "re-encodes byte-exactly, tag included, through coseCompliantSerializer" {
-            coseCompliantSerializer.encodeToByteArray(serializer, cose) shouldBe input
+        "re-encodes with its tag when asked for" {
+            cose.encodeToByteArray(tagged = true) shouldBe cbor("D2") + reencoded
         }
 
-        "re-encodes byte-exactly, tag included, after decoding through coseCompliantSerializer" {
-            coseCompliantSerializer.encodeToByteArray(serializer, coseCompliantSerializer.decodeFromByteArray(serializer, input)) shouldBe
-                    input
+        "re-encodes to an equal message" {
+            CoseSign1<TestCoseHeader, ByteArray>(cose.encodeToByteArray()) shouldBe cose
+        }
+
+        "is written untagged by its serializer" {
+            coseCompliantSerializer.encodeToByteArray(serializer, cose) shouldBe reencoded
+        }
+
+        "decodes through coseCompliantSerializer to the message parsed directly" {
+            coseCompliantSerializer.decodeFromByteArray(serializer, input) shouldBe cose
         }
 
         "embedded in another class" - {
             val forwarded = Forwarded("fwd", cose.raw)
             val encoded = coseCompliantSerializer.encodeToByteArray(Forwarded.serializer(), forwarded)
 
-            "is written byte-exactly by coseCompliantSerializer, tag included" {
-                // {"note": "fwd", "message": <the received message>}
-                encoded shouldBe cbor("A2 646E6F7465 63667764 676D657373616765") + input
+            "is written as its own encoding" {
+                // {"note": "fwd", "message": <the re-encoded message>}
+                encoded shouldBe cbor("A2 646E6F7465 63667764 676D657373616765") + reencoded
             }
 
-            "decodes to the received message and re-encodes byte-exactly" {
-                coseCompliantSerializer.decodeFromByteArray(Forwarded.serializer(), encoded).message.encodeToByteArray() shouldBe
-                        input
+            "decodes to an equal message" {
+                coseCompliantSerializer.decodeFromByteArray(Forwarded.serializer(), encoded).message shouldBe cose.raw
             }
         }
 
         "in a field with @ValueTags(18u)" - {
-            "is written with its received tag, once" {
-                // {"message": 18(<the received message>)}
+            // {"message": 18(<the re-encoded message>)}
+            val expected = cbor("A1 676D657373616765 D2") + reencoded
+
+            "is written with tag 18, once, when it was received tagged" {
                 coseCompliantSerializer.encodeToByteArray(ForwardedTagged.serializer(), ForwardedTagged(cose.raw)) shouldBe
-                        cbor("A1 676D657373616765") + input
+                        expected
             }
 
-            // StructuredCose writes received bytes as they are and adds no tag they lack (fail closed)
-            "fails closed when it was received untagged" {
-                shouldThrow<SerializationException> {
-                    coseCompliantSerializer.encodeToByteArray(ForwardedTagged.serializer(), ForwardedTagged(CoseSign1.Raw(untagged)))
-                }
+            "gets tag 18 when it was received untagged" {
+                coseCompliantSerializer.encodeToByteArray(ForwardedTagged.serializer(), ForwardedTagged(CoseSign1.Raw(untagged))) shouldBe
+                        expected
+            }
+
+            "decodes to an equal message" {
+                coseCompliantSerializer.decodeFromByteArray(ForwardedTagged.serializer(), expected).message shouldBe cose.raw
+            }
+
+            "is written with tag 18, once, after decoding from such a field" {
+                val decoded = coseCompliantSerializer.decodeFromByteArray(ForwardedTagged.serializer(), expected)
+                coseCompliantSerializer.encodeToByteArray(ForwardedTagged.serializer(), decoded) shouldBe expected
             }
         }
 
@@ -196,6 +213,8 @@ val CoseIndefiniteLengthTest by matrixSuite {
         // 17([_ (_ h'BF01', h'05FF'), {_ }, (_ h'<payload>', h''), (_ h'<tag>')])
         val input = cbor("D1 9F") + protectedHs256.chunkedBstr(2) + emptyUnprotected + payload.chunkedBstr(32) +
                 tag.chunkedBstr(16) + cbor("FF")
+        // [h'BF0105FF', {_ }, h'<payload>', h'<tag>']: the parts, the outer array with a definite length
+        val reencoded = cbor("84") + protectedHs256.bstr() + emptyUnprotected + payload.bstr() + tag.bstr()
         val cose = CoseMac0<TestCoseHeader, ByteArray>(input)
         val serializer = CoseMac0.serializer(TestCoseHeader.serializer(), ByteArraySerializer())
 
@@ -219,17 +238,24 @@ val CoseIndefiniteLengthTest by matrixSuite {
             cose.raw.unprotectedHeader.encoded shouldBe emptyUnprotected
         }
 
-        "re-encodes byte-exactly, tag included" {
-            cose.encodeToByteArray() shouldBe input
+        "re-encodes its parts unchanged, with definite lengths and untagged" {
+            cose.encodeToByteArray() shouldBe reencoded
         }
 
-        "re-encodes byte-exactly, tag included, through coseCompliantSerializer" {
-            coseCompliantSerializer.encodeToByteArray(serializer, cose) shouldBe input
+        "re-encodes with its tag when asked for" {
+            cose.encodeToByteArray(tagged = true) shouldBe cbor("D1") + reencoded
         }
 
-        "re-encodes byte-exactly, tag included, after decoding through coseCompliantSerializer" {
-            coseCompliantSerializer.encodeToByteArray(serializer, coseCompliantSerializer.decodeFromByteArray(serializer, input)) shouldBe
-                    input
+        "re-encodes to an equal message" {
+            CoseMac0<TestCoseHeader, ByteArray>(cose.encodeToByteArray()) shouldBe cose
+        }
+
+        "is written untagged by its serializer" {
+            coseCompliantSerializer.encodeToByteArray(serializer, cose) shouldBe reencoded
+        }
+
+        "decodes through coseCompliantSerializer to the message parsed directly" {
+            coseCompliantSerializer.decodeFromByteArray(serializer, input) shouldBe cose
         }
 
         "verifies again after re-encoding" {
@@ -249,6 +275,10 @@ val CoseIndefiniteLengthTest by matrixSuite {
         // 98([_ (_ h'<body protected>'), {_ }, (_ h'<payload>'), [_ [_ (_ h'BF', h'0126FF'), {_ 4: …}, (_ h'<signature>')]]])
         val input = cbor("D862 9F") + bodyProtected.chunkedBstr(3) + cbor("BFFF") + payload.chunkedBstr(5, 6) +
                 cbor("9F 9F") + signerProtected.chunkedBstr(1) + unprotectedKid + signature.chunkedBstr(40) + cbor("FF FF FF")
+        // [h'<signer protected>', {_ 4: …}, h'<signature>']
+        val reencodedSignature = cbor("83") + signerProtected.bstr() + unprotectedKid + signature.bstr()
+        // [h'<body protected>', {_ }, h'<payload>', [<signature>]]: the parts, the arrays with definite lengths
+        val reencoded = cbor("84") + bodyProtected.bstr() + cbor("BFFF") + payload.bstr() + cbor("81") + reencodedSignature
         val cose = CoseSign.Raw(input).typed<TestCoseHeader, TestCoseHeader, ByteArray>()
         val serializer = CoseSign.serializer(TestCoseHeader.serializer(), TestCoseHeader.serializer(), ByteArraySerializer())
 
@@ -276,29 +306,28 @@ val CoseIndefiniteLengthTest by matrixSuite {
                 .map { it.toHexString() } shouldBe listOf("bfff", unprotectedKid.toHexString())
         }
 
-        "re-encodes byte-exactly, tag included" {
-            cose.encodeToByteArray() shouldBe input
+        "re-encodes its parts unchanged, with definite lengths and untagged" {
+            cose.encodeToByteArray() shouldBe reencoded
         }
 
-        "re-encodes its signature byte-exactly" {
-            cose.raw.signatures[0].encodeToByteArray() shouldBe
-                    cbor("9F") + signerProtected.chunkedBstr(1) + unprotectedKid + signature.chunkedBstr(40) + cbor("FF")
+        "re-encodes its signature's parts unchanged, with a definite length" {
+            cose.raw.signatures[0].encodeToByteArray() shouldBe reencodedSignature
         }
 
-        "re-encodes byte-exactly, tag included, through coseCompliantSerializer" {
-            coseCompliantSerializer.encodeToByteArray(serializer, cose) shouldBe input
+        "re-encodes with its tag when asked for" {
+            cose.encodeToByteArray(tagged = true) shouldBe cbor("D862") + reencoded
         }
 
-        "after decoding through coseCompliantSerializer" - {
-            val decoded = coseCompliantSerializer.decodeFromByteArray(serializer, input)
+        "re-encodes to an equal message" {
+            CoseSign.Raw(cose.encodeToByteArray()).typed<TestCoseHeader, TestCoseHeader, ByteArray>() shouldBe cose
+        }
 
-            "re-encodes byte-exactly, tag included" {
-                coseCompliantSerializer.encodeToByteArray(serializer, decoded) shouldBe input
-            }
+        "is written untagged by its serializer" {
+            coseCompliantSerializer.encodeToByteArray(serializer, cose) shouldBe reencoded
+        }
 
-            "keeps its signature byte-exact" {
-                decoded.raw.signatures[0].encodeToByteArray() shouldBe cose.raw.signatures[0].encodeToByteArray()
-            }
+        "decodes through coseCompliantSerializer to the message parsed directly" {
+            coseCompliantSerializer.decodeFromByteArray(serializer, input) shouldBe cose
         }
 
         "verifies again after re-encoding" {

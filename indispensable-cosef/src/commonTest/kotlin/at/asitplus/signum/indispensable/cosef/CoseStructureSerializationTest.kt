@@ -106,8 +106,10 @@ val CoseStructureSerializationTest by matrixSuite {
         val typed = raw.typed<TestCoseHeader, ByteArray>()
         typed.unprotectedLabels shouldBe setOf(CoseIdentifier.Numeric(-65537), CoseIdentifier.Text("p"))
         typed.encodeToByteArray() shouldBe input
-        // an outer COSE_Sign1 tag is accepted, and written back
-        CoseSign1.Raw("D2".hexBytes() + input).encodeToByteArray() shouldBe "D2".hexBytes() + input
+        // an outer COSE_Sign1 tag is accepted, and written only when asked for
+        CoseSign1.Raw("D2".hexBytes() + input) shouldBe raw
+        CoseSign1.Raw("D2".hexBytes() + input).encodeToByteArray() shouldBe input
+        CoseSign1.Raw("D2".hexBytes() + input).encodeToByteArray(tagged = true) shouldBe "D2".hexBytes() + input
         shouldThrowAny { CoseSign1.Raw("D1".hexBytes() + input) }
         shouldThrowAny { CoseSign1.Raw(input + byteArrayOf(0)) }
     }
@@ -116,7 +118,7 @@ val CoseStructureSerializationTest by matrixSuite {
         val input = ("8443A10126A23A00010000C1016170190018" + "40420102").hexBytes()
         val nested = NestedCose(CoseSign1<TestCoseHeader, ByteArray>(input))
         val encoded = coseCompliantSerializer.encodeToByteArray(nested)
-        // {"sign": <input>}: the tag and the non-preferred integer are written back unchanged
+        // {"sign": <input>}: the unprotected tag and the non-preferred integer are written back unchanged
         encoded shouldBe "A1647369676E".hexBytes() + input
         val decoded = coseCompliantSerializer.decodeFromByteArray(NestedCose.serializer(), encoded)
         decoded.sign.raw.unprotectedHeader.encoded.hex() shouldBe "A23A00010000C1016170190018"

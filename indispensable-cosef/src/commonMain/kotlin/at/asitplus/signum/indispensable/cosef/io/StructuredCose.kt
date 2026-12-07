@@ -42,13 +42,14 @@ import kotlinx.serialization.modules.SerializersModule
  * of its own for the item at hand, through which [CborRaw.InlineSerializer] reads and writes the item's bytes.
  *
  * **What it guarantees:**
- * * Decoding: every [CborRaw] decoded with [CborRaw.InlineSerializer] is the byte-exact slice of the input, at any
- *   depth.
+ * * Decoding: every [CborRaw] decoded with [CborRaw.InlineSerializer] is a byte-exact copy of its slice of the
+ *   input, at any depth. Nothing decoded keeps a reference to the input array.
  * * Encoding: every [CborRaw] encoded with [CborRaw.InlineSerializer] is written back byte for byte, at any depth.
  *   Raw values are identified by their path from the root, never by their content, so encoding is deterministic.
  *   The result is either byte-exact or a [SerializationException], never something in between.
  *
- * **What it costs:** every decode parses the input twice, once with [CborRaw.deserialize] and once with [cbor]. Output
+ * **What it costs:** every decode parses the input twice, once to validate it and find the slices, and once with
+ * [cbor]. The input itself is not copied; only the values that are kept are, each with exactly its own bytes. Output
  * that holds raw values is parsed once more, to splice them in.
  *
  * Indefinite-length input (RFC 8949 Section 3.2) decodes as with [cbor] alone, and a [CborRaw] slice keeps it as
@@ -85,19 +86,24 @@ class StructuredCose internal constructor(
         return encoding.splice(output)
     }
 
-    override fun <T> decodeFromByteArray(deserializer: DeserializationStrategy<T>, bytes: ByteArray): T {
-        val root = CborRaw.deserialize(bytes)
+    // The input is parsed in place: the views live only during this call, and whatever is kept is copied out of them.
+    override fun <T> decodeFromByteArray(deserializer: DeserializationStrategy<T>, bytes: ByteArray): T =
+        cbor.decodeFromByteArray(StructuredCoseTrampoline(deserializer, CborView.parse(bytes), this), bytes)
+
+    /** Decodes the already validated item [root], without parsing it again for the slices. */
+    internal fun <T> decodeFromView(deserializer: DeserializationStrategy<T>, root: CborView): T {
+        val bytes = if (root.start == 0 && root.end == root.buffer.size) root.buffer else root.encoded()
         return cbor.decodeFromByteArray(StructuredCoseTrampoline(deserializer, root, this), bytes)
     }
 }
 
 /**
  * The decoder [StructuredCose] hands to every serializer. It is a [CborDecoder], so serializers that check for
- * `decoder is CborDecoder` keep working, and it additionally exposes the byte-exact [currentRaw] of the item about to
- * be decoded, tags included.
+ * `decoder is CborDecoder` keep working, and it additionally exposes the byte-exact [currentView] of the item about
+ * to be decoded, tags included.
  *
  * **Using it:** a serializer that wants the raw item checks `decoder is StructuredCoseDecoder` and reads
- * [currentRaw], then still lets kotlinx consume the item (by decoding or skipping it as usual), so that kotlinx's read
+ * [currentView], then still lets kotlinx consume the item (by decoding or skipping it as usual), so that kotlinx's read
  * position stays in step with the slices. Under any other decoder (e.g. a plain [Cbor]), there is no raw item to
  * take; [CborRaw] itself throws a [SerializationException] there. Nested content (e.g. a byte-string-wrapped structure) goes through
  * [format], so that raw values in it stay byte-exact as well.
@@ -108,7 +114,7 @@ class StructuredCose internal constructor(
  *   matches them: by position in arrays, lists and polymorphic values, by entry in maps, and by key (name or
  *   `@CborLabel`) in classes. Its `decodeSerializableElement`, `decodeNullableSerializableElement` and
  *   `decodeInlineElement` pass the child serializer a `StructuredCoseDecoder` for that slice;
- * * `decodeInline` keeps [currentRaw], since an inline value is the same item;
+ * * `decodeInline` keeps [currentView], since an inline value is the same item;
  * * `decodeSerializableValue` and `decodeNullableSerializableValue`, because their default implementations call the
  *   serializer with `this`, which, delegated, would be kotlinx's decoder: the serializer would never see the wrapper.
  *
@@ -119,11 +125,12 @@ class StructuredCose internal constructor(
  */
 internal interface StructuredCoseDecoder : CborDecoder {
     /**
-     * The byte-exact slice of the item about to be decoded, tags and non-preferred encodings included. Reading it
-     * consumes nothing: a serializer that takes it must still let kotlinx consume the item, otherwise kotlinx's read
-     * position and the slices drift apart.
+     * The byte-exact slice of the item about to be decoded, tags and non-preferred encodings included, as a view into
+     * the input. Reading it consumes nothing: a serializer that takes it must still let kotlinx consume the item,
+     * otherwise kotlinx's read position and the slices drift apart. It is valid during this decode only: keep
+     * [CborView.toCborRaw] instead, never the view (see [decodeCurrentView]).
      */
-    val currentRaw: CborRaw
+    val currentView: CborView
 
     /**
      * The [StructuredCose] this decoder belongs to. Decode nested content (e.g. the content of a byte-string-wrapped
@@ -139,7 +146,7 @@ internal interface StructuredCoseDecoder : CborDecoder {
  */
 internal class StructuredCoseTrampoline<T>(
     private val deserializer: DeserializationStrategy<T>,
-    private val node: CborRaw,
+    private val node: CborView,
     private val format: StructuredCose,
 ) : DeserializationStrategy<T> {
     override val descriptor: SerialDescriptor get() = deserializer.descriptor
@@ -157,7 +164,7 @@ internal class StructuredCoseTrampoline<T>(
  *
  * Overridden, and why:
  * * [beginStructure]: wraps kotlinx's composite, which tracks the child slice per element;
- * * [decodeInline]: an inline value is the same item, so the wrapper keeps [currentRaw];
+ * * [decodeInline]: an inline value is the same item, so the wrapper keeps [currentView];
  * * [decodeSerializableValue], [decodeNullableSerializableValue]: their default implementations in [Decoder] call
  *   `deserializer.deserialize(this)`. Delegated, `this` would be [kx], so the serializer would never see the wrapper.
  *   They go through [StructuredCoseTrampoline] instead.
@@ -172,21 +179,21 @@ internal class StructuredCoseTrampoline<T>(
  */
 internal class StructuredCoseDecoderImpl(
     private val kx: CborDecoder,
-    override val currentRaw: CborRaw,
+    override val currentView: CborView,
     override val format: StructuredCose,
 ) : StructuredCoseDecoder, CborDecoder by kx {
 
     override fun beginStructure(descriptor: SerialDescriptor): CompositeDecoder =
-        StructuredCoseCompositeDecoder(kx.beginStructure(descriptor), currentRaw, format, descriptor)
+        StructuredCoseCompositeDecoder(kx.beginStructure(descriptor), currentView, format, descriptor)
 
     override fun decodeInline(descriptor: SerialDescriptor): Decoder =
-        StructuredCoseDecoderImpl(kx.decodeInline(descriptor).asCborDecoder(), currentRaw, format)
+        StructuredCoseDecoderImpl(kx.decodeInline(descriptor).asCborDecoder(), currentView, format)
 
     override fun <T> decodeSerializableValue(deserializer: DeserializationStrategy<T>): T =
-        kx.decodeSerializableValue(StructuredCoseTrampoline(deserializer, currentRaw, format))
+        kx.decodeSerializableValue(StructuredCoseTrampoline(deserializer, currentView, format))
 
     override fun <T : Any> decodeNullableSerializableValue(deserializer: DeserializationStrategy<T?>): T? =
-        kx.decodeNullableSerializableValue(StructuredCoseTrampoline(deserializer, currentRaw, format))
+        kx.decodeNullableSerializableValue(StructuredCoseTrampoline(deserializer, currentView, format))
 }
 
 /**
@@ -221,22 +228,22 @@ internal class StructuredCoseDecoderImpl(
  */
 internal class StructuredCoseCompositeDecoder(
     private val kxComposite: CompositeDecoder,
-    private val node: CborRaw,
+    private val node: CborView,
     private val format: StructuredCose,
     structureDescriptor: SerialDescriptor,
 ) : CompositeDecoder by kxComposite {
 
     private val matching = structureDescriptor.childMatching()
 
-    private val items: List<CborRaw> by lazy { node.items() }
-    private val entries: List<Pair<CborRaw, CborRaw>> by lazy { node.entries() }
+    private val items: List<CborView> by lazy { node.items() }
+    private val entries: List<Pair<CborView, CborView>> by lazy { node.entries() }
 
     /** Class maps: the next entry to search from. */
     private var cursor = 0
 
     /** Class maps: the element index last returned by [decodeElementIndex] and its value slice. */
     private var matchedIndex = -1
-    private var matchedValue: CborRaw? = null
+    private var matchedValue: CborView? = null
 
     override fun decodeElementIndex(descriptor: SerialDescriptor): Int {
         val index = kxComposite.decodeElementIndex(descriptor)
@@ -253,7 +260,7 @@ internal class StructuredCoseCompositeDecoder(
         return index
     }
 
-    private fun keyMatches(key: CborRaw, descriptor: SerialDescriptor, index: Int): Boolean = when (key.type) {
+    private fun keyMatches(key: CborView, descriptor: SerialDescriptor, index: Int): Boolean = when (key.type) {
         CborRaw.Type.TEXT_STRING -> key.text() == descriptor.getElementName(index)
         CborRaw.Type.UNSIGNED_INT, CborRaw.Type.NEGATIVE_INT -> {
             val label = descriptor.cborLabel(index)
@@ -263,7 +270,7 @@ internal class StructuredCoseCompositeDecoder(
         else -> false
     }
 
-    private fun child(descriptor: SerialDescriptor, index: Int): CborRaw = when (matching) {
+    private fun child(descriptor: SerialDescriptor, index: Int): CborView = when (matching) {
         Matching.POSITION -> items.getOrNull(index)
             ?: throw SerializationException(
                 "StructuredCose found no item $index in ${descriptor.serialName} (${items.size} items)"
@@ -324,8 +331,9 @@ internal class StructuredCoseCompositeDecoder(
  * * `encodeSerializableValue` and `encodeNullableSerializableValue`, because their default implementations call the
  *   serializer with `this`, which, delegated, would be kotlinx's encoder: the serializer would never see the wrapper.
  *
- * Before splicing, the item at a raw value's path must be the stand-in, after the value tags kotlinx wrote there, which
- * the raw value must carry itself. Anything else throws a [SerializationException] instead of producing wrong bytes.
+ * Before splicing, the item at a raw value's path must be the stand-in, after the value tags kotlinx wrote there.
+ * Anything else throws a [SerializationException] instead of producing wrong bytes. The value tags stay in front of
+ * the raw value, unless it carries them already.
  *
  * **Upgrade kotlinx.serialization at your own risk.** This encoder delegates to kotlinx, so every kotlinx upgrade risks
  * a breaking change that must be reviewed by hand: a member that a new release adds is forwarded to kotlinx. One whose
@@ -338,8 +346,9 @@ internal interface StructuredCoseEncoder : CborEncoder {
      * Writes [raw] as the item at this encoder's position, byte for byte, tags and non-preferred encodings included.
      * kotlinx writes a stand-in now; the splice replaces it with [raw]'s bytes after kotlinx has written the output.
      *
-     * Value tags kotlinx writes at this position (from `@ValueTags` on the enclosing element) must be a prefix of
-     * [CborRaw.tags], as they are for every value decoded there; otherwise encoding throws a [SerializationException].
+     * Value tags kotlinx writes at this position (from `@ValueTags` on the enclosing element) are written in front of
+     * [raw], unless they are a prefix of [CborRaw.tags] already, as they are for every value decoded there. So a
+     * `@ValueTags(18u)` field holds a `COSE_Sign1` tagged once, whether it was received tagged or not.
      * Call it at most once per position; a second call throws a [SerializationException].
      */
     fun encodeRaw(raw: CborRaw)
@@ -372,32 +381,37 @@ internal class StructuredCoseEncoding(val format: StructuredCose) {
     fun splice(output: ByteArray): ByteArray {
         if (raws.isEmpty()) return output
         raws[emptyList()]?.let { return it.encoded }
-        val root = CborRaw.deserialize(output)
+        val root = CborView.parse(output)
         val spans = raws.map { (path, raw) ->
             val standIn = resolve(root, path)
-            // kotlinx wrote null ({} where the element is a class), after the field's value tags, which the raw
-            // value must carry itself (fail closed)
-            val isStandIn = standIn.isNull || (standIn.type == CborRaw.Type.MAP && standIn.entries().isEmpty())
-            if (!isStandIn || raw.tags.take(standIn.tags.size) != standIn.tags)
+            // kotlinx wrote null ({} where the element is a class), after the field's value tags
+            val untaggedStandIn = standIn.untagged
+            val isStandIn = untaggedStandIn.isNull ||
+                    (untaggedStandIn.type == CborRaw.Type.MAP && untaggedStandIn.entries().isEmpty())
+            if (!isStandIn)
                 throw SerializationException("StructuredCose cannot splice the raw value at path $path: found $standIn")
-            standIn to raw.encoded
-        }.sortedBy { it.first.startOffset }
-        val size = output.size + spans.sumOf { (standIn, bytes) -> bytes.size - (standIn.endOffset - standIn.startOffset) }
+            // The field's value tags are written, unless the raw value already carries them, as one decoded from
+            // such a field does
+            val carriesTags = raw.tags.take(standIn.tags.size) == standIn.tags
+            standIn to if (carriesTags) raw.encoded
+            else output.copyOfRange(standIn.start, untaggedStandIn.start) + raw.encoded
+        }.sortedBy { it.first.start }
+        val size = output.size + spans.sumOf { (standIn, bytes) -> bytes.size - (standIn.end - standIn.start) }
         val result = ByteArray(size)
         var read = 0
         var written = 0
         for ((standIn, bytes) in spans) {
-            val _ = output.copyInto(result, written, read, standIn.startOffset)
-            written += standIn.startOffset - read
+            val _ = output.copyInto(result, written, read, standIn.start)
+            written += standIn.start - read
             val _ = bytes.copyInto(result, written)
             written += bytes.size
-            read = standIn.endOffset
+            read = standIn.end
         }
         val _ = output.copyInto(result, written, read, output.size)
         return result
     }
 
-    private fun resolve(root: CborRaw, path: List<Int>): CborRaw = path.indices.fold(root) { node, depth ->
+    private fun resolve(root: CborView, path: List<Int>): CborView = path.indices.fold(root) { node, depth ->
         val n = path[depth]
         val child = when (structures[path.take(depth)]) {
             Matching.POSITION -> node.items().getOrNull(n)
@@ -626,7 +640,7 @@ private fun Encoder.asCborEncoder(): CborEncoder = this as? CborEncoder
     ?: throw SerializationException("StructuredCose expected a CborEncoder from kotlinx, got ${this::class}")
 
 /** The value of an integer item, or `null` if it is no integer or does not fit into a [Long]. */
-private fun CborRaw.longOrNull(): Long? = try {
+private fun CborView.longOrNull(): Long? = try {
     long()
 } catch (_: SerializationException) {
     null
@@ -638,7 +652,7 @@ private fun SerialDescriptor.cborLabel(index: Int): Long? =
 
 /**
  * Consumes the current item through the [StructuredCoseDecoder] it is handed, without building anything. The read is
- * directed by the type of [StructuredCoseDecoder.currentRaw]; arrays and maps go through kotlinx's list and map
+ * directed by the type of [StructuredCoseDecoder.currentView]; arrays and maps go through kotlinx's list and map
  * serializers of this serializer, so their children are consumed the same way. kotlinx still verifies `@ValueTags` on
  * the first read. Byte strings are read as such because [coseCompliantSerializer] sets `alwaysUseByteString`.
  *
@@ -653,7 +667,7 @@ internal object CborRawSkipSerializer : KSerializer<Unit> {
     override fun deserialize(decoder: Decoder) {
         val structured = decoder as? StructuredCoseDecoder
             ?: throw SerializationException("CborRawSkipSerializer needs a StructuredCoseDecoder")
-        when (structured.currentRaw.type) {
+        when (structured.currentView.type) {
             CborRaw.Type.UNSIGNED_INT, CborRaw.Type.NEGATIVE_INT -> {
                 val _ = structured.decodeLong()
             }
@@ -687,7 +701,20 @@ internal object CborRawSkipSerializer : KSerializer<Unit> {
             }
 
             CborRaw.Type.UNDEFINED, CborRaw.Type.SIMPLE ->
-                throw SerializationException("Cannot decode CBOR ${structured.currentRaw.type} through kotlinx")
+                throw SerializationException("Cannot decode CBOR ${structured.currentView.type} through kotlinx")
         }
     }
+}
+
+/**
+ * Takes the [StructuredCoseDecoder.currentView] of this decoder, then lets kotlinx consume the item, so that its read
+ * position stays in step with the slices. The view is valid during this decode only: keep a [CborView.toCborRaw] or
+ * values copied out of it, never the view.
+ * @throws SerializationException if this is no [StructuredCoseDecoder]
+ */
+internal fun Decoder.decodeCurrentView(): CborView {
+    if (this !is StructuredCoseDecoder) throw needsStructuredCose()
+    val view = currentView
+    decodeSerializableValue(CborRawSkipSerializer)
+    return view
 }

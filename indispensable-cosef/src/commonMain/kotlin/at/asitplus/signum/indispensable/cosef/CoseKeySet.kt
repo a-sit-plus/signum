@@ -1,10 +1,8 @@
 package at.asitplus.signum.indispensable.cosef
 
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
-import at.asitplus.signum.indispensable.cosef.io.CborRawSkipSerializer
-import at.asitplus.signum.indispensable.cosef.io.StructuredCoseDecoder
+import at.asitplus.signum.indispensable.cosef.io.decodeCurrentView
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
-import at.asitplus.signum.indispensable.cosef.io.needsStructuredCose
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -41,9 +39,7 @@ object CoseKeySetSerializer : KSerializer<CoseKeySet> {
         encoder.encodeSerializableValue(listSerializer, value.keys)
 
     override fun deserialize(decoder: Decoder): CoseKeySet {
-        if (decoder !is StructuredCoseDecoder) throw needsStructuredCose()
-        val raw = decoder.currentRaw
-        decoder.decodeSerializableValue(CborRawSkipSerializer)
+        val raw = decoder.decodeCurrentView()
         if (raw.type != CborRaw.Type.ARRAY) throw SerializationException("A COSE_KeySet is an array, not ${raw.type}")
         return CoseKeySet(raw.items().map(::coseKeyFromRaw))
     }
