@@ -59,7 +59,11 @@ interface JwsHeader {
     @Serializable(with = ByteArrayBase64UrlSerializer::class)
     val certificateSha256Thumbprint: ByteArray?
 
-    /** "crit": Extension parameter names that recipients must understand and process; otherwise the JWS is invalid. */
+    /**
+     * "crit": Extension parameter names that recipients must understand and process; otherwise the JWS is invalid
+     * (RFC 7515 Section 4.1.11). Typed decoding checks only that `crit` is protected, nonempty, unique and names present
+     * protected parameters. It does not reject names the application does not process: that check is the caller's.
+     */
     val crit: List<String>?
 
 

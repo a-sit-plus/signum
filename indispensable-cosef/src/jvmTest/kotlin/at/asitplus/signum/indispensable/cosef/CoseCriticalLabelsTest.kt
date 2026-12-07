@@ -32,8 +32,8 @@ val CoseCriticalLabelsTest by matrixSuite {
 
         // The model declares only alg. Signing must still pass the wire label to processCritical
         // and abort when the callback declines it.
-        val criticalLabel = CoseHeaderLabel.Numeric(-65537)
-        val seen = mutableListOf<CoseHeaderLabel>()
+        val criticalLabel = CoseIdentifier.Numeric(-65537)
+        val seen = mutableListOf<CoseIdentifier>()
         withClue("Signing must fail when processCritical rejects wire label -65537") {
             shouldThrow<IllegalArgumentException> {
                 signer.sign1(header, "test".encodeToByteArray(), processCritical = { label ->

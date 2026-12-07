@@ -104,7 +104,7 @@ val CoseAlgorithmConversionsTest by matrixSuite {
 
     data(coseTable, nameFn = { it.name }) test { row ->
         val constant = row.constant
-        constant.coseValue shouldBe row.coseValue
+        constant.identifier shouldBe CoseIdentifier.Numeric(row.coseValue)
 
         val cbor = coseCompliantSerializer.encodeToByteArray(CoseAlgorithmSerializer, constant)
         cbor.contentEquals(coseCompliantSerializer.encodeToByteArray(Int.serializer(), row.coseValue)) shouldBe true
@@ -124,6 +124,13 @@ val CoseAlgorithmConversionsTest by matrixSuite {
             }
             else -> {}
         }
+    }
+
+    "HPKE algorithms are serializable with the algorithm serializer, like the other algorithm objects" - {
+        "the HPKE family" { (CoseAlgorithm.HPKE.serializer() as Any) shouldBe CoseAlgorithmSerializer }
+        "an HPKE object" { (CoseAlgorithm.HPKE_3.serializer() as Any) shouldBe CoseAlgorithmSerializer }
+        "the HPKE_KE family" { (CoseAlgorithm.HPKE_KE.serializer() as Any) shouldBe CoseAlgorithmSerializer }
+        "an HPKE_KE object" { (CoseAlgorithm.HPKE_3_KE.serializer() as Any) shouldBe CoseAlgorithmSerializer }
     }
 
     "the hash serializer rejects non-hash algorithms" {

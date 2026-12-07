@@ -362,15 +362,18 @@ go into the protected header, so the signature covers them. The reading itself i
 --8<-- "at/asitplus/signum/examples/cosef/CwtSign1Example.kt:cose-cwt-payload"
 ```
 
-The header is the application's own model (see [Header Models](indispensable-cosef.md#header-models)) and holds the
-algorithm, the content type, the claims and the chain, all of them in the protected bucket:
+The claims and the header are the application's own models (see [Header Models](indispensable-cosef.md#header-models)).
+The header holds the algorithm, the type, the claims and the chain, all of them in the protected bucket:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/cosef/CoseHeaders.kt:cose-cwt-header"
 ```
 
-1. `CborWebToken` is _Signum_'s CWT claim set. Your own claims class works too, as long as it implements `CwtClaims`.
-2. `certificateChain` is the `x5chain` header: a list of DER-encoded certificates, written as RFC 9360 requires.
+1. `SensorClaims` is the sensor's CWT claim set. It implements `CwtClaims`, which defines the registered claims, and declares exactly the ones the sensor uses.
+2. Kotlin does not inherit annotations from interfaces, so every claim needs its key. `CwtClaimKeys` has the keys of the IANA-registered claims, grouped by specification, here RFC 8392.
+3. `CoseHeader.Labels` does the same for the header parameters that `CoseHeader` defines.
+4. `cwtClaims` is the CWT Claims header parameter of RFC 9597, narrowed to `SensorClaims`.
+5. `certificateChain` is the `x5chain` header: a list of DER-encoded certificates, written as RFC 9360 requires.
 
 The sensor signs and serializes:
 
@@ -378,9 +381,9 @@ The sensor signs and serializes:
 --8<-- "at/asitplus/signum/examples/cosef/CwtSign1Example.kt:cose-cwt-sign"
 ```
 
-1. `issuedAt` is the issuance time as a `kotlin.time.Instant`. The CWT claim set carries the issuer, subject and validity of the reading.
+1. `SensorClaims` carries the issuer, subject and validity of the reading. `issuedAt` is the issuance time as a `kotlin.time.Instant`.
 2. The algorithm is derived from `signer`, an ephemeral P-256 signer.
-3. `cwtClaims` places the CWT claim set in the protected header.
+3. `cwtClaims` places the claims in the protected header.
 4. `certificate` holds the signer's DER-encoded certificate.
 5. `sign1` encodes the protected header and the payload, builds the `Sig_structure` and signs it. The created structure keeps the encoded bytes.
 6. The result is the CBOR encoding of the `COSE_Sign1`.
@@ -427,7 +430,7 @@ previous one.
 ```
 
 1. `HS256` is HMAC with SHA-256.
-2. The CWT claims travel in the protected header, and the tag covers them. `issuedAt` is the issuance time as a `kotlin.time.Instant`.
+2. The `SensorClaims` travel in the protected header, and the tag covers them. `issuedAt` is the issuance time as a `kotlin.time.Instant`.
 3. `CoseMacCreator` builds the MAC input from the protected header and the payload and computes the tag. `key` is a fixed 32-byte test key; a real one comes from a key store or a KDF.
 4. The result is the CBOR encoding of the `COSE_Mac0`.
 

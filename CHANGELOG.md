@@ -83,6 +83,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * Rework `indispensable-josef` (**breaking**):
     * Remove monolithic `JwsHeader` implementation; replaced by `JwsHeader` interface
     * Remove the deprecated `JwsSigned` (use `JwsCompact`), as well as `JsonWebToken` and the related JWT and attestation models (implement `JwtPayload`)
+    * Add `JwtAudienceSerializer` for `JwtPayload.audience`, a `List<String>?` (`JsonWebToken.audience` was a `String?`): it reads both RFC 7519 forms of `aud`, an array or a single string, and writes a single audience as a string
     * Separate decoded `JwsCompact<H, P>`, `JwsFlattened<H, P>`, and `JwsGeneral<H, P>` views (replacing `JwsTyped<J, P>` and its `JwsCompactTyped`, `JwsFlattenedTyped` and `JwsGeneralTyped` aliases) from `JwsRaw` and nested `.Raw` wire representations, allowing raw parsing of custom headers and unsupported algorithms
     * Replace `JwsHeader.Part` and `protectedHeader` constructor parameters with `JwsHeaderWrapped<H>` for combined headers and protected/unprotected member placement; it validates the placement of and references in `crit`
     * Typed access now uses `.typed<H, P>()`; add `JwsTypedSerializerTemplate`, which takes header and payload serializers and creates concrete serializers through `jwsCompactSerializer()`, `jwsFlattenedSerializer()`, and `jwsGeneralSerializer()`
@@ -129,12 +130,12 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       before signature algorithms)
     * `SignatureAlgorithm.toCoseAlgorithm()` throws `UnsupportedCryptoException` for RSA-PSS with non-default
       parameters, instead of mapping it to `PS256`, `PS384` or `PS512` by digest
-    * Add `COSE.getSignature`, which decodes a signature value for the header's algorithm and throws
-      `SerializationException` for malformed values and `IllegalArgumentException` for a missing or non-signature
-      algorithm
+    * Add `COSE.getSignature(algorithm, plainSignature)`, which decodes a signature value for an algorithm, like
+      `JwsRaw.getSignature`, and throws `SerializationException` for a missing or non-signature algorithm and for
+      malformed values
     * `PublicKey.toCoseKey(algorithm)` accepts every COSE signature algorithm for RSA as the algorithm of an RSA key,
       including those of providers
-    * `CoseHeaderWrapped` checks that the header serializer preserves the algorithm identifier (`coseValue`), not the
+    * `CoseHeaderWrapped` checks that the header serializer preserves the algorithm identifier (`identifier`), not the
       algorithm instance
 * Make JWS and COSE signature algorithms provider-based, so that third-party signature schemes work in JOSE and COSE:
     * Add `JwsSignatureAlgorithmProvider` (_Indispensable Josef_) and `CoseSignatureAlgorithmProvider`
@@ -164,7 +165,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       (`Signer.isCompatibleWith`)
 * Make JWK and COSE key conversion provider-based, so that third-party key types work in JOSE and COSE:
     * Add the AKP key type (RFC 9964 Section 3): `JwkType.AKP` with `JsonWebKey.pub`, and `CoseKeyType.AKP` with
-      `CoseKeyParams.AkpParams`. Public keys only: a COSE key with `priv` (label `-2`) fails to decode
+      `CoseKeyParams.AkpParams`. Public keys only: decoding drops `priv` (label `-2`)
     * Add the representation providers `JwkPublicKeyFormatProvider` and `CosePublicKeyFormatProvider`, with the
       built-ins `IndispensableJwkFormats` and `IndispensableCoseKeyFormats` (EC on the built-in curves, RSA), which
       `Signum.installJosef()` and `Signum.installCosef()` register. The newest provider claiming a key wins
@@ -172,8 +173,9 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       the received JWK or COSE key as source representation, which these return unchanged; otherwise they return the
       providers' encoding, without `kid`
     * Deprecate `PublicKey.toJsonWebKey(keyId)` and `PublicKey.toCoseKey(algorithm, keyId)`: use
-      `jsonWebKey.copy(keyId = …)` and `coseKey.copy(algorithm = …, keyId = …)`. For a key decoded from a JWK or COSE
-      key, they now return the received key with `kid` (and `alg`) replaced, metadata such as `use` or `x5c` included
+      `jsonWebKey.copy(keyId = …)` and `coseKey.copy(algorithm = algorithm ?: coseKey.algorithm, keyId = …)`; unlike
+      `toCoseKey`, `copy` does not check that the algorithm fits the key. For a key decoded from a JWK or COSE key,
+      they now return the received key with `kid` (and `alg`) replaced, metadata such as `use` or `x5c` included
     * `JsonWebKey.toPublicKey()` and `CoseKey.toPublicKey()` throw `UnsupportedCryptoException` for unsupported and
       malformed keys, with the provider's exception as diagnostic, instead of `IllegalArgumentException` (**breaking**)
     * `JsonWebKey.jwkThumbprint` throws `IllegalArgumentException` for a JWK without a known `kty`, instead of hashing
@@ -183,22 +185,51 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       digest after the last colon is unchanged
     * `JsonWebAlgorithm.UNKNOWN` values with the same identifier are equal, so a `JsonWebKey` with an unknown `alg`
       equals its decoded round trip
-    * Add the COSE Key Thumbprint (RFC 9679): `CoseKey.coseKeyThumbprint()`, `CoseKey.coseKeyThumbprintUri()` and
+    * Add the COSE Key Thumbprint (RFC 9679): `CoseKey.coseKeyThumbprint()`, `CoseKey.coseKeyThumbprintUri` and
       `CoseKey.toMinimalCoseKey()`
 * COSE: `ECCurve.toCoseCurve()` throws `UnsupportedCryptoException` for curves without a COSE identifier
 * COSE: Add `CborRaw`, a read-only, byte-exact view of a single CBOR data item that retains all tags, for data of unknown structure
-    * `CborRaw.deserialize()` validates the input strictly (definite lengths only, valid UTF-8, bounded nesting); `type`, `tags`, typed accessors, `items()`, `entries()` (order and duplicates preserved), `get()` and `unwrapEmbedded()` navigate it, and `decodeAs()` hands any part to a typed serializer
+    * `CborRaw.deserialize()` validates the input strictly (well-formed indefinite lengths, valid UTF-8, bounded nesting); `type`, `tags`, typed accessors, `items()`, `entries()` (order and duplicates preserved), `get()` and `unwrapEmbedded()` navigate it, and `decodeAs()` hands any part to a typed serializer
+    * `CborRaw.tagged()` puts a tag in front of an item, and `CborRaw.embedded()` wraps it as `24(<< … >>)` (the reverse of `unwrapEmbedded()`); both write shortest heads and leave the item unchanged, for top-level values that kotlinx-serialization cannot tag
     * `CborRaw.ByteStringSerializer` (de)serializes CBOR embedded in a byte string; use it as the payload serializer of typed views such as `CoseSign1`/`CoseMac0`; raw messages also hold their unprotected headers as `CborRaw`
+    * `CborRaw.InlineSerializer` (de)serializes a `CborRaw` as the data item itself, for `CborRaw` properties of your own classes and your own serializers; byte-exact under `coseCompliantSerializer`, refused by any other format
+* COSE: `coseCompliantSerializer` is a `StructuredCose` (a `BinaryFormat`) instead of a `Cbor`, and keeps `CborRaw`
+  values embedded in structures byte-exact, tags included (**breaking** for code that needs a `Cbor`: use
+  `coseCompliantSerializer.cbor` for types without `CborRaw`; `CborRaw` values and COSE messages throw a
+  `SerializationException` there, and so does decoding a `CoseKey` or `CoseKeySet`)
+    * Widen the `serialFormat` and `payloadFormat` parameters of `CoseSign1`, `CoseSign`, `CoseMac0`,
+      `CoseHeaderWrapped` and `toTypedPayload` from `Cbor` to `BinaryFormat`
 * COSE payload decoding is deterministic (**breaking**):
     * Typed payloads are unwrapped only from a byte string tagged with 24, and are otherwise decoded as they are, instead of trying both. Payloads with trailing bytes are rejected
     * An empty byte string payload no longer decodes to `null`: `null` now means `nil` (a detached payload) only, a `ByteArray` payload is empty, and typed payloads fail to decode
-* COSE: Reject integers outside the `Int` range in header labels, content types, algorithms, key types, key operations and curves, instead of silently wrapping values above `Int.MAX_VALUE` to negative numbers or misreading the following item; unknown algorithm identifiers throw a `SerializationException` instead of a `NoSuchElementException`
-* COSE: Decoding a `COSE_Key` whose `-1` parameter is `null` and precedes `kty` no longer misreads the following entry
+* COSE: Reject integers outside the `Int` range in header labels, content types, algorithms, key types, key operations and curves, instead of silently wrapping values above `Int.MAX_VALUE` to negative numbers or misreading the following item; under `coseCompliantSerializer` this includes integers beyond the `Long` range, which header labels and content types read as wrapped values (2^64−1 as label −1). Unknown algorithm identifiers in headers throw a `SerializationException` instead of a `NoSuchElementException`
+* COSE: `CoseKey` decodes like _Indispensable Josef_'s `JsonWebKey`, keeping what it can name and dropping what it cannot model (see "Unknown Values" in the manual):
+    * `CoseKey.type` is nullable (**breaking**): an unknown or text `kty` decodes to `null`, without key parameters, and such a key encodes without `kty`
+    * An unknown or text `alg` keeps its identifier as `CoseAlgorithm.UNKNOWN` and is written back. An `alg` of another family, such as a MAC algorithm on an EC2 key, is kept instead of failing with a `ClassCastException`
+    * `CoseKey.operations` is a `Set<CoseKeyOperation>` instead of an `Array` (**breaking**): duplicates merge, and unknown or text values are kept as `CoseKeyOperation.UNKNOWN` and written back
+    * An unknown or text `crv` decodes to a `null` curve
+    * Unknown labels are dropped instead of rejected
+    * Private key parameters are dropped and no longer modelled (**breaking**): `d` is removed from `CoseKeyParams.EcKeyParams`, `EcYByteArrayParams`, `EcYBoolParams` and `RsaParams`, without a replacement. This also removes the RSA `d` label, which was -4 instead of RFC 8230's -3
+    * Decoding needs `coseCompliantSerializer`; a plain `Cbor`, `coseCompliantSerializer.cbor` included, throws a `SerializationException` (**breaking**). Encoding works with any `Cbor`
+    * Encoding leaves out absent parameters under every `Cbor` configuration; with `encodeDefaults = true`, it wrote them as `null` before
+    * Reject duplicate and tagged labels. Every decoding failure is a `SerializationException`
+    * Fix decoding the Base IV (label 5), which failed with "Unsupported COSE key label: 5"
+    * Encode RSA `n` and symmetric `k` as byte strings under a plain `Cbor`, too
+    * `CoseKey.toSymmetricKey()` throws `UnsupportedCryptoException` instead of `IllegalArgumentException` for a missing or unknown `alg` and for one that is no symmetric encryption algorithm, including the MAC algorithm of keys from `CoseKey.forMacKey` (**breaking**)
+    * `CoseKey.fromDid` sets the DID as `kid`, as `JsonWebKey.fromDid` does
+    * A key decoded before the provider of its `alg` is registered, such as an AKP key before `Signum.installCosefMlDsa()`, keeps `CoseAlgorithm.UNKNOWN`, and `toPublicKey()` throws `UnsupportedCryptoException`; decode it again after registration
+* COSE: Add `CoseIdentifier` (`int / tstr`), for algorithm and key operation identifiers and for header labels, `CoseAlgorithm.identifier` and `CoseKeyOperation.identifier`. Deprecate `CoseKeyOperation.value` and `coseValue` on the root `CoseAlgorithm`, which throw `UnsupportedCryptoException` for a text identifier; the known algorithm families keep `coseValue`
+* COSE: Add `CoseKeySet` (COSE_KeySet, RFC 9052 Section 7). A key with an unknown `kty` stays in the set with a `null` `type`, a malformed key fails the whole set, and an empty set decodes
+* COSE: `CoseKeyTypeSerializer` throws `SerializationException` instead of `IllegalArgumentException`
+* COSE: Make `CoseAlgorithm.HPKE`, `CoseAlgorithm.HPKE_KE` and their objects (`HPKE_0` … `HPKE_7`, `HPKE_0_KE` … `HPKE_7_KE`) `@Serializable` with `CoseAlgorithmSerializer`, like the other algorithm objects
 * COSE header parameters:
     * Add `x5t` (RFC 9360) as `CoseHeader.certificateHash`, with `CoseCertificateHash`, using the new `CoseAlgorithm.Hash` (with `Digest.toCoseAlgorithm()`)
     * Add `x5u` (RFC 9360) as `CoseHeader.certificateUrl`
     * Add `CWT Claims` (RFC 9597) as `CoseHeader.cwtClaims`
-    * Change `CoseHeader.criticalHeaders` to a non-empty `List<CoseHeaderLabel>`, as defined in RFC 9052 (**breaking**)
+    * Rename `CoseHeader.criticalHeaders` to `crit`, after `JwsHeader`, and change it to a non-empty `List<CoseIdentifier>`, as defined in RFC 9052 (**breaking**)
+    * Rename `CoseHeader.kid` to `keyId`, after `JwsHeader`; a deprecated extension `CoseHeader.kid` keeps reading code compiling
+    * Add `CoseHeader.Labels` with the labels of the header parameters
+    * `X5ChainSerializer`, `CriticalHeadersSerializer` and the content type throw `SerializationException` for malformed values; `X5ChainSerializer` reads a single certificate or a chain by its item type
     * Change `CoseHeader.contentType` to `CoseContentType`, a media type or a CoAP content format, as defined in RFC 9052 (**breaking**)
 * `InstantLongSerializer`: Decode every NumericDate representation allowed by RFC 7519 and RFC 8392
     * JSON: any JSON number, including fractions and exponents (e.g. `1700000000.5`, `1.7e9`); previously only integers (and integer mantissas with exponents) were accepted
@@ -282,15 +313,19 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * COSE messages modeled after _Indispensable Josef_ (**breaking**), building on Srdjan Stjepanovic's contributions in PRs [#506](https://github.com/a-sit-plus/signum/pull/506) and [#507](https://github.com/a-sit-plus/signum/pull/507)
     * `CoseHeader` is an interface. Applications define one annotated model per header, covering both buckets; reusable `X5ChainSerializer` and `CriticalHeadersSerializer` handle special properties. `EmptyCoseHeader` is the header without parameters
     * Add `CoseHeaderWrapped<H>`, mirroring `JwsHeaderWrapped`: a header with the labels placed in the unprotected bucket (`unprotectedLabels`); `fromParts` decodes the union of received buckets
-    * Add raw messages `CoseSign1.Raw`, `CoseMac0.Raw` and `CoseSign.Raw` (with `CoseSign.SignatureRaw`), which hold unprotected headers as `CborRaw`. `Raw(bytes)` (accepting an outer COSE tag) and `encodeToByteArray()` are byte-exact, including unprotected parameters no model declares; `getPayload()` decodes the payload
-    * Add typed views `CoseSign1<H, P>`, `CoseMac0<H, P>` and `CoseSign<H, S, P>` with the sealed base `CoseTyped`, created with `Raw.typed()` or `CoseSign1<H, P>(bytes)` etc., and `CoseTypedSerializerTemplate` for their serializers. Typed views decode their signatures eagerly and serialize through their raw message
-    * Embedded inline in another serializable class, a COSE message's unprotected headers are rebuilt item by item, as kotlinx-serialization cannot access their bytes: CBOR tags inside them are lost and their encoding is normalized (unsigned integers are preserved through `ULong.MAX_VALUE`). Protected headers and payloads stay byte-exact
-    * Add `CoseSigner` (`sign1`, `sign`) and `CoseMacCreator` (`mac0`), taking a header with `unprotectedLabels` or a `CoseHeaderWrapped`; `COSE_Sign` keeps ordered signatures, separate body and signature headers, and one serialized payload. Like `JwsSigner`, `CoseSigner` selects among same-algorithm signers by key ID, and both require explicit processing of the encoded `crit` labels (`processCritical`)
+    * Add raw messages `CoseSign1.Raw`, `CoseMac0.Raw` and `CoseSign.Raw` (with `CoseSign.SignatureRaw`), which hold unprotected headers as `CborRaw`. `Raw(bytes)` (accepting an outer COSE tag) and `encodeToByteArray()` are byte-exact: a received message is written back as received, its outer tag, indefinite lengths and unprotected parameters no model declares included; `getPayload()` decodes the payload
+    * Add the sealed base `CoseRaw` of the raw messages, with `CoseRawSerializer`, which picks the message type by its outer tag and rejects untagged messages, and `CoseSign1.CBOR_TAG`, `CoseMac0.CBOR_TAG` and `CoseSign.CBOR_TAG`
+    * Add typed views `CoseSign1<H, P>`, `CoseMac0<H, P>` and `CoseSign<H, S, P>` with the sealed base `CoseTyped`, created with the `typed()` extensions on raw messages (import `at.asitplus.signum.indispensable.cosef.typed`, as in _Indispensable Josef_) or `CoseSign1<H, P>(bytes)` etc., and `CoseTypedSerializerTemplate` for their serializers. Typed views decode their signatures eagerly, serialize through their raw message and print as it
+    * Decoding a message (`Raw(bytes)`, the message serializers, `typed()`, `CoseHeaderWrapped.fromParts`, `getPayload`) fails with a `SerializationException` that carries the original exception as its cause, also for exceptions from your own header and payload serializers; an `UnsupportedCryptoException` passes unchanged. `CoseSign.Raw` rejects a COSE_Sign without signatures (RFC 9052 Section 4.1)
+    * A received message keeps its outer COSE tag when written back; 3.x always wrote messages untagged (**breaking** for code that adds the tag itself: add it only to messages you created, see the migration guide). Created messages are untagged
+    * Their serializers are byte-exact under `coseCompliantSerializer`, top-level or embedded in another serializable class, and accept and reject exactly what `Raw(bytes)` does. Under any other format, including a plain kotlinx `Cbor` such as `coseCompliantSerializer.cbor`, they throw a `SerializationException` naming `coseCompliantSerializer`
+    * Add `CoseSigner` (`sign1`, `sign`) and `CoseMacCreator` (`mac0`), taking a header with `unprotectedLabels` or a `CoseHeaderWrapped`; `COSE_Sign` keeps ordered signatures, separate body and signature headers, and one serialized payload. Like `JwsSigner`, `CoseSigner` selects among same-algorithm signers by key ID and rejects a signer without a COSE signature algorithm at construction with `UnsupportedCryptoException` (generic `ES256` accepts SHA-256 ECDSA keys on any curve, as RFC 9053 Section 2.1 defines it, unlike JWS `ES256`), and both require explicit processing of the encoded `crit` labels (`processCritical`)
     * Retain received protected/payload bytes for authentication and typed reserialization, including detached versus attached-empty payloads, instead of re-encoding the parsed header as `CoseSigned`/`CoseMac` did. Typed payload creation keeps the tag-24 policy
     * Authenticate an empty protected header received as an empty map (`h'A0'`) as the zero-length byte string, as RFC 9052 Sections 3 and 4.4 and the cose-wg examples do, and keep the `h'A0'` on the wire ([#570](https://github.com/a-sit-plus/signum/issues/570))
     * Check both buckets over all labels, including undeclared ones: reject duplicate labels, bucket overlaps, non-protected or dangling `crit` references, `IV` with `Partial IV`, algorithm/curve/key-ID mismatches, and unprocessed critical parameters before signing
-    * Add `CwtClaims` for application-owned CWT implementations; `CborWebToken` implements it
-    * Remove the legacy signed/MAC factories, `CoseSigned`, `CoseMac`, `CoseBytes`, `CoseInput`, `CoseHeaderSerializer`, `CoseSignedSerializer` and `CoseMacSerializer` (use `CoseTypedSerializerTemplate`). See the [migration guide](https://a-sit-plus.github.io/signum/migration/#cose-indispensable-cosef)
+    * Add `CwtClaims` for application-owned CWT claim sets, and `CwtClaimKeys` with the keys of the IANA CWT claims and confirmation methods
+    * Add `CwtAudienceSerializer` for `CwtClaims.audience`, a `List<String>?` (`CborWebToken.audience` was a `String?`): it reads both RFC 8392 forms of `aud`, an array or a single text string, and writes a single audience as a text string
+    * Remove the legacy signed/MAC factories, `CoseSigned`, `CoseMac`, `CoseBytes`, `CoseInput`, `CoseHeaderSerializer`, `CoseSignedSerializer` and `CoseMacSerializer` (use `CoseTypedSerializerTemplate`), and `CborWebToken` (implement `CwtClaims` in your own claim set). See the [migration guide](https://a-sit-plus.github.io/signum/migration/#cose-indispensable-cosef)
 
 ## 3.26.0 / 0.16.0
 * Fix StrongBox `PREFERRED` actually preferring strongbox, which is now the default for HW-backed keys on Android

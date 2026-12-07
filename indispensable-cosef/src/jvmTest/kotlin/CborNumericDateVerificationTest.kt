@@ -1,10 +1,10 @@
+import at.asitplus.signum.indispensable.cosef.TestCwtClaims
 import at.asitplus.signum.indispensable.ECCurve
-import at.asitplus.signum.indispensable.cosef.CborWebToken
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
 import at.asitplus.signum.indispensable.cosef.CoseSign1
 import at.asitplus.signum.indispensable.cosef.coseBytes
 import at.asitplus.signum.indispensable.cosef.EmptyCoseHeader
-import at.asitplus.signum.indispensable.cosef.legacy.CoseHeader
+import at.asitplus.signum.indispensable.cosef.TestCoseHeader
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import kotlinx.serialization.encodeToByteArray
 import at.asitplus.signum.indispensable.getJCASignatureInstance
@@ -47,7 +47,7 @@ val CborNumericDateVerificationTest by matrixSuite {
         val input = bytes(0x84) + protectedHeader.byteString() + bytes(0xA0) + payload.byteString() +
                 signature.coseBytes.byteString()
 
-        val cose = CoseSign1<CoseHeader, CborWebToken>(input)
+        val cose = CoseSign1<TestCoseHeader, TestCwtClaims>(input)
 
         cose.payload?.expiration shouldBe Instant.fromEpochSeconds(1700000000, 500_000_000)
         cose.payload?.issuedAt shouldBe Instant.fromEpochSeconds(1)

@@ -7,7 +7,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
-import at.asitplus.signum.indispensable.cosef.io.decodeIntExact
+import at.asitplus.signum.indispensable.cosef.io.decodeIntOrText
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
@@ -17,7 +18,7 @@ import kotlinx.serialization.encoding.Encoder
  */
 @Serializable(with = CoseKeyTypeSerializer::class)
 class CoseKeyType private constructor(
-    /** The name of this key type, as the former enum constant. */
+    /** The name of this key type, as in [toString]: the name of its constant (such as `EC2`). */
     val name: String,
     /** The COSE `kty` value. */
     val value: Int,
@@ -56,6 +57,11 @@ class CoseKeyType private constructor(
     }
 }
 
+/**
+ * Serializes a [CoseKeyType] as its integer `kty` value. Decoding throws a [SerializationException] for a value that
+ * is not in [CoseKeyType.entries], and for a text string. A [CoseKey] decodes its own `kty` and turns such a value into
+ * a `null` [CoseKey.type] instead.
+ */
 object CoseKeyTypeSerializer : KSerializer<CoseKeyType> {
 
     override val descriptor: SerialDescriptor =
@@ -65,9 +71,8 @@ object CoseKeyTypeSerializer : KSerializer<CoseKeyType> {
         value.let { encoder.encodeInt(it.value) }
     }
 
-    override fun deserialize(decoder: Decoder): CoseKeyType {
-        val decoded = decoder.decodeIntExact()
-        return CoseKeyType.entries.firstOrNull { it.value == decoded }
-            ?: throw IllegalArgumentException("Not known: $decoded")
-    }
+    override fun deserialize(decoder: Decoder): CoseKeyType = decoder.decodeIntOrText(
+        { decoded -> CoseKeyType.entries.firstOrNull { it.value == decoded } ?: throw SerializationException("Unknown COSE key type $decoded") },
+        { throw SerializationException("Unknown COSE key type \"$it\"") },
+    )
 }

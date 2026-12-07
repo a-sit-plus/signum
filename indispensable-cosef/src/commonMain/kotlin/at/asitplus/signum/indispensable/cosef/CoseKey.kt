@@ -3,64 +3,78 @@ package at.asitplus.signum.indispensable.cosef
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.cosef.io.Base16Strict
-import at.asitplus.signum.indispensable.cosef.io.FirstOf
+import at.asitplus.signum.indispensable.cosef.io.CborRaw
+import at.asitplus.signum.indispensable.cosef.io.CborRawSkipSerializer
+import at.asitplus.signum.indispensable.cosef.io.StructuredCoseDecoder
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
-import at.asitplus.signum.indispensable.cosef.io.decodeElementFirstOf
+import at.asitplus.signum.indispensable.cosef.io.needsStructuredCose
 import at.asitplus.signum.indispensable.mac.MessageAuthenticationCode
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.indispensable.sign.RsaAlgorithm
-import at.asitplus.signum.indispensable.sign.RsaPublicKey
 import at.asitplus.signum.indispensable.symmetric.*
 import at.asitplus.signum.internals.sha256
 import io.matthewnelson.encoding.core.Decoder.Companion.decodeToByteArray
 import io.matthewnelson.encoding.core.Encoder.Companion.encodeToString
 import kotlinx.serialization.*
-import kotlinx.serialization.builtins.ArraySerializer
-import kotlinx.serialization.builtins.ByteArraySerializer
-import kotlinx.serialization.builtins.MapSerializer
-import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.cbor.ByteString
-import kotlinx.serialization.cbor.CborLabel
 import kotlinx.serialization.descriptors.SerialDescriptor
-import kotlinx.serialization.encoding.CompositeDecoder
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
-import kotlinx.serialization.encoding.decodeStructure
+import at.asitplus.signum.indispensable.cosef.io.cborRawMapDescriptor
+import kotlinx.serialization.builtins.ByteArraySerializer
+import kotlinx.serialization.builtins.SetSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.descriptors.buildClassSerialDescriptor
+import kotlinx.serialization.encoding.encodeStructure
 
 /**
- * COSE public key as per [RFC 8152](https://www.rfc-editor.org/rfc/rfc8152.html#page-33).
- * Since this is used as part of a COSE-specific DTO, every property is nullable
+ * A COSE key (`COSE_Key`, [RFC 9052 Section 7](https://www.rfc-editor.org/rfc/rfc9052.html#section-7)) holding a
+ * public or a symmetric key: the key type [type] (`kty`), the common parameters [keyId] (`kid`), [algorithm] (`alg`),
+ * [operations] (`key_ops`) and [baseIv] (`Base IV`), and the parameters of the key type in [keyParams]
+ * ([RFC 9053 Section 7](https://www.rfc-editor.org/rfc/rfc9053.html#section-7) for EC2 and symmetric keys,
+ * [RFC 8230 Section 4](https://www.rfc-editor.org/rfc/rfc8230.html#section-4) for RSA keys, RFC 9964 Section 3 for
+ * AKP keys).
  *
- * Deserializing involves guess-work since the COSE specification uses overlapping [CborLabel]s for compressed and
- * uncompressed EC keys and generally overlapping labels for various params regardless of key type.
+ * The key type parameters reuse the same labels across key types (label -1 is `crv` of an EC2 key, `n` of an RSA key
+ * and `k` of a symmetric key), and the `y` coordinate of an EC2 key is a byte string or, for a compressed point, a
+ * sign bit. [CoseKeySerializer] tells them apart by the key type and by the type of the value. Decode a key with
+ * [coseCompliantSerializer]; any other format refuses.
  *
- * [RFC 8152](https://www.rfc-editor.org/rfc/rfc8152.html#page-33) really is a marvel in its own right:
- * Rarely a spec comes a long that highlights the harder bounds of any natural language quite like it, as written forms
- * of human communication lack the fluid semantics required to truly capture the unique challenges of parsing COSE keys
- * and the lack of any redeeming qualities of the design decisions embodied by RFC 8152.
+ * Unknown values are not all kept (known limitations, the same as those of _Indispensable Josef_'s `JsonWebKey`):
+ * * an unknown or text `kty` decodes to a `null` [type], and the key type parameters are then dropped;
+ * * an unknown or text `crv` decodes to a `null` [CoseKeyParams.EcKeyParams.curve];
+ * * labels this class does not model are dropped, and so are the private key parameters (EC2 `d`, the RSA private
+ *   key parameters, AKP `priv`): a [CoseKey] holds public and symmetric keys only;
+ * * duplicate [operations] merge.
  *
- * See [serialize] and [deserialize] for details.
- *
+ * An unknown `alg` keeps its identifier as a [CoseAlgorithm.UNKNOWN], and an unknown `key_ops` value as a
+ * [CoseKeyOperation.UNKNOWN]. A key decoded and encoded again therefore need not be the COSE_Key that was received,
+ * and a key whose [type] is `null` encodes without the required `kty`.
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable(with = CoseKeySerializer::class)
 data class CoseKey(
-    val type: CoseKeyType,
+    /** The key type (`kty`, label 1); `null` if it was absent, or a value not in [CoseKeyType.entries]. */
+    val type: CoseKeyType?,
+    /** The key ID (`kid`, label 2). */
     val keyId: ByteArray? = null,
+    /** The algorithm the key is restricted to (`alg`, label 3); an [CoseAlgorithm.UNKNOWN] keeps an unknown one. */
     val algorithm: CoseAlgorithm? = null,
-    val operations: Array<CoseKeyOperation>? = null,
+    /** The operations the key may be used for (`key_ops`, label 4). */
+    val operations: Set<CoseKeyOperation>? = null,
+    /** The base IV (`Base IV`, label 5). */
     val baseIv: ByteArray? = null,
+    /** The parameters of the key type; `null` for a key without a known [type]. */
     val keyParams: CoseKeyParams?,
 ) : SpecializedPublicKey, SpecializedSymmetricKey {
     override fun toString(): String {
         return "CoseKey(type=$type," +
                 " keyId=${keyId?.encodeToString(Base16Strict)}," +
                 " algorithm=$algorithm," +
-                " operations=${operations?.contentToString()}," +
+                " operations=$operations," +
                 " baseIv=${baseIv?.encodeToString(Base16Strict)}," +
-                keyParams.toString()
+                " keyParams=$keyParams)"
     }
 
     override fun equals(other: Any?): Boolean {
@@ -75,10 +89,7 @@ data class CoseKey(
             if (!keyId.contentEquals(other.keyId)) return false
         } else if (other.keyId != null) return false
         if (algorithm != other.algorithm) return false
-        if (operations != null) {
-            if (other.operations == null) return false
-            if (!operations.contentEquals(other.operations)) return false
-        } else if (other.operations != null) return false
+        if (operations != other.operations) return false
         if (baseIv != null) {
             if (other.baseIv == null) return false
             if (!baseIv.contentEquals(other.baseIv)) return false
@@ -89,13 +100,25 @@ data class CoseKey(
     }
 
     override fun hashCode(): Int {
-        var result = type.hashCode()
+        var result = type?.hashCode() ?: 0
         result = 31 * result + (keyId?.contentHashCode() ?: 0)
         result = 31 * result + (algorithm?.hashCode() ?: 0)
-        result = 31 * result + (operations?.contentHashCode() ?: 0)
+        result = 31 * result + (operations?.hashCode() ?: 0)
         result = 31 * result + (baseIv?.contentHashCode() ?: 0)
-        result = 31 * result + keyParams.hashCode()
+        result = 31 * result + (keyParams?.hashCode() ?: 0)
         return result
+    }
+
+    /**
+     * The SHA-256 COSE Key Thumbprint of this key as a URI
+     * ([RFC 9679 Section 5.7](https://www.rfc-editor.org/rfc/rfc9679#section-5.7)):
+     * `urn:ietf:params:oauth:ckt:sha-256:` followed by the base64url-encoded [coseKeyThumbprint].
+     *
+     * Throws [IllegalArgumentException] if a required parameter is missing, or the key type defines none (an unknown
+     * or missing `kty`).
+     */
+    val coseKeyThumbprintUri: String by lazy {
+        "urn:ietf:params:oauth:ckt:sha-256:" + coseKeyThumbprint().encodeToString(Base64UrlStrict)
     }
 
     /**
@@ -103,8 +126,9 @@ data class CoseKey(
      * this COSE key as its source representation, so [PublicKey.coseKey] returns it unchanged, and carries its `kid`
      * as [coseKid].
      *
-     * @throws UnsupportedCryptoException if no provider decodes this key. A malformed key of a supported kind (e.g. an
-     * EC2 key without `x`) is reported the same way, with the provider's exception as diagnostic.
+     * @throws UnsupportedCryptoException if no provider decodes this key, such as a key of an unknown type, or an AKP
+     * key whose [algorithm] is [CoseAlgorithm.UNKNOWN]. A malformed key of a supported kind (e.g. an EC2 key without
+     * `x`) is reported the same way, with the provider's exception as diagnostic.
      */
     override fun toPublicKey(): PublicKey = decodeCosePublicKey(this)
 
@@ -114,7 +138,7 @@ data class CoseKey(
      * `alg` for AKP keys ([RFC 9964 Section 6](https://www.rfc-editor.org/rfc/rfc9964#section-6)). An EC2 key with a
      * compressed point is decompressed, as RFC 9679 Section 4.2 requires.
      *
-     * @throws IllegalArgumentException if a required parameter is missing
+     * @throws IllegalArgumentException if a required parameter is missing, or the key type defines none
      */
     @Throws(Throwable::class)
     fun toMinimalCoseKey(): CoseKey = when (type) {
@@ -169,23 +193,12 @@ data class CoseKey(
     /**
      * The SHA-256 COSE Key Thumbprint of this key ([RFC 9679 Section 3](https://www.rfc-editor.org/rfc/rfc9679#section-3)):
      * the hash of the deterministically encoded [toMinimalCoseKey]. Use it as a `kid` or as the `ckt` member of a CWT
-     * confirmation claim (RFC 9679 Section 5.6).
+     * confirmation claim (RFC 9679 Section 5.6). [coseKeyThumbprintUri] is its URI form.
      *
      * @throws IllegalArgumentException if a required parameter is missing, or the key type defines none
      */
     @Throws(Throwable::class)
     fun coseKeyThumbprint(): ByteArray = coseCompliantSerializer.encodeToByteArray(toMinimalCoseKey()).sha256()
-
-    /**
-     * The SHA-256 COSE Key Thumbprint of this key as a URI
-     * ([RFC 9679 Section 5.7](https://www.rfc-editor.org/rfc/rfc9679#section-5.7)):
-     * `urn:ietf:params:oauth:ckt:sha-256:` followed by the base64url-encoded [coseKeyThumbprint].
-     *
-     * @throws IllegalArgumentException if a required parameter is missing, or the key type defines none
-     */
-    @Throws(Throwable::class)
-    fun coseKeyThumbprintUri(): String =
-        "urn:ietf:params:oauth:ckt:sha-256:" + coseKeyThumbprint().encodeToString(Base64UrlStrict)
 
 
     @Deprecated(
@@ -207,10 +220,10 @@ data class CoseKey(
         fun deserialize(it: ByteArray) =
             coseCompliantSerializer.decodeFromByteArray<CoseKey>(it)
 
-        /** The COSE key of the public key in the DID [input]. */
+        /** The COSE key of the public key in the DID [input], with the UTF-8 bytes of [input] as `kid`. */
         @Throws(Throwable::class)
         fun fromDid(input: String): CoseKey =
-            PublicKey.fromDid(input).coseKey
+            PublicKey.fromDid(input).coseKey.copy(keyId = input.encodeToByteArray())
 
         /** The COSE key of the EC public key with the coordinates [x] and [y] on [curve]. */
         @Throws(Throwable::class)
@@ -221,6 +234,16 @@ data class CoseKey(
         ): CoseKey =
             EcdsaPublicKey.fromUncompressed(curve.toEcCurve(), x, y).coseKey
 
+        /**
+         * A symmetric COSE key for the MAC [algorithm], holding [keyBytes] as `k`, with [keyId] as `kid` and the
+         * operations [includedOps] as `key_ops` (none if empty).
+         *
+         * _Signum_ has no [SymmetricKey] for MACs, so [toSymmetricKey] rejects this key: MAC functions take the key
+         * bytes, which are the `k` of its [CoseKeyParams.SymmKeyParams].
+         *
+         * @throws UnsupportedCryptoException if [algorithm] has no COSE identifier
+         */
+        @Throws(Throwable::class)
         fun forMacKey(
             algorithm: MessageAuthenticationCode,
             keyBytes: ByteArray,
@@ -231,20 +254,34 @@ data class CoseKey(
             keyId = keyId,
             algorithm = algorithm.toCoseAlgorithm(),
             keyParams = CoseKeyParams.SymmKeyParams(keyBytes),
-            operations = includedOps.let { if (it.isEmpty()) null else it.asList().toTypedArray() },
+            operations = includedOps.toSet().ifEmpty { null },
         )
 
     }
 
     /**
-     * Tries to transform this CoseKey into a corresponding [SymmetricKey]
+     * The [SymmetricKey] of this COSE key: [CoseKeyParams.SymmKeyParams.k] for its [algorithm], which must be a
+     * [CoseAlgorithm.SymmetricEncryption] algorithm.
+     *
+     * @throws IllegalArgumentException if this key holds no symmetric key bytes
+     * @throws UnsupportedCryptoException if [algorithm] is absent, unknown, or no symmetric encryption algorithm. This
+     * includes MAC algorithms (as in keys from [forMacKey]): _Signum_ has no [SymmetricKey] for them, so use the key
+     * bytes [CoseKeyParams.SymmKeyParams.k] directly.
      */
+    @Throws(Throwable::class)
     override fun toSymmetricKey(): SymmetricKey<*> {
-        require(algorithm is CoseAlgorithm.SymmetricEncryption) { "Not a symmetric algorithm" }
-        require(keyParams is CoseKeyParams.SymmKeyParams) { "No symmetric key bytes present" }
-        val alg = algorithm.algorithm
+        val params = keyParams as? CoseKeyParams.SymmKeyParams
+            ?: throw IllegalArgumentException("No symmetric key bytes present")
+        val alg = when (val algorithm = algorithm) {
+            is CoseAlgorithm.SymmetricEncryption -> algorithm.algorithm
+            is CoseAlgorithm.MAC -> throw UnsupportedCryptoException(
+                "$algorithm is a MAC algorithm, which has no SymmetricKey: use the key bytes k of the key parameters"
+            )
+            null -> throw UnsupportedCryptoException("A COSE key without alg names no symmetric encryption algorithm")
+            else -> throw UnsupportedCryptoException("$algorithm is no symmetric encryption algorithm")
+        }
         require(alg.isAuthenticated() && alg.isIntegrated())
-        return alg.keyFrom(keyParams.k)
+        return alg.keyFrom(params.k)
     }
 }
 
@@ -265,7 +302,7 @@ fun SymmetricKey<*>.toCoseKey(
         CoseKeyType.SYMMETRIC,
         keyId = keyId,
         algorithm = alg,
-        operations = includedOps.let { if (it.isEmpty()) null else it.asList().toTypedArray() },
+        operations = includedOps.toSet().ifEmpty { null },
         baseIv = baseIv,
         keyParams = @OptIn(SecretExposure::class) CoseKeyParams.SymmKeyParams(secretKey)
     )
@@ -282,8 +319,12 @@ fun SymmetricKey<*>.toCoseKey(
  * @throws UnsupportedCryptoException if no [CosePublicKeyFormatProvider] encodes this key
  */
 @Deprecated(
-    "Use the COSE key representation coseKey, which retains the COSE key a key was decoded from; set kid and alg with copy",
-    ReplaceWith("coseKey.copy(algorithm = algorithm, keyId = keyId)", "at.asitplus.signum.indispensable.cosef.coseKey")
+    "Use the COSE key representation coseKey, which retains the COSE key a key was decoded from; set kid and alg " +
+            "with copy. Unlike this function, copy does not check that alg fits the key.",
+    ReplaceWith(
+        "coseKey.copy(algorithm = algorithm ?: coseKey.algorithm, keyId = keyId)",
+        "at.asitplus.signum.indispensable.cosef.coseKey",
+    )
 )
 @Throws(Throwable::class)
 fun PublicKey.toCoseKey(
@@ -294,7 +335,7 @@ fun PublicKey.toCoseKey(
     val existing = key.algorithm
     if (algorithm != null) {
         val fits = when {
-            existing != null -> existing.coseValue == algorithm.coseValue
+            existing != null -> existing.identifier == algorithm.identifier
             key.type === CoseKeyType.EC2 -> algorithm.algorithm is EcdsaAlgorithm
             key.type === CoseKeyType.RSA -> algorithm.algorithm is RsaAlgorithm
             else -> false
@@ -323,639 +364,180 @@ var SymmetricKey<*>.coseKid: ByteArray?
     }
 
 /**
- * Encapsulates serializing and deserializing all types of COSE keys.
- * Actually, no [CoseKey] object is ever directly (de)serialized. Instead, all the whole structure of a [CoseKey]
- * is duplicated into a discrete class used solely for (de)serialization. For EC keys using point compression, this wrapper is [CompressedCompoundCoseKeySerialContainer],
- * for all other key types, it is [UncompressedCompoundCoseKeySerialContainer]
- * Both od these are flattened mammoth data structures devoid of encapsulation, as demanded by the COSE spec.
- * Internally,  deserialization employs a map to as a lookup table for CborLabels to reconstruct the correct key using the flattened mammoth.
+ * Serializes [CoseKey]s of every key type.
+ *
+ * **Decoding** works with [coseCompliantSerializer] only. It reads the COSE_Key map as a whole: `kty` first,
+ * wherever it appears, then the parameters it defines. Every malformed key (a value of the wrong type, a duplicate
+ * label, a symmetric key without `k`, an AKP key without `alg` or `pub`) fails with a [SerializationException]. What [CoseKey] does not model is dropped (see [CoseKey]).
+ *
+ * **Encoding** writes the parameters in label order of the key type, `kty` first, in preferred encoding
+ * (RFC 9052 Section 9), and leaves out absent ones. It works with a plain kotlinx `Cbor` too. AKP parameters under
+ * another `kty`, or without `alg`, fail with a [SerializationException].
  */
 @OptIn(ExperimentalSerializationApi::class)
 object CoseKeySerializer : KSerializer<CoseKey> {
 
-    @Serializable
-    private class UncompressedCompoundCoseKeySerialContainer(
-        @CborLabel(1)
-        @SerialName("kty")
-        val type: CoseKeyType,
-        @CborLabel(2)
-        @SerialName("kid")
-        @ByteString
-        val keyId: ByteArray? = null,
-        @CborLabel(3)
-        @SerialName("alg")
-        val algorithm: CoseAlgorithm.Signature? = null,
-        @CborLabel(4)
-        @SerialName("key_ops")
-        val operations: Array<CoseKeyOperation>? = null,
-        @CborLabel(5)
-        @SerialName("Base IV")
-        @ByteString
-        val baseIv: ByteArray? = null,
-        @CborLabel(-1)
-        @SerialName("crv")
-        val curve: CoseEllipticCurve? = null,
-        @CborLabel(-2)
-        @SerialName("x")
-        @ByteString
-        val x: ByteArray? = null,
-        @CborLabel(-3)
-        @SerialName("y")
-        @ByteString
-        val y: ByteArray? = null,
-        @CborLabel(-1)
-        @SerialName("n")
-        val n: ByteArray? = null,
-        @CborLabel(-2)
-        @SerialName("e")
-        @ByteString
-        val e: ByteArray? = null,
-        @CborLabel(-4)
-        @SerialName("d")
-        @ByteString
-        val d: ByteArray? = null,
-        @CborLabel(-1)
-        @SerialName("k")
-        @ByteString
-        val k: ByteArray? = null,
-    ) {
-        constructor(src: CoseKey) : this(
-            src.type,
-            src.keyId,
-            src.algorithm?.let { it as CoseAlgorithm.Signature },
-            src.operations,
-            src.baseIv,
-            if (src.keyParams is CoseKeyParams.EcKeyParams<*>) src.keyParams.curve else null,
-            if (src.keyParams is CoseKeyParams.EcKeyParams<*>) src.keyParams.x else null,
-            when (src.keyParams) {
-                is CoseKeyParams.EcYByteArrayParams -> src.keyParams.y
-                is CoseKeyParams.EcYBoolParams -> throw SerializationException("EC Point Compression is unsupported by this container")
-                else -> null
-            },
-            when (val params = src.keyParams) {
-                is CoseKeyParams.RsaParams -> params.n
-                else -> null
-            },
-            when (val params = src.keyParams) {
-                is CoseKeyParams.RsaParams -> params.e
-                else -> null
-            },
-            when (val params = src.keyParams) {
-                is CoseKeyParams.SymmKeyParams -> params.k
-                else -> null
-            },
-            when (val params = src.keyParams) {
-                is CoseKeyParams.RsaParams -> params.d
-                is CoseKeyParams.EcKeyParams<*> -> params.d
-                else -> null
-            },
-        )
-    }
-
-    private interface SerialContainer {
-        fun toCoseKey(): CoseKey
-    }
-
-    /** An AKP public key (RFC 9964 Section 3), for encoding only: `alg` and `pub` are required. */
-    @Serializable
-    private class CoseAkpKeySerialContainer(
-        @CborLabel(1)
-        @SerialName("kty")
-        val type: CoseKeyType,
-        @CborLabel(2)
-        @SerialName("kid")
-        @ByteString
-        val keyId: ByteArray? = null,
-        @CborLabel(3)
-        @SerialName("alg")
-        val algorithm: CoseAlgorithm,
-        @CborLabel(4)
-        @SerialName("key_ops")
-        val operations: Array<CoseKeyOperation>? = null,
-        @CborLabel(5)
-        @SerialName("Base IV")
-        @ByteString
-        val baseIv: ByteArray? = null,
-        @CborLabel(-1)
-        @SerialName("pub")
-        @ByteString
-        val pub: ByteArray,
-    ) {
-        constructor(src: CoseKey) : this(
-            type = src.type.also {
-                if (it !== CoseKeyType.AKP) throw SerializationException("AKP key parameters require kty AKP, not $it")
-            },
-            keyId = src.keyId,
-            algorithm = src.algorithm ?: throw SerializationException("An AKP key requires alg (RFC 9964 Section 3)"),
-            operations = src.operations,
-            baseIv = src.baseIv,
-            pub = (src.keyParams as CoseKeyParams.AkpParams).pub,
-        )
-    }
-
-
-    @Serializable
-    private class CoseUncompressedEcKeySerialContainer(
-        @CborLabel(1)
-        @SerialName("kty")
-        val type: CoseKeyType,
-        @CborLabel(2)
-        @SerialName("kid")
-        @ByteString
-        val keyId: ByteArray? = null,
-        @CborLabel(3)
-        @SerialName("alg")
-        val algorithm: CoseAlgorithm.Signature? = null,
-        @CborLabel(4)
-        @SerialName("key_ops")
-        val operations: Array<CoseKeyOperation>? = null,
-        @CborLabel(5)
-        @SerialName("Base IV")
-        @ByteString
-        val baseIv: ByteArray? = null,
-        @CborLabel(-1)
-        @SerialName("crv")
-        val curve: CoseEllipticCurve? = null,
-        @CborLabel(-2)
-        @SerialName("x")
-        @ByteString
-        val x: ByteArray? = null,
-        @CborLabel(-3)
-        @SerialName("y")
-        @ByteString
-        val y: ByteArray? = null,
-        @CborLabel(-4)
-        @SerialName("d")
-        @ByteString
-        val d: ByteArray? = null,
-    ) : SerialContainer {
-        init {
-            if (type != CoseKeyType.EC2) throw IllegalArgumentException("Not an EC key!")
-        }
-
-        override fun toCoseKey() =
-            CoseKey(
-                type,
-                keyId,
-                algorithm,
-                operations,
-                baseIv,
-                CoseKeyParams.EcYByteArrayParams(curve, x, y, d)
-            )
-
-    }
-
-
-    @Serializable
-    private class CoseRsaKeySerialContainer(
-        @CborLabel(1)
-        @SerialName("kty")
-        val type: CoseKeyType,
-        @CborLabel(2)
-        @SerialName("kid")
-        @ByteString
-        val keyId: ByteArray? = null,
-        @CborLabel(3)
-        @SerialName("alg")
-        val algorithm: CoseAlgorithm.Signature? = null,
-        @CborLabel(4)
-        @SerialName("key_ops")
-        val operations: Array<CoseKeyOperation>? = null,
-        @CborLabel(5)
-        @SerialName("Base IV")
-        @ByteString
-        val baseIv: ByteArray? = null,
-        @CborLabel(-1)
-        @SerialName("n")
-        val n: ByteArray? = null,
-        @CborLabel(-2)
-        @SerialName("e")
-        @ByteString
-        val e: ByteArray? = null,
-        @CborLabel(-4)
-        @SerialName("d")
-        @ByteString
-        val d: ByteArray? = null,
-    ) : SerialContainer {
-        init {
-            if (type != CoseKeyType.RSA) throw IllegalArgumentException("Not an RSA key!")
-        }
-
-        override fun toCoseKey() = CoseKey(
-            type,
-            keyId,
-            algorithm,
-            operations,
-            baseIv,
-            CoseKeyParams.RsaParams(n, e, d)
-        )
-    }
-
-    @Serializable
-    private class CoseSymmKeySerialContainer(
-        @CborLabel(1)
-        @SerialName("kty")
-        val type: CoseKeyType,
-        @CborLabel(2)
-        @SerialName("kid")
-        @ByteString
-        val keyId: ByteArray? = null,
-        @CborLabel(3)
-        @SerialName("alg")
-        val algorithm: CoseAlgorithm.Symmetric? = null,
-        @CborLabel(4)
-        @SerialName("key_ops")
-        val operations: Array<CoseKeyOperation>? = null,
-        @CborLabel(5)
-        @SerialName("Base IV")
-        @ByteString
-        val baseIv: ByteArray? = null,
-        @CborLabel(-1)
-        @SerialName("k")
-        val k: ByteArray? = null,
-    ) : SerialContainer {
-        init {
-            if (type != CoseKeyType.SYMMETRIC) throw IllegalArgumentException("Not a symmetric key!")
-            if (k == null) throw IllegalArgumentException("Parameter k not optional for symmetric keys")
-        }
-
-        constructor(src: CoseKey) : this(
-            type = src.type,
-            keyId = src.keyId,
-            algorithm = src.algorithm?.let { it as CoseAlgorithm.Symmetric },
-            operations = src.operations,
-            baseIv = src.baseIv,
-            k = (src.keyParams as CoseKeyParams.SymmKeyParams).k
-        )
-
-        override fun toCoseKey() =
-            CoseKey(
-                type,
-                keyId,
-                algorithm,
-                operations,
-                baseIv,
-                CoseKeyParams.SymmKeyParams(k!!)
-            )
-
-    }
-
-    override val descriptor: SerialDescriptor
-        get() = UncompressedCompoundCoseKeySerialContainer.serializer().descriptor
+    override val descriptor: SerialDescriptor = buildClassSerialDescriptor("at.asitplus.signum.indispensable.cosef.CoseKey")
 
     override fun deserialize(decoder: Decoder): CoseKey {
-        val mapDescriptor = MapSerializer(Long.serializer(), ByteArraySerializer()).descriptor
-        val labels = mapOf<String, Long>(
-            "kty" to 1,
-            "kid" to 2,
-            "alg" to 3,
-            "key_ops" to 4,
-            "Base IV" to 5,
-            "k/n/crv" to -1,
-            "x/e" to -2,
-            "y" to -3,
-            "d" to -4
-        )
-
-        var type: CoseKeyType? = null
-        var keyId: ByteArray? = null
-        var alg: CoseAlgorithm? = null
-        var keyOps: Array<CoseKeyOperation>? = null
-        var baseIv: ByteArray? = null
-        var nKCrv: Any? = null
-        var xOrE: ByteArray? = null
-        var y: ByteArray? = null
-        var yBool: Boolean? = null
-        var d: ByteArray? = null
-        var isCompressed = false
-
-        decoder.decodeStructure(mapDescriptor) {
-            var currentLabel: Long? = null
-            while (true) {
-                val index = decodeElementIndex(mapDescriptor)
-                when {
-                    index == CompositeDecoder.DECODE_DONE -> break
-                    index % 2 == 0 -> currentLabel = decodeLongElement(mapDescriptor, index)
-                    else -> {
-                        val label = currentLabel
-                            ?: throw SerializationException("Malformed COSE key map: value without key label")
-                        when (label) {
-                            labels["kty"] -> type =
-                                decodeSerializableElement(
-                                    mapDescriptor,
-                                    index,
-                                    CoseKeyTypeSerializer
-                                )
-
-                            labels["kid"] -> keyId =
-                                decodeNullableSerializableElement(
-                                    mapDescriptor,
-                                    index,
-                                    ByteArraySerializer()
-                                )
-
-                            labels["alg"] -> alg =
-                                decodeNullableSerializableElement(
-                                    mapDescriptor,
-                                    index,
-                                    CoseAlgorithmSerializer
-                                )
-
-                            labels["key_ops"] -> keyOps =
-                                decodeNullableSerializableElement(
-                                    mapDescriptor,
-                                    index,
-                                    ArraySerializer(CoseKeyOperationSerializer)
-                                )
-
-                            labels["k/n/crv"] -> {
-                                val currentType = type
-                                if (currentType != null) {
-                                    val deser = when (currentType) {
-                                        CoseKeyType.EC2 -> CoseEllipticCurveSerializer
-                                        CoseKeyType.RSA, CoseKeyType.SYMMETRIC, CoseKeyType.AKP -> ByteArraySerializer()
-                                        else -> throw UnsupportedCryptoException("Unsupported COSE key type $currentType")
-                                    }
-                                    nKCrv = decodeNullableSerializableElement(
-                                        mapDescriptor,
-                                        index,
-                                        deser
-                                    )
-                                } else {
-                                    // We don't know yet if its EC2 or RSA, so try bytes first, then Curve
-                                    nKCrv = decodeElementFirstOf(
-                                        mapDescriptor,
-                                        index,
-                                        ByteArraySerializer(),
-                                        CoseEllipticCurveSerializer
-                                    ).decoded
-                                }
-                            }
-
-                            labels["x/e"] -> xOrE =
-                                decodeNullableSerializableElement(
-                                    mapDescriptor,
-                                    index,
-                                    ByteArraySerializer()
-                                )
-
-                            // byte string for uncompressed, boolean (sign bit) for compressed EC keys
-                            labels["y"] -> when (val decoded = decodeElementFirstOf(
-                                mapDescriptor,
-                                index,
-                                ByteArraySerializer(),
-                                Boolean.serializer()
-                            )) {
-                                is FirstOf.First -> y = decoded.value
-                                is FirstOf.Second -> {
-                                    isCompressed = true
-                                    yBool = decoded.value
-                                }
-                            }
-
-                            labels["d"] -> d =
-                                decodeNullableSerializableElement(
-                                    mapDescriptor,
-                                    index,
-                                    ByteArraySerializer()
-                                )
-
-                            else -> throw SerializationException("Unsupported COSE key label: $label")
-                        }
-                        currentLabel = null
-                    }
-                }
-            }
-        }
-        val decodedType = type ?: throw SerializationException("No key type specified!")
-        return when (decodedType) {
-            CoseKeyType.EC2 -> {
-                if (!isCompressed) CoseUncompressedEcKeySerialContainer(
-                    decodedType,
-                    keyId,
-                    alg?.let { it as CoseAlgorithm.Signature },
-                    keyOps,
-                    baseIv,
-                    nKCrv as? CoseEllipticCurve?,
-                    xOrE,
-                    y,
-                    d
-                ).toCoseKey()
-                else CoseCompressedEcKeySerialContainer(
-                    decodedType,
-                    keyId,
-                    alg?.let { it as CoseAlgorithm.Signature },
-                    keyOps,
-                    baseIv,
-                    nKCrv as? CoseEllipticCurve?,
-                    xOrE,
-                    yBool,
-                    d
-                ).toCoseKey()
-            }
-
-            CoseKeyType.RSA -> {
-                CoseRsaKeySerialContainer(
-                    decodedType,
-                    keyId,
-                    alg?.let { it as CoseAlgorithm.Signature },
-                    keyOps,
-                    baseIv,
-                    nKCrv as ByteArray?,
-                    xOrE,
-                    d
-                ).toCoseKey()
-            }
-
-            CoseKeyType.SYMMETRIC -> {
-                CoseSymmKeySerialContainer(
-                    decodedType,
-                    keyId,
-                    alg?.let { it as CoseAlgorithm.Symmetric },
-                    keyOps,
-                    baseIv,
-                    nKCrv as ByteArray?,
-                ).toCoseKey()
-            }
-
-            CoseKeyType.AKP -> {
-                if (xOrE != null) throw SerializationException("Private AKP keys (label -2) are not supported")
-                if (y != null || yBool != null || d != null)
-                    throw SerializationException("An AKP key has no parameters -3 or -4")
-                CoseKey(
-                    type = decodedType,
-                    keyId = keyId,
-                    algorithm = alg ?: throw SerializationException("An AKP key requires alg (RFC 9964 Section 3)"),
-                    operations = keyOps,
-                    baseIv = baseIv,
-                    keyParams = CoseKeyParams.AkpParams(
-                        pub = nKCrv as? ByteArray ?: throw SerializationException("An AKP key requires pub (label -1)"),
-                    ),
-                )
-            }
-
-            else -> throw UnsupportedCryptoException("Unsupported COSE key type $decodedType")
-        }
+        if (decoder !is StructuredCoseDecoder) throw needsStructuredCose()
+        val raw = decoder.currentRaw
+        decoder.decodeSerializableValue(CborRawSkipSerializer)
+        return coseKeyFromRaw(raw)
     }
 
     override fun serialize(encoder: Encoder, value: CoseKey) {
-        when (value.keyParams) {
-            is CoseKeyParams.AkpParams -> encoder.encodeSerializableValue(
-                CoseAkpKeySerialContainer.serializer(),
-                CoseAkpKeySerialContainer(value)
-            )
+        when (val params = value.keyParams) {
+            is CoseKeyParams.AkpParams -> {
+                if (value.type !== CoseKeyType.AKP)
+                    throw SerializationException("AKP key parameters require kty AKP, not ${value.type}")
+                if (value.algorithm == null) throw SerializationException("An AKP key requires alg (RFC 9964 Section 3)")
+            }
 
-            is CoseKeyParams.EcYBoolParams -> encoder.encodeSerializableValue(
-                CompressedCompoundCoseKeySerialContainer.serializer(),
-                CompressedCompoundCoseKeySerialContainer(value)
-            )
+            is CoseKeyParams.EcYByteArrayParams, is CoseKeyParams.EcYBoolParams, is CoseKeyParams.RsaParams,
+            is CoseKeyParams.SymmKeyParams, null -> {}
 
-            is CoseKeyParams.SymmKeyParams -> encoder.encodeSerializableValue(
-                CoseSymmKeySerialContainer.serializer(),
-                CoseSymmKeySerialContainer(value)
-            )
+            else -> throw UnsupportedCryptoException("Unsupported COSE key parameters ${params::class.simpleName}")
+        }
+        val bytes = ByteArraySerializer()
+        // The same labels as coseKeyFromRaw reads, absent values left out. The map descriptor writes byte arrays as
+        // byte strings under any Cbor configuration.
+        encoder.encodeStructure(cborRawMapDescriptor) {
+            var index = 0
+            fun <T : Any> entry(label: Long, serializer: SerializationStrategy<T>, entryValue: T?) {
+                if (entryValue == null) return
+                encodeLongElement(cborRawMapDescriptor, index++, label)
+                encodeSerializableElement(cborRawMapDescriptor, index++, serializer, entryValue)
+            }
+            entry(CoseKeyLabels.KTY, CoseKeyTypeSerializer, value.type)
+            entry(CoseKeyLabels.KID, bytes, value.keyId)
+            entry(CoseKeyLabels.ALG, CoseAlgorithmSerializer, value.algorithm)
+            entry(CoseKeyLabels.KEY_OPS, SetSerializer(CoseKeyOperationSerializer), value.operations)
+            entry(CoseKeyLabels.BASE_IV, bytes, value.baseIv)
+            when (val params = value.keyParams) {
+                is CoseKeyParams.EcYByteArrayParams -> {
+                    entry(-1, CoseEllipticCurveSerializer, params.curve)
+                    entry(-2, bytes, params.x)
+                    entry(-3, bytes, params.y)
+                }
 
-            is CoseKeyParams.EcYByteArrayParams, is CoseKeyParams.RsaParams, null -> encoder.encodeSerializableValue(
-                UncompressedCompoundCoseKeySerialContainer.serializer(),
-                UncompressedCompoundCoseKeySerialContainer(value)
-            )
+                is CoseKeyParams.EcYBoolParams -> {
+                    entry(-1, CoseEllipticCurveSerializer, params.curve)
+                    entry(-2, bytes, params.x)
+                    entry(-3, Boolean.serializer(), params.y)
+                }
 
-            else -> throw UnsupportedCryptoException("Unsupported COSE key parameters ${value.keyParams::class.simpleName}")
+                is CoseKeyParams.RsaParams -> {
+                    entry(-1, bytes, params.n)
+                    entry(-2, bytes, params.e)
+                }
+
+                is CoseKeyParams.SymmKeyParams -> entry(-1, bytes, params.k)
+                is CoseKeyParams.AkpParams -> entry(-1, bytes, params.pub)
+                else -> {}
+            }
+        }
+    }
+}
+
+/**
+ * Interprets [raw] as a COSE_Key map (RFC 9052 Section 7): `kty` first, then the parameters of that key type. Labels
+ * it does not model, and the private key parameters, are never read, so they are dropped whatever their value.
+ *
+ * @throws SerializationException for every malformed key
+ */
+internal fun coseKeyFromRaw(raw: CborRaw): CoseKey {
+    if (raw.type != CborRaw.Type.MAP) throw SerializationException("A COSE_Key is a map, not ${raw.type}")
+    val labels = HashMap<Long, CborRaw>()
+    for ((key, value) in raw.entries()) {
+        if (key.tags.isNotEmpty()) throw SerializationException("A COSE_Key label is an untagged int / tstr: $key")
+        when (key.type) {
+            CborRaw.Type.UNSIGNED_INT, CborRaw.Type.NEGATIVE_INT ->
+                if (labels.put(key.long(), value) != null) throw SerializationException("Duplicate COSE_Key label $key")
+
+            CborRaw.Type.TEXT_STRING -> {} // RFC 9052 defines no text label: an unknown label, dropped
+            else -> throw SerializationException("A COSE_Key label is an int / tstr, not ${key.type}")
         }
     }
 
+    val type = labels[CoseKeyLabels.KTY]?.let { kty ->
+        when (kty.type) {
+            CborRaw.Type.UNSIGNED_INT, CborRaw.Type.NEGATIVE_INT ->
+                kty.long().let { value -> CoseKeyType.entries.firstOrNull { it.value.toLong() == value } }
 
-    @Serializable
-    private class CompressedCompoundCoseKeySerialContainer(
-        @CborLabel(1)
-        @SerialName("kty")
-        val type: CoseKeyType,
-        @CborLabel(2)
-        @SerialName("kid")
-        @ByteString
-        val keyId: ByteArray? = null,
-        @CborLabel(3)
-        @SerialName("alg")
-        val algorithm: CoseAlgorithm.Signature? = null,
-        @CborLabel(4)
-        @SerialName("key_ops")
-        val operations: Array<CoseKeyOperation>? = null,
-        @CborLabel(5)
-        @SerialName("Base IV")
-        @ByteString
-        val baseIv: ByteArray? = null,
-        @CborLabel(-1)
-        @SerialName("crv")
-        val curve: CoseEllipticCurve? = null,
-        @CborLabel(-2)
-        @SerialName("x")
-        @ByteString
-        val x: ByteArray? = null,
-        @CborLabel(-3)
-        @SerialName("y")
-        @ByteString
-        val y: Boolean? = null,
-        @CborLabel(-1)
-        @SerialName("n")
-        val n: ByteArray? = null,
-        @CborLabel(-2)
-        @SerialName("e")
-        @ByteString
-        val e: ByteArray? = null,
-        @CborLabel(-4)
-        @SerialName("d")
-        @ByteString
-        val d: ByteArray? = null,
-        @CborLabel(-1)
-        @SerialName("k")
-        @ByteString
-        val k: ByteArray? = null,
-    ) {
-        constructor(src: CoseKey) : this(
-            src.type,
-            src.keyId,
-            src.algorithm?.let { it as CoseAlgorithm.Signature },
-            src.operations,
-            src.baseIv,
-            if (src.keyParams is CoseKeyParams.EcKeyParams<*>) src.keyParams.curve else null,
-            if (src.keyParams is CoseKeyParams.EcKeyParams<*>) src.keyParams.x else null,
-            when (src.keyParams) {
-                is CoseKeyParams.EcYBoolParams -> src.keyParams.y
-                is CoseKeyParams.EcYByteArrayParams -> throw IllegalArgumentException(
-                    "this container demands EC point compression"
-                )
+            CborRaw.Type.TEXT_STRING -> null
+            else -> throw SerializationException("COSE_Key kty is an int / tstr, not ${kty.type}")
+        }
+    }
+    val algorithm = labels[CoseKeyLabels.ALG]?.let { alg ->
+        val identifier = alg.identifier("alg")
+        CoseAlgorithm.entries.firstOrNull { it.identifier == identifier } ?: CoseAlgorithm.UNKNOWN(identifier)
+    }
+    val operations = labels[CoseKeyLabels.KEY_OPS]?.let { ops ->
+        if (ops.type != CborRaw.Type.ARRAY) throw SerializationException("COSE_Key key_ops is an array, not ${ops.type}")
+        ops.items().mapTo(LinkedHashSet()) { CoseKeyOperation.of(it.identifier("key_ops")) }
+    }
 
-                else -> null
-            },
-            when (val params = src.keyParams) {
-                is CoseKeyParams.RsaParams -> params.n
-                else -> null
-            },
-            when (val params = src.keyParams) {
-                is CoseKeyParams.RsaParams -> params.e
-                else -> null
-            },
-            when (val params = src.keyParams) {
-                is CoseKeyParams.SymmKeyParams -> params.k
-                else -> null
-            },
-            when (val params = src.keyParams) {
-                is CoseKeyParams.RsaParams -> params.d
-                is CoseKeyParams.EcKeyParams<*> -> params.d
-                else -> null
-            },
+    fun bytes(label: Long) = labels[label]?.bytes()
+    fun curve(label: Long) = labels[label]?.let { crv ->
+        when (crv.type) {
+            CborRaw.Type.UNSIGNED_INT, CborRaw.Type.NEGATIVE_INT ->
+                crv.long().let { value -> CoseEllipticCurve.entries.firstOrNull { it.value.toLong() == value } }
+
+            CborRaw.Type.TEXT_STRING -> null
+            else -> throw SerializationException("COSE_Key crv is an int / tstr, not ${crv.type}")
+        }
+    }
+
+    // Read only the public parameters of the key type: EC2 d (-4), the RSA private parameters (-3 to -12) and AKP priv
+    // (-2) are dropped, as are the parameters of a key whose type is unknown.
+    val params: CoseKeyParams? = when (type) {
+        CoseKeyType.EC2 -> {
+            // y is a byte string, or the sign bit of a compressed point (RFC 9053 Section 7.1.1)
+            val y = labels[-3L]
+            if ((y != null) && ((y.type == CborRaw.Type.TRUE) || (y.type == CborRaw.Type.FALSE)))
+                CoseKeyParams.EcYBoolParams(curve(-1), bytes(-2), y.bool())
+            else CoseKeyParams.EcYByteArrayParams(curve(-1), bytes(-2), y?.bytes())
+        }
+
+        CoseKeyType.RSA -> CoseKeyParams.RsaParams(bytes(-1), bytes(-2))
+        CoseKeyType.SYMMETRIC -> CoseKeyParams.SymmKeyParams(
+            bytes(-1) ?: throw SerializationException("A symmetric key requires k (label -1)")
         )
-    }
 
-
-    @Serializable
-    internal class CoseCompressedEcKeySerialContainer(
-        @CborLabel(1)
-        @SerialName("kty")
-        val type: CoseKeyType,
-        @CborLabel(2)
-        @SerialName("kid")
-        @ByteString
-        val keyId: ByteArray? = null,
-        @CborLabel(3)
-        @SerialName("alg")
-        val algorithm: CoseAlgorithm.Signature? = null,
-        @CborLabel(4)
-        @SerialName("key_ops")
-        val operations: Array<CoseKeyOperation>? = null,
-        @CborLabel(5)
-        @SerialName("Base IV")
-        @ByteString
-        val baseIv: ByteArray? = null,
-        @CborLabel(-1)
-        @SerialName("crv")
-        val curve: CoseEllipticCurve? = null,
-        @CborLabel(-2)
-        @SerialName("x")
-        @ByteString
-        val x: ByteArray? = null,
-        @CborLabel(-3)
-        @SerialName("y")
-        @ByteString
-        val y: Boolean? = null,
-        @CborLabel(-4)
-        @SerialName("d")
-        @ByteString
-        val d: ByteArray? = null,
-    ) : SerialContainer {
-        init {
-            if (type != CoseKeyType.EC2) throw IllegalArgumentException("Not an EC key!")
+        CoseKeyType.AKP -> {
+            if (algorithm == null) throw SerializationException("An AKP key requires alg (RFC 9964 Section 3)")
+            CoseKeyParams.AkpParams(bytes(-1) ?: throw SerializationException("An AKP key requires pub (label -1)"))
         }
 
-        override fun toCoseKey() =
-            CoseKey(
-                type,
-                keyId,
-                algorithm,
-                operations,
-                baseIv,
-                CoseKeyParams.EcYBoolParams(curve, x, y, d)
-            )
-
+        else -> null
     }
+    return CoseKey(
+        type = type,
+        keyId = bytes(CoseKeyLabels.KID),
+        algorithm = algorithm,
+        operations = operations,
+        baseIv = bytes(CoseKeyLabels.BASE_IV),
+        keyParams = params,
+    )
+}
+
+/** The common COSE_Key labels (RFC 9052 Section 7.1, Table 4). */
+private object CoseKeyLabels {
+    const val KTY = 1L
+    const val KID = 2L
+    const val ALG = 3L
+    const val KEY_OPS = 4L
+    const val BASE_IV = 5L
+}
+
+/** This `int / tstr` item as a [CoseIdentifier]; [what] names it in the exception. */
+private fun CborRaw.identifier(what: String): CoseIdentifier = when (type) {
+    CborRaw.Type.UNSIGNED_INT, CborRaw.Type.NEGATIVE_INT -> long().let {
+        if (it !in Int.MIN_VALUE..Int.MAX_VALUE) throw SerializationException("COSE_Key $what $it is out of Int range")
+        CoseIdentifier.Numeric(it.toInt())
+    }
+
+    CborRaw.Type.TEXT_STRING -> CoseIdentifier.Text(text())
+    else -> throw SerializationException("COSE_Key $what is an int / tstr, not $type")
 }

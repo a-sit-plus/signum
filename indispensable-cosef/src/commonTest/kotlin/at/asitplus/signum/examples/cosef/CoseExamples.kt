@@ -4,11 +4,13 @@ import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.dsl.rsa
 import at.asitplus.signum.indispensable.cosef.COSE
+import at.asitplus.signum.indispensable.cosef.typed
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
 import at.asitplus.signum.indispensable.cosef.CoseCertificateHash
-import at.asitplus.signum.indispensable.cosef.CoseHeaderLabel
+import at.asitplus.signum.indispensable.cosef.CoseIdentifier
 import at.asitplus.signum.indispensable.cosef.CoseKey
 import at.asitplus.signum.indispensable.cosef.CoseKeyOperation
+import at.asitplus.signum.indispensable.cosef.CoseKeySet
 import at.asitplus.signum.indispensable.cosef.CoseSign
 import at.asitplus.signum.indispensable.cosef.CoseSign1
 import at.asitplus.signum.indispensable.cosef.CoseSign1Serializer
@@ -36,8 +38,11 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeSameInstanceAs
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromByteArray
 import kotlinx.serialization.encodeToByteArray
 
@@ -75,7 +80,7 @@ val CoseExamples by testSuite {
         // --8<-- [start:cose-key-thumbprint]
         val coseKey: CoseKey = publicKey.coseKey
         /* (1)! */ val thumbprint: ByteArray = coseKey.coseKeyThumbprint()
-        /* (2)! */ val uri: String = coseKey.coseKeyThumbprintUri()
+        /* (2)! */ val uri: String = coseKey.coseKeyThumbprintUri
         /* (3)! */ val published: CoseKey = coseKey.copy(keyId = thumbprint)
         // --8<-- [end:cose-key-thumbprint]
         thumbprint.size shouldBe 32
@@ -99,6 +104,27 @@ val CoseExamples by testSuite {
         // --8<-- [end:cose-key-symmetric]
         macKey.algorithm shouldBe CoseAlgorithm.MAC.HS256
         coseCompliantSerializer.decodeFromByteArray<CoseKey>(encoded) shouldBe macKey
+    }
+
+    test("COSE_KeySet") {
+        val previousKey = Signer.Ephemeral { ec {} }.publicKey
+        val currentKey = Signer.Ephemeral { ec {} }.publicKey
+        val wanted = "issuer-key-2".encodeToByteArray()
+
+        // --8<-- [start:cose-key-set]
+        /* (1)! */ val published = CoseKeySet(
+            listOf(
+                previousKey.coseKey.copy(keyId = "issuer-key-1".encodeToByteArray()),
+                currentKey.coseKey.copy(keyId = "issuer-key-2".encodeToByteArray()),
+            )
+        )
+        val encoded: ByteArray = coseCompliantSerializer.encodeToByteArray(published)
+
+        /* (2)! */ val received: CoseKeySet = coseCompliantSerializer.decodeFromByteArray(encoded)
+        /* (3)! */ val key: CoseKey? = received.keys.firstOrNull { it.type != null && it.keyId contentEquals wanted }
+        // --8<-- [end:cose-key-set]
+        received shouldBe published
+        key.shouldNotBeNull().toPublicKey() shouldBe currentKey
     }
 
     test("Algorithm mapping") {
@@ -172,6 +198,44 @@ val CoseExamples by testSuite {
             .verify(raw.signatureInput(), typed.signature) shouldBe SignatureVerifier.Success
     }
 
+    test("COSE_Sign1 embedded in your own class keeps its unprotected header byte-exact") {
+        val signer = Signer.Ephemeral { ec {} }
+        val signed = CoseSigner(signer).sign1(
+            header = SigningHeader(signer.signatureAlgorithm.toCoseAlgorithm()),
+            payload = "hello COSE".encodeToByteArray(),
+        ).encodeToByteArray()
+        // A foreign sender adds an unprotected parameter no model here declares: {-65537: 1(1700000000)}, a tagged
+        // epoch date (RFC 8949, Section 3.4.2).
+        val taggedParameter = byteArrayOf(0xA1.toByte(), 0x3A, 0x00, 0x01, 0x00, 0x00) +
+            byteArrayOf(0xC1.toByte(), 0x1A, 0x65, 0x53, 0xF1.toByte(), 0x00)
+        val message = signed.withUnprotectedHeader(taggedParameter)
+        // {"sender": "alice", "message": <message>}, built by hand
+        val received = byteArrayOf(0xA2.toByte()) +
+            "sender".cborText() + "alice".cborText() + "message".cborText() + message
+
+        // --8<-- [start:cose-structured-embedded]
+        @Serializable
+        /* (1)! */ data class Delivery(val sender: String, val message: CoseSign1.Raw)
+
+        val delivery = coseCompliantSerializer.decodeFromByteArray<Delivery>(received)
+        /* (2)! */ coseCompliantSerializer.encodeToByteArray(delivery) shouldBe received
+        // --8<-- [end:cose-structured-embedded]
+        delivery.sender shouldBe "alice"
+        delivery.message.unprotectedHeader.encoded shouldBe taggedParameter
+        delivery.message.unprotectedHeader.entries().single().second.tags shouldBe listOf(1uL)
+        delivery.message.encodeToByteArray() shouldBe message
+        val typed = delivery.message.typed<SigningHeader, ByteArray>()
+        (typed.header.algorithm as CoseAlgorithm.Signature).algorithm.verifierFor(signer.publicKey)
+            .verify(delivery.message.signatureInput(), typed.signature) shouldBe SignatureVerifier.Success
+        // A plain Cbor cannot keep the message byte-exact, so it refuses it.
+        shouldThrow<SerializationException> {
+            coseCompliantSerializer.cbor.encodeToByteArray(Delivery.serializer(), delivery)
+        }.message shouldContain "coseCompliantSerializer"
+        shouldThrow<SerializationException> {
+            coseCompliantSerializer.cbor.decodeFromByteArray(Delivery.serializer(), received)
+        }.message shouldContain "coseCompliantSerializer"
+    }
+
     test("COSE_Sign1: protected and unprotected header models") {
         val signer = Signer.Ephemeral { ec {} }
         val payload = "hello COSE".encodeToByteArray()
@@ -182,18 +246,18 @@ val CoseExamples by testSuite {
                 algorithm = signer.signatureAlgorithm.toCoseAlgorithm(),
                 walletVersion = 2,
                 profile = "basic",
-                kid = "wallet-key-1".encodeToByteArray(),
+                keyId = "wallet-key-1".encodeToByteArray(),
             ),
             payload = payload,
-            /* (1)! */ unprotectedLabels = setOf(CoseHeaderLabel.Numeric(4)),
+            /* (1)! */ unprotectedLabels = setOf(CoseIdentifier.Numeric(4)),
         )
         val bytes = signed.encodeToByteArray()
         /* (2)! */ val received = CoseSign1<AppHeader, ByteArray>(bytes)
         // --8<-- [end:cose-sign1-buckets]
         received.header.walletVersion shouldBe 2
         received.header.profile shouldBe "basic"
-        received.header.kid.shouldNotBeNull().decodeToString() shouldBe "wallet-key-1"
-        received.unprotectedLabels shouldBe setOf(CoseHeaderLabel.Numeric(4))
+        received.header.keyId.shouldNotBeNull().decodeToString() shouldBe "wallet-key-1"
+        received.unprotectedLabels shouldBe setOf(CoseIdentifier.Numeric(4))
         received.payload shouldBe payload
         (received.header.algorithm as CoseAlgorithm.Signature).algorithm.verifierFor(signer.publicKey)
             .verify(received.signatureInput(), received.signature) shouldBe SignatureVerifier.Success
@@ -299,11 +363,11 @@ val CoseExamples by testSuite {
         val payload = "hello COSE".encodeToByteArray()
 
         // --8<-- [start:cose-header-crit]
-        /* (1)! */ val understood = setOf<CoseHeaderLabel>(CoseHeaderLabel.Numeric(16))
+        /* (1)! */ val understood = setOf<CoseIdentifier>(CoseIdentifier.Numeric(16))
         val header = CriticalHeader(
             algorithm = signer.signatureAlgorithm.toCoseAlgorithm(),
             type = "application/example+cose",
-            /* (2)! */ criticalHeaders = listOf(CoseHeaderLabel.Numeric(16)),
+            /* (2)! */ crit = listOf(CoseIdentifier.Numeric(16)),
         )
         val signed = CoseSigner(signer).sign1(
             header = header,
@@ -311,17 +375,17 @@ val CoseExamples by testSuite {
             /* (3)! */ processCritical = { it in understood },
         )
         val received = CoseSign1<CriticalHeader, ByteArray>(signed.encodeToByteArray())
-        /* (4)! */ val unsupported = received.header.criticalHeaders.filter { it !in understood }
+        /* (4)! */ val unsupported = received.header.crit.filter { it !in understood }
         require(unsupported.isEmpty()) { "Unsupported critical headers: $unsupported" }
         // --8<-- [end:cose-header-crit]
-        received.header.criticalHeaders shouldContainExactly listOf(CoseHeaderLabel.Numeric(16))
+        received.header.crit shouldContainExactly listOf(CoseIdentifier.Numeric(16))
         unsupported shouldBe emptyList()
 
         // Signing fails unless every critical parameter is processed.
         shouldThrow<IllegalArgumentException> { CoseSigner(signer).sign1(header = header, payload = payload) }
         // An empty crit list is not allowed (RFC 9052, Section 3.1).
         shouldThrow<IllegalArgumentException> {
-            coseCompliantSerializer.encodeToByteArray(header.copy(criticalHeaders = emptyList()))
+            coseCompliantSerializer.encodeToByteArray(header.copy(crit = emptyList()))
         }
     }
 

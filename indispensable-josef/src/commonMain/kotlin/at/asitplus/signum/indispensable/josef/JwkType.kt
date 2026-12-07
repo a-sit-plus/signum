@@ -51,6 +51,10 @@ class JwkType private constructor(
     }
 }
 
+/**
+ * Serializes a [JwkType] as its `kty` text. An unknown `kty` decodes to `null`, like an absent one, so it is lost and
+ * not written back (a known limitation, see "Unknown Values" in the manual).
+ */
 object JwkTypeSerializer : KSerializer<JwkType?> {
 
     override val descriptor: SerialDescriptor =

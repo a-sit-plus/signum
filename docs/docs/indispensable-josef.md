@@ -171,7 +171,8 @@ Not every _Signum_ algorithm has a JOSE name. `toJwsAlgorithm()` throws `Unsuppo
 ECDSA with SHA-1 or RSA-PSS with non-default parameters. In the other direction, an unknown identifier in a JWS header
 throws a `SerializationException`, while the `alg` of a `JsonWebKey` is more forgiving and keeps it as
 `JsonWebAlgorithm.UNKNOWN`. Unlike the known algorithms, `UNKNOWN` compares by its identifier, so a JWK with an `alg`
-nobody registered still equals itself after a round trip.
+nobody registered still equals itself after a round trip. Other members are not that lucky:
+[Unknown Values](#unknown-values) lists what happens to each.
 
 ## JWS Representations
 
@@ -316,8 +317,9 @@ received bytes.
 
 Critical header parameters get special care. Header decoding checks that `crit` is protected, nonempty and free of
 duplicates, and that it only names protected parameters that are present. Signing additionally requires
-`processCritical = { name -> … }` to accept every critical parameter. After decoding, processing the semantics of
-critical parameters before you accept a verified message is your job.
+`processCritical = { name -> … }` to accept every critical parameter. Decoding does not: it accepts any parameter
+`crit` names, so rejecting the ones you do not process, and processing the rest, is your job before you accept a
+verified message ([Typed Decoding Accepts Every Critical Parameter](#typed-decoding-accepts-every-critical-parameter)).
 
 [Issue and Verify a JWT](examples.md#issue-and-verify-a-jwt) and [Multi-Signer JWS](examples.md#multi-signer-jws) put
 all of this together in complete workflows.
@@ -344,15 +346,17 @@ with `joseCompliantSerializer`. Compact JWS values encode as JSON strings, flatt
 ## JWT Payloads
 
 Implement `JwtPayload` in your payload class to get the standard RFC 7519 claims. The same annotation caveat applies:
-`@SerialName` is not inherited, so your implementation declares the serial names itself. As with other typed classes,
-`joseCompliantSerializer` ignores unknown keys when decoding.
+neither `@SerialName` nor `@Serializable(with = …)` is inherited, so your implementation declares the serial names and
+the serializers itself. Forget `JwtAudienceSerializer` on `aud`, and the first token with a single audience fails to
+decode. As with other typed classes, `joseCompliantSerializer` ignores unknown keys when decoding.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JwtExample.kt:josef-jwt-claims"
 ```
 
-1. `InstantLongSerializer` reads and writes NumericDate values.
-2. Add your own claims next to the standard ones.
+1. RFC 7519 allows `aud` as an array of strings or, for one audience, as a plain string. `JwtAudienceSerializer` reads both into a list and writes a single audience back as a string.
+2. `InstantLongSerializer` reads and writes NumericDate values.
+3. Add your own claims next to the standard ones.
 
 ## JSON Web Key Sets
 
@@ -367,7 +371,72 @@ is up to you. Serialize it with `joseCompliantSerializer`.
     A JWKS you publish must only contain **public** keys. Symmetric (`oct`) JWKs carry the secret key itself.
 
 [JWKS and Key Rotation](examples.md#jwks-and-key-rotation) publishes a key set, selects keys by `kid` (with the
-thumbprint as `kid`) and rotates them.
+thumbprint as `kid`) and rotates them. A received set may hold keys you cannot use, and it does not sort them out for
+you ([Key Sets Keep What They Cannot Use](#key-sets-keep-what-they-cannot-use)).
+
+## Unknown Values
+
+The JOSE RFCs have a simple rule for things you do not understand: ignore them. A JWK member nobody defined or a
+header parameter nobody asked for is left alone (RFC 7517 Section 4, RFC 7515 Section 4). The exceptions are the
+values a recipient must understand: the JWS and JWE `alg`, the JWE `enc`, and every name listed in `crit`. Not
+understanding one of those means rejecting the message.
+
+"Ignore" means "do not act on it", not "forget it was ever there". _Indispensable Josef_ does not always make that
+distinction. This is what an unknown value turns into:
+
+<div class="sg-table-fill" markdown>
+
+| Where | An unknown value becomes | Written back |
+|-------|--------------------------|--------------|
+| JWK `alg` | `JsonWebAlgorithm.UNKNOWN`, with its identifier | yes |
+| JWK `use`, `key_ops` | plain strings; duplicate `key_ops` merge | yes |
+| JWK `kty` | `null` | **no** |
+| JWK `crv` | `null` | **no** |
+| any other JWK member | dropped | **no** |
+| JWS header `alg` | a `SerializationException` | — |
+| JWE header `alg` | `JweAlgorithm.UNKNOWN`, with its identifier | yes |
+| JWE header `enc` | `null` | **no** |
+| other header parameters | left out of the typed header | yes, in the received bytes |
+| names in `crit` | accepted, once their placement checks out | yes |
+
+</div>
+
+Headers fare well: a received JWS keeps its protected header bytes, so a parameter we do not model is still part of
+what you verify and what you forward. Keys and key sets fare worse. The rows marked **no** are limitations we know
+about, not the design we are aiming for, and the next three sections say what they mean for you.
+
+### A `null` Means Unknown or Absent
+
+A JWK with an unknown `kty` or `crv` decodes, but the value is gone: `type` or `curve` is `null`, exactly as if the
+member had never been there. Encode the key again and you get a JWK without `kty`, which RFC 7517 Section 4.1 does not
+allow. An unknown `enc` in a JWE header ends up the same way.
+
+Unknown members go the same way. `joseCompliantSerializer` ignores unknown keys, so a JWK that came with members we do
+not model comes back without them. That complies with the RFC, but a key you decode and encode again is not the key
+you received.
+
+!!! warning "Don't re-encode what you could not read"
+    A `JsonWebKey` whose `type` is `null` cannot be written out as a valid JWK. Skip it, or forward the JSON you
+    received instead.
+
+### Key Sets Keep What They Cannot Use
+
+RFC 7517 Section 5 asks implementations to skip keys with an unknown `kty`, keys that lack required members, and
+keys with unsupported values. `JsonWebKeySet` does not skip anything.
+
+* A key with an unknown `kty` stays in `keys`, with a `null` `type`. Filter those out before you pick a key.
+* A single malformed key, such as one with a member of the wrong JSON type, fails the whole set.
+
+### Typed Decoding Accepts Every Critical Parameter
+
+RFC 7515 Section 4.1.11 is strict: if `crit` names a parameter the recipient does not understand, the JWS is invalid.
+Typed decoding checks where `crit` sits and what it names ([Signing and Verification](#signing-and-verification)),
+and then hands you the header, whatever `crit` says.
+
+!!! warning "Reject what you do not process"
+    **Check `header.crit` against the parameters your application handles** before you accept a message, and reject
+    the message if `crit` names anything else. Signing already refuses unprocessed critical parameters. Receiving
+    leaves that check to you.
 
 ## ML-DSA
 

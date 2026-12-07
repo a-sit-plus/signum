@@ -2,6 +2,7 @@ package at.asitplus.signum.indispensable.josef
 
 import at.asitplus.signum.indispensable.io.InstantLongSerializer
 import at.asitplus.signum.indispensable.josef.JwtClaimNames.IanaRegistered
+import at.asitplus.signum.indispensable.josef.io.JwtAudienceSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
@@ -15,7 +16,8 @@ import kotlin.time.Instant
  * The same holds for `@Serializable(with = …)`: implementations must annotate their
  * [notBefore], [issuedAt] and [expiration] overrides with
  * `@Serializable(with = InstantLongSerializer::class)` themselves, to correctly handle
- * every NumericDate representation (e.g. `1700000000`, `1700000000.5`, `1.7e9`).
+ * every NumericDate representation (e.g. `1700000000`, `1700000000.5`, `1.7e9`), and their [audience] override
+ * with `@Serializable(with = JwtAudienceSerializer::class)`, to accept both forms of `aud`.
  *
  * See [RFC 7519](https://datatracker.ietf.org/doc/html/rfc7519)
  */
@@ -53,9 +55,13 @@ interface JwtPayload {
      * single case-sensitive string containing a StringOrURI value.  The
      * interpretation of audience values is generally application specific.
      * Use of this claim is OPTIONAL.
+     *
+     * Both forms decode to a list, a single string to a one-element list. [JwtAudienceSerializer] writes a single
+     * audience back as a string.
      */
     @SerialName(IanaRegistered.ClaimNames.RFC7519.AUD)
-    val audience: String?
+    @Serializable(with = JwtAudienceSerializer::class)
+    val audience: List<String>?
 
     /**
      * RFC 7519: The "nbf" (not before) claim identifies the time before which the JWT

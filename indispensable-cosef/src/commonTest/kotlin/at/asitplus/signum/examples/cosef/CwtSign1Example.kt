@@ -3,7 +3,6 @@ package at.asitplus.signum.examples.cosef
 import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.indispensable.cosef.COSE
-import at.asitplus.signum.indispensable.cosef.CborWebToken
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
 import at.asitplus.signum.indispensable.cosef.CoseSign1
 import at.asitplus.signum.indispensable.cosef.CoseSigner
@@ -41,7 +40,7 @@ val CwtSign1Example by testSuite {
         val issuedAt = Instant.fromEpochSeconds(1_700_000_000)
 
         // --8<-- [start:cose-cwt-sign]
-        /* (1)! */ val claims = CborWebToken(
+        /* (1)! */ val claims = SensorClaims(
             issuer = "https://issuer.example",
             subject = "sensor-42",
             issuedAt = issuedAt,
@@ -105,7 +104,7 @@ val CwtSign1Example by testSuite {
     test("verification uses the received protected header bytes") {
         val signer = Signer.Ephemeral { ec {} }
         val certificate = selfSignedCertificateDer(signer)
-        val claims = CborWebToken(subject = "sensor-42", issuedAt = Instant.fromEpochSeconds(1_700_000_000))
+        val claims = SensorClaims(subject = "sensor-42", issuedAt = Instant.fromEpochSeconds(1_700_000_000))
         val reading = SensorReading(sensor = "sensor-42", celsius = 21)
         val payload = CoseSigner(signer)
             .sign1(header = SigningHeader(signer.signatureAlgorithm.toCoseAlgorithm()), payload = reading)

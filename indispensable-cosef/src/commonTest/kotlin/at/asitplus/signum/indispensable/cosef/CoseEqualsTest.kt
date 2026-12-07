@@ -1,10 +1,5 @@
 package at.asitplus.signum.indispensable.cosef
 
-import at.asitplus.signum.indispensable.cosef.legacy.CoseHeader
-import at.asitplus.signum.indispensable.cosef.legacy.CoseSigned
-
-import at.asitplus.signum.indispensable.cosef.io.Base16Strict
-import at.asitplus.signum.indispensable.sign.RsaSignature
 import at.asitplus.testballoon.matrix.*
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -12,130 +7,28 @@ import io.kotest.property.Arb
 import io.kotest.property.arbitrary.byte
 import io.kotest.property.arbitrary.byteArray
 import io.kotest.property.arbitrary.int
-import io.matthewnelson.encoding.core.Encoder.Companion.encodeToString
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.builtins.ByteArraySerializer
+
+/** Signs a payload made from the given bytes. */
+private class PayloadKind(val name: String, val sign: suspend (ByteArray) -> CoseSign1<*, *>)
+
+private val payloadKinds = listOf(
+    PayloadKind("a byte array payload") { bytes -> fakeRs256CoseSigner().sign1(RS256_HEADER, bytes) },
+    PayloadKind("a data class payload") { bytes -> fakeRs256CoseSigner().sign1(RS256_HEADER, DataClass(bytes.hex())) },
+)
 
 val CoseEqualsTest by matrixSuite {
-    compact("equals with byte array") -  {
-        property(Arb.byteArray(length = Arb.int(0, 10), content = Arb.byte())) test { bytes ->
-            val bytesSigned1 = CoseSigned.create(
-                protectedHeader = CoseHeader(),
-                unprotectedHeader = null,
-                payload = bytes,
-                signature = RsaSignature(bytes),
-                payloadSerializer = ByteArraySerializer(),
-            )
-            val bytesSigned2 = CoseSigned.create(
-                protectedHeader = CoseHeader(),
-                unprotectedHeader = null,
-                payload = bytes,
-                signature = RsaSignature(bytes),
-                payloadSerializer = ByteArraySerializer(),
-            )
-
-            bytesSigned1 shouldBe bytesSigned1
-            bytesSigned2 shouldBe bytesSigned1
-            bytesSigned1.hashCode() shouldBe bytesSigned1.hashCode()
-            bytesSigned1.hashCode() shouldBe bytesSigned2.hashCode()
-
-            val reversed = bytes.reversedArray().let { it + it + 1 + 3 + 5 }
-            val reversedSigned1 = CoseSigned.create(
-                protectedHeader = CoseHeader(),
-                unprotectedHeader = null,
-                payload = reversed,
-                signature = RsaSignature(reversed),
-                payloadSerializer = ByteArraySerializer(),
-            )
-            val reversedSigned2 = CoseSigned.create(
-                protectedHeader = CoseHeader(),
-                unprotectedHeader = null,
-                payload = reversed,
-                signature = RsaSignature(reversed),
-                payloadSerializer = ByteArraySerializer(),
-            )
-
-            reversedSigned2 shouldBe reversedSigned2
-            reversedSigned2 shouldBe reversedSigned1
-
-            reversedSigned1.hashCode() shouldBe reversedSigned1.hashCode()
-            reversedSigned1.hashCode() shouldBe reversedSigned2.hashCode()
-
-            bytesSigned1 shouldNotBe reversedSigned1
-            bytesSigned1 shouldNotBe reversedSigned2
-
-            bytesSigned1.hashCode() shouldNotBe reversedSigned1.hashCode()
-            bytesSigned1.hashCode() shouldNotBe reversedSigned2.hashCode()
-
-            reversedSigned1 shouldNotBe bytesSigned1
-            reversedSigned1 shouldNotBe bytesSigned2
-
-            reversedSigned1.hashCode() shouldNotBe bytesSigned1.hashCode()
-            reversedSigned1.hashCode() shouldNotBe bytesSigned2.hashCode()
-        }
-    }
-
-    compact("equals with data class") - {
-        property(Arb.byteArray(length = Arb.int(0, 10), content = Arb.byte())) test { bytes ->
-            val payload = DataClass(content = bytes.encodeToString(Base16Strict))
-            val bytesSigned1 = CoseSigned.create(
-                protectedHeader = CoseHeader(),
-                unprotectedHeader = null,
-                payload = payload,
-                signature = RsaSignature(bytes),
-                payloadSerializer = DataClass.serializer(),
-            )
-            val bytesSigned2 = CoseSigned.create(
-                protectedHeader = CoseHeader(),
-                unprotectedHeader = null,
-                payload = payload,
-                signature = RsaSignature(bytes),
-                payloadSerializer = DataClass.serializer(),
-            )
-
-            bytesSigned1 shouldBe bytesSigned1
-            bytesSigned2 shouldBe bytesSigned1
-            bytesSigned1.hashCode() shouldBe bytesSigned1.hashCode()
-            bytesSigned1.hashCode() shouldBe bytesSigned2.hashCode()
-
-            val reversed =
-                DataClass(content = bytes.reversedArray().let { it + it + 1 + 3 + 5 }.encodeToString(Base16Strict))
-            val reversedSigned1 = CoseSigned.create(
-                protectedHeader = CoseHeader(),
-                unprotectedHeader = null,
-                payload = reversed,
-                signature = RsaSignature(bytes),
-                payloadSerializer = DataClass.serializer(),
-            )
-            val reversedSigned2 = CoseSigned.create(
-                protectedHeader = CoseHeader(),
-                unprotectedHeader = null,
-                payload = reversed,
-                signature = RsaSignature(bytes),
-                payloadSerializer = DataClass.serializer(),
-            )
-
-            reversedSigned2 shouldBe reversedSigned2
-            reversedSigned2 shouldBe reversedSigned1
-
-            reversedSigned1.hashCode() shouldBe reversedSigned1.hashCode()
-            reversedSigned1.hashCode() shouldBe reversedSigned2.hashCode()
-
-            bytesSigned1 shouldNotBe reversedSigned1
-            bytesSigned1 shouldNotBe reversedSigned2
-
-            bytesSigned1.hashCode() shouldNotBe reversedSigned1.hashCode()
-            bytesSigned1.hashCode() shouldNotBe reversedSigned2.hashCode()
-
-            reversedSigned1 shouldNotBe bytesSigned1
-            reversedSigned1 shouldNotBe bytesSigned2
-
-            reversedSigned1.hashCode() shouldNotBe bytesSigned1.hashCode()
-            reversedSigned1.hashCode() shouldNotBe bytesSigned2.hashCode()
+    data("COSE_Sign1 with", payloadKinds, nameFn = { it.name }) - { kind ->
+        property("is equal, with an equal hash code, when signed from an equal payload",
+            Arb.byteArray(length = Arb.int(0, 10), content = Arb.byte()), iterations = 64) test { bytes ->
+            val first = kind.sign(bytes)
+            val second = kind.sign(bytes.copyOf())
+            first shouldBe second
+            first.hashCode() shouldBe second.hashCode()
         }
 
+        property("differs when signed from a different payload",
+            Arb.byteArray(length = Arb.int(0, 10), content = Arb.byte()), iterations = 64) test { bytes ->
+            kind.sign(bytes) shouldNotBe kind.sign(bytes.reversedArray() + bytes + byteArrayOf(1, 3, 5))
+        }
     }
 }
-
-@Serializable
-data class DataClass(val content: String)

@@ -6,11 +6,11 @@ import kotlinx.serialization.KSerializer
  * Typed header and payload views over a retained raw COSE message [raw]: [CoseSign1], [CoseMac0] and [CoseSign].
  *
  * This mirrors `JwsTyped` of _Indispensable Josef_. Create signed or MACed values through [CoseSigner] and
- * [CoseMacCreator], and decode received ones from their raw representation with `typed`.
+ * [CoseMacCreator], and decode received ones from their raw representation ([CoseRaw]) with `typed`.
  * Typed views serialize through [raw], so the received protected header and payload bytes are written back unchanged.
  * Typed decoding does not verify signatures or MACs, and does not establish key trust.
  */
-sealed class CoseTyped<out R, out H : CoseHeader, out P> {
+sealed class CoseTyped<out R : CoseRaw, out H : CoseHeader, out P> {
     /** The raw message this view was decoded from or created as. */
     abstract val raw: R
 
@@ -18,7 +18,10 @@ sealed class CoseTyped<out R, out H : CoseHeader, out P> {
     abstract val payload: P?
 
     /** The CBOR encoding of [raw], byte-exact for received messages. */
-    abstract fun encodeToByteArray(): ByteArray
+    fun encodeToByteArray(): ByteArray = raw.encodeToByteArray()
+
+    /** The string form of [raw]. */
+    final override fun toString(): String = raw.toString()
 }
 
 /** Creates serializers for typed COSE views from a [headerSerializer] and a [payloadSerializer]. */

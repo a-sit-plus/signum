@@ -17,11 +17,13 @@ import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignatureAlgorithm
  * encoding.
  *
  * Claims AKP keys whose `alg` is an ML-DSA COSE algorithm and declines everything else, including AKP keys of other
- * algorithms. `ML-DSA-44` (`-48`) is not supported, so its keys are rejected like those of any unknown algorithm.
- * Private keys (label `-2`) are not supported.
+ * algorithms. `ML-DSA-44` (`-48`) is not supported, so its keys decode with a [CoseAlgorithm.UNKNOWN] `alg`, like
+ * those of any unknown algorithm, and do not convert to a public key. A private key (`priv`, label `-2`) decodes as
+ * its public key: [CoseKey] drops `priv`.
  *
- * Registered by [Signum.installCosefMlDsa], which must be called before an ML-DSA COSE key is decoded: until then,
- * its `alg` is unknown and the key fails to decode.
+ * Registered by [Signum.installCosefMlDsa], which must be called before an ML-DSA COSE key is decoded. A key decoded
+ * before that keeps a [CoseAlgorithm.UNKNOWN] `alg`, and its [CoseKey.toPublicKey] throws
+ * [at.asitplus.signum.UnsupportedCryptoException]; decode it again after installing the bridge.
  */
 object MlDsaCoseKeyFormat : CosePublicKeyFormatProvider {
     /** The AKP COSE key of an [MlDsaPublicKey]; `null` for any other key. */

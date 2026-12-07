@@ -9,6 +9,7 @@ import at.asitplus.signum.supreme.signature
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.builtins.ByteArraySerializer
+import kotlinx.serialization.decodeFromByteArray
 import kotlinx.serialization.encodeToByteArray
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlin.test.Test
@@ -48,6 +49,26 @@ class LegacyCoseExamples {
         received.payload?.toList() shouldBe payload.toList()
     }
 
+    @OptIn(ExperimentalSerializationApi::class)
+    @Test
+    fun tagsAndEmbeddedItems() = runTest {
+        val signer = Signer.Ephemeral { ec { } }.getOrThrow()
+        val payload = "hello COSE".encodeToByteArray()
+        val protectedHeader = CoseHeader(algorithm = CoseAlgorithm.Signature.ES256)
+        val toBeSigned = CoseSigned.prepare(protectedHeader, payload = payload, payloadSerializer = ByteArraySerializer())
+        val signature = signer.sign(coseCompliantSerializer.encodeToByteArray(toBeSigned)).signature
+        val bytes = CoseSigned.create(protectedHeader, payload = payload, signature = signature, payloadSerializer = ByteArraySerializer())
+            .serialize(ByteArraySerializer())
+        val docType = coseCompliantSerializer.encodeToByteArray(mapOf("docType" to "org.iso.18013.5.1.mDL"))
+
+        // --8<-- [start:legacy-cose-tags]
+        /* (1)! */ val tagged = byteArrayOf(0xD8.toByte(), 18) + bytes
+        /* (2)! */ val embedded = byteArrayOf(0xD8.toByte(), 24) + coseCompliantSerializer.encodeToByteArray(docType)
+        // --8<-- [end:legacy-cose-tags]
+        tagged.size shouldBe bytes.size + 2
+        embedded.size shouldBe docType.size + 4
+    }
+
     @Test
     fun headerParameters() {
         // --8<-- [start:legacy-cose-header]
@@ -61,6 +82,16 @@ class LegacyCoseExamples {
     }
 
     @Test
+    fun cwtClaims() {
+        // --8<-- [start:legacy-cwt]
+        /* (1)! */ val claims = CborWebToken(issuer = "https://issuer.example", subject = "alice")
+        /* (2)! */ val cbor = coseCompliantSerializer.encodeToByteArray(claims)
+        /* (3)! */ val parsed: CborWebToken = coseCompliantSerializer.decodeFromByteArray(cbor)
+        // --8<-- [end:legacy-cwt]
+        parsed shouldBe claims
+    }
+
+    @Test
     fun keyConversions() = runTest {
         val publicKey = Signer.Ephemeral { ec { } }.getOrThrow().publicKey
 
@@ -69,5 +100,24 @@ class LegacyCoseExamples {
         /* (2)! */ val restored = coseKey.toCryptoPublicKey().getOrThrow()
         // --8<-- [end:legacy-cose-key]
         restored shouldBe publicKey
+    }
+
+    @Test
+    fun keyOperationsAndIdentifiers() {
+        val rawKey = ByteArray(32) { it.toByte() }
+
+        // --8<-- [start:legacy-cose-key-ops]
+        val macKey = CoseKey(
+            type = CoseKeyType.SYMMETRIC,
+            keyId = "mac-key-1".encodeToByteArray(),
+            algorithm = CoseAlgorithm.MAC.HS256,
+            /* (1)! */ operations = arrayOf(CoseKeyOperation.MAC_CREATE, CoseKeyOperation.MAC_VERIFY),
+            keyParams = CoseKeyParams.SymmKeyParams(rawKey),
+        )
+        /* (2)! */ val algorithmId = macKey.algorithm?.coseValue
+        /* (3)! */ val operationIds = macKey.operations.orEmpty().map { it.value }
+        // --8<-- [end:legacy-cose-key-ops]
+        algorithmId shouldBe 5
+        operationIds shouldBe listOf(9, 10)
     }
 }

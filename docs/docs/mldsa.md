@@ -124,6 +124,11 @@ raw public key and names its algorithm. With the bridges installed, ML-DSA publi
 ([ML-DSA in JOSE](indispensable-josef.md#ml-dsa)) and AKP COSE_Keys ([ML-DSA in COSE](indispensable-cosef.md#ml-dsa)),
 thumbprints included. Private keys stay out of both.
 
+Install the bridges before you decode keys, not only before you convert them. A JWK or COSE_Key decoded earlier keeps
+its ML-DSA `alg` as an unknown algorithm (`JsonWebAlgorithm.UNKNOWN` or `CoseAlgorithm.UNKNOWN`) for good, and
+`toPublicKey()` refuses it with an `UnsupportedCryptoException`. Decoding it again after installation fixes that, but
+installing at startup means you never have to.
+
 ### Private Keys
 
 [RFC 9881, Section 6](https://www.rfc-editor.org/rfc/rfc9881#section-6) defines three forms of an ML-DSA private key in

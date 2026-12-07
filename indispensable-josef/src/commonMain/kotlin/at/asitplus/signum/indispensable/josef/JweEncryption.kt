@@ -113,6 +113,10 @@ class JweEncryption private constructor(
 
 }
 
+/**
+ * Serializes a [JweEncryption] as its `enc` identifier. An unknown `enc` decodes to `null`, like an absent one, so it
+ * is lost and not written back (a known limitation, see "Unknown Values" in the manual).
+ */
 object JweEncryptionSerializer : KSerializer<JweEncryption?> {
 
     override val descriptor: SerialDescriptor =

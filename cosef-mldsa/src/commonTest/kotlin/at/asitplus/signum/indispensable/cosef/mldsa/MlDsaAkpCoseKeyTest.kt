@@ -4,6 +4,7 @@ import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
+import at.asitplus.signum.indispensable.cosef.CoseIdentifier
 import at.asitplus.signum.indispensable.cosef.CoseKey
 import at.asitplus.signum.indispensable.cosef.CoseKeyParams
 import at.asitplus.signum.indispensable.cosef.CoseKeyType
@@ -50,8 +51,8 @@ val MlDsaAkpCoseKeyTest by matrixSuite {
     ) - { example ->
         val case = mlDsaCoseCases.single { it.coseValue == example.coseValue }
 
-        "are private keys as published, which do not decode" {
-            shouldThrow<SerializationException> { decodeCoseKey(example.key) }.message shouldContain "-2"
+        "are private keys as published, which decode as their public key, without priv" {
+            decodeCoseKey(example.key) shouldBe decodeCoseKey(example.publicKey)
         }
 
         "without priv" - {
@@ -82,8 +83,14 @@ val MlDsaAkpCoseKeyTest by matrixSuite {
         }
     }
 
-    "the COSE key of RFC 9964 Figure 6 (ML-DSA-44) does not decode without priv either, since its alg is unknown" {
-        shouldThrow<SerializationException> { decodeCoseKey(rfc9964Figure6MlDsa44.publicKey) }
+    "the COSE key of RFC 9964 Figure 6 (ML-DSA-44)" - {
+        val coseKey = decodeCoseKey(rfc9964Figure6MlDsa44.key)
+        "decodes with its unknown alg -48 kept" {
+            coseKey.algorithm shouldBe CoseAlgorithm.UNKNOWN(CoseIdentifier.Numeric(-48))
+        }
+        "does not convert to a public key" {
+            shouldThrow<UnsupportedCryptoException> { coseKey.toPublicKey() }
+        }
     }
 
     data("ML-DSA public keys", mlDsaCoseCases, nameFn = { it.toString() }) - { case ->

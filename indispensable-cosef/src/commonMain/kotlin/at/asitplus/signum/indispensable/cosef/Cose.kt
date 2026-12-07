@@ -4,16 +4,15 @@ package at.asitplus.signum.indispensable.cosef
 
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.cosef.io.ByteStringWrapper
-import at.asitplus.signum.indispensable.cosef.io.ByteStringWrapperSerializer
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.signum.UnsupportedCryptoException
+import kotlinx.serialization.BinaryFormat
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ByteArraySerializer
 import kotlinx.serialization.cbor.ByteString
-import kotlinx.serialization.cbor.Cbor
 import kotlinx.serialization.cbor.CborArray
 import kotlinx.serialization.encodeToByteArray
 
@@ -61,17 +60,22 @@ object COSE {
         )
 
     /**
-     * Decodes [plainSignature] for the signature algorithm of [header] (or of [fallbackHeader], if [header] has none)
-     * through the registered [CoseSignatureAlgorithmProvider]s. The result retains its [CoseSignatureValue], so that
-     * [coseBytes] reproduces [plainSignature].
+     * Decodes the COSE signature bytes [plainSignature] for [algorithm] through the registered
+     * [CoseSignatureAlgorithmProvider]s. The result retains its [CoseSignatureValue], so that [coseBytes] reproduces
+     * [plainSignature].
      *
-     * @throws IllegalArgumentException if the effective algorithm is not a [CoseAlgorithm.Signature] (e.g. a MAC)
-     * @throws SerializationException if no provider handles the algorithm or the signature value is malformed for it
-     * (e.g. a wrong-length or DER-encoded signature for a curve-bound ECDSA algorithm)
+     * The order of the parameters follows `JwsRaw.getSignature` of _Indispensable Josef_. A typed view passes the
+     * algorithm of its effective header; for a `COSE_Sign` signature without one, that of the body header.
+     *
+     * @throws SerializationException if [algorithm] is `null` or not a [CoseAlgorithm.Signature] (e.g. a MAC), if no
+     * provider handles it, or if the signature value is malformed for it (e.g. a wrong-length or DER-encoded signature
+     * for a curve-bound ECDSA algorithm)
      */
-    fun getSignature(plainSignature: ByteArray, header: CoseHeader, fallbackHeader: CoseHeader? = null): Signature {
-        val algorithm = (header.algorithm ?: fallbackHeader?.algorithm) as? CoseAlgorithm.Signature
-            ?: throw IllegalArgumentException("An explicit signature algorithm is required")
+    @Throws(SerializationException::class)
+    fun getSignature(algorithm: CoseAlgorithm?, plainSignature: ByteArray): Signature {
+        if (algorithm == null) throw SerializationException("A COSE signature requires an explicit signature algorithm")
+        if (algorithm !is CoseAlgorithm.Signature)
+            throw SerializationException("Unsupported algorithm for a COSE signature: $algorithm")
         return try {
             decodeCoseSignature(algorithm.algorithm, CoseSignatureValue(plainSignature))
         } catch (e: UnsupportedCryptoException) {
@@ -119,10 +123,15 @@ internal fun authenticationPayload(attached: ByteArray?, detached: ByteArray?): 
  *   byte string layer is expected),
  * - any other serializer: an embedded CBOR data item (a byte string tagged with 24) is decoded from the content of
  *   that byte string, everything else is decoded directly.
+ *
+ * @throws SerializationException if the bytes are no CBOR data item (unless [ByteArraySerializer] is used), or if
+ * [serializer] fails on them, whatever it throws (see [decodingStep])
  */
 internal fun <Payload> ByteArray.toTypedPayload(
     serializer: KSerializer<Payload>,
-    serialFormat: Cbor = coseCompliantSerializer,
+    // BinaryFormat, not Cbor: kotlinx has no structured CBOR, so coseCompliantSerializer is our own wrapper.
+    // Deliberately this generic, so that moving to upstream CBOR later breaks nothing.
+    serialFormat: BinaryFormat = coseCompliantSerializer,
 ): Payload {
     @Suppress("UNCHECKED_CAST")
     return when (serializer) {
@@ -130,10 +139,9 @@ internal fun <Payload> ByteArray.toTypedPayload(
         CborRaw.ByteStringSerializer -> CborRaw.deserialize(this) as Payload
         else -> {
             val raw = CborRaw.deserialize(this)
-            if (raw.tags == EMBEDDED_CBOR_TAGS && raw.type == CborRaw.Type.BYTE_STRING)
-                serialFormat.decodeFromByteArray(serializer, raw.untagged.bytes())
-            else
-                serialFormat.decodeFromByteArray(serializer, this)
+            val content = if (raw.tags == EMBEDDED_CBOR_TAGS && raw.type == CborRaw.Type.BYTE_STRING)
+                raw.untagged.bytes() else this
+            decodingStep("COSE payload") { serialFormat.decodeFromByteArray(serializer, content) }
         }
     }
 }
@@ -141,12 +149,15 @@ internal fun <Payload> ByteArray.toTypedPayload(
 private val EMBEDDED_CBOR_TAGS = listOf(24uL)
 
 /**
- * Legacy encoding policy: byte arrays are opaque; a [CborRaw] is used verbatim via its [CborRaw.encoded] bytes
- * (without tag 24); other payloads are tag 24 wrapping an encoded CBOR byte string.
+ * The payload bytes of a created message, the counterpart of [toTypedPayload]: a [ByteArray] as it is (it need not be
+ * CBOR at all), a [CborRaw] verbatim through its [CborRaw.encoded] bytes (no tag 24 is added), and any other payload
+ * as an embedded CBOR data item (RFC 8949 Section 3.4.5.1): its encoding under [coseCompliantSerializer] in a byte
+ * string tagged with 24. A [ByteStringWrapper] is rejected, because the embedding already supplies the byte string
+ * layer it would add.
  */
 internal fun <Payload> encodePayload(payload: Payload, serializer: KSerializer<Payload>): ByteArray = when (payload) {
     is ByteArray -> payload.copyOf()
     is CborRaw -> payload.encoded
     is ByteStringWrapper<*> -> throw IllegalArgumentException("Payload must not be a ByteStringWrapper")
-    else -> coseCompliantSerializer.encodeToByteArray(ByteStringWrapperSerializer(serializer), ByteStringWrapper(payload)).wrapInCborTag(24)
+    else -> CborRaw.deserialize(coseCompliantSerializer.encodeToByteArray(serializer, payload)).embedded().encoded
 }

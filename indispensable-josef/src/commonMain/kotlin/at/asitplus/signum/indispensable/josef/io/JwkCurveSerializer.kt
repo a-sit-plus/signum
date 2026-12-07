@@ -11,7 +11,8 @@ import kotlinx.serialization.encoding.Encoder
 
 /**
  * Serializes the JWK `crv` parameter as per [RFC 7518](https://datatracker.ietf.org/doc/html/rfc7518#section-6.2.1.1).
- * Only the built-in NIST curves have a JWK name: unknown names decode to `null`, and encoding any other curve throws.
+ * Only the built-in NIST curves have a JWK name: unknown names decode to `null`, like an absent `crv`, so they are lost
+ * and not written back (a known limitation, see "Unknown Values" in the manual). Encoding any other curve throws.
  */
 object JwkCurveSerializer : KSerializer<ECCurve?> {
 

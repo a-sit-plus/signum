@@ -4,6 +4,7 @@ import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.indispensable.io.InstantLongSerializer
 import at.asitplus.signum.indispensable.josef.*
+import at.asitplus.signum.indispensable.josef.io.JwtAudienceSerializer
 import at.asitplus.signum.indispensable.sign.InvalidSignature
 import at.asitplus.signum.indispensable.sign.SignatureVerifier
 import at.asitplus.signum.indispensable.sign.Signer
@@ -13,6 +14,7 @@ import at.asitplus.signum.supreme.installSupreme
 import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Duration.Companion.hours
@@ -24,12 +26,12 @@ import kotlin.time.Instant
 data class AppClaims(
     @SerialName("iss") override val issuer: String? = null,
     @SerialName("sub") override val subject: String? = null,
-    @SerialName("aud") override val audience: String? = null,
-    /* (1)! */ @SerialName("nbf") @Serializable(with = InstantLongSerializer::class) override val notBefore: Instant? = null,
+    /* (1)! */ @SerialName("aud") @Serializable(with = JwtAudienceSerializer::class) override val audience: List<String>? = null,
+    /* (2)! */ @SerialName("nbf") @Serializable(with = InstantLongSerializer::class) override val notBefore: Instant? = null,
     @SerialName("iat") @Serializable(with = InstantLongSerializer::class) override val issuedAt: Instant? = null,
     @SerialName("exp") @Serializable(with = InstantLongSerializer::class) override val expiration: Instant? = null,
     @SerialName("jti") override val jwtId: String? = null,
-    /* (2)! */ val scope: String? = null,
+    /* (3)! */ val scope: String? = null,
 ) : JwtPayload
 // --8<-- [end:josef-jwt-claims]
 
@@ -48,7 +50,7 @@ val JwtExample by testSuite {
             /* (3)! */ AppClaims(
                 issuer = "https://issuer.example",
                 subject = "alice",
-                audience = "https://api.example",
+                audience = listOf("https://api.example"),
                 /* (4)! */ issuedAt = issuedAt,
                 expiration = issuedAt + 3600.seconds,
                 scope = "read",
@@ -74,6 +76,9 @@ val JwtExample by testSuite {
         received.payload.subject shouldBe "alice"
         received.payload.scope shouldBe "read"
         received.payload.issuedAt shouldBe issuedAt
+        received.payload.audience shouldBe listOf("https://api.example")
+        // A single audience goes on the wire as a plain string.
+        JwsCompact.Raw(token).plainPayload.decodeToString() shouldContain "\"aud\":\"https://api.example\""
         verifier.verify(received.signatureInput, received.signature) shouldBe SignatureVerifier.Success
 
         // Tampered payload: same header and signature, different claims.

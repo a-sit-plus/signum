@@ -23,7 +23,11 @@ import kotlinx.serialization.encoding.Encoder
  *
  * Use it for CBOR content whose structure is not known in advance, or whose exact encoding matters (e.g. payloads
  * that are authenticated as received): [encoded] always returns the bytes as they were received, also for
- * non-preferred (non-shortest) encodings, and re-encoding never takes place.
+ * non-preferred (non-shortest) encodings and indefinite lengths, and re-encoding never takes place.
+ *
+ * Indefinite-length byte strings, text strings, arrays and maps (RFC 8949, Section 3.2) are accepted: [items] and
+ * [entries] return their items as received, and [bytes] and [text] join the chunks of a string. Signum itself never
+ * writes indefinite lengths.
  *
  * The complete item is validated when it is created (see [deserialize]), so no accessor encounters malformed data
  * later on. Nested items ([items], [entries], [get], [untagged]) are views into the same buffer; bytes are only
@@ -33,11 +37,13 @@ import kotlinx.serialization.encoding.Encoder
  * if the [type] does not match.
  *
  * There is intentionally no generic encoder: build typed values with kotlinx.serialization instead, or use the
- * bytes of a received item verbatim. Embed a [CborRaw] in a `@Serializable` class as a byte string
- * (`bstr .cbor`) by using [ByteStringSerializer].
+ * bytes of a received item verbatim. The only ways to build a new item wrap an existing one unchanged: [tagged] puts a
+ * tag in front of it, and [embedded] wraps it as an encoded CBOR data item (tag 24). Embed a [CborRaw] in a
+ * `@Serializable` class with [InlineSerializer], as the data item itself, or with [ByteStringSerializer], as a byte
+ * string (`bstr .cbor`).
  *
  * [equals] and [hashCode] compare the [encoded] bytes, i.e. two encodings of the same value (e.g. `0x01` and
- * `0x1801`) are *not* equal.
+ * `0x1801`, or a definite-length and an indefinite-length encoding of the same string, array or map) are *not* equal.
  */
 class CborRaw private constructor(
     private val buffer: ByteArray,
@@ -84,14 +90,45 @@ class CborRaw private constructor(
     /** Exact bytes of this item, including the heads of its [tags]. Returns a new copy on each access. */
     val encoded: ByteArray get() = buffer.copyOfRange(start, end)
 
-    /** This item without the heads of its [tags]; `this` if there are no tags. */
+    /**
+     * Offset of this item's first byte (the head of its outermost tag, if any) in the buffer it was parsed from. For an
+     * item obtained from [deserialize] (directly or as a nested view), this is the offset in the parsed input.
+     */
+    internal val startOffset: Int get() = start
+
+    /** Offset just past this item's last byte in the buffer it was parsed from (see [startOffset]). */
+    internal val endOffset: Int get() = end
+
+    /** This item without the heads of its [tags]; `this` if there are no tags. [tagged] adds a tag. */
     val untagged: CborRaw
         get() = if (tags.isEmpty()) this else CborRaw(buffer, headStart, end, emptyList(), headStart, head)
+
+    /**
+     * This item with [tag] in front of it, as the new outermost tag
+     * ([RFC 8949, Section 3.4](https://www.rfc-editor.org/rfc/rfc8949.html#section-3.4)): the tag head in its preferred
+     * (shortest) encoding, followed by [encoded], unchanged. The result's [tags] are [tag] followed by this item's
+     * [tags], and its [untagged] item is this item's [untagged] item.
+     *
+     * kotlinx.serialization can tag a property (`@ValueTags`) or a class you own (`@ObjectTags`), but not a value at
+     * the top level. This closes that gap, for example for a `COSE_Sign1` that must be published tagged with 18
+     * (RFC 9052, Section 2): `CborRaw.deserialize(sign1.encodeToByteArray()).tagged(18u).encoded`.
+     *
+     * It always adds a tag, even if this item already carries [tag]; check [tags] first if the item may have been
+     * received tagged. For tag 24 around a byte string holding an encoded item, use [embedded] instead.
+     *
+     * @throws SerializationException if the result nests deeper than [deserialize] accepts (256 levels of arrays,
+     * maps and tags)
+     */
+    @Throws(SerializationException::class)
+    fun tagged(tag: ULong): CborRaw = deserialize(CborWriter.head(MAJOR_TAG, tag) + encoded)
 
     /** `true` if the [untagged] item is `null` (simple value 22). */
     val isNull: Boolean get() = type == Type.NULL
 
     private val contentStart get() = headStart + head.length
+
+    /** `true` if the [untagged] item is an indefinite-length string, array or map. */
+    private val indefinite: Boolean get() = head.indefinite
 
     private fun expect(vararg expected: Type) {
         if (type !in expected)
@@ -109,28 +146,40 @@ class CborRaw private constructor(
         return if (type == Type.UNSIGNED_INT) head.argument else -1L - head.argument
     }
 
-    internal fun unsignedLong(): ULong {
-        expect(Type.UNSIGNED_INT)
-        return head.argument.toULong()
-    }
-
     /**
-     * Content of a [Type.BYTE_STRING] (a new copy on each call).
+     * Content of a [Type.BYTE_STRING] (a new copy on each call). The chunks of an indefinite-length byte string are
+     * joined.
      * @throws SerializationException on type mismatch
      */
     fun bytes(): ByteArray {
         expect(Type.BYTE_STRING)
-        return buffer.copyOfRange(contentStart, end)
+        return content()
     }
 
     /**
-     * Content of a [Type.TEXT_STRING].
+     * Content of a [Type.TEXT_STRING]. The chunks of an indefinite-length text string are joined.
      * @throws SerializationException on type mismatch
      */
     fun text(): String {
         expect(Type.TEXT_STRING)
-        return buffer.decodeToString(contentStart, end)
+        return if (indefinite) content().decodeToString() else buffer.decodeToString(contentStart, end)
     }
+
+    /** Content of a byte or text string, the chunks of an indefinite-length one joined. */
+    private fun content(): ByteArray {
+        if (!indefinite) return buffer.copyOfRange(contentStart, end)
+        val chunks = chunks()
+        val result = ByteArray(chunks.sumOf { it.end - it.contentStart })
+        var position = 0
+        for (chunk in chunks) {
+            val _ = buffer.copyInto(result, position, chunk.contentStart, chunk.end)
+            position += chunk.end - chunk.contentStart
+        }
+        return result
+    }
+
+    /** The chunks of an indefinite-length string, each a definite-length string of the same major type. */
+    private fun chunks(): List<CborRaw> = children(count = -1)
 
     /**
      * Value of a [Type.FALSE] or [Type.TRUE].
@@ -160,7 +209,7 @@ class CborRaw private constructor(
      */
     fun items(): List<CborRaw> {
         expect(Type.ARRAY)
-        return children(head.argument.toInt())
+        return children(if (indefinite) -1 else head.argument.toInt())
     }
 
     /**
@@ -169,7 +218,7 @@ class CborRaw private constructor(
      */
     fun entries(): List<Pair<CborRaw, CborRaw>> {
         expect(Type.MAP)
-        return children(head.argument.toInt() * 2).chunked(2) { (key, value) -> key to value }
+        return children(if (indefinite) -1 else head.argument.toInt() * 2).chunked(2) { (key, value) -> key to value }
     }
 
     /**
@@ -196,7 +245,8 @@ class CborRaw private constructor(
 
     /**
      * Parses the content of an embedded CBOR data item, i.e. a [Type.BYTE_STRING] tagged with exactly tag 24
-     * ([RFC 8949, Section 3.4.5.1](https://www.rfc-editor.org/rfc/rfc8949.html#name-encoded-cbor-data-item)).
+     * ([RFC 8949, Section 3.4.5.1](https://www.rfc-editor.org/rfc/rfc8949.html#name-encoded-cbor-data-item)). The
+     * reverse of [embedded]: `item.embedded().unwrapEmbedded()` equals `item`.
      * @throws SerializationException if this is not an embedded data item, or its content is not exactly one
      * well-formed data item
      */
@@ -207,16 +257,34 @@ class CborRaw private constructor(
     }
 
     /**
+     * This item as an embedded CBOR data item, `24(<< item >>)`
+     * ([RFC 8949, Section 3.4.5.1](https://www.rfc-editor.org/rfc/rfc8949.html#name-encoded-cbor-data-item)): a
+     * byte string holding [encoded], unchanged, tags included, tagged with 24. Both heads use their preferred
+     * (shortest) encoding. The reverse of [unwrapEmbedded]: `item.embedded().unwrapEmbedded()` equals `item`.
+     *
+     * ISO/IEC 18013-5 builds the structures it signs, MACs and hashes this way (`DeviceAuthenticationBytes`,
+     * `SessionTranscriptBytes`, `IssuerSignedItemBytes`, …): encode the structure with [coseCompliantSerializer],
+     * then `CborRaw.deserialize(encoded).embedded().encoded`.
+     *
+     * This is [tagged] with tag 24, applied to a byte string around this item rather than to the item itself.
+     */
+    fun embedded(): CborRaw = deserialize(CborWriter.head(MAJOR_TAG, 24uL) + CborWriter.byteString(encoded))
+
+    /**
      * Decodes [encoded] (including its tags) with [coseCompliantSerializer].
      * @throws SerializationException if decoding fails
      */
     fun <T> decodeAs(deserializer: DeserializationStrategy<T>): T =
         coseCompliantSerializer.decodeFromByteArray(deserializer, buffer.copyOfRange(start, end))
 
+    /**
+     * The [count] nested items (or chunks) following the head, or, if [count] is negative, those up to the break byte
+     * of an indefinite-length item.
+     */
     private fun children(count: Int): List<CborRaw> {
-        val result = ArrayList<CborRaw>(count)
+        val result = ArrayList<CborRaw>(count.coerceAtLeast(0))
         var pos = contentStart
-        repeat(count) {
+        while (if (count < 0) !CborRawParser.isBreak(buffer, pos) else result.size < count) {
             val childEnd = CborRawParser.scan(buffer, pos, end)
             result += at(buffer, pos, childEnd)
             pos = childEnd
@@ -239,14 +307,17 @@ class CborRaw private constructor(
         return result
     }
 
-    /** RFC 8949 diagnostic notation, e.g. `24(h'a10126')` or `{1: -7, "x": [1.5, true]}`. */
+    /**
+     * RFC 8949 diagnostic notation, e.g. `24(h'a10126')` or `{1: -7, "x": [1.5, true]}`. Indefinite-length items are
+     * shown as `[_ …]`, `{_ …}` and, for the chunks of a string, `(_ …)` (RFC 8949, Section 8.1).
+     */
     override fun toString(): String = StringBuilder().also { appendDiagnostic(it) }.toString()
 
     private fun appendDiagnostic(sb: StringBuilder) {
         tags.forEach { sb.append(it).append('(') }
         when (type) {
             Type.UNSIGNED_INT, Type.NEGATIVE_INT -> sb.append(diagnosticInteger())
-            Type.BYTE_STRING -> {
+            Type.BYTE_STRING -> if (indefinite) appendChunks(sb) else {
                 sb.append("h'")
                 for (i in contentStart until end) {
                     val b = buffer[i].toInt() and 0xFF
@@ -255,7 +326,7 @@ class CborRaw private constructor(
                 sb.append('\'')
             }
 
-            Type.TEXT_STRING -> {
+            Type.TEXT_STRING -> if (indefinite) appendChunks(sb) else {
                 sb.append('"')
                 text().forEach { c ->
                     when {
@@ -269,7 +340,7 @@ class CborRaw private constructor(
             }
 
             Type.ARRAY -> {
-                sb.append('[')
+                sb.append(if (indefinite) "[_ " else "[")
                 items().forEachIndexed { i, item ->
                     if (i > 0) sb.append(", ")
                     item.appendDiagnostic(sb)
@@ -278,7 +349,7 @@ class CborRaw private constructor(
             }
 
             Type.MAP -> {
-                sb.append('{')
+                sb.append(if (indefinite) "{_ " else "{")
                 entries().forEachIndexed { i, (key, value) ->
                     if (i > 0) sb.append(", ")
                     key.appendDiagnostic(sb)
@@ -307,6 +378,16 @@ class CborRaw private constructor(
         repeat(tags.size) { sb.append(')') }
     }
 
+    /** The chunks of an indefinite-length string, as `(_ chunk, …)`. */
+    private fun appendChunks(sb: StringBuilder) {
+        sb.append("(_ ")
+        chunks().forEachIndexed { i, chunk ->
+            if (i > 0) sb.append(", ")
+            chunk.appendDiagnostic(sb)
+        }
+        sb.append(')')
+    }
+
     private fun diagnosticInteger(): String {
         val argument = head.argument.toULong()
         return if (type == Type.UNSIGNED_INT) argument.toString()
@@ -320,11 +401,14 @@ class CborRaw private constructor(
         /**
          * Parses [it] as exactly one well-formed CBOR data item (a copy of [it] is retained).
          *
-         * Non-preferred (non-shortest) encodings are accepted and retained as they are.
+         * Non-preferred (non-shortest) encodings and indefinite lengths (RFC 8949, Section 3.2) are accepted and
+         * retained as they are.
          *
          * @throws SerializationException if [it] is not exactly one complete, well-formed data item (trailing bytes,
-         * truncated input, indefinite lengths, reserved additional information, two-byte simple values below 32,
-         * invalid UTF-8 in text strings, or nesting deeper than 256 levels)
+         * truncated input, a break byte that terminates no indefinite-length item, an indefinite-length item without
+         * its break byte, an indefinite-length map with an odd number of items, a chunk of an indefinite-length string
+         * that is not an untagged definite-length string of the same major type, reserved additional information,
+         * two-byte simple values below 32, invalid UTF-8 in a text string or chunk, or nesting deeper than 256 levels)
          */
         @Throws(SerializationException::class)
         fun deserialize(it: ByteArray): CborRaw {
@@ -366,5 +450,33 @@ class CborRaw private constructor(
 
         override fun deserialize(decoder: Decoder): CborRaw =
             CborRaw.deserialize(decoder.decodeSerializableValue(ByteArraySerializer()))
+    }
+
+    /**
+     * Serializes a [CborRaw] as the data item itself, in place. Use it for a `CborRaw` property of your own
+     * `@Serializable` class (`@Serializable(with = CborRaw.InlineSerializer::class)`), or in your own serializers.
+     *
+     * Under [coseCompliantSerializer], the value is byte-exact, tags and non-preferred encodings included, at any
+     * depth: decoding takes the item's slice of the input, and encoding writes the value's [encoded] bytes.
+     *
+     * **It works under [coseCompliantSerializer] only**; [StructuredCose] explains why. [ByteStringSerializer] embeds
+     * a [CborRaw] in a byte string instead, which every format can carry.
+     */
+    object InlineSerializer : KSerializer<CborRaw> {
+        override val descriptor: SerialDescriptor get() = cborRawInlineDescriptor
+
+        // StructuredCose's encoder writes a stand-in, which the splice replaces with the value's exact bytes.
+        override fun serialize(encoder: Encoder, value: CborRaw) {
+            if (encoder !is StructuredCoseEncoder) throw needsStructuredCose()
+            encoder.encodeRaw(value)
+        }
+
+        // Takes the slice, then lets kotlinx consume the item, so that its read position stays in step with the slices.
+        override fun deserialize(decoder: Decoder): CborRaw {
+            if (decoder !is StructuredCoseDecoder) throw needsStructuredCose()
+            val raw = decoder.currentRaw
+            decoder.decodeSerializableValue(CborRawSkipSerializer)
+            return raw
+        }
     }
 }

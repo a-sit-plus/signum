@@ -15,8 +15,8 @@ val EmptyProtectedHeaderTest by matrixSuite {
             example.authenticationInput().hex() shouldBe example.toBeAuthenticated
         }
 
-        "keep the empty map on the wire" {
-            example.reencoded().hex() shouldBe example.wire.removePrefix(example.tag)
+        "keep the empty map on the wire, tag included" {
+            example.reencoded().hex() shouldBe example.wire
         }
     }
 
@@ -52,14 +52,12 @@ val EmptyProtectedHeaderTest by matrixSuite {
  */
 internal enum class CoseWgEmptyMapExample(
     val title: String,
-    val tag: String,
     val wire: String,
     val toBeAuthenticated: String,
 ) {
     /** `sign1-tests/sign-pass-01.json`: ES256 with key `11`. */
     SIGN1(
         "COSE_Sign1 sign-pass-01",
-        "D2",
         "D28441A0A201260442313154546869732069732074686520636F6E74656E742E584087DB0D2E5571843B78AC33ECB2830DF7B6E0A4D5B7376DE336B23C591C90C425317E56127FBE04370097CE347087B233BF722B64072BEB4486BDA4031D27244F",
         "846A5369676E617475726531404054546869732069732074686520636F6E74656E742E",
     ),
@@ -67,7 +65,6 @@ internal enum class CoseWgEmptyMapExample(
     /** `mac0-tests/mac-pass-01.json`: HS256 with key `our-secret`. */
     MAC0(
         "COSE_Mac0 mac-pass-01",
-        "D1",
         "D18441A0A1010554546869732069732074686520636F6E74656E742E5820176DCE14C1E57430C13658233F41DC89AA4FA0FF9B8783F23B0EF51CA6B026BC",
         "84644D414330404054546869732069732074686520636F6E74656E742E",
     ),
@@ -75,7 +72,6 @@ internal enum class CoseWgEmptyMapExample(
     /** `sign-tests/sign-pass-01.json`: one ES256 signature with key `11`. */
     SIGN(
         "COSE_Sign sign-pass-01",
-        "D862",
         "D8628441A0A054546869732069732074686520636F6E74656E742E818343A10126A1044231315840E2AEAFD40D69D19DFE6E52077C5D7FF4E408282CBEFB5D06CBF414AF2E19D982AC45AC98B8544C908B4507DE1E90B717C3D34816FE926A2B98F53AFD2FA0F30A",
         "85695369676E61747572654043A101264054546869732069732074686520636F6E74656E742E",
     );
@@ -89,7 +85,7 @@ internal enum class CoseWgEmptyMapExample(
         }
     }
 
-    /** The received message, encoded again (without the outer tag). */
+    /** The received message, encoded again (byte-exact, outer tag included). */
     fun reencoded(): ByteArray = wire.hexBytes().let {
         when (this) {
             SIGN1 -> CoseSign1.Raw(it).encodeToByteArray()

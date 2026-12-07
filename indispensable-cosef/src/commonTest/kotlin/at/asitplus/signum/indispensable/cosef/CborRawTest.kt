@@ -1,8 +1,8 @@
 package at.asitplus.signum.indispensable.cosef
 
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
-import at.asitplus.signum.indispensable.cosef.legacy.CoseHeader
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
+import at.asitplus.signum.internals.test.cborDataItem
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -10,6 +10,7 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.property.Arb
 import io.matthewnelson.encoding.base16.Base16
 import io.matthewnelson.encoding.core.Decoder.Companion.decodeToByteArray
 import kotlinx.serialization.Serializable
@@ -20,6 +21,19 @@ import kotlinx.serialization.encodeToByteArray
 
 private fun hex(s: String) = s.replace(" ", "").uppercase().decodeToByteArray(Base16())
 private fun raw(s: String) = CborRaw.deserialize(hex(s))
+
+/**
+ * An indefinite-length item: its [hex], its [definite]-length form, its [diagnostic] notation, and [value], which reads
+ * it through the accessors and must give [expected].
+ */
+private class IndefiniteCase(
+    val name: String,
+    val hex: String,
+    val definite: String,
+    val diagnostic: String,
+    val expected: Any?,
+    val value: CborRaw.() -> Any?,
+)
 
 @Serializable
 private data class RawHolder(
@@ -172,6 +186,68 @@ val CborRawTest by matrixSuite {
         shouldThrow<SerializationException> { raw("d8184401020304").unwrapEmbedded() }
     }
 
+    "tagged" - {
+        // [1, [_ 2]]: an indefinite-length array, to show the item is copied unchanged
+        val item = raw("82 01 9f02ff")
+        val heads = listOf(
+            0uL to "c0", 18uL to "d2", 23uL to "d7", 24uL to "d818", 98uL to "d862", 255uL to "d8ff",
+            256uL to "d90100", 65535uL to "d9ffff", 65536uL to "da00010000",
+            4294967296uL to "db0000000100000000", ULong.MAX_VALUE to "dbffffffffffffffff",
+        )
+
+        data("tags", heads, nameFn = { (tag, head) -> "$tag as $head" }) test { (tag, head) ->
+            item.tagged(tag).encoded shouldBe hex(head) + item.encoded
+        }
+
+        "on an item that is already tagged" - {
+            "adds the new tag outermost" {
+                raw("c1 00").tagged(18u).tags shouldBe listOf(18uL, 1uL)
+            }
+
+            "adds a tag the item already carries once more" {
+                raw("d2 80").tagged(18u).encoded shouldBe hex("d2 d2 80")
+            }
+        }
+
+        "fails beyond the nesting limit, which counts tags" {
+            shouldThrow<SerializationException> { CborRaw.deserialize(ByteArray(256) { 0xC1.toByte() } + 0x00).tagged(1u) }
+        }
+
+        property("puts the tag before the item's tags", Arb.cborDataItem(), iterations = 256,
+            nameFn = { index, bytes -> "$index: ${bytes.toHexString().take(40)}" }) test { bytes ->
+            val raw = CborRaw.deserialize(bytes)
+            raw.tagged(18u).tags shouldBe listOf(18uL) + raw.tags
+        }
+
+        property("keeps the untagged item unchanged", Arb.cborDataItem(), iterations = 256,
+            nameFn = { index, bytes -> "$index: ${bytes.toHexString().take(40)}" }) test { bytes ->
+            val raw = CborRaw.deserialize(bytes)
+            raw.tagged(18u).untagged shouldBe raw.untagged
+        }
+    }
+
+    "embedded" - {
+        val cases = listOf(
+            // {1: -7}
+            Triple("a map", "a10126", "d818 43 a10126"),
+            // h'000102…17', a byte string of 24 bytes: with its head, the content is 26 bytes, so the outer head takes two
+            Triple("an item of 26 bytes", "58 18 000102030405060708090a0b0c0d0e0f1011121314151617",
+                "d818 581a 5818000102030405060708090a0b0c0d0e0f1011121314151617"),
+            // 18([_ 2]): tags and indefinite lengths are part of the embedded bytes
+            Triple("a tagged indefinite-length array", "d2 9f02ff", "d818 44 d29f02ff"),
+        )
+
+        data("items", cases, nameFn = { it.first }) test { (_, item, expected) ->
+            raw(item).embedded().encoded shouldBe hex(expected)
+        }
+
+        property("is reversed by unwrapEmbedded", Arb.cborDataItem(), iterations = 256,
+            nameFn = { index, bytes -> "$index: ${bytes.toHexString().take(40)}" }) test { bytes ->
+            val raw = CborRaw.deserialize(bytes)
+            raw.embedded().unwrapEmbedded() shouldBe raw
+        }
+    }
+
     "non-shortest encodings are retained byte-exact" {
         listOf("1801", "190001", "1a00000001", "1b0000000000000001").forEach {
             raw(it).run {
@@ -205,13 +281,10 @@ val CborRawTest by matrixSuite {
         item.encoded shouldBe hex("43010203")
     }
 
-    "rejects malformed input" - {
-        mapOf(
+    data(
+        "rejects malformed input",
+        listOf(
             "empty input" to "",
-            "indefinite byte string" to "5f4100ff",
-            "indefinite text string" to "7f6161ff",
-            "indefinite array" to "9f01ff",
-            "indefinite map" to "bf0102ff",
             "break byte" to "ff",
             "break inside array" to "82ff01",
             "reserved additional info 28" to "1c",
@@ -234,9 +307,116 @@ val CborRawTest by matrixSuite {
             "UTF-8 surrogate" to "63 eda080",
             "UTF-8 beyond U+10FFFF" to "64 f4900000",
             "truncated UTF-8" to "61 e2",
-        ).forEach { (name, input) ->
-            name { shouldThrow<SerializationException> { CborRaw.deserialize(hex(input)) } }
+        ),
+        nameFn = { it.first },
+    ) test { (_, input) ->
+        shouldThrow<SerializationException> { CborRaw.deserialize(hex(input)) }
+    }
+
+    data(
+        "an indefinite-length item",
+        listOf(
+            IndefiniteCase("byte string (_ h'00')", "5f4100ff", "4100", "(_ h'00')", byteArrayOf(0)) { bytes() },
+            IndefiniteCase("text string (_ \"a\")", "7f6161ff", "6161", "(_ \"a\")", "a") { text() },
+            IndefiniteCase("array [_ 1]", "9f01ff", "8101", "[_ 1]", listOf(1L)) { items().map { it.long() } },
+            IndefiniteCase("map {_ 1: 2}", "bf0102ff", "a10102", "{_ 1: 2}", listOf(1L to 2L)) {
+                entries().map { (key, value) -> key.long() to value.long() }
+            },
+            IndefiniteCase(
+                "byte string in two chunks (RFC 8949 Appendix A)",
+                "5f42010243030405ff", "450102030405", "(_ h'0102', h'030405')", byteArrayOf(1, 2, 3, 4, 5),
+            ) { bytes() },
+            IndefiniteCase(
+                "text string in two chunks (RFC 8949 Appendix A)",
+                "7f657374726561646d696e67ff", "6973747265616d696e67", "(_ \"strea\", \"ming\")", "streaming",
+            ) { text() },
+            IndefiniteCase(
+                "text string with multi-byte code points in separate chunks",
+                "7f62c3a46461e282acff", "66c3a461e282ac", "(_ \"ä\", \"a€\")", "äa€",
+            ) { text() },
+            IndefiniteCase("byte string without chunks", "5fff", "40", "(_ )", byteArrayOf()) { bytes() },
+            IndefiniteCase("byte string with an empty chunk", "5f40ff", "40", "(_ h'')", byteArrayOf()) { bytes() },
+            IndefiniteCase("text string without chunks", "7fff", "60", "(_ )", "") { text() },
+            IndefiniteCase("empty array", "9fff", "80", "[_ ]", emptyList<Long>()) { items().map { it.long() } },
+            IndefiniteCase("empty map", "bfff", "a0", "{_ }", emptyList<Any>()) { entries() },
+            IndefiniteCase(
+                "array with nested arrays (RFC 8949 Appendix A)",
+                "9f018202039f0405ffff", "8301820203820405", "[_ 1, [2, 3], [_ 4, 5]]",
+                listOf(1L, listOf(2L, 3L), listOf(4L, 5L)),
+            ) { items().map { if (it.type == CborRaw.Type.ARRAY) it.items().map { item -> item.long() } else it.long() } },
+            IndefiniteCase(
+                "map with an indefinite-length value (RFC 8949 Appendix A)",
+                "bf61610161629f0203ffff", "a26161016162820203", "{_ \"a\": 1, \"b\": [_ 2, 3]}", listOf(2L, 3L),
+            ) { get("b")!!.items().map { it.long() } },
+            IndefiniteCase(
+                "map looked up by integer label",
+                "bf0102036178ff", "a20102036178", "{_ 1: 2, 3: \"x\"}", "x",
+            ) { get(3)!!.text() },
+            IndefiniteCase(
+                "chunked embedded data item 24((_ h'8201', h'02'))",
+                "d8185f4282014102ff", "d81843820102", "24((_ h'8201', h'02'))", listOf(1L, 2L),
+            ) { unwrapEmbedded().items().map { it.long() } },
+        ),
+        nameFn = { "${it.name} (${it.hex})" },
+    ) - { case ->
+        "parses and keeps its exact bytes" {
+            raw(case.hex).encoded shouldBe hex(case.hex)
         }
+
+        "returns its value through the accessors" {
+            raw(case.hex).(case.value)() shouldBe case.expected
+        }
+
+        "returns the same value as its definite-length form" {
+            raw(case.definite).(case.value)() shouldBe case.expected
+        }
+
+        "is not equal to its definite-length form" {
+            raw(case.hex) shouldNotBe raw(case.definite)
+        }
+
+        "is shown with an underscore in diagnostic notation" {
+            raw(case.hex).toString() shouldBe case.diagnostic
+        }
+
+        "keeps its exact bytes as an item of a definite-length array" {
+            raw("82" + case.hex + "f6").items()[0].encoded shouldBe hex(case.hex)
+        }
+    }
+
+    data(
+        "rejects malformed indefinite-length input",
+        listOf(
+            "missing break byte of a byte string" to "5f 4100",
+            "missing break byte of a text string" to "7f 6161",
+            "missing break byte of an array" to "9f 01",
+            "missing break byte of a map" to "bf 0102",
+            "missing break byte of a nested array" to "9f 9f01ff",
+            "stray break byte in a definite-length array" to "82 01ff",
+            "stray break byte in place of a definite-length map value" to "a1 01ff",
+            "stray break byte after a complete item" to "9f01ff ff",
+            "stray break byte in a tag" to "c1 ff",
+            "odd number of items in a map" to "bf 01 ff",
+            "odd number of items in a map with an entry" to "bf 0102 03 ff",
+            "text chunk in a byte string" to "5f 6161 ff",
+            "byte chunk in a text string" to "7f 4161 ff",
+            "integer chunk in a byte string" to "5f 01 ff",
+            "array chunk in a byte string" to "5f 8100 ff",
+            "tagged chunk in a byte string" to "5f c14100 ff",
+            "tagged chunk in a text string" to "7f c16161 ff",
+            "nested indefinite-length chunk in a byte string" to "5f 5f4100ff ff",
+            "nested indefinite-length chunk in a text string" to "7f 7f6161ff ff",
+            "text chunk splitting a two-byte code point" to "7f 61c3 61a4 ff",
+            "text chunk splitting a four-byte code point" to "7f 62f09f 629880 ff",
+            "invalid UTF-8 in a text chunk" to "7f 6161 62c328 ff",
+            "chunk longer than the remaining input" to "5f 4300 ff",
+            "indefinite length on an unsigned integer" to "1f",
+            "indefinite length on a negative integer" to "3f",
+            "indefinite length on a tag" to "df 01",
+        ),
+        nameFn = { it.first },
+    ) test { (_, input) ->
+        shouldThrow<SerializationException> { CborRaw.deserialize(hex(input)) }
     }
 
     "nesting depth limit" {
@@ -247,8 +427,20 @@ val CborRawTest by matrixSuite {
         CborRaw.deserialize(ByteArray(256) { 0xC1.toByte() } + 0x00).tags.size shouldBe 256
     }
 
+    "nesting depth limit counts indefinite-length arrays like definite-length ones" - {
+        fun nested(depth: Int) = ByteArray(depth) { 0x9F.toByte() } + 0x00 + ByteArray(depth) { 0xFF.toByte() }
+
+        "256 levels parse" {
+            CborRaw.deserialize(nested(256)).encoded shouldBe nested(256)
+        }
+
+        "257 levels are rejected" {
+            shouldThrow<SerializationException> { CborRaw.deserialize(nested(257)) }
+        }
+    }
+
     "decodeAs" {
-        raw("a10126").decodeAs(CoseHeader.serializer()) shouldBe CoseHeader(algorithm = CoseAlgorithm.Signature.ES256)
+        raw("a10126").decodeAs(TestCoseHeader.serializer()) shouldBe TestCoseHeader(algorithm = CoseAlgorithm.Signature.ES256)
         raw("c1182a").decodeAs(Int.serializer()) shouldBe 42
         raw("63616263").decodeAs(String.serializer()) shouldBe "abc"
         val payload = DataClass("hello")

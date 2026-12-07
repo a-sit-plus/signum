@@ -105,6 +105,20 @@ the `demoapp` composite build when it was applied to every module.
   ("decode NULL parameters").
 * Skip what a target cannot do with a reason in the test name or a comment, rather than silently passing.
 
+### Upgrading kotlinx-serialization
+
+`coseCompliantSerializer` is a `StructuredCose`, which wraps kotlinx-serialization-cbor's decoder and encoder through
+interface delegation (`indispensable-cosef`, `cosef/io/StructuredCose.kt`). Delegation forwards members that a new
+kotlinx release adds, so the build keeps compiling even when such a member silently bypasses the wrapper. When bumping
+kotlinx-serialization, diff `Decoder`, `CompositeDecoder`, `Encoder`, `CompositeEncoder`, `CborDecoder` and
+`CborEncoder` in the published API dumps (`core/api/kotlinx-serialization-core.api`,
+`formats/cbor/api/kotlinx-serialization-cbor.api`) and decide for each new member whether `StructuredCose` must
+override it. A new member with a default implementation that calls back into `this`, or a new `encode*Element`
+member, always needs an override. `StructuredCoseDelegationGuardTest` (`indispensable-cosef` jvmTest) pins the members
+of the six delegated interfaces and fails on an upgrade that changes them; after the review, update its pinned lists.
+Then run the ported kotlinx tests (`indispensable-cosef`, package `kotlinx.serialization`) and re-port them from the
+new tag if upstream changed them.
+
 ## API Conventions
 
 * **Failures are thrown, not returned.** Signum does not wrap results in `KmmResult`. Callers handle expected

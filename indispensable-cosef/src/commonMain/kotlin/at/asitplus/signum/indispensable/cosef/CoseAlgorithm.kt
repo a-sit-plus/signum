@@ -49,16 +49,71 @@ interface CoseAlgorithm {
     }
 
     /**
-     * See [COSE Algorithm Registry](https://www.iana.org/assignments/cose/cose.xhtml)
+     * The COSE algorithm identifier, an integer for every algorithm in the
+     * [COSE Algorithms registry](https://www.iana.org/assignments/cose/cose.xhtml#algorithms), or a text string
+     * (`int / tstr`, [RFC 9052 Section 3.1](https://www.rfc-editor.org/rfc/rfc9052.html#section-3.1)). Only an
+     * [UNKNOWN] algorithm can have a [CoseIdentifier.Text] identifier.
      */
-    val coseValue: Int
+    val identifier: CoseIdentifier
 
-    @Deprecated("Use coseValue instead", ReplaceWith("coseValue"))
+    /**
+     * The integer COSE algorithm identifier. The known algorithm families ([DataIntegrity], [SymmetricEncryption],
+     * [Hash], [HPKE], [HPKE_KE]) always have one; use [identifier] for an algorithm of unknown family, whose identifier
+     * may be a text string.
+     *
+     * @throws UnsupportedCryptoException if the [identifier] is a text string
+     */
+    @Deprecated(
+        "An algorithm identifier can be a text string (RFC 9052 Section 3.1); use identifier, or coseValue on a " +
+                "known algorithm family",
+        ReplaceWith(
+            "(identifier as CoseIdentifier.Numeric).value",
+            "at.asitplus.signum.indispensable.cosef.CoseIdentifier"
+        )
+    )
+    val coseValue: Int
+        get() = when (val id = identifier) {
+            is CoseIdentifier.Numeric -> id.value
+            is CoseIdentifier.Text -> throw UnsupportedCryptoException("COSE algorithm $id has no integer identifier")
+        }
+
+    @Deprecated(
+        "Use identifier instead",
+        ReplaceWith(
+            "(identifier as CoseIdentifier.Numeric).value",
+            "at.asitplus.signum.indispensable.cosef.CoseIdentifier"
+        )
+    )
+    @Suppress("DEPRECATION")
     val value get() = coseValue
+
+    /**
+     * A COSE algorithm that is not known: no registered [CoseSignatureAlgorithmProvider] and no built-in family claims
+     * its [identifier]. It is never part of [entries].
+     *
+     * It only comes from decoding the `alg` of a [CoseKey] (label 3), which keeps an identifier it does not know, as
+     * RFC 9052 Section 7.1 allows any `int / tstr`. The `alg` header parameter of a COSE message stays strict: an
+     * unknown algorithm there fails decoding. A key decoded before the provider of its algorithm is registered keeps
+     * its [UNKNOWN] algorithm; decode it again to resolve it.
+     *
+     * Equal to another [UNKNOWN] with the same [identifier], and to nothing else.
+     */
+    @Serializable(with = CoseAlgorithmSerializer::class)
+    class UNKNOWN(override val identifier: CoseIdentifier) : CoseAlgorithm {
+        override fun equals(other: Any?) = (other is UNKNOWN) && (identifier == other.identifier)
+        override fun hashCode() = identifier.hashCode()
+        override fun toString() = "Unknown COSE algorithm (identifier=$identifier)"
+    }
 
     /** COSE algorithms that provide data integrity: the union of [CoseAlgorithm.Signature] and [CoseAlgorithm.MAC] algorithms. */
     @Serializable(with = CoseAlgorithmSerializer::class)
-    abstract class DataIntegrity internal constructor(override val coseValue: Int) : CoseAlgorithm {
+    abstract class DataIntegrity internal constructor(
+        /** The integer COSE algorithm identifier, the value of [identifier]. */
+        @Suppress("OVERRIDE_DEPRECATION")
+        override val coseValue: Int
+    ) : CoseAlgorithm {
+        override val identifier: CoseIdentifier get() = CoseIdentifier.Numeric(coseValue)
+
         companion object : Enumeration<DataIntegrity> {
             /**
              * Currently known data integrity algorithms: the [MAC] algorithms first, then [Signature.entries].
@@ -72,11 +127,14 @@ interface CoseAlgorithm {
     /** COSE content encryption algorithms (AEAD). Not providerized. */
     @Serializable(with = CoseAlgorithmSerializer::class)
     abstract class SymmetricEncryption internal constructor(
+        /** The integer COSE algorithm identifier, the value of [identifier]. */
+        @Suppress("OVERRIDE_DEPRECATION")
         override val coseValue: Int,
         override val algorithm: SymmetricEncryptionAlgorithm<*, *>
     ) :
         CoseAlgorithm.Symmetric, SpecializedSymmetricEncryptionAlgorithm {
 
+        override val identifier: CoseIdentifier get() = CoseIdentifier.Numeric(coseValue)
 
         @Serializable(with = CoseAlgorithmSerializer::class)
         data object A128GCM : SymmetricEncryption(1, SymmetricEncryptionAlgorithm.AES_128.GCM)
@@ -227,7 +285,13 @@ interface CoseAlgorithm {
      * See [RFC 9054, Section 2](https://www.rfc-editor.org/rfc/rfc9054.html#section-2).
      */
     @Serializable(with = CoseHashAlgorithmSerializer::class)
-    abstract class Hash internal constructor(override val coseValue: Int, val digest: Digest) : CoseAlgorithm {
+    abstract class Hash internal constructor(
+        /** The integer COSE algorithm identifier, the value of [identifier]. */
+        @Suppress("OVERRIDE_DEPRECATION")
+        override val coseValue: Int,
+        val digest: Digest
+    ) : CoseAlgorithm {
+        override val identifier: CoseIdentifier get() = CoseIdentifier.Numeric(coseValue)
 
         @Serializable(with = CoseHashAlgorithmSerializer::class)
         data object SHA1 : Hash(-14, Digest.SHA1)
@@ -255,10 +319,15 @@ interface CoseAlgorithm {
     }
 
     /** COSE HPKE Integrated Encryption algorithms. Not providerized. */
+    @Serializable(with = CoseAlgorithmSerializer::class)
     abstract class HPKE internal constructor(
+        /** The integer COSE algorithm identifier, the value of [identifier]. */
+        @Suppress("OVERRIDE_DEPRECATION")
         override val coseValue: Int, val kem_id: Int, val kdf_id: Int, val aead_id: Int)
         : CoseAlgorithm
     {
+        override val identifier: CoseIdentifier get() = CoseIdentifier.Numeric(coseValue)
+
         companion object : Enumeration<HPKE> {
             // Cached: static set, not providerized.
             override val entries: Set<HPKE> by lazy {
@@ -268,34 +337,47 @@ interface CoseAlgorithm {
     }
 
     /** COSE HPKE Integrated Encryption using DHKEM(P-256, HKDF-SHA256) KEM, HKDF-SHA256 KDF, and AES-128-GCM AEAD */
+    @Serializable(with = CoseAlgorithmSerializer::class)
     data object HPKE_0 : HPKE(35, 0x10, 0x1, 0x1)
 
     /** COSE HPKE Integrated Encryption using DHKEM(P-384, HKDF-SHA384) KEM, HKDF-SHA384 KDF, and AES-256-GCM AEAD */
+    @Serializable(with = CoseAlgorithmSerializer::class)
     data object HPKE_1 : HPKE(37, 0x11, 0x2, 0x2)
 
     /** COSE HPKE Integrated Encryption using DHKEM(P-521, HKDF-SHA512) KEM, HKDF-SHA512 KDF, and AES-256-GCM AEAD */
+    @Serializable(with = CoseAlgorithmSerializer::class)
     data object HPKE_2 : HPKE(39, 0x12, 0x3, 0x2)
 
     /** COSE HPKE Integrated Encryption using DHKEM(X25519, HKDF-SHA256) KEM, HKDF-SHA256 KDF, and AES-128-GCM AEAD */
+    @Serializable(with = CoseAlgorithmSerializer::class)
     data object HPKE_3 : HPKE(41, 0x20, 0x1, 0x1)
 
     /** COSE HPKE Integrated Encryption using DHKEM(X25519, HKDF-SHA256) KEM, HKDF-SHA256 KDF, and ChaCha20Poly1305 AEAD */
+    @Serializable(with = CoseAlgorithmSerializer::class)
     data object HPKE_4 : HPKE(42, 0x20, 0x1, 0x3)
 
     /** COSE HPKE Integrated Encryption using DHKEM(X448, HKDF-SHA512) KEM, HKDF-SHA512 KDF, and AES-256-GCM AEAD */
+    @Serializable(with = CoseAlgorithmSerializer::class)
     data object HPKE_5 : HPKE(43, 0x21, 0x3, 0x2)
 
     /** COSE HPKE Integrated Encryption using DHKEM(X448, HKDF-SHA512) KEM, HKDF-SHA512 KDF, and ChaCha20Poly1305 AEAD */
+    @Serializable(with = CoseAlgorithmSerializer::class)
     data object HPKE_6 : HPKE(44, 0x21, 0x3, 0x3)
 
     /** COSE HPKE Integrated Encryption using DHKEM(P-256, HKDF-SHA256) KEM, HKDF-SHA256 KDF, and AES-256-GCM AEAD */
+    @Serializable(with = CoseAlgorithmSerializer::class)
     data object HPKE_7 : HPKE(45, 0x10, 0x1, 0x2)
 
     /** COSE HPKE Key Encryption algorithms. Not providerized. */
+    @Serializable(with = CoseAlgorithmSerializer::class)
     abstract class HPKE_KE internal constructor(
+        /** The integer COSE algorithm identifier, the value of [identifier]. */
+        @Suppress("OVERRIDE_DEPRECATION")
         override val coseValue: Int, val kem_id: Int, val kdf_id: Int, val aead_id: Int)
         : CoseAlgorithm
     {
+        override val identifier: CoseIdentifier get() = CoseIdentifier.Numeric(coseValue)
+
         companion object : Enumeration<HPKE_KE> {
             // Cached: static set, not providerized.
             override val entries: Set<HPKE_KE> by lazy {
@@ -305,27 +387,35 @@ interface CoseAlgorithm {
     }
 
     /** COSE HPKE Key Encryption using DHKEM(P-256, HKDF-SHA256) KEM, HKDF-SHA256 KDF, and AES-128-GCM AEAD */
+    @Serializable(with = CoseAlgorithmSerializer::class)
     data object HPKE_0_KE : HPKE_KE(46, 0x10, 0x1, 0x1)
 
     /** COSE HPKE Key Encryption using DHKEM(P-384, HKDF-SHA384) KEM, HKDF-SHA384 KDF, and AES-256-GCM AEAD */
+    @Serializable(with = CoseAlgorithmSerializer::class)
     data object HPKE_1_KE : HPKE_KE(47, 0x11, 0x2, 0x2)
 
     /** COSE HPKE Key Encryption using DHKEM(P-521, HKDF-SHA512) KEM, HKDF-SHA512 KDF, and AES-256-GCM AEAD */
+    @Serializable(with = CoseAlgorithmSerializer::class)
     data object HPKE_2_KE : HPKE_KE(48, 0x12, 0x3, 0x2)
 
     /** COSE HPKE Key Encryption using DHKEM(X25519, HKDF-SHA256) KEM, HKDF-SHA256 KDF, and AES-128-GCM AEAD */
+    @Serializable(with = CoseAlgorithmSerializer::class)
     data object HPKE_3_KE : HPKE_KE(49, 0x20, 0x1, 0x1)
 
     /** COSE HPKE Key Encryption using DHKEM(X25519, HKDF-SHA256) KEM, HKDF-SHA256 KDF, and ChaCha20Poly1305 AEAD */
+    @Serializable(with = CoseAlgorithmSerializer::class)
     data object HPKE_4_KE : HPKE_KE(50, 0x20, 0x1, 0x3)
 
     /** COSE HPKE Key Encryption using DHKEM(X448, HKDF-SHA512) KEM, HKDF-SHA512 KDF, and AES-256-GCM AEAD */
+    @Serializable(with = CoseAlgorithmSerializer::class)
     data object HPKE_5_KE : HPKE_KE(51, 0x21, 0x3, 0x2)
 
     /** COSE HPKE Key Encryption using DHKEM(X448, HKDF-SHA512) KEM, HKDF-SHA512 KDF, and ChaCha20Poly1305 AEAD */
+    @Serializable(with = CoseAlgorithmSerializer::class)
     data object HPKE_6_KE : HPKE_KE(52, 0x21, 0x3, 0x3)
 
     /** COSE HPKE Key Encryption using DHKEM(P-256, HKDF-SHA256) KEM, HKDF-SHA256 KDF, and AES-256-GCM AEAD */
+    @Serializable(with = CoseAlgorithmSerializer::class)
     data object HPKE_7_KE : HPKE_KE(53, 0x10, 0x1, 0x2)
 
     companion object : Enumeration<CoseAlgorithm> {
@@ -341,21 +431,24 @@ interface CoseAlgorithm {
 }
 
 /**
- * Serializes a [CoseAlgorithm] as its integer identifier. Decoding yields the first value of [CoseAlgorithm.entries]
- * with the decoded identifier and throws [SerializationException] for unknown identifiers.
+ * Serializes a [CoseAlgorithm] as its [identifier][CoseAlgorithm.identifier], an integer or (for an
+ * [UNKNOWN][CoseAlgorithm.UNKNOWN] algorithm) a text string. Decoding is strict, as the `alg` header parameter needs:
+ * it yields the first value of [CoseAlgorithm.entries] with the decoded integer identifier and throws
+ * [SerializationException] for unknown identifiers and text strings. A [CoseKey] decodes its own `alg` and keeps unknown
+ * identifiers.
  */
 object CoseAlgorithmSerializer : KSerializer<CoseAlgorithm> {
 
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("CoseAlgorithmSerializer", PrimitiveKind.INT)
 
-    override fun serialize(encoder: Encoder, value: CoseAlgorithm) {
-        value.let { encoder.encodeInt(it.coseValue) }
-    }
+    override fun serialize(encoder: Encoder, value: CoseAlgorithm) =
+        CoseIdentifierSerializer.serialize(encoder, value.identifier)
 
     override fun deserialize(decoder: Decoder): CoseAlgorithm {
         val decoded = decoder.decodeIntExact()
-        return CoseAlgorithm.entries.firstOrNull { it.coseValue == decoded }
+        val identifier = CoseIdentifier.Numeric(decoded)
+        return CoseAlgorithm.entries.firstOrNull { it.identifier == identifier }
             ?: throw SerializationException("Unsupported COSE algorithm $decoded")
     }
 

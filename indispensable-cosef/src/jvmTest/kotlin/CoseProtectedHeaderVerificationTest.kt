@@ -1,12 +1,13 @@
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
+import at.asitplus.signum.indispensable.cosef.typed
 import at.asitplus.signum.indispensable.cosef.CoseMac0
 import at.asitplus.signum.indispensable.cosef.CoseSign
 import at.asitplus.signum.indispensable.cosef.CoseSign1
 import at.asitplus.signum.indispensable.cosef.CoseWgEmptyMapExample
 import at.asitplus.signum.indispensable.cosef.coseBytes
 import at.asitplus.signum.indispensable.cosef.EmptyCoseHeader
-import at.asitplus.signum.indispensable.cosef.legacy.CoseHeader
+import at.asitplus.signum.indispensable.cosef.TestCoseHeader
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import kotlinx.serialization.encodeToByteArray
 import at.asitplus.signum.indispensable.getJCASignatureInstance
@@ -61,7 +62,7 @@ private val eudiwStatusListCwt = (
                 "ZcPHC3OYFRhYQH7yBmD6FZxd4AQulNQiOemIg3Ov7Onnj7I/ta3KBRNHGRI3zz12gM9mxeH5ZLh1BpLthMAIe2skglSeZo+TPCc="
         ).decodeToByteArray(Base64())
 
-private fun CoseSign1<CoseHeader, *>.verify(publicKey: PublicKey): Boolean =
+private fun CoseSign1<TestCoseHeader, *>.verify(publicKey: PublicKey): Boolean =
     (header.algorithm as CoseAlgorithm.Signature).algorithm.getJCASignatureInstance().run {
         initVerify(publicKey)
         update(signatureInput())
@@ -88,13 +89,13 @@ private val coseWgKey11: PublicKey = KeyFactory.getInstance("EC").generatePublic
 private fun CoseWgEmptyMapExample.verifies(): Boolean {
     val bytes = cbor(wire)
     return when (this) {
-        CoseWgEmptyMapExample.SIGN1 -> CoseSign1<CoseHeader, ByteArray>(bytes).verify(coseWgKey11)
-        CoseWgEmptyMapExample.MAC0 -> CoseMac0<CoseHeader, ByteArray>(bytes).let { cose ->
+        CoseWgEmptyMapExample.SIGN1 -> CoseSign1<TestCoseHeader, ByteArray>(bytes).verify(coseWgKey11)
+        CoseWgEmptyMapExample.MAC0 -> CoseMac0<TestCoseHeader, ByteArray>(bytes).let { cose ->
             Mac.getInstance("HmacSHA256")
                 .apply { init(SecretKeySpec(base64Url(CoseWgEmptyMapExample.KEY_OUR_SECRET), "HmacSHA256")) }
                 .doFinal(cose.macInput()).contentEquals(cose.tag)
         }
-        CoseWgEmptyMapExample.SIGN -> CoseSign.Raw(bytes).typed<CoseHeader, CoseHeader, ByteArray>().let { cose ->
+        CoseWgEmptyMapExample.SIGN -> CoseSign.Raw(bytes).typed<TestCoseHeader, TestCoseHeader, ByteArray>().let { cose ->
             (cose.signerHeaders[0].algorithm as CoseAlgorithm.Signature).algorithm.getJCASignatureInstance().run {
                 initVerify(coseWgKey11)
                 update(cose.signatureInput(0))
@@ -131,13 +132,13 @@ val CoseProtectedHeaderVerificationTest by matrixSuite {
         }
         val input = cbor("84") + protectedEs256.bstr() + cbor("A0") + payload.bstr() + signature.coseBytes.bstr()
 
-        val cose = CoseSign1<CoseHeader, ByteArray>(input)
+        val cose = CoseSign1<TestCoseHeader, ByteArray>(input)
 
         cose.header.type shouldBe "application/test"
         cose.signatureInput() shouldBe sigStructure
         cose.verify(keyPair.public) shouldBe true
         coseCompliantSerializer.encodeToByteArray(cose) shouldBe input
-        CoseSign1<CoseHeader, ByteArray>(coseCompliantSerializer.encodeToByteArray(cose))
+        CoseSign1<TestCoseHeader, ByteArray>(coseCompliantSerializer.encodeToByteArray(cose))
             .verify(keyPair.public) shouldBe true
     }
 
@@ -149,7 +150,7 @@ val CoseProtectedHeaderVerificationTest by matrixSuite {
         val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(key, "HmacSHA256")) }
         val input = cbor("84") + protectedHs256.bstr() + cbor("A0") + payload.bstr() + mac.doFinal(macStructure).bstr()
 
-        val cose = CoseMac0<CoseHeader, ByteArray>(input)
+        val cose = CoseMac0<TestCoseHeader, ByteArray>(input)
 
         cose.macInput() shouldBe macStructure
         mac.doFinal(cose.macInput()) shouldBe cose.tag
@@ -162,14 +163,14 @@ val CoseProtectedHeaderVerificationTest by matrixSuite {
     }
 
     "EUDIW status list CWT verifies" {
-        val cose = CoseSign1<CoseHeader, ByteArray>(eudiwStatusListCwt)
+        val cose = CoseSign1<TestCoseHeader, ByteArray>(eudiwStatusListCwt)
         val leaf = cose.header.certificateChain.shouldNotBeNull().first()
         val publicKey = CertificateFactory.getInstance("X.509").generateCertificate(leaf.inputStream()).publicKey
 
         cose.header.algorithm shouldBe CoseAlgorithm.Signature.ES256
         cose.header.type shouldBe "application/statuslist+cwt"
         cose.verify(publicKey) shouldBe true
-        // input is tagged with 18 (COSE_Sign1), serialization does not add the tag
-        coseCompliantSerializer.encodeToByteArray(cose) shouldBe eudiwStatusListCwt.drop(1).toByteArray()
+        // input is tagged with 18 (COSE_Sign1), as Token Status List Section 5.2 requires; re-encoding keeps the tag
+        coseCompliantSerializer.encodeToByteArray(cose) shouldBe eudiwStatusListCwt
     }
 }

@@ -1,7 +1,9 @@
 package at.asitplus.signum.indispensable.cosef.mldsa
 
 import at.asitplus.signum.Signum
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
+import at.asitplus.signum.indispensable.cosef.CoseIdentifier
 import at.asitplus.signum.indispensable.cosef.CoseKey
 import at.asitplus.signum.indispensable.cosef.CoseSign1
 import at.asitplus.signum.indispensable.cosef.installCosef
@@ -25,20 +27,32 @@ val MlDsaCoseInstallationTest by matrixSuite(matrixConfig { execution = Executio
 
 internal object MlDsaCoseInstallationScenarios {
     val all = listOf(
-        "coseKeyAlgWithoutBridge" to "-49 in CoseKey.alg is rejected without the bridge",
+        "coseKeyAlgWithoutBridge" to "-49 in CoseKey.alg decodes as UNKNOWN without the bridge",
+        "keyDecodedBeforeInstall" to "a COSE key decoded before installing the bridge keeps its UNKNOWN alg",
         "algorithmWithoutBridge" to "-49 and -50 do not decode without the bridge, even with ML-DSA installed",
         "sign1WithoutBridge" to "RFC 9964 Figure 7 is rejected without the bridge",
         "gettersDoNotInstall" to "the companion getters do not install the bridge",
-        "installAfterFirstLookup" to "installing after a first COSE lookup makes -49 decode in CoseKey.alg",
+        "installAfterFirstLookup" to "installing after a first COSE lookup makes -49 decode to the bridge's value in CoseKey.alg",
     )
 
     private fun coseKeyAlg(identifier: Int) =
         coseCompliantSerializer.decodeFromByteArray(CoseKey.serializer(), coseKeyWithAlg(identifier)).algorithm
 
+    private val unknown49 = CoseAlgorithm.UNKNOWN(CoseIdentifier.Numeric(-49))
+
     @JvmStatic fun coseKeyAlgWithoutBridge() {
         Signum.installCosef()
         Signum.installIndispensableMlDsa()
-        shouldThrow<SerializationException> { coseKeyAlg(-49) }
+        coseKeyAlg(-49) shouldBe unknown49
+    }
+
+    @JvmStatic fun keyDecodedBeforeInstall() {
+        val early = coseCompliantSerializer.decodeFromByteArray(CoseKey.serializer(), rfc9964Figure7MlDsa65.publicKey)
+        Signum.installCosefMlDsa()
+        early.algorithm shouldBe unknown49
+        shouldThrow<UnsupportedCryptoException> { early.toPublicKey() }
+        coseCompliantSerializer.decodeFromByteArray(CoseKey.serializer(), rfc9964Figure7MlDsa65.publicKey)
+            .algorithm shouldBeSameInstanceAs MlDsaCoseSignatureAlgorithms.ML_DSA_65
     }
 
     @JvmStatic fun algorithmWithoutBridge() {
@@ -60,7 +74,7 @@ internal object MlDsaCoseInstallationScenarios {
     }
 
     @JvmStatic fun installAfterFirstLookup() {
-        shouldThrow<SerializationException> { coseKeyAlg(-49) }
+        coseKeyAlg(-49) shouldBe unknown49
         Signum.installCosefMlDsa()
         coseKeyAlg(-49) shouldBeSameInstanceAs MlDsaCoseSignatureAlgorithms.ML_DSA_65
     }

@@ -2,7 +2,6 @@ package at.asitplus.signum.examples.cosef
 
 import at.asitplus.signum.Signum
 import at.asitplus.signum.indispensable.cosef.COSE
-import at.asitplus.signum.indispensable.cosef.CborWebToken
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
 import at.asitplus.signum.indispensable.cosef.CoseMac0
 import at.asitplus.signum.indispensable.cosef.CoseMacCreator
@@ -29,7 +28,7 @@ val CoseMac0Example by testSuite {
         val protectedHeader = CwtHeader(
             algorithm = algorithm,
             type = "application/example+cwt",
-            /* (2)! */ cwtClaims = CborWebToken(subject = "sensor-42", issuedAt = issuedAt, expiration = issuedAt + 1.hours),
+            /* (2)! */ cwtClaims = SensorClaims(subject = "sensor-42", issuedAt = issuedAt, expiration = issuedAt + 1.hours),
         )
         val reading = SensorReading(sensor = "sensor-42", celsius = 21)
 

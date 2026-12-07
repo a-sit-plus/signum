@@ -9,12 +9,12 @@ import kotlinx.serialization.serializer
 /**
  * Creates `COSE_Mac0` messages with the MAC [algorithm] and a copy of [key], mirroring [CoseSigner].
  *
- * The header's algorithm must be [algorithm], and a key ID in the header must match [kid] when it is set.
+ * The header's algorithm must be [algorithm], and a key ID in the header must match [keyId] when it is set.
  * The `processCritical` callback must accept every label listed in the encoded protected `crit` parameter.
  */
-class CoseMacCreator(val algorithm: CoseAlgorithm.MAC, key: ByteArray, kid: ByteArray? = null) {
+class CoseMacCreator(val algorithm: CoseAlgorithm.MAC, key: ByteArray, keyId: ByteArray? = null) {
     private val key = key.copyOf()
-    private val kid = kid?.copyOf()
+    private val keyId = keyId?.copyOf()
     init {
         val minimumBytes = when (algorithm) {
             CoseAlgorithm.MAC.HS256, CoseAlgorithm.MAC.HS256_64 -> 32
@@ -38,11 +38,11 @@ class CoseMacCreator(val algorithm: CoseAlgorithm.MAC, key: ByteArray, kid: Byte
         payloadSerializer: KSerializer<P>,
         externalAad: ByteArray = byteArrayOf(),
         detached: Boolean = false,
-        processCritical: (CoseHeaderLabel) -> Boolean = { false },
+        processCritical: (CoseIdentifier) -> Boolean = { false },
     ): CoseMac0<H, P> {
         require(header.header.algorithm == algorithm) { "MAC algorithm does not match the headers" }
-        val headerKid = header.header.kid
-        require(kid == null || headerKid == null || kid.contentEquals(headerKid)) { "MAC key ID does not match the headers" }
+        val headerKeyId = header.header.keyId
+        require(keyId == null || headerKeyId == null || keyId.contentEquals(headerKeyId)) { "MAC key ID does not match the headers" }
         header.processCritical(processCritical)
         val bytes = encodePayload(payload, payloadSerializer)
         val tag = algorithm.mac(key, COSE.mac0StructureInput(header.plainProtectedHeader, externalAad, bytes))
@@ -56,7 +56,7 @@ class CoseMacCreator(val algorithm: CoseAlgorithm.MAC, key: ByteArray, kid: Byte
         payload: P,
         externalAad: ByteArray = byteArrayOf(),
         detached: Boolean = false,
-        noinline processCritical: (CoseHeaderLabel) -> Boolean = { false },
+        noinline processCritical: (CoseIdentifier) -> Boolean = { false },
     ): CoseMac0<H, P> = mac0(header, payload, coseCompliantSerializer.serializersModule.serializer<P>(), externalAad, detached, processCritical)
 
     /**
@@ -68,20 +68,20 @@ class CoseMacCreator(val algorithm: CoseAlgorithm.MAC, key: ByteArray, kid: Byte
         payload: P,
         payloadSerializer: KSerializer<P>,
         headerSerializer: KSerializer<H>,
-        unprotectedLabels: Set<CoseHeaderLabel> = emptySet(),
+        unprotectedLabels: Set<CoseIdentifier> = emptySet(),
         externalAad: ByteArray = byteArrayOf(),
         detached: Boolean = false,
-        processCritical: (CoseHeaderLabel) -> Boolean = { false },
+        processCritical: (CoseIdentifier) -> Boolean = { false },
     ): CoseMac0<H, P> = mac0(CoseHeaderWrapped(header, headerSerializer, unprotectedLabels), payload, payloadSerializer, externalAad, detached, processCritical)
 
     /** Creates a `COSE_Mac0` while [H] and [P] are still reified at the call site. See the non-reified overload. */
     suspend inline fun <reified H : CoseHeader, reified P> mac0(
         header: H,
         payload: P,
-        unprotectedLabels: Set<CoseHeaderLabel> = emptySet(),
+        unprotectedLabels: Set<CoseIdentifier> = emptySet(),
         externalAad: ByteArray = byteArrayOf(),
         detached: Boolean = false,
-        noinline processCritical: (CoseHeaderLabel) -> Boolean = { false },
+        noinline processCritical: (CoseIdentifier) -> Boolean = { false },
     ): CoseMac0<H, P> = mac0(
         header, payload,
         coseCompliantSerializer.serializersModule.serializer<P>(),
