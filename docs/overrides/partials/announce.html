@@ -1,0 +1,13 @@
+{#-
+  Release announcement banner, configured under `extra.announcement` in mkdocs.yml.
+  Shown on every page except the announcement itself. With `announce.dismiss`, a dismissed banner stays hidden
+  until its text changes. The whitespace control keeps the block empty on the announcement page, so that Material
+  renders no banner there at all. Remove `extra.announcement` to switch the banner off.
+-#}
+{%- set announcement = config.extra.announcement -%}
+{%- if announcement and page and page.url != announcement.url -%}
+<div class="md-announce__inner">
+    <span>{{ announcement.text }}</span>
+    <a href="{{ announcement.url | url }}">{{ announcement.link }}</a>
+</div>
+{%- endif -%}

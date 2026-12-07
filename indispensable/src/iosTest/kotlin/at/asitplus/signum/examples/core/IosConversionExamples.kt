@@ -16,32 +16,42 @@ import at.asitplus.signum.internals.giveToCF
 import at.asitplus.signum.internals.takeFromCF
 import at.asitplus.signum.internals.toByteArray
 import at.asitplus.signum.internals.toNSData
-import de.infix.testBalloon.framework.core.testSuite
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.matrixConfig
+import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
 import kotlinx.cinterop.memScoped
 import platform.Foundation.NSData
 import platform.Security.SecKeyCreateSignature
 import platform.Security.SecKeyVerifySignature
 
-val IosConversionExamples by testSuite {
+/** The example private key, decoded from PKCS#8. */
+private fun signumPrivateKey() = PrivateKey.fromAsn1(CoreExampleFixtures.pkcs8PrivateKeyPem) as PrivateKey.WithPublicKey
 
-    test("core-ios-seckey") {
-        val signumPrivateKey = PrivateKey.fromAsn1(CoreExampleFixtures.pkcs8PrivateKeyPem) as PrivateKey.WithPublicKey
+val IosConversionExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
 
-        // --8<-- [start:core-ios-seckey]
-    /* (1)! */ val secPrivateKey = signumPrivateKey.toSecKey().value
-        val secPublicKey = signumPrivateKey.publicKey.toSecKey().value
+    "The example key pair as SecKeys" - {
+        "converts back to the same private and public key" {
+            val signumPrivateKey = signumPrivateKey()
 
-    /* (2)! */ val restoredPrivateKey = secPrivateKey.toPrivateKey()
-        val restoredPublicKey = secPublicKey.toPublicKey()
-        // --8<-- [end:core-ios-seckey]
-        restoredPublicKey shouldBe signumPrivateKey.publicKey
-        restoredPrivateKey.publicKey shouldBe signumPrivateKey.publicKey
-        restoredPrivateKey shouldBe signumPrivateKey
+            // --8<-- [start:core-ios-seckey]
+        /* (1)! */ val secPrivateKey = signumPrivateKey.toSecKey().value
+            val secPublicKey = signumPrivateKey.publicKey.toSecKey().value
+
+        /* (2)! */ val restoredPrivateKey = secPrivateKey.toPrivateKey()
+            val restoredPublicKey = secPublicKey.toPublicKey()
+            // --8<-- [end:core-ios-seckey]
+            restoredPublicKey shouldBe signumPrivateKey.publicKey
+            restoredPrivateKey shouldBe signumPrivateKey
+        }
+        "converts back to a private key with the same public key" {
+            val signumPrivateKey = signumPrivateKey()
+            signumPrivateKey.toSecKey().value.toPrivateKey().publicKey shouldBe signumPrivateKey.publicKey
+        }
     }
 
-    test("core-ios-signature") {
-        val signumPrivateKey = PrivateKey.fromAsn1(CoreExampleFixtures.pkcs8PrivateKeyPem) as PrivateKey.WithPublicKey
+    "A signature of the Security framework converts back to its native bytes, which verify" {
+        val signumPrivateKey = signumPrivateKey()
         val algorithm = EcdsaAlgorithm.withSHA384
         val message = "Hello, Security framework!".encodeToByteArray()
 

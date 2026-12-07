@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.cosef
 
+import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.signum.indispensable.cosef.io.structuredCose
@@ -237,13 +238,13 @@ val CoseDecodingTest by matrixSuite {
             }
         }
         "a plain Cbor still decodes a single byte string" {
-            structuredCose.cbor.decodeFromByteArray<TestCoseHeader>(hex("a2 1821 420102 04 4131")).run {
+            @OptIn(SignumInternals::class) structuredCose.cbor.decodeFromByteArray<TestCoseHeader>(hex("a2 1821 420102 04 4131")).run {
                 certificateChain!!.map { it.toList() } shouldBe listOf(listOf<Byte>(1, 2))
                 keyId shouldBe byteArrayOf(0x31)
             }
         }
         "a plain Cbor still decodes an array of byte strings" {
-            structuredCose.cbor.decodeFromByteArray<TestCoseHeader>(hex("a2 1821 82 420102 4103 04 4131")).run {
+            @OptIn(SignumInternals::class) structuredCose.cbor.decodeFromByteArray<TestCoseHeader>(hex("a2 1821 82 420102 4103 04 4131")).run {
                 certificateChain!!.map { it.toList() } shouldBe listOf(listOf<Byte>(1, 2), listOf<Byte>(3))
                 keyId shouldBe byteArrayOf(0x31)
             }

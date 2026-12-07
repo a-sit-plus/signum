@@ -1,7 +1,8 @@
-@file:OptIn(ExperimentalSerializationApi::class, SealedSerializationApi::class)
+@file:OptIn(ExperimentalSerializationApi::class, SealedSerializationApi::class, SignumInternals::class)
 
 package at.asitplus.signum.indispensable.cosef.io
 
+import at.asitplus.signum.SignumInternals
 import kotlinx.serialization.BinaryFormat
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -63,10 +64,11 @@ import kotlinx.serialization.modules.SerializersModule
  * forwarded to kotlinx and may silently bypass the wrapper. A JVM test pins the members of the delegated interfaces
  * and fails on an upgrade that changes them.
  *
- * Internal on purpose: the public API is [coseCompliantSerializer], typed as a [BinaryFormat], so that this
+ * SignumInternal on purpose: the public API is [coseCompliantSerializer], typed as a [BinaryFormat], so that this
  * implementation can be replaced (by kotlinx's own structured CBOR, once it ships) without breaking callers.
  */
-internal class StructuredCose(
+@SignumInternals
+class StructuredCose(
     /**
      * The kotlinx [Cbor] that does the actual decoding and encoding.
      *

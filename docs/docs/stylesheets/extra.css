@@ -518,3 +518,27 @@
     line-height: 1.55;
     margin-bottom: 1.6em;
 }
+
+/* Release announcement banner (overrides/partials/announce.html, configured under `extra.announcement`). */
+.md-banner {
+    background-color: var(--sg-surface);
+    border-bottom: .05rem solid var(--sg-line);
+    color: var(--sg-text);
+}
+
+.md-banner__inner {
+    font-family: var(--sg-display-font);
+    font-size: .75rem;
+}
+
+.md-announce__inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: .2rem .6rem;
+}
+
+.md-banner a {
+    color: var(--sg-cyan);
+}

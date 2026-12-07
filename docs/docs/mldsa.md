@@ -187,3 +187,10 @@ public key, and _Supreme ML-DSA_ derives it for you:
     decoding public keys, private keys and signature algorithms, we accept an explicit ASN.1 `NULL` as well and treat
     it like absent parameters. Decoded values re-encode to the bytes they were decoded from, while newly
     constructed values leave the parameters out.
+
+## Examples
+
+Moving to post-quantum signatures does not have to mean betting everything on ML-DSA.
+[Dual-Signed JWS](examples.md#dual-signed-jws-es384-plus-ml-dsa-65) signs a firmware release with ES384 and
+ML-DSA-65 together, publishes both keys in one JWKS, and shows the verification policy that makes the pair worth more
+than either signature alone.

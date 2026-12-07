@@ -21,7 +21,9 @@ import at.asitplus.signum.indispensable.sign.Signer
 import at.asitplus.signum.indispensable.sign.sign
 import at.asitplus.signum.supreme.installSupreme
 import com.ionspin.kotlin.bignum.integer.BigInteger
-import de.infix.testBalloon.framework.core.testSuite
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.matrixConfig
+import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlin.time.Instant
@@ -44,11 +46,18 @@ private val certificatePem = """
     -----END CERTIFICATE-----
 """.trimIndent()
 
-val MigrationPkixExamples by testSuite {
+/** The distinguished name of the names example. */
+private fun issuingCaName() = Name(listOf(
+    RelativeDistinguishedName(Country("AT")),
+    RelativeDistinguishedName(Organization("Example PKI")),
+    RelativeDistinguishedName(CommonName("Example Issuing CA")),
+))
+
+val MigrationPkixExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
     Signum.installSupreme()
     Signum.installPkix()
 
-    test("create a certificate with the current PKIX model") {
+    "A certificate signed from a TbsCertificate carries its serial number and subject name" {
         val signer = Signer.Ephemeral { ec { } }
         // --8<-- [start:migration-cert-create]
     /* (1)! */ val name = Name(listOf(
@@ -69,7 +78,7 @@ val MigrationPkixExamples by testSuite {
         certificate.tbsCertificate.subjectName shouldBe name
     }
 
-    test("create a CSR with a typed extension") {
+    "A CSR signed from a TbsCertificationRequest carries its subject name and typed extension" {
         val signer = Signer.Ephemeral { ec { } }
         // --8<-- [start:migration-csr-create]
     /* (1)! */ val subject = Name(listOf(
@@ -88,7 +97,7 @@ val MigrationPkixExamples by testSuite {
         request.tbsCsr.extensions shouldBe listOf(BasicConstraints(ca = false))
     }
 
-    test("look up a typed extension") {
+    "A typed extension looked up in a CA certificate marks it as a CA" {
         // --8<-- [start:migration-cert-extensions]
     /* (1)! */ val certificate = Certificate.fromAsn1(certificatePem)
     /* (2)! */ val basicConstraints = certificate.findExtension<BasicConstraints>()
@@ -97,16 +106,20 @@ val MigrationPkixExamples by testSuite {
         basicConstraints?.ca shouldBe true
     }
 
-    test("distinguished names") {
-        // --8<-- [start:migration-names]
-    /* (1)! */ val name = Name(listOf(
-            RelativeDistinguishedName(Country("AT")),
-            RelativeDistinguishedName(Organization("Example PKI")),
-            RelativeDistinguishedName(CommonName("Example Issuing CA")),
-        ))
-    /* (2)! */ val commonName = name.commonNames.single()
-        // --8<-- [end:migration-names]
-        commonName.text shouldBe "Example Issuing CA"
-        name shouldBe Name.fromString("CN=Example Issuing CA,O=Example PKI,C=AT")
+    "A distinguished name built from relative distinguished names" - {
+        "yields its common name" {
+            // --8<-- [start:migration-names]
+        /* (1)! */ val name = Name(listOf(
+                RelativeDistinguishedName(Country("AT")),
+                RelativeDistinguishedName(Organization("Example PKI")),
+                RelativeDistinguishedName(CommonName("Example Issuing CA")),
+            ))
+        /* (2)! */ val commonName = name.commonNames.single()
+            // --8<-- [end:migration-names]
+            commonName.text shouldBe "Example Issuing CA"
+        }
+        "equals the name parsed from its RFC 2253 string" {
+            issuingCaName() shouldBe Name.fromString("CN=Example Issuing CA,O=Example PKI,C=AT")
+        }
     }
 }

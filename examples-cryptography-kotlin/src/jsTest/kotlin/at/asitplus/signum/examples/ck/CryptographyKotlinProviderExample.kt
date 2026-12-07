@@ -35,7 +35,9 @@ import at.asitplus.signum.indispensable.sign.signature
 import at.asitplus.signum.indispensable.sign.signerFor
 import at.asitplus.signum.indispensable.sign.verifier
 import at.asitplus.signum.indispensable.sign.verify
-import de.infix.testBalloon.framework.core.testSuite
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.matrixConfig
+import at.asitplus.testballoon.matrix.matrixSuite
 import dev.whyoleg.cryptography.CryptographyAlgorithmId
 import dev.whyoleg.cryptography.CryptographyProvider
 import dev.whyoleg.cryptography.algorithms.EC
@@ -173,79 +175,128 @@ private val certPem = """
     -----END CERTIFICATE-----
 """.trimIndent()
 
+/** A signer for the private key of an ephemeral signer, created as in the existing-key example. */
 @OptIn(SecretExposure::class)
-val CryptographyKotlinProviderExample by testSuite {
+private suspend fun signerForExportedKey(original: Signer.WithExportableKey): Signer =
+    (EcdsaAlgorithm.withSHA384 as SignatureAlgorithm).signerFor(original.exportPrivateKey())
 
-    test("ck-register: registration makes Signum dispatch to cryptography-kotlin") {
-        // --8<-- [start:ck-register]
-    /* (1)! */ Signum.installCK()
-        // --8<-- [end:ck-register]
-        // an ephemeral signer without any configuration is served by the new provider (P-384, SHA-384 defaults)
-        val signer = Signer.Ephemeral()
-        signer.shouldBeInstanceOf<Signer.WithExportableKey>()
-        signer::class.simpleName shouldBe "CkSigner"
-    }
+@OptIn(SecretExposure::class)
+val CryptographyKotlinProviderExample by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
 
-    test("ck-ephemeral: ephemeral sign and verify, tampering rejected") {
-        Signum.installCK()
-        // --8<-- [start:ck-ephemeral]
-    /* (1)! */ val data = "Signum on the web".encodeToByteArray()
-
-    /* (2)! */ val signer = Signer.Ephemeral()
-    /* (3)! */ val signature = signer.sign(data).signature
-
-    /* (4)! */ val verifier = signer.makeVerifier()
-    /* (5)! */ verifier.verify(data, signature)
-
-    /* (6)! */ shouldThrow<InvalidSignature> {
-            verifier.verify("tampered".encodeToByteArray(), signature)
+    "Registering the provider" - {
+        "makes Signum serve an unconfigured ephemeral signer from cryptography-kotlin" {
+            // --8<-- [start:ck-register]
+        /* (1)! */ Signum.installCK()
+            // --8<-- [end:ck-register]
+            // an ephemeral signer without any configuration is served by the new provider (P-384, SHA-384 defaults)
+            Signer.Ephemeral()::class.simpleName shouldBe "CkSigner"
         }
-        // --8<-- [end:ck-ephemeral]
-        signature.shouldBeInstanceOf<EcdsaSignature>()
-        signer::class.simpleName shouldBe "CkSigner"
-        verifier.verify(data, signature) shouldBe SignatureVerifier.Success
+        "gives ephemeral signers an exportable key" {
+            Signum.installCK()
+            Signer.Ephemeral().shouldBeInstanceOf<Signer.WithExportableKey>()
+        }
     }
 
-    test("ck-curve-block: the provider's own ec { } block selects the curve") {
-        Signum.installCK()
-        // --8<-- [start:ck-curve-block]
-    /* (1)! */ val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_521_R_1 } }
-        // --8<-- [end:ck-curve-block]
-        (signer.publicKey as EcdsaPublicKey).curve shouldBe ECCurve.SECP_521_R_1
-        (signer.signatureAlgorithm as EcdsaAlgorithm).digest shouldBe Digest.SHA512
-        val data = "P-521 on the web".encodeToByteArray()
-        signer.makeVerifier().verify(data, signer.sign(data).signature) shouldBe SignatureVerifier.Success
+    "An ephemeral signer" - {
+        "signs what its verifier accepts, and nothing else" {
+            Signum.installCK()
+            // --8<-- [start:ck-ephemeral]
+        /* (1)! */ val data = "Signum on the web".encodeToByteArray()
+
+        /* (2)! */ val signer = Signer.Ephemeral()
+        /* (3)! */ val signature = signer.sign(data).signature
+
+        /* (4)! */ val verifier = signer.makeVerifier()
+        /* (5)! */ verifier.verify(data, signature)
+
+        /* (6)! */ shouldThrow<InvalidSignature> {
+                verifier.verify("tampered".encodeToByteArray(), signature)
+            }
+            // --8<-- [end:ck-ephemeral]
+            verifier.verify(data, signature) shouldBe SignatureVerifier.Success
+        }
+        "produces ECDSA signatures" {
+            Signum.installCK()
+            Signer.Ephemeral().sign("Signum on the web".encodeToByteArray()).signature.shouldBeInstanceOf<EcdsaSignature>()
+        }
     }
 
-    test("ck-existing-key: sync factory, async import on first sign; ck-export: private key export") {
+    "A signer configured with the provider's ec block" - {
+        "uses the configured curve" {
+            Signum.installCK()
+            // --8<-- [start:ck-curve-block]
+        /* (1)! */ val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_521_R_1 } }
+            // --8<-- [end:ck-curve-block]
+            (signer.publicKey as EcdsaPublicKey).curve shouldBe ECCurve.SECP_521_R_1
+        }
+        "uses the curve's native digest" {
+            Signum.installCK()
+            val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_521_R_1 } }
+            (signer.signatureAlgorithm as EcdsaAlgorithm).digest shouldBe Digest.SHA512
+        }
+        "signs verifiably" {
+            Signum.installCK()
+            val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_521_R_1 } }
+            val data = "P-521 on the web".encodeToByteArray()
+            signer.makeVerifier().verify(data, signer.sign(data).signature) shouldBe SignatureVerifier.Success
+        }
+    }
+
+    "An exported private key belongs to the signer's public key" {
         Signum.installCK()
         val original = Signer.Ephemeral()
         // --8<-- [start:ck-export]
     /* (1)! */ val privateKey = original.exportPrivateKey()
         // --8<-- [end:ck-export]
         privateKey.publicKey shouldBe original.publicKey
-
-        // --8<-- [start:ck-existing-key]
-    /* (1)! */ val signer = (EcdsaAlgorithm.withSHA384 as SignatureAlgorithm).signerFor(privateKey)
-
-    /* (2)! */ val data = "imported key".encodeToByteArray()
-    /* (3)! */ val signature = signer.sign(data).signature
-        // --8<-- [end:ck-existing-key]
-        signer.publicKey shouldBe original.publicKey
-        signer::class.simpleName shouldBe "CkSigner"
-        original.makeVerifier().verify(data, signature) shouldBe SignatureVerifier.Success
-        shouldThrow<InvalidSignature> { original.makeVerifier().verify("other".encodeToByteArray(), signature) }
     }
 
-    test("ck-x509-verify: Signum verifies an X.509 certificate signature through cryptography-kotlin") {
-        Signum.installCK()
-        // --8<-- [start:ck-x509-verify]
-    /* (1)! */ val certificate = Certificate.fromAsn1(certPem)
-    /* (2)! */ certificate.verifier().verify(certificate.tbsCertificate, certificate.signature)
-        // --8<-- [end:ck-x509-verify]
-        certificate.verifier().verify(certificate.tbsCertificate, certificate.signature) shouldBe SignatureVerifier.Success
-        shouldThrow<InvalidSignature> {
-            certificate.verifier().verify("not the TBS certificate".encodeToByteArray(), certificate.signature)
+    "A signer for an existing key" - {
+        "signs what the original key's verifier accepts" {
+            Signum.installCK()
+            val original = Signer.Ephemeral()
+            val privateKey = original.exportPrivateKey()
+
+            // --8<-- [start:ck-existing-key]
+        /* (1)! */ val signer = (EcdsaAlgorithm.withSHA384 as SignatureAlgorithm).signerFor(privateKey)
+
+        /* (2)! */ val data = "imported key".encodeToByteArray()
+        /* (3)! */ val signature = signer.sign(data).signature
+            // --8<-- [end:ck-existing-key]
+            original.makeVerifier().verify(data, signature) shouldBe SignatureVerifier.Success
+        }
+        "has the original public key" {
+            Signum.installCK()
+            val original = Signer.Ephemeral()
+            signerForExportedKey(original).publicKey shouldBe original.publicKey
+        }
+        "is served by cryptography-kotlin" {
+            Signum.installCK()
+            signerForExportedKey(Signer.Ephemeral())::class.simpleName shouldBe "CkSigner"
+        }
+        "makes signatures that do not verify other data" {
+            Signum.installCK()
+            val original = Signer.Ephemeral()
+            val signature = signerForExportedKey(original).sign("imported key".encodeToByteArray()).signature
+            shouldThrow<InvalidSignature> { original.makeVerifier().verify("other".encodeToByteArray(), signature) }
+        }
+    }
+
+    "An X.509 certificate" - {
+        "verifies its signature through cryptography-kotlin" {
+            Signum.installCK()
+            // --8<-- [start:ck-x509-verify]
+        /* (1)! */ val certificate = Certificate.fromAsn1(certPem)
+        /* (2)! */ certificate.verifier().verify(certificate.tbsCertificate, certificate.signature)
+            // --8<-- [end:ck-x509-verify]
+            certificate.verifier().verify(certificate.tbsCertificate, certificate.signature) shouldBe SignatureVerifier.Success
+        }
+        "does not verify a signature over other data" {
+            Signum.installCK()
+            val certificate = Certificate.fromAsn1(certPem)
+            shouldThrow<InvalidSignature> {
+                certificate.verifier().verify("not the TBS certificate".encodeToByteArray(), certificate.signature)
+            }
         }
     }
 }

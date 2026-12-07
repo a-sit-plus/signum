@@ -3,10 +3,11 @@
 !!! warning "P-256 Curves"
     Examples avoid P-256 curves and opt for P-384 curves by default.
     Where supported, a move to ML-DSA is **strongly recommended**.  
-    See the [ML-DSA add-on](mldsa.md) for details.
+    See the [ML-DSA add-on](mldsa.md) for details, and [Dual-Signed JWS](#dual-signed-jws-es384-plus-ml-dsa-65) for a
+    move that does not bet everything on one algorithm.
 
-Real tasks, solved end to end: a small PKI, JWTs and key rotation, CWTs, password-protected data, and two providers
-of our own. Every example on this page compiles and runs in _Signum_'s test suite on every documented target, so if
+Real tasks, solved end to end: a small PKI, JWTs and key rotation, post-quantum dual signatures, CWTs,
+password-protected data, and two providers of our own. Every example on this page compiles and runs in _Signum_'s test suite on every documented target, so if
 it is printed here, it works. The modules each example needs are listed right below its heading.
 
 That is also why some examples end in an assertion: the test suite checks that the example does what we claim. Your
@@ -378,6 +379,83 @@ Rotating a key out is as unceremonious as publishing a set without it:
 !!! warning "Publish public keys only"
     A JWKS is public by design, so it must contain **public keys only**. A private key in there is a private key
     handed to the world. [JSON Web Key Sets](indispensable-josef.md#json-web-key-sets) has the details.
+
+## Dual-Signed JWS: ES384 plus ML-DSA-65
+
+!!! info "Modules"
+    This example requires _Supreme ML-DSA_, _Indispensable Josef_ and the `josef-mldsa` bridge.
+    [Using it in your Projects](mldsa.md#using-it-in-your-projects) lists the dependencies and install calls.
+
+A firmware update signed today may still be checked by a device in the field many years from now. Should a quantum
+computer break ECDSA by then, an attacker can forge updates. Switching to ML-DSA alone means betting on an algorithm
+with far less mileage than ECDSA. Signing with both hedges both bets: a forger has to break ECDSA **and** ML-DSA.
+
+This example builds on [Multi-Signer JWS](#multi-signer-jws) and [JWKS and Key Rotation](#jwks-and-key-rotation). A
+vendor signs a release manifest with an ES384 and an ML-DSA-65 key, and devices accept the release only if both
+signatures verify. `thumbprintKid()` and `select()` are the helpers from the JWKS example.
+
+The vendor publishes both public keys in one JWKS:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josefmldsa/DualSignedJwsExample.kt:josef-mldsa-dual-publish"
+```
+
+1. Ephemeral software keys stand in for the vendor's long-term keys, which belong in secure hardware
+   ([Hardware-Backed Keys](mldsa.md#hardware-backed-keys)).
+2. The ES384 key becomes an EC JWK, the ML-DSA-65 key an AKP JWK ([ML-DSA in JOSE](indispensable-josef.md#ml-dsa)),
+   each with its thumbprint as `kid`.
+3. One JWKS from one endpoint, public keys only.
+
+The release manifest is the payload, an ordinary serializable class:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josefmldsa/DualSignedJwsExample.kt:josef-mldsa-dual-manifest"
+```
+
+Each key signs the manifest, and both signatures go into one general JWS. `KidHeader` is a header model with nothing
+but `alg` and `kid`, written like any other ([Custom Headers](indispensable-josef.md#custom-headers-and-typed-access)):
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josefmldsa/DualSignedJwsExample.kt:josef-mldsa-dual-sign"
+```
+
+1. One header per signer. `JwsSigner` picks the signer for each header by its algorithm and `kid`.
+2. General JWS JSON, carrying an ES384 and an ML-DSA-65 signature over the same payload.
+
+The verifier is where the hedge holds or falls apart. A device that accepts a release if **either** signature
+verifies gains nothing from ML-DSA: once ECDSA is broken, an attacker drops the ML-DSA signature and forges the ES384
+one. So the device demands both:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josefmldsa/DualSignedJwsExample.kt:josef-mldsa-dual-verify"
+```
+
+1. The policy: these two algorithms, fixed in the code and never taken from the message.
+2. Signatures of any other algorithm are rejected rather than skipped.
+3. The key comes from the vendor's JWKS, selected by `kid`. Unknown `kid`s are rejected.
+4. The verifier is built for the algorithm the policy expects. Throws `InvalidSignature` if the signature does not
+   match.
+5. Every signature present has verified; this line checks that both algorithms are present, once each. **Without it,
+   the hedge is worthless.**
+
+Here is the attack that last check stops. The attacker keeps the ES384 signature and drops the ML-DSA one:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josefmldsa/DualSignedJwsExample.kt:josef-mldsa-dual-strip"
+```
+
+1. What remains is a well-formed general JWS with a single, genuine ES384 signature. On its own, it verifies.
+2. `verifyRelease` rejects it all the same, because the ML-DSA signature is missing.
+
+!!! warning "ML-DSA signatures are big"
+    An ML-DSA-65 signature takes 3,309 bytes, an ES384 signature 96. In base64url, the ML-DSA signature alone takes
+    4,412 characters, so the dual-signed release is larger than 4 KB.
+
+    That is fine for a download. It is not fine for a cookie, for many HTTP header size limits, or for a QR code, which
+    holds 2,953 bytes at most. Measure before you ship.
+
+Retiring ECDSA later is two changes: drop the EC key from the JWKS, as in the rotation example, and drop ES384 from
+the policy on the devices. [ML-DSA](mldsa.md) covers the add-on itself: keys, encodings and platform support.
 
 ## COSE_Sign1 as a CWT
 

@@ -9,7 +9,9 @@ import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.ECCurveProvider
 import at.asitplus.signum.indispensable.sign.Signer
 import at.asitplus.signum.supreme.installSupreme
-import de.infix.testBalloon.framework.core.testSuite
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.matrixConfig
+import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 
@@ -26,18 +28,28 @@ import io.kotest.matchers.shouldBe
     }
 // --8<-- [end:ext-curve-provider]
 
-val CurveProviderExamples by testSuite {
-    test("ext-curve-provider: a custom curve shows up in ECCurve.entries") {
-        Signum.installSupreme()
-        // --8<-- [start:ext-curve-register]
-        ServiceLoader.register<ECCurveProvider>(DemoCurveProvider)
-        // --8<-- [end:ext-curve-register]
-        ECCurve.entries.contains(DemoCurve) shouldBe true
-        ECCurve.withOid(DemoCurve.oid) shouldBe DemoCurve
-        ECCurve.valueOf("DEMO_CURVE") shouldBe DemoCurve
-        // built-in curves are untouched
-        ECCurve.entries.containsAll(listOf(ECCurve.SECP_256_R_1, ECCurve.SECP_384_R_1, ECCurve.SECP_521_R_1)) shouldBe true
-        // a curve description alone does not bring operations: Supreme cannot generate keys on it
-        shouldThrow<UnsupportedCryptoException> { Signer.Ephemeral { ec { curve = DemoCurve } } }
+val CurveProviderExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
+    // The first test registers the curve; the suite runs sequentially, so the tests after it see the registration.
+    "A registered custom curve" - {
+        "shows up in ECCurve.entries" {
+            Signum.installSupreme()
+            // --8<-- [start:ext-curve-register]
+            ServiceLoader.register<ECCurveProvider>(DemoCurveProvider)
+            // --8<-- [end:ext-curve-register]
+            ECCurve.entries.contains(DemoCurve) shouldBe true
+        }
+        "is found by its OID" {
+            ECCurve.withOid(DemoCurve.oid) shouldBe DemoCurve
+        }
+        "is found by its name" {
+            ECCurve.valueOf("DEMO_CURVE") shouldBe DemoCurve
+        }
+        "leaves the built-in curves in place" {
+            ECCurve.entries.containsAll(listOf(ECCurve.SECP_256_R_1, ECCurve.SECP_384_R_1, ECCurve.SECP_521_R_1)) shouldBe true
+        }
+        // a curve description alone does not bring operations
+        "gets no key generation from Supreme" {
+            shouldThrow<UnsupportedCryptoException> { Signer.Ephemeral { ec { curve = DemoCurve } } }
+        }
     }
 }

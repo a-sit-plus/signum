@@ -15,55 +15,79 @@ import at.asitplus.signum.indispensable.toJcaPublicKey
 import at.asitplus.signum.indispensable.toKmpCertificate
 import at.asitplus.signum.indispensable.toPrivateKey
 import at.asitplus.signum.indispensable.toPublicKey
-import de.infix.testBalloon.framework.core.testSuite
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.matrixConfig
+import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
 
-val JcaConversionExamples by testSuite {
+/** The example ECDSA-with-SHA-384 signature, parsed from its JCA (DER) encoding. */
+private fun jcaSignature() = EcdsaAlgorithm.withSHA384.parseJCASignature(hexToBytes(CoreExampleFixtures.signatureDerHex))
 
-    test("core-jca-pubkey") {
-        val publicKey = PublicKey.fromAsn1(CoreExampleFixtures.publicKeyPem)
-        // --8<-- [start:core-jca-pubkey]
-    /* (1)! */ val jcaKey: java.security.PublicKey = publicKey.toJcaPublicKey()
-    /* (2)! */ val backAgain: PublicKey = jcaKey.toPublicKey()
-        // --8<-- [end:core-jca-pubkey]
-        jcaKey.algorithm shouldBe "EC"
-        backAgain shouldBe publicKey
+val JcaConversionExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
+
+    "The example public key in the JCA" - {
+        "converts back to itself" {
+            val publicKey = PublicKey.fromAsn1(CoreExampleFixtures.publicKeyPem)
+            // --8<-- [start:core-jca-pubkey]
+        /* (1)! */ val jcaKey: java.security.PublicKey = publicKey.toJcaPublicKey()
+        /* (2)! */ val backAgain: PublicKey = jcaKey.toPublicKey()
+            // --8<-- [end:core-jca-pubkey]
+            backAgain shouldBe publicKey
+        }
+        "is an EC key" {
+            PublicKey.fromAsn1(CoreExampleFixtures.publicKeyPem).toJcaPublicKey().algorithm shouldBe "EC"
+        }
     }
 
-    test("core-jca-privkey") {
-        val privateKey = PrivateKey.fromAsn1(CoreExampleFixtures.pkcs8PrivateKeyPem)
-        // --8<-- [start:core-jca-privkey]
-    /* (1)! */ val jcaKey: java.security.PrivateKey = privateKey.toJcaPrivateKey()
-    /* (2)! */ val backAgain: PrivateKey = jcaKey.toPrivateKey()
-        // --8<-- [end:core-jca-privkey]
-        jcaKey.algorithm shouldBe "EC"
-        backAgain shouldBe privateKey
+    "The example private key in the JCA" - {
+        "converts back to itself" {
+            val privateKey = PrivateKey.fromAsn1(CoreExampleFixtures.pkcs8PrivateKeyPem)
+            // --8<-- [start:core-jca-privkey]
+        /* (1)! */ val jcaKey: java.security.PrivateKey = privateKey.toJcaPrivateKey()
+        /* (2)! */ val backAgain: PrivateKey = jcaKey.toPrivateKey()
+            // --8<-- [end:core-jca-privkey]
+            backAgain shouldBe privateKey
+        }
+        "is an EC key" {
+            PrivateKey.fromAsn1(CoreExampleFixtures.pkcs8PrivateKeyPem).toJcaPrivateKey().algorithm shouldBe "EC"
+        }
     }
 
-    test("core-jca-signature") {
-        val publicKey = PublicKey.fromAsn1(CoreExampleFixtures.publicKeyPem)
-        val derSignature = hexToBytes(CoreExampleFixtures.signatureDerHex)
-        val message = CoreExampleFixtures.signedMessage
-        // --8<-- [start:core-jca-signature]
-        val algorithm = EcdsaAlgorithm.withSHA384
-    /* (1)! */ val signature = algorithm.parseJCASignature(derSignature)
-    /* (2)! */ val jca = algorithm.getJCASignatureInstance()
-        jca.initVerify(publicKey.toJcaPublicKey())
-        jca.update(message)
-    /* (3)! */ val valid = jca.verify(signature.jcaSignatureBytes)
-        // --8<-- [end:core-jca-signature]
-        valid shouldBe true
-        (signature is EcdsaSignature) shouldBe true
-        signature.jcaSignatureBytes.toList() shouldBe derSignature.toList()
+    "The example signature in the JCA" - {
+        "verifies with a JCA Signature instance" {
+            val publicKey = PublicKey.fromAsn1(CoreExampleFixtures.publicKeyPem)
+            val derSignature = hexToBytes(CoreExampleFixtures.signatureDerHex)
+            val message = CoreExampleFixtures.signedMessage
+            // --8<-- [start:core-jca-signature]
+            val algorithm = EcdsaAlgorithm.withSHA384
+        /* (1)! */ val signature = algorithm.parseJCASignature(derSignature)
+        /* (2)! */ val jca = algorithm.getJCASignatureInstance()
+            jca.initVerify(publicKey.toJcaPublicKey())
+            jca.update(message)
+        /* (3)! */ val valid = jca.verify(signature.jcaSignatureBytes)
+            // --8<-- [end:core-jca-signature]
+            valid shouldBe true
+        }
+        "parses as an ECDSA signature" {
+            (jcaSignature() is EcdsaSignature) shouldBe true
+        }
+        "re-encodes to the JCA bytes it was parsed from" {
+            jcaSignature().jcaSignatureBytes.toList() shouldBe hexToBytes(CoreExampleFixtures.signatureDerHex).toList()
+        }
     }
 
-    test("core-jca-certificate") {
-        val certificate = Certificate.fromAsn1(CoreExampleFixtures.certificatePem)
-        // --8<-- [start:core-jca-certificate]
-    /* (1)! */ val jcaCertificate: java.security.cert.X509Certificate = certificate.toJcaCertificate()
-    /* (2)! */ val backAgain: Certificate = jcaCertificate.toKmpCertificate()
-        // --8<-- [end:core-jca-certificate]
-        jcaCertificate.subjectX500Principal.name shouldBe "CN=Signum Docs Example"
-        backAgain shouldBe certificate
+    "The example certificate in the JCA" - {
+        "converts back to itself" {
+            val certificate = Certificate.fromAsn1(CoreExampleFixtures.certificatePem)
+            // --8<-- [start:core-jca-certificate]
+        /* (1)! */ val jcaCertificate: java.security.cert.X509Certificate = certificate.toJcaCertificate()
+        /* (2)! */ val backAgain: Certificate = jcaCertificate.toKmpCertificate()
+            // --8<-- [end:core-jca-certificate]
+            backAgain shouldBe certificate
+        }
+        "has the example subject" {
+            Certificate.fromAsn1(CoreExampleFixtures.certificatePem).toJcaCertificate()
+                .subjectX500Principal.name shouldBe "CN=Signum Docs Example"
+        }
     }
 }

@@ -43,11 +43,13 @@ import at.asitplus.signum.supreme.asymmetric.encryptorFor
 import at.asitplus.signum.supreme.installSupreme
 import at.asitplus.signum.supreme.symmetric.decrypt
 import at.asitplus.signum.supreme.symmetric.encrypt
-import de.infix.testBalloon.framework.core.testSuite
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.matrixConfig
+import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
 
-val MigrationExamples by testSuite {
-    test("migration-startup") {
+val MigrationExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
+    "Installing Supreme at startup makes signing available" {
         // --8<-- [start:migration-startup]
         Signum.installSupreme()
         // --8<-- [end:migration-startup]
@@ -56,7 +58,7 @@ val MigrationExamples by testSuite {
         signer.makeVerifier().verify(data, signer.sign(data).signature) shouldBe SignatureVerifier.Success
     }
 
-    test("migration-renames") {
+    "The renamed ECDSA types sign and verify with an exported key pair" {
         val data = "Sign me!".encodeToByteArray()
         // --8<-- [start:migration-renames]
     /* (1)! */ val signer = Signer.Ephemeral { ec { } } as ExportableECDSASigner
@@ -70,7 +72,7 @@ val MigrationExamples by testSuite {
         verifier.verify(data, signature) shouldBe SignatureVerifier.Success
     }
 
-    test("migration-ephemeral") {
+    "Ephemeral EC and RSA signers use the configured digest and padding" {
         // --8<-- [start:migration-ephemeral]
     /* (1)! */ val ecSigner = Signer.Ephemeral {
         /* (2)! */ ec {
@@ -91,7 +93,7 @@ val MigrationExamples by testSuite {
                 RsaAlgorithm.Parameters(RsaAlgorithm.Padding.PSS, Digest.SHA256)
     }
 
-    test("migration-sign-verify") {
+    "A signature from a sign result verifies and fails over a tampered message" {
         val signer = Signer.Ephemeral { ec { } }
         val data = "Sign me!".encodeToByteArray()
         // --8<-- [start:migration-sign-verify]
@@ -105,7 +107,7 @@ val MigrationExamples by testSuite {
         catchingUnwrapped { verifier.verify("Sign me?".encodeToByteArray(), signature) }.isFailure shouldBe true
     }
 
-    test("migration-privkey-export") {
+    "An exported private key yields a SHA-512 signer with the same public key" {
         // --8<-- [start:migration-privkey-export]
     /* (1)! */ val signer = Signer.Ephemeral { ec { } }
     /* (2)! */ val privateKey = signer.exportPrivateKey()
@@ -115,17 +117,23 @@ val MigrationExamples by testSuite {
         sha512Signer.publicKey shouldBe signer.publicKey
     }
 
-    test("migration-ephemeralkey") {
-        // --8<-- [start:migration-ephemeralkey]
-    /* (1)! */ val sha256Signer = Signer.Ephemeral { ec { digest = Digest.SHA256 } }
-    /* (2)! */ val sha384Signer = Signer.Ephemeral { ec { digest = Digest.SHA384 } }
-        // --8<-- [end:migration-ephemeralkey]
-        sha256Signer.signatureAlgorithm.equalsCryptographically(EcdsaAlgorithm.withSHA256) shouldBe true
-        sha384Signer.signatureAlgorithm.equalsCryptographically(EcdsaAlgorithm.withSHA384) shouldBe true
-        (sha256Signer.publicKey == sha384Signer.publicKey) shouldBe false
+    "Ephemeral EC signers with different digests" - {
+        "use their configured digests" {
+            // --8<-- [start:migration-ephemeralkey]
+        /* (1)! */ val sha256Signer = Signer.Ephemeral { ec { digest = Digest.SHA256 } }
+        /* (2)! */ val sha384Signer = Signer.Ephemeral { ec { digest = Digest.SHA384 } }
+            // --8<-- [end:migration-ephemeralkey]
+            sha256Signer.signatureAlgorithm.equalsCryptographically(EcdsaAlgorithm.withSHA256) shouldBe true
+            sha384Signer.signatureAlgorithm.equalsCryptographically(EcdsaAlgorithm.withSHA384) shouldBe true
+        }
+        "have different keys" {
+            val sha256Signer = Signer.Ephemeral { ec { digest = Digest.SHA256 } }
+            val sha384Signer = Signer.Ephemeral { ec { digest = Digest.SHA384 } }
+            (sha256Signer.publicKey == sha384Signer.publicKey) shouldBe false
+        }
     }
 
-    test("migration-algorithms") {
+    "Well-known digests list four entries and match exhaustively, and an ECDSA algorithm takes the key's curve" {
         val digest: WellKnownDigest = Digest.SHA256
         val publicKey = Signer.Ephemeral { ec { } }.publicKey as EcdsaPublicKey
         // --8<-- [start:migration-algorithms]
@@ -143,7 +151,7 @@ val MigrationExamples by testSuite {
         (algorithm.requiredCurve === publicKey.curve) shouldBe true
     }
 
-    test("migration-sym-gcm") {
+    "AES-256-GCM decrypts what it encrypted" {
         val secret = "Top secret".encodeToByteArray()
         val context = "Bound to this context".encodeToByteArray()
         // --8<-- [start:migration-sym-gcm]
@@ -154,14 +162,14 @@ val MigrationExamples by testSuite {
         decrypted shouldBe secret
     }
 
-    test("migration-digest") {
+    "SHA-256 of \"abc\" matches the FIPS 180-2 example" {
         // --8<-- [start:migration-digest]
     /* (1)! */ val digest = Digest.SHA256.digest("abc".encodeToByteArray())
         // --8<-- [end:migration-digest]
         digest.toHexString() shouldBe "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
     }
 
-    test("migration-hmac") {
+    "HMAC-SHA256 matches RFC 4231 test case 2" {
         // --8<-- [start:migration-hmac]
     /* (1)! */ val key = "Jefe".encodeToByteArray()
     /* (2)! */ val message = "what do ya want for nothing?".encodeToByteArray()
@@ -170,7 +178,7 @@ val MigrationExamples by testSuite {
         tag.toHexString() shouldBe "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
     }
 
-    test("migration-kdf-hkdf") {
+    "HKDF-SHA256 matches RFC 5869 test case 1" {
         val inputKeyMaterial = ByteArray(22) { 0x0b }
         val salt = "000102030405060708090a0b0c".hexToByteArray()
         val context = "f0f1f2f3f4f5f6f7f8f9".hexToByteArray()
@@ -182,7 +190,7 @@ val MigrationExamples by testSuite {
                 "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865"
     }
 
-    test("migration-rsa-enc") {
+    "RSA-OAEP with SHA-256 decrypts what it encrypted" {
         val rsaSigner = Signer.Ephemeral { rsa { bits = 2048 } }
         val publicKey = rsaSigner.publicKey as RsaPublicKey
         val privateKey = rsaSigner.exportPrivateKey() as RsaPrivateKey
@@ -195,7 +203,7 @@ val MigrationExamples by testSuite {
         decrypted shouldBe message
     }
 
-    test("migration-ecdh-ephemeral") {
+    "ECDH yields the same secret on both sides" {
         // --8<-- [start:migration-ecdh-ephemeral]
     /* (1)! */ val alice = KeyAgreementPrivateValue.ECDH.Ephemeral()
         val bob = KeyAgreementPrivateValue.ECDH.Ephemeral()

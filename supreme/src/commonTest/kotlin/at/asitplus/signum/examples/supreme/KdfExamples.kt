@@ -8,11 +8,13 @@ import at.asitplus.signum.indispensable.kdf.SCrypt
 import at.asitplus.signum.indispensable.kdf.deriveKey
 import at.asitplus.signum.indispensable.misc.bit
 import at.asitplus.signum.indispensable.misc.bytes
-import de.infix.testBalloon.framework.core.testSuite
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.matrixConfig
+import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
 
-val KdfExamples by testSuite {
-    test("supreme-kdf-hkdf") {
+val KdfExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
+    "HKDF-SHA256 matches RFC 5869 test case 1" {
         val inputKeyMaterial = ByteArray(22) { 0x0b }
         val salt = "000102030405060708090a0b0c".hexToByteArray()
         val context = "f0f1f2f3f4f5f6f7f8f9".hexToByteArray()
@@ -24,7 +26,7 @@ val KdfExamples by testSuite {
         // --8<-- [end:supreme-kdf-hkdf]
     }
 
-    test("supreme-kdf-pbkdf2") {
+    "PBKDF2-HMAC-SHA256 matches the RFC 7914 test vector" {
         // --8<-- [start:supreme-kdf-pbkdf2]
     /* (1)! */ val derivedKey = PBKDF2.HMAC_SHA256(iterations = 1)
         /* (2)! */ .deriveKey(
@@ -38,7 +40,7 @@ val KdfExamples by testSuite {
         // --8<-- [end:supreme-kdf-pbkdf2]
     }
 
-    test("supreme-kdf-scrypt") {
+    "scrypt matches the first RFC 7914 test vector" {
         // --8<-- [start:supreme-kdf-scrypt]
     /* (1)! */ val derivedKey = SCrypt(cost = 16, parallelization = 1, blockSize = 1)
         /* (2)! */ .deriveKey(salt = byteArrayOf(), ikm = byteArrayOf(), derivedKeyLength = 64.bytes)

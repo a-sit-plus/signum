@@ -1,7 +1,8 @@
-@file:OptIn(ExperimentalSerializationApi::class)
+@file:OptIn(ExperimentalSerializationApi::class, SignumInternals::class)
 
 package at.asitplus.signum.indispensable.cosef.io
 
+import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.indispensable.cosef.CoseSign1
 import at.asitplus.signum.indispensable.cosef.TestCoseHeader
 import at.asitplus.testballoon.matrix.matrixSuite

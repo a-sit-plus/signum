@@ -18,6 +18,7 @@ import at.asitplus.signum.indispensable.agree.KeyAgreementPrivateValue
 import at.asitplus.signum.indispensable.agree.keyAgreement
 import at.asitplus.signum.indispensable.pki.leaf
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
+import at.asitplus.signum.indispensable.sign.SignatureVerifier
 import at.asitplus.signum.indispensable.sign.signature
 import at.asitplus.signum.indispensable.sign.verifierFor
 import at.asitplus.signum.indispensable.sign.verify
@@ -27,7 +28,12 @@ import at.asitplus.signum.supreme.os.AndroidKeyStoreProvider
 import at.asitplus.signum.supreme.os.AndroidKeystoreSigner
 import at.asitplus.signum.supreme.os.isEmulator
 import at.asitplus.signum.supreme.os.isStrongBoxBacked
-import de.infix.testBalloon.framework.core.testSuite
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.MatrixSuiteScope
+import at.asitplus.testballoon.matrix.matrixConfig
+import at.asitplus.testballoon.matrix.matrixSuite
+import de.infix.testBalloon.framework.core.TestConfig
+import de.infix.testBalloon.framework.core.disable
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -66,111 +72,197 @@ private suspend fun generateKeyWithProtection(alias: String): AndroidKeystoreSig
     return signer
 }
 
-val AndroidKeyStoreExamples by testSuite {
+/** Registers [name] as a disabled test whose name gives the [reason], so that reports list it as skipped. */
+private fun MatrixSuiteScope.skipped(name: String, reason: String) =
+    test("$name (skipped: $reason)", testConfig = TestConfig.disable()) {}
 
-    test("supreme-keygen-android") {
-        val alias = uniqueAlias("docs-keygen")
-        try {
-            val context = InstrumentationRegistry.getInstrumentation().targetContext
-            if (context.getSystemService(KeyguardManager::class.java).isDeviceSecure) {
-                // On a device with a secure lock screen, the snippet creates the protected key.
-                val protectedSigner = generateKeyWithProtection(alias)
-                protectedSigner.publicKey.shouldBeInstanceOf<EcdsaPublicKey>().curve shouldBe ECCurve.SECP_256_R_1
-                protectedSigner.mayRequireUserUnlock shouldBe true
-                AndroidKeyStoreProvider.deleteSigningKey(alias)
-            } else {
-                // Without a secure lock screen (e.g. the pixelAVD image, aosp-atd, which does not support lock screens),
-                // Android refuses to create keys that require user authentication.
-                val failure = shouldThrow<UnsupportedCryptoException> { generateKeyWithProtection(alias) }
-                val diagnostic = failure.cause as? UnsupportedCryptoException ?: failure
-                diagnostic.suppressedExceptions.single().shouldBeInstanceOf<InvalidAlgorithmParameterException>()
-                    .cause.shouldBeInstanceOf<IllegalStateException>().message!! shouldContain "Secure lock screen must be enabled"
+/** Runs [block] with a fresh alias, and deletes whatever key ends up under it. */
+private suspend fun withAlias(prefix: String, block: suspend (alias: String) -> Unit) {
+    val alias = uniqueAlias(prefix)
+    try {
+        block(alias)
+    } finally {
+        AndroidKeyStoreProvider.deleteSigningKey(alias)
+    }
+}
+
+/** The key of the key generation example without user protection, which needs no secure lock screen. */
+private suspend fun generateKeyWithoutProtection(alias: String) = AndroidKeyStoreProvider.createSigningKey(alias) {
+    ec {
+        curve = ECCurve.SECP_256_R_1
+        purposes { signing = true; keyAgreement = true }
+    }
+    hardware {
+        backing = PREFERRED
+        strongBox = PREFERRED
+    }
+}
+
+/** A P-384 key agreement key under [alias]. */
+private suspend fun createEcdhKey(alias: String) {
+    val _ = AndroidKeyStoreProvider.createSigningKey(alias) {
+        ec { curve = ECCurve.SECP_384_R_1; purposes { keyAgreement = true } }
+    }
+}
+
+private suspend fun createAttestedKey(alias: String) = AndroidKeyStoreProvider.createSigningKey(alias) {
+    hardware { attestation { challenge = Random.nextBytes(32) } }
+}
+
+val AndroidKeyStoreExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
+    val context = InstrumentationRegistry.getInstrumentation().targetContext
+    val deviceSecure = context.getSystemService(KeyguardManager::class.java).isDeviceSecure
+    val noLockScreen = "no secure lock screen"
+    val lockScreen = "secure lock screen set"
+
+    // On a device with a secure lock screen, the snippet creates the protected key. Without one (e.g. the pixelAVD
+    // image, aosp-atd, which does not support lock screens), Android refuses to create keys that require user
+    // authentication.
+    "A key protected by user authentication" - {
+        if (deviceSecure) {
+            "has the configured curve" {
+                withAlias("docs-keygen") { alias ->
+                    generateKeyWithProtection(alias).publicKey.shouldBeInstanceOf<EcdsaPublicKey>().curve shouldBe
+                        ECCurve.SECP_256_R_1
+                }
+            }
+            "may require user unlock" {
+                withAlias("docs-keygen") { alias -> generateKeyWithProtection(alias).mayRequireUserUnlock shouldBe true }
+            }
+            skipped("is refused without a secure lock screen", lockScreen)
+            skipped("is not stored when refused", lockScreen)
+        } else {
+            skipped("has the configured curve", noLockScreen)
+            skipped("may require user unlock", noLockScreen)
+            "is refused without a secure lock screen" {
+                withAlias("docs-keygen") { alias ->
+                    val failure = shouldThrow<UnsupportedCryptoException> { generateKeyWithProtection(alias) }
+                    val diagnostic = failure.cause as? UnsupportedCryptoException ?: failure
+                    diagnostic.suppressedExceptions.single().shouldBeInstanceOf<InvalidAlgorithmParameterException>()
+                        .cause.shouldBeInstanceOf<IllegalStateException>().message!! shouldContain "Secure lock screen must be enabled"
+                }
+            }
+            "is not stored when refused" {
+                withAlias("docs-keygen") { alias ->
+                    val _ = shouldThrow<UnsupportedCryptoException> { generateKeyWithProtection(alias) }
+                    shouldThrow<NoSuchElementException> { AndroidKeyStoreProvider.getSignerForKey(alias) }
+                }
+            }
+        }
+    }
+
+    // Everything else of the snippet works without a lock screen, too.
+    "A key without user protection" - {
+        "is stored under its alias" {
+            withAlias("docs-keygen") { alias -> generateKeyWithoutProtection(alias).alias shouldBe alias }
+        }
+        "has the configured curve" {
+            withAlias("docs-keygen") { alias ->
+                generateKeyWithoutProtection(alias).publicKey.shouldBeInstanceOf<EcdsaPublicKey>().curve shouldBe
+                    ECCurve.SECP_256_R_1
+            }
+        }
+        "is StrongBox-backed exactly if the device has StrongBox" {
+            withAlias("docs-keygen") { alias ->
+                val signer = generateKeyWithoutProtection(alias)
+                // PREFERRED selects StrongBox for a P-256 key exactly if the device has StrongBox.
+                val hasStrongBox = !isEmulator && context.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)
+                signer.isStrongBoxBacked shouldBe (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) hasStrongBox else null)
+            }
+        }
+        "never requires user unlock" {
+            withAlias("docs-keygen") { alias -> generateKeyWithoutProtection(alias).mayRequireUserUnlock shouldBe false }
+        }
+        "has no attestation" {
+            withAlias("docs-keygen") { alias -> generateKeyWithoutProtection(alias).attestation shouldBe null }
+        }
+    }
+
+    "A stored key" - {
+        "loads by its alias" {
+            withAlias("docs-keyload") { alias ->
+                val created = AndroidKeyStoreProvider.createSigningKey(alias)
+
+                // --8<-- [start:supreme-keyload-android]
+            /* (1)! */ val signer = AndroidKeyStoreProvider.getSignerForKey(alias)
+                // --8<-- [end:supreme-keyload-android]
+                signer.publicKey shouldBe created.publicKey
+            }
+        }
+        "signs verifiably once loaded" {
+            withAlias("docs-keyload") { alias ->
+                val _ = AndroidKeyStoreProvider.createSigningKey(alias)
+                val signer = AndroidKeyStoreProvider.getSignerForKey(alias)
+                val data = "keystore".encodeToByteArray()
+                val signature = signer.sign(data).signature
+                EcdsaAlgorithm.withSHA256.verifierFor(signer.publicKey).verify(data, signature) shouldBe
+                    SignatureVerifier.Success
+            }
+        }
+        "is gone once deleted" {
+            withAlias("docs-keyload") { alias ->
+                val _ = AndroidKeyStoreProvider.createSigningKey(alias)
+
+                // --8<-- [start:supreme-keydelete-android]
+            /* (1)! */ AndroidKeyStoreProvider.deleteSigningKey(alias)
+                // --8<-- [end:supreme-keydelete-android]
                 shouldThrow<NoSuchElementException> { AndroidKeyStoreProvider.getSignerForKey(alias) }
             }
+        }
+    }
 
-            // Everything else of the snippet works without a lock screen, too.
-            val signer = AndroidKeyStoreProvider.createSigningKey(alias) {
-                ec {
-                    curve = ECCurve.SECP_256_R_1
-                    purposes { signing = true; keyAgreement = true }
-                }
-                hardware {
-                    backing = PREFERRED
-                    strongBox = PREFERRED
-                }
+    "Key agreement with a stored P-384 key" - {
+        "agrees on the peer's shared secret" {
+            withAlias("docs-ecdh") { alias ->
+                createEcdhKey(alias)
+                val peer = KeyAgreementPrivateValue.ECDH.Ephemeral(ECCurve.SECP_384_R_1)
+
+                // --8<-- [start:supreme-ecdh-platform-android]
+            /* (1)! */ val signer = AndroidKeyStoreProvider.getSignerForKey(alias) as AndroidKeystoreSigner.ECDSA
+            /* (2)! */ val sharedSecret = signer.keyAgreement(peer.publicValue)
+                // --8<-- [end:supreme-ecdh-platform-android]
+                sharedSecret.contentEquals(peer.keyAgreement(signer.publicValue)) shouldBe true
             }
-            signer.alias shouldBe alias
-            signer.publicKey.shouldBeInstanceOf<EcdsaPublicKey>().curve shouldBe ECCurve.SECP_256_R_1
-            // PREFERRED selects StrongBox for a P-256 key exactly if the device has StrongBox.
-            val hasStrongBox = !isEmulator && context.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)
-            signer.isStrongBoxBacked shouldBe (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) hasStrongBox else null)
-            signer.mayRequireUserUnlock shouldBe false
-            signer.attestation shouldBe null
-        } finally {
-            AndroidKeyStoreProvider.deleteSigningKey(alias)
         }
-    }
-
-    test("supreme-keyload-android / supreme-keydelete-android") {
-        val alias = uniqueAlias("docs-keyload")
-        try {
-            val created = AndroidKeyStoreProvider.createSigningKey(alias)
-
-            // --8<-- [start:supreme-keyload-android]
-        /* (1)! */ val signer = AndroidKeyStoreProvider.getSignerForKey(alias)
-            // --8<-- [end:supreme-keyload-android]
-            signer.publicKey shouldBe created.publicKey
-            val data = "keystore".encodeToByteArray()
-            val signature = signer.sign(data).signature
-            EcdsaAlgorithm.withSHA256.verifierFor(signer.publicKey).verify(data, signature)
-
-            // --8<-- [start:supreme-keydelete-android]
-        /* (1)! */ AndroidKeyStoreProvider.deleteSigningKey(alias)
-            // --8<-- [end:supreme-keydelete-android]
-            shouldThrow<NoSuchElementException> { AndroidKeyStoreProvider.getSignerForKey(alias) }
-        } finally {
-            AndroidKeyStoreProvider.deleteSigningKey(alias)
-        }
-    }
-
-    test("supreme-ecdh-platform-android") {
-        val alias = uniqueAlias("docs-ecdh")
-        try {
-            AndroidKeyStoreProvider.createSigningKey(alias) {
-                ec { curve = ECCurve.SECP_384_R_1; purposes { keyAgreement = true } }
+        "yields 48 bytes" {
+            withAlias("docs-ecdh") { alias ->
+                createEcdhKey(alias)
+                val peer = KeyAgreementPrivateValue.ECDH.Ephemeral(ECCurve.SECP_384_R_1)
+                val signer = AndroidKeyStoreProvider.getSignerForKey(alias) as AndroidKeystoreSigner.ECDSA
+                signer.keyAgreement(peer.publicValue).size shouldBe 48
             }
-            val peer = KeyAgreementPrivateValue.ECDH.Ephemeral(ECCurve.SECP_384_R_1)
-
-            // --8<-- [start:supreme-ecdh-platform-android]
-        /* (1)! */ val signer = AndroidKeyStoreProvider.getSignerForKey(alias) as AndroidKeystoreSigner.ECDSA
-        /* (2)! */ val sharedSecret = signer.keyAgreement(peer.publicValue)
-            // --8<-- [end:supreme-ecdh-platform-android]
-            sharedSecret.size shouldBe 48
-            sharedSecret.contentEquals(peer.keyAgreement(signer.publicValue)) shouldBe true
-        } finally {
-            AndroidKeyStoreProvider.deleteSigningKey(alias)
         }
     }
 
-    test("supreme-attestation-android") {
-        val alias = uniqueAlias("docs-attest")
-        val serverChallenge = Random.nextBytes(32)
-        try {
-            // --8<-- [start:supreme-attestation-android]
-            val signer = AndroidKeyStoreProvider.createSigningKey(alias) {
-                hardware {
-                /* (1)! */ attestation {
-                    /* (2)! */ challenge = serverChallenge
+    "A key created with an attestation challenge" - {
+        "carries an Android Keystore attestation" {
+            withAlias("docs-attest") { alias ->
+                val serverChallenge = Random.nextBytes(32)
+                // --8<-- [start:supreme-attestation-android]
+                val signer = AndroidKeyStoreProvider.createSigningKey(alias) {
+                    hardware {
+                    /* (1)! */ attestation {
+                        /* (2)! */ challenge = serverChallenge
+                        }
                     }
                 }
+            /* (3)! */ val attestation = signer.attestation
+                // --8<-- [end:supreme-attestation-android]
+                attestation.shouldBeInstanceOf<AndroidKeystoreAttestation>()
             }
-        /* (3)! */ val attestation = signer.attestation
-            // --8<-- [end:supreme-attestation-android]
-            attestation.shouldBeInstanceOf<AndroidKeystoreAttestation>()
-            attestation.certificateChain.size shouldNotBe 0
-            attestation.certificateChain.leaf.publicKey shouldBe signer.publicKey
-        } finally {
-            AndroidKeyStoreProvider.deleteSigningKey(alias)
+        }
+        "has a non-empty attestation certificate chain" {
+            withAlias("docs-attest") { alias ->
+                createAttestedKey(alias).attestation.shouldBeInstanceOf<AndroidKeystoreAttestation>()
+                    .certificateChain.size shouldNotBe 0
+            }
+        }
+        "certifies its public key in the chain's leaf" {
+            withAlias("docs-attest") { alias ->
+                val signer = createAttestedKey(alias)
+                signer.attestation.shouldBeInstanceOf<AndroidKeystoreAttestation>()
+                    .certificateChain.leaf.publicKey shouldBe signer.publicKey
+            }
         }
     }
 }

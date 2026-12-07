@@ -1,3 +1,6 @@
+@file:OptIn(SignumInternals::class)
+
+import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
 import at.asitplus.signum.indispensable.cosef.typed

@@ -23,7 +23,9 @@ import at.asitplus.signum.indispensable.pki.OtherNameAsn1Provider
 import at.asitplus.signum.indispensable.pki.installPkix
 import at.asitplus.signum.indispensable.pki.x500.OtherName
 import at.asitplus.signum.indispensable.sourceFormat
-import de.infix.testBalloon.framework.core.testSuite
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.matrixConfig
+import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 
@@ -111,52 +113,81 @@ object PlateNameProvider : OtherNameAsn1Provider {
 }
 // --8<-- [end:ext-pkix-othername]
 
-val PkixProviderExamples by testSuite {
+private fun plateName(): GeneralName = PlateName("W-1234 AB")
 
-    test("ext-pkix-extension: a custom certificate extension") {
-        Signum.installPkix()
-        // --8<-- [start:ext-pkix-extension-register]
-        ServiceLoader.register<CertificateExtensionProvider>(RequestIdExtensionProvider)
-        // --8<-- [end:ext-pkix-extension-register]
-        // --8<-- [start:ext-pkix-extension-use]
-        val extension = RequestIdExtension("req-42")
-        val der = extension.asn1.toDer()
-    /* (1)! */ val decoded = CertificateExtension.fromAsn1(der)
-        // --8<-- [end:ext-pkix-extension-use]
-        decoded shouldBe extension
-        decoded.sourceFormat shouldBe X509CertificateExtension::class.simpleName
-        extension.sourceFormat shouldBe "<no source>"
-        decoded.asn1.toDer().toList() shouldBe der.toList()
+// In each group, the first test registers the provider; the suite runs sequentially, so the tests after it see it.
+val PkixProviderExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
+
+    "A registered custom certificate extension" - {
+        "decodes from DER to the value it was encoded from" {
+            Signum.installPkix()
+            // --8<-- [start:ext-pkix-extension-register]
+            ServiceLoader.register<CertificateExtensionProvider>(RequestIdExtensionProvider)
+            // --8<-- [end:ext-pkix-extension-register]
+            // --8<-- [start:ext-pkix-extension-use]
+            val extension = RequestIdExtension("req-42")
+            val der = extension.asn1.toDer()
+        /* (1)! */ val decoded = CertificateExtension.fromAsn1(der)
+            // --8<-- [end:ext-pkix-extension-use]
+            decoded shouldBe extension
+        }
+        "keeps its DER source when decoded" {
+            CertificateExtension.fromAsn1(RequestIdExtension("req-42").asn1.toDer()).sourceFormat shouldBe
+                    X509CertificateExtension::class.simpleName
+        }
+        "has no source when constructed" {
+            RequestIdExtension("req-42").sourceFormat shouldBe "<no source>"
+        }
+        "re-encodes to the DER it was decoded from" {
+            val der = RequestIdExtension("req-42").asn1.toDer()
+            CertificateExtension.fromAsn1(der).asn1.toDer().toList() shouldBe der.toList()
+        }
     }
 
-    test("ext-pkix-attribute: a custom X.500 attribute in string and ASN.1 form") {
-        Signum.installPkix()
-        // --8<-- [start:ext-pkix-attribute-register]
-        ServiceLoader.register<AttributeTypeAndValueProvider>(BadgeNumberProvider)
-        ServiceLoader.register<AttributeTypeAndValueAsn1Provider>(BadgeNumberProvider)
-        // --8<-- [end:ext-pkix-attribute-register]
-        // --8<-- [start:ext-pkix-attribute-use]
-    /* (1)! */ val name = Name.fromString("CN=Alice,BADGE=A-123")
-    /* (2)! */ val reparsed = Name.fromAsn1(name.asn1.toDer())
-        // --8<-- [end:ext-pkix-attribute-use]
-        name.relativeDistinguishedNames.flatMap { it.attrsAndValues }.contains(BadgeNumber("A-123")) shouldBe true
-        reparsed shouldBe name
-        name.toRfc2253String() shouldBe "CN=Alice,BADGE=A-123"
+    "A registered custom X.500 attribute" - {
+        "parses from a string and round-trips through DER" {
+            Signum.installPkix()
+            // --8<-- [start:ext-pkix-attribute-register]
+            ServiceLoader.register<AttributeTypeAndValueProvider>(BadgeNumberProvider)
+            ServiceLoader.register<AttributeTypeAndValueAsn1Provider>(BadgeNumberProvider)
+            // --8<-- [end:ext-pkix-attribute-register]
+            // --8<-- [start:ext-pkix-attribute-use]
+        /* (1)! */ val name = Name.fromString("CN=Alice,BADGE=A-123")
+        /* (2)! */ val reparsed = Name.fromAsn1(name.asn1.toDer())
+            // --8<-- [end:ext-pkix-attribute-use]
+            reparsed shouldBe name
+        }
+        "decodes into its own type from a string" {
+            Name.fromString("CN=Alice,BADGE=A-123").relativeDistinguishedNames.flatMap { it.attrsAndValues }
+                .contains(BadgeNumber("A-123")) shouldBe true
+        }
+        "encodes to its string alias" {
+            Name.fromString("CN=Alice,BADGE=A-123").toRfc2253String() shouldBe "CN=Alice,BADGE=A-123"
+        }
     }
 
-    test("ext-pkix-othername: a custom OtherName") {
-        Signum.installPkix()
-        // --8<-- [start:ext-pkix-othername-register]
-        ServiceLoader.register<OtherNameAsn1Provider>(PlateNameProvider)
-        // --8<-- [end:ext-pkix-othername-register]
-        // --8<-- [start:ext-pkix-othername-use]
-        val name: GeneralName = PlateName("W-1234 AB")
-        val der = name.asn1.toDer()
-        val decoded = GeneralName.fromAsn1(der)
-        // --8<-- [end:ext-pkix-othername-use]
-        decoded shouldBe name
-        decoded.sourceFormat shouldNotBe "<no source>"
-        name.sourceFormat shouldBe "<no source>"
-        decoded.asn1.toDer().toList() shouldBe der.toList()
+    "A registered custom OtherName" - {
+        "decodes from DER to the value it was encoded from" {
+            Signum.installPkix()
+            // --8<-- [start:ext-pkix-othername-register]
+            ServiceLoader.register<OtherNameAsn1Provider>(PlateNameProvider)
+            // --8<-- [end:ext-pkix-othername-register]
+            // --8<-- [start:ext-pkix-othername-use]
+            val name: GeneralName = PlateName("W-1234 AB")
+            val der = name.asn1.toDer()
+            val decoded = GeneralName.fromAsn1(der)
+            // --8<-- [end:ext-pkix-othername-use]
+            decoded shouldBe name
+        }
+        "keeps its DER source when decoded" {
+            GeneralName.fromAsn1(plateName().asn1.toDer()).sourceFormat shouldNotBe "<no source>"
+        }
+        "has no source when constructed" {
+            plateName().sourceFormat shouldBe "<no source>"
+        }
+        "re-encodes to the DER it was decoded from" {
+            val der = plateName().asn1.toDer()
+            GeneralName.fromAsn1(der).asn1.toDer().toList() shouldBe der.toList()
+        }
     }
 }

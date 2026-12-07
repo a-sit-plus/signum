@@ -6,18 +6,20 @@ import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.digest.digest
 import at.asitplus.signum.indispensable.mac.HMAC
 import at.asitplus.signum.indispensable.mac.mac
-import de.infix.testBalloon.framework.core.testSuite
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.matrixConfig
+import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
 
-val DigestMacExamples by testSuite {
-    test("supreme-digest") {
+val DigestMacExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
+    "SHA-256 of \"abc\" matches the FIPS 180-2 example" {
         // --8<-- [start:supreme-digest]
     /* (1)! */ val digest = Digest.SHA256.digest("abc".encodeToByteArray())
     /* (2)! */ digest.toHexString() shouldBe "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         // --8<-- [end:supreme-digest]
     }
 
-    test("supreme-hmac") {
+    "HMAC-SHA256 matches RFC 4231 test case 2" {
         // --8<-- [start:supreme-hmac]
     /* (1)! */ val key = "Jefe".encodeToByteArray()
     /* (2)! */ val message = "what do ya want for nothing?".encodeToByteArray()

@@ -24,10 +24,13 @@ import at.asitplus.signum.indispensable.pki.validate.CertificateValidator
 import at.asitplus.signum.indispensable.sign.Signer
 import at.asitplus.signum.indispensable.sign.sign
 import at.asitplus.signum.supreme.installSupreme
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.matrixConfig
+import at.asitplus.testballoon.matrix.matrixSuite
 import com.ionspin.kotlin.bignum.integer.BigInteger
-import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.time.Instant
 
 private val validFrom = Instant.parse("2025-01-01T00:00:00Z")
@@ -59,44 +62,81 @@ private suspend fun createChain(leafExtensions: List<at.asitplus.signum.indispen
     return listOf(leaf, ca)
 }
 
+private suspend fun acceptedChain() = createChain(listOf(BasicConstraints(ca = false), KeyUsage(UsageBit.DIGITAL_SIGNATURE)))
+private suspend fun rejectedChain() = createChain(listOf(BasicConstraints(ca = false)))
+
+/** The validator of the example, for the checks that are not part of the snippet. */
+@OptIn(ExperimentalPkiApi::class)
+private class ExtensionRequiringValidator(private val required: ObjectIdentifier) : CertificateValidator {
+    override suspend fun check(currCert: Certificate): Set<ObjectIdentifier> {
+        val extension = currCert.tbsCertificate.extensions.firstOrNull { it.oid == required }
+            ?: throw CertificateException("Certificate lacks the required extension $required")
+        return if (extension.critical) setOf(required) else emptySet()
+    }
+}
+
+/** Validates [chain] against its own root with a validator that requires KeyUsage, as the example does. */
+@OptIn(ExperimentalPkiApi::class)
+private suspend fun validateRequiringKeyUsage(chain: List<Certificate>): Map<Certificate, Set<ObjectIdentifier>> {
+    val anchor = TrustAnchor.Certificate(chain.root)
+    return ExtensionRequiringValidator(KeyUsage.oid).validate(
+        anchoredChain = AnchoredCertificateChain(chain, anchor),
+        context = CertificateValidationContext(date = validationDate, trustAnchors = setOf(anchor)),
+    )
+}
+
 /** A tiny custom [CertificateValidator], run through its default `validate`. Signum ships no chain validator. */
-val CertificateValidatorExamples by testSuite {
-    test("A custom validator that requires an extension accepts and rejects certificates") {
-        Signum.installSupreme()
-        Signum.installPkix()
+val CertificateValidatorExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
+    Signum.installSupreme()
+    Signum.installPkix()
 
-        val accepted = createChain(listOf(BasicConstraints(ca = false), KeyUsage(UsageBit.DIGITAL_SIGNATURE)))
-        val rejected = createChain(listOf(BasicConstraints(ca = false)))
+    "A custom validator that requires KeyUsage" - {
+        "accepts a chain that carries it and rejects one that lacks it" {
+            val accepted = acceptedChain()
+            val rejected = rejectedChain()
 
-        // --8<-- [start:pkix-validator-custom]
-    /* (1)! */ @OptIn(ExperimentalPkiApi::class)
-        class RequiresExtension(private val required: ObjectIdentifier) : CertificateValidator {
-        /* (2)! */ override suspend fun check(currCert: Certificate): Set<ObjectIdentifier> {
-            /* (3)! */ val extension = currCert.tbsCertificate.extensions.firstOrNull { it.oid == required }
-                    ?: throw CertificateException("Certificate lacks the required extension $required")
-            /* (4)! */ return if (extension.critical) setOf(required) else emptySet()
+            // --8<-- [start:pkix-validator-custom]
+        /* (1)! */ @OptIn(ExperimentalPkiApi::class)
+            class RequiresExtension(private val required: ObjectIdentifier) : CertificateValidator {
+            /* (2)! */ override suspend fun check(currCert: Certificate): Set<ObjectIdentifier> {
+                /* (3)! */ val extension = currCert.tbsCertificate.extensions.firstOrNull { it.oid == required }
+                        ?: throw CertificateException("Certificate lacks the required extension $required")
+                /* (4)! */ return if (extension.critical) setOf(required) else emptySet()
+                }
+            }
+
+        /* (5)! */ val validator = RequiresExtension(KeyUsage.oid)
+
+        /* (6)! */ suspend fun run(chain: List<Certificate>): Map<Certificate, Set<ObjectIdentifier>> {
+            /* (7)! */ val anchor = TrustAnchor.Certificate(chain.root)
+                @OptIn(ExperimentalPkiApi::class)
+            /* (8)! */ return validator.validate(
+                    anchoredChain = AnchoredCertificateChain(chain, anchor),
+                    context = CertificateValidationContext(date = validationDate, trustAnchors = setOf(anchor)),
+                )
+            }
+
+        /* (9)! */ val processed = run(accepted)
+        /* (10)! */ val failure = runCatching { run(rejected) }.exceptionOrNull()
+            // --8<-- [end:pkix-validator-custom]
+            processed.keys.toSet() shouldBe accepted.toSet()
+            failure.shouldBeInstanceOf<CertificateException>()
+        }
+        "reports the critical KeyUsage of every certificate as processed" {
+            validateRequiringKeyUsage(acceptedChain()).values.toSet() shouldBe setOf(setOf(KeyUsage.oid))
+        }
+        "on a chain that lacks it" - {
+            "throws a CertificateException" {
+                shouldThrow<CertificateException> { validateRequiringKeyUsage(rejectedChain()) }
+            }
+            "names the leaf, which is last on the validation path from the trust anchor" {
+                shouldThrow<CertificateException> { validateRequiringKeyUsage(rejectedChain()) }
+                    .certificateIndex shouldBe 1
+            }
+            "says that the extension is missing" {
+                shouldThrow<CertificateException> { validateRequiringKeyUsage(rejectedChain()) }
+                    .message?.contains("lacks the required extension") shouldBe true
             }
         }
-
-    /* (5)! */ val validator = RequiresExtension(KeyUsage.oid)
-
-    /* (6)! */ suspend fun run(chain: List<Certificate>): Map<Certificate, Set<ObjectIdentifier>> {
-        /* (7)! */ val anchor = TrustAnchor.Certificate(chain.root)
-            @OptIn(ExperimentalPkiApi::class)
-        /* (8)! */ return validator.validate(
-                anchoredChain = AnchoredCertificateChain(chain, anchor),
-                context = CertificateValidationContext(date = validationDate, trustAnchors = setOf(anchor)),
-            )
-        }
-
-    /* (9)! */ val processed = run(accepted)
-    /* (10)! */ val failure = runCatching { run(rejected) }.exceptionOrNull()
-        // --8<-- [end:pkix-validator-custom]
-        processed.keys.toSet() shouldBe accepted.toSet()
-        processed.values.toSet() shouldBe setOf(setOf(KeyUsage.oid))
-        val rejection = failure as CertificateException
-        rejection.certificateIndex shouldBe 1 // the validation path starts at the trust anchor, so the leaf is last
-        rejection.message?.contains("lacks the required extension") shouldBe true
-        shouldThrow<CertificateException> { run(rejected) }
     }
 }

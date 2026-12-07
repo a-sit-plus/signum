@@ -496,6 +496,9 @@ leaves the private key behind, like every other member `JsonWebKey` does not mod
     algorithms instead of `JsonWebAlgorithm.UNKNOWN`. A key decoded before installation is therefore not equal to the
     same key decoded after it. Install at startup and the problem never arises.
 
+[Dual-Signed JWS](examples.md#dual-signed-jws-es384-plus-ml-dsa-65) puts all of this to work: an ES384 and an
+ML-DSA-65 signature in one general JWS, both keys in one JWKS.
+
 ## JWE Scope
 
 _Indispensable Josef_ models and parses JWEs: `JweHeader` (including `epk`, `apu` and `apv`), the `JweAlgorithm` and

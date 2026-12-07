@@ -67,7 +67,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * `SignatureAlgorithm.verifierFor`, `SpecializedSignatureAlgorithm.verifierFor`, `Signer.makeVerifier` and the deprecated `platformVerifierFor` are `suspend`, as are the new `Certificate.verifier`, `TbsCertificate.verifier` and `CertificationRequest.verifier`
     * Provider interface functions, such as `InMemoryKeysProvider.createSignerForKey` and `SignatureVerifierProvider.verifierFor`, are `suspend`
     * Supreme: `Encryptor.encrypt` (asymmetric) is `suspend`, like `Decryptor.decrypt`
-* Support coroutine cancellation when signing (from [#474](https://github.com/a-sit-plus/signum/pull/474) by AlonsoFloo):
+* Support coroutine cancellation when signing, from [#474](https://github.com/a-sit-plus/signum/pull/474) (thanks to [@AlonsoFloo](https://github.com/AlonsoFloo)):
     * Indispensable exposes `kotlinx-coroutines-core` as an API dependency on all targets
     * Android Keystore: cancelling `sign`, `keyAgreement` or `trySetupUninterruptedSigning` dismisses an open biometric prompt
     * iOS Keychain: cancelling `sign`, `keyAgreement` or `trySetupUninterruptedSigning` dismisses an open unlock prompt and throws `CancellationException`, not `UnlockFailed`; the cancelled authentication context is not reused
@@ -250,7 +250,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Remove `X509SignatureAlgorithm`, `X509SignatureAlgorithmDescription` and `DataIntegrityAlgorithm`. Use `SignatureAlgorithm` directly, with `.asn1` and `SignatureAlgorithm.fromAsn1(…)`
     * `Digest`, `HMAC`, `HKDF` and `PBKDF2` are no longer enums; `Digest` is an interface with `WellKnownDigest` for the built-ins, and `MessageAuthenticationCode` and `KDF` are open interfaces. Constants such as `Digest.SHA256`, `HMAC.SHA256` and `HKDF.SHA256` still compile, but `values()`, `ordinal` and exhaustive `when` are gone
     * `ECCurve` is an interface (built-ins via `ECCurve.SECP_256_R_1` etc.). The point API of the sealed class `ECPoint` moves to `ShortWeierstrassCurve.Point`; `ECPoint` is a marker interface
-    * `SymmetricEncryptionAlgorithm<A, I, K>` becomes `SymmetricEncryptionAlgorithm<A, I>`, and `SymmetricKey` and `SealedBox` take the algorithm type as their only type parameter; `KeyType` has been removed
+    * `SymmetricEncryptionAlgorithm<A, I, K>` becomes `SymmetricEncryptionAlgorithm<A, I>`, and `SymmetricKey` and `SealedBox` take the algorithm type as their only type parameter; `KeyType` has been removed, from [#401](https://github.com/a-sit-plus/signum/pull/401) (thanks to [@kyay10](https://github.com/kyay10))
     * Remove `CryptoException`; `UnsupportedCryptoException` now extends `UnsupportedOperationException` and `CryptoOperationFailed` extends `RuntimeException`
     * PKCS#1, SEC1 and PKCS#8 encodings move behind `.asn1` and `fromAsn1` (e.g. `RsaPublicKey.fromAsn1.PKCS1(…)`, `rsaKey.asn1.pkcs1`, `EcdsaPrivateKey.fromAsn1.SEC1(…)`, `ecKey.asn1.sec1`), replacing `fromPKCS1encoded`, `pkcsEncoded`, `asPKCS1`, `FromPKCS1`, `asSEC1`, `FromSEC1`, `asPKCS8` and `FromPKCS8`. The `encodeCurve` and `encodePublicKey` flags of EC private keys are removed, and so are `CryptoSignature.x509Encoded` and `fromX509Encoded`
     * JCA conversions return values directly: `toCryptoPublicKey()` and `toCryptoPrivateKey()` on JCA keys become `toPublicKey()` and `toPrivateKey()` (deprecated aliases remain), and the `getJcaPublicKey()` and `fromJcaPublicKey(…)` aliases are removed
@@ -311,7 +311,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * kotlinx.io 0.9.3
     * bignum 0.4.0
     * New: awesn1 0.10.1; cidre 0.4.0 and uri-kmp 0.0.21 (API dependencies of `indispensable-pkix`)
-* COSE messages modeled after _Indispensable Josef_ (**breaking**), building on Srdjan Stjepanovic's contributions in PRs [#506](https://github.com/a-sit-plus/signum/pull/506) and [#507](https://github.com/a-sit-plus/signum/pull/507)
+* COSE messages modeled after _Indispensable Josef_ (**breaking**), building on PRs [#506](https://github.com/a-sit-plus/signum/pull/506) and [#507](https://github.com/a-sit-plus/signum/pull/507) (thanks to [@StjepanovicSrdjan](https://github.com/StjepanovicSrdjan))
     * `CoseHeader` is an interface. Applications define one annotated model per header, covering both buckets; reusable `X5ChainSerializer` and `CriticalHeadersSerializer` handle special properties. `EmptyCoseHeader` is the header without parameters
     * Add `CoseHeaderWrapped<H>`, mirroring `JwsHeaderWrapped`: a header with the labels placed in the unprotected bucket (`unprotectedLabels`); `fromParts` decodes the union of received buckets
     * Add raw messages `CoseSign1.Raw`, `CoseMac0.Raw` and `CoseSign.Raw` (with `CoseSign.SignatureRaw`), which hold unprotected headers as `CborRaw`. `Raw(bytes)` (accepting an outer COSE tag) and `encodeToByteArray()` round-trip to equal messages: protected headers, payload and signatures or tag stay verbatim, unprotected headers are written as received, unprotected parameters no model declares included; `getPayload()` decodes the payload

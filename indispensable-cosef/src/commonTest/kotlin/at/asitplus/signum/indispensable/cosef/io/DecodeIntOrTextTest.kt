@@ -1,5 +1,8 @@
+@file:OptIn(SignumInternals::class)
+
 package at.asitplus.signum.indispensable.cosef.io
 
+import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.indispensable.cosef.CoseIdentifier
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow

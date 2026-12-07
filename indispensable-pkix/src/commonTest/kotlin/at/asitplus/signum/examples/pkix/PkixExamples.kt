@@ -28,14 +28,31 @@ import at.asitplus.signum.indispensable.pki.x500.IPAddressName
 import at.asitplus.signum.indispensable.pki.x500.RFC822Name
 import at.asitplus.signum.indispensable.pki.x500.RegisteredIDName
 import at.asitplus.signum.indispensable.pki.x500.UriName
-import de.infix.testBalloon.framework.core.testSuite
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.matrixConfig
+import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 
+/** The general names of the general names example, decoded from their SubjectAlternativeName. */
+private fun decodedGeneralNames() = CertificateExtension.fromAsn1(
+    SubjectAlternativeName(listOf(
+        DNSName("www.example.com"),
+        RFC822Name("admin@example.com"),
+        UriName("https://example.com/device"),
+        IPAddressName.fromString("192.0.2.10"),
+        IPAddressName.fromString("2001:db8::/32"),
+        DirectoryName(Name.fromString("CN=Example Device,O=Example PKI")),
+        RegisteredIDName(ObjectIdentifier("1.2.3.4")),
+    )).asn1.toDer()
+).shouldBeInstanceOf<SubjectAlternativeName>().generalNames
+
 /** General documentation snippets for `indispensable-pkix.md`. */
-val PkixExamples by testSuite {
-    test("Installing PKIX makes extensions decode into typed classes") {
+val PkixExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
+    Signum.installPkix()
+
+    "Installing PKIX makes extensions decode into typed classes" {
         // --8<-- [start:pkix-install]
     /* (1)! */ Signum.installPkix()
 
@@ -44,7 +61,7 @@ val PkixExamples by testSuite {
         extension.shouldBeInstanceOf<BasicConstraints>().ca shouldBe true
     }
 
-    test("Typed extensions are read from a certificate") {
+    "Typed extensions are read from a certificate, absent ones as null" {
         // --8<-- [start:pkix-ext-read]
     /* (1)! */ val leaf = Certificate.fromAsn1.list(foreignChainPem).toList().leaf
 
@@ -57,87 +74,123 @@ val PkixExamples by testSuite {
         basicConstraints shouldBe null
     }
 
-    test("A typed extension is built from its fields and encoded") {
-        // --8<-- [start:pkix-ext-build]
-    /* (1)! */ val constraints = BasicConstraints(ca = true, pathLenConstraint = 2u)
-    /* (2)! */ val der = constraints.asn1.toDer()
+    "A BasicConstraints extension built from its fields" - {
+        "decodes to an equal extension" {
+            // --8<-- [start:pkix-ext-build]
+        /* (1)! */ val constraints = BasicConstraints(ca = true, pathLenConstraint = 2u)
+        /* (2)! */ val der = constraints.asn1.toDer()
 
-    /* (3)! */ val parsed = CertificateExtension.fromAsn1(der)
-        // --8<-- [end:pkix-ext-build]
-        parsed shouldBe constraints
-        constraints.critical shouldBe true
-        parsed.shouldBeInstanceOf<BasicConstraints>().pathLenConstraint shouldBe 2u
+        /* (3)! */ val parsed = CertificateExtension.fromAsn1(der)
+            // --8<-- [end:pkix-ext-build]
+            parsed shouldBe constraints
+        }
+        "keeps its path length through encoding" {
+            CertificateExtension.fromAsn1(BasicConstraints(ca = true, pathLenConstraint = 2u).asn1.toDer())
+                .shouldBeInstanceOf<BasicConstraints>().pathLenConstraint shouldBe 2u
+        }
+        "is critical" {
+            BasicConstraints(ca = true, pathLenConstraint = 2u).critical shouldBe true
+        }
     }
 
-    test("Distinguished names are parsed from and written as RFC 2253 strings") {
-        // --8<-- [start:pkix-dn-rfc2253]
-    /* (1)! */ val name = Name.fromString("CN=Example Issuing CA,O=Example PKI,C=AT")
+    "A distinguished name parsed from an RFC 2253 string" - {
+        "yields its string, its common name and its country" {
+            // --8<-- [start:pkix-dn-rfc2253]
+        /* (1)! */ val name = Name.fromString("CN=Example Issuing CA,O=Example PKI,C=AT")
 
-    /* (2)! */ val rfc2253 = name.toRfc2253String()
-    /* (3)! */ val commonName = name.commonNames.single().text
-    /* (4)! */ val country = name.relativeDistinguishedNames.first().attrsAndValues.single()
-        // --8<-- [end:pkix-dn-rfc2253]
-        rfc2253 shouldBe "CN=Example Issuing CA,O=Example PKI,C=AT"
-        commonName shouldBe "Example Issuing CA"
-        country.shouldBeInstanceOf<Country>().text shouldBe "AT"
-        name shouldBe Name(listOf(
-            RelativeDistinguishedName(Country("AT")),
-            RelativeDistinguishedName(Organization("Example PKI")),
-            RelativeDistinguishedName(CommonName("Example Issuing CA")),
-        ))
+        /* (2)! */ val rfc2253 = name.toRfc2253String()
+        /* (3)! */ val commonName = name.commonNames.single().text
+        /* (4)! */ val country = name.relativeDistinguishedNames.first().attrsAndValues.single()
+            // --8<-- [end:pkix-dn-rfc2253]
+            rfc2253 shouldBe "CN=Example Issuing CA,O=Example PKI,C=AT"
+            commonName shouldBe "Example Issuing CA"
+            country.shouldBeInstanceOf<Country>().text shouldBe "AT"
+        }
+        "equals the name built from the same attributes" {
+            Name.fromString("CN=Example Issuing CA,O=Example PKI,C=AT") shouldBe Name(listOf(
+                RelativeDistinguishedName(Country("AT")),
+                RelativeDistinguishedName(Organization("Example PKI")),
+                RelativeDistinguishedName(CommonName("Example Issuing CA")),
+            ))
+        }
     }
 
-    test("General names are typed") {
-        // --8<-- [start:pkix-generalnames]
-    /* (1)! */ val names = listOf(
-            DNSName("www.example.com"),
-            RFC822Name("admin@example.com"),
-            UriName("https://example.com/device"),
-        /* (2)! */ IPAddressName.fromString("192.0.2.10"),
-            IPAddressName.fromString("2001:db8::/32"),
-        /* (3)! */ DirectoryName(Name.fromString("CN=Example Device,O=Example PKI")),
-            RegisteredIDName(ObjectIdentifier("1.2.3.4")),
-        )
-    /* (4)! */ val subjectAlternativeName = SubjectAlternativeName(names)
+    "General names in a SubjectAlternativeName" - {
+        "decode to their own types" {
+            // --8<-- [start:pkix-generalnames]
+        /* (1)! */ val names = listOf(
+                DNSName("www.example.com"),
+                RFC822Name("admin@example.com"),
+                UriName("https://example.com/device"),
+            /* (2)! */ IPAddressName.fromString("192.0.2.10"),
+                IPAddressName.fromString("2001:db8::/32"),
+            /* (3)! */ DirectoryName(Name.fromString("CN=Example Device,O=Example PKI")),
+                RegisteredIDName(ObjectIdentifier("1.2.3.4")),
+            )
+        /* (4)! */ val subjectAlternativeName = SubjectAlternativeName(names)
 
-    /* (5)! */ val decoded = CertificateExtension.fromAsn1(subjectAlternativeName.asn1.toDer())
-            .shouldBeInstanceOf<SubjectAlternativeName>()
-        // --8<-- [end:pkix-generalnames]
-        decoded.generalNames.map { it::class } shouldBe names.map { it::class }
-        decoded.generalNames.filterIsInstance<DNSName>().single().value shouldBe "www.example.com"
-        decoded.generalNames.filterIsInstance<RFC822Name>().single().value shouldBe "admin@example.com"
-        decoded.generalNames.filterIsInstance<RegisteredIDName>().single().value shouldBe ObjectIdentifier("1.2.3.4")
+        /* (5)! */ val decoded = CertificateExtension.fromAsn1(subjectAlternativeName.asn1.toDer())
+                .shouldBeInstanceOf<SubjectAlternativeName>()
+            // --8<-- [end:pkix-generalnames]
+            decoded.generalNames.map { it::class } shouldBe names.map { it::class }
+        }
+        "keep the value of a DNS name" {
+            decodedGeneralNames().filterIsInstance<DNSName>().single().value shouldBe "www.example.com"
+        }
+        "keep the value of an RFC 822 name" {
+            decodedGeneralNames().filterIsInstance<RFC822Name>().single().value shouldBe "admin@example.com"
+        }
+        "keep the value of a registered ID" {
+            decodedGeneralNames().filterIsInstance<RegisteredIDName>().single().value shouldBe ObjectIdentifier("1.2.3.4")
+        }
     }
 
-    test("Names that mean the same are equal, whether built or decoded") {
-        // --8<-- [start:pkix-san-equality]
-    /* (1)! */ val built = SubjectAlternativeName(listOf(DNSName("www.example.com"), IPAddressName.fromString("192.0.2.10")))
-    /* (2)! */ val decoded = CertificateExtension.fromAsn1(built.asn1.toDer())
+    "Names that mean the same" - {
+        "are equal, whether built or decoded" {
+            // --8<-- [start:pkix-san-equality]
+        /* (1)! */ val built = SubjectAlternativeName(listOf(DNSName("www.example.com"), IPAddressName.fromString("192.0.2.10")))
+        /* (2)! */ val decoded = CertificateExtension.fromAsn1(built.asn1.toDer())
 
-    /* (3)! */ val equal = decoded == built
-    /* (4)! */ val sameNames = decoded.shouldBeInstanceOf<SubjectAlternativeName>().generalNames == built.generalNames
-        // --8<-- [end:pkix-san-equality]
-        equal shouldBe true
-        sameNames shouldBe true
-        decoded.hashCode() shouldBe built.hashCode()
-        DNSName("www.example.com") shouldNotBe DNSName("example.com")
-        DNSName("example.com") shouldNotBe RFC822Name("example.com")
+        /* (3)! */ val equal = decoded == built
+        /* (4)! */ val sameNames = decoded.shouldBeInstanceOf<SubjectAlternativeName>().generalNames == built.generalNames
+            // --8<-- [end:pkix-san-equality]
+            equal shouldBe true
+            sameNames shouldBe true
+        }
+        "have equal hash codes, whether built or decoded" {
+            val built = SubjectAlternativeName(listOf(DNSName("www.example.com"), IPAddressName.fromString("192.0.2.10")))
+            CertificateExtension.fromAsn1(built.asn1.toDer()).hashCode() shouldBe built.hashCode()
+        }
     }
 
-    test("Unknown extensions are retained and encode to the bytes they came from") {
-        // --8<-- [start:pkix-unknown-retained]
-    /* (1)! */ val der = "300d06042a0304630101ff04023000".hexToByteArray()
+    "Names that differ" - {
+        "in their value are not equal" {
+            DNSName("www.example.com") shouldNotBe DNSName("example.com")
+        }
+        "in their type are not equal" {
+            DNSName("example.com") shouldNotBe RFC822Name("example.com")
+        }
+    }
 
-    /* (2)! */ val extension = CertificateExtension.fromAsn1(der)
-    /* (3)! */ val oid = extension.oid
-        val critical = extension.critical
-    /* (4)! */ val reencoded = extension.asn1.toDer()
-    /* (5)! */ reencoded shouldBe der
-        // --8<-- [end:pkix-unknown-retained]
-        @OptIn(SignumInternals::class)
-        extension.shouldBeInstanceOf<CertificateExtension.Unknown>()
-        oid shouldBe ObjectIdentifier("1.2.3.4.99")
-        critical shouldBe true
-        reencoded.toList() shouldBe der.toList()
+    "An unknown extension" - {
+        "is retained with its OID and criticality and encodes to the bytes it came from" {
+            // --8<-- [start:pkix-unknown-retained]
+        /* (1)! */ val der = "300d06042a0304630101ff04023000".hexToByteArray()
+
+        /* (2)! */ val extension = CertificateExtension.fromAsn1(der)
+        /* (3)! */ val oid = extension.oid
+            val critical = extension.critical
+        /* (4)! */ val reencoded = extension.asn1.toDer()
+        /* (5)! */ reencoded shouldBe der
+            // --8<-- [end:pkix-unknown-retained]
+            oid shouldBe ObjectIdentifier("1.2.3.4.99")
+            critical shouldBe true
+            reencoded.toList() shouldBe der.toList()
+        }
+        "is kept as an unknown extension" {
+            @OptIn(SignumInternals::class)
+            CertificateExtension.fromAsn1("300d06042a0304630101ff04023000".hexToByteArray())
+                .shouldBeInstanceOf<CertificateExtension.Unknown>()
+        }
     }
 }

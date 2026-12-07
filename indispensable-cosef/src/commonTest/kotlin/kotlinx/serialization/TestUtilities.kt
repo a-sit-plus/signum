@@ -3,8 +3,11 @@
  * Adapted from kotlinx.serialization v1.13.0 (formats/cbor/commonTest) for Signum.
  */
 
+@file:OptIn(SignumInternals::class)
+
 package kotlinx.serialization
 
+import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.signum.indispensable.cosef.io.structuredCose
 import kotlinx.serialization.cbor.*

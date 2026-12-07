@@ -110,7 +110,7 @@ the `demoapp` composite build when it was applied to every module.
 `coseCompliantSerializer` is backed by `StructuredCose`, which wraps kotlinx-serialization-cbor's decoder and encoder
 through interface delegation (`indispensable-cosef`, `cosef/io/StructuredCose.kt`). The public API types
 `coseCompliantSerializer` as a plain `BinaryFormat`, so that it can switch to kotlinx's own structured CBOR once a
-release ships it: keep `StructuredCose` and its `cbor` internal. Delegation forwards members that a new
+release ships it: keep `StructuredCose` behind `@SignumInternals` and `structuredCose` internal. Delegation forwards members that a new
 kotlinx release adds, so the build keeps compiling even when such a member silently bypasses the wrapper. When bumping
 kotlinx-serialization, diff `Decoder`, `CompositeDecoder`, `Encoder`, `CompositeEncoder`, `CborDecoder` and
 `CborEncoder` in the published API dumps (`core/api/kotlinx-serialization-core.api`,

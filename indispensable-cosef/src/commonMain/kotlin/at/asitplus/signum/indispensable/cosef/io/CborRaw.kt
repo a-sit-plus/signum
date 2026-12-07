@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.cosef.io
 
+import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.indispensable.cosef.io.CborRawParser.MAJOR_TAG
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -182,7 +183,7 @@ class CborRaw private constructor(
      * @throws SerializationException if decoding fails
      */
     fun <T> decodeAs(deserializer: DeserializationStrategy<T>): T =
-        structuredCose.decodeFromView(deserializer, view)
+        @OptIn(SignumInternals::class) structuredCose.decodeFromView(deserializer, view)
 
     /** Encoding equality: compares the exact [encoded] bytes, not the semantic value. */
     override fun equals(other: Any?): Boolean =

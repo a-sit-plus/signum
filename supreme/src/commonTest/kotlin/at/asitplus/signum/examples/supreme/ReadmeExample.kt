@@ -9,22 +9,32 @@ import at.asitplus.signum.indispensable.sign.makeVerifier
 import at.asitplus.signum.indispensable.sign.sign
 import at.asitplus.signum.indispensable.sign.signature
 import at.asitplus.signum.indispensable.sign.verify
-import de.infix.testBalloon.framework.core.testSuite
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.matrixConfig
+import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 
-val ReadmeExample by testSuite {
-    test("ephemeral signer: sign and verify") {
-        // --8<-- [start:readme-slice]
-    /* (1)! */ val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
-    /* (2)! */ val data = "Hello, Signum!".encodeToByteArray()
+val ReadmeExample by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
+    "A signature by an ephemeral P-384 signer" - {
+        "verifies over the signed data" {
+            // --8<-- [start:readme-slice]
+        /* (1)! */ val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
+        /* (2)! */ val data = "Hello, Signum!".encodeToByteArray()
 
-    /* (3)! */ val signature = signer.sign(data).signature
+        /* (3)! */ val signature = signer.sign(data).signature
 
-    /* (4)! */ val verifier = signer.makeVerifier()
-    /* (5)! */ val result = verifier.verify(data, signature) // throws InvalidSignature if it does not match
-        // --8<-- [end:readme-slice]
-        result shouldBe SignatureVerifier.Success
-        shouldThrow<InvalidSignature> { verifier.verify("Hello, Mallory!".encodeToByteArray(), signature) }
+        /* (4)! */ val verifier = signer.makeVerifier()
+        /* (5)! */ val result = verifier.verify(data, signature) // throws InvalidSignature if it does not match
+            // --8<-- [end:readme-slice]
+            result shouldBe SignatureVerifier.Success
+        }
+        "fails verification over other data" {
+            val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
+            val signature = signer.sign("Hello, Signum!".encodeToByteArray()).signature
+            shouldThrow<InvalidSignature> {
+                signer.makeVerifier().verify("Hello, Mallory!".encodeToByteArray(), signature)
+            }
+        }
     }
 }

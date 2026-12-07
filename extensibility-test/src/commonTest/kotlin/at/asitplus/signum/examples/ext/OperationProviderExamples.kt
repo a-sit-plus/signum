@@ -24,7 +24,9 @@ import at.asitplus.signum.indispensable.misc.BitLength
 import at.asitplus.signum.indispensable.misc.bit
 import at.asitplus.signum.indispensable.misc.bytes
 import at.asitplus.signum.supreme.installSupreme
-import de.infix.testBalloon.framework.core.testSuite
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.matrixConfig
+import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 
@@ -106,7 +108,7 @@ fun registerProviders() {
 }
 // --8<-- [end:ext-register-order]
 
-val OperationProviderExamples by testSuite {
+val OperationProviderExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
     Signum.installSupreme()
     registerProviders()
     ServiceLoader.register<Asn1DigestAlgorithmProvider>(XorDigestProvider)
@@ -115,17 +117,21 @@ val OperationProviderExamples by testSuite {
     ServiceLoader.register<MessageAuthenticationCodeOperationProvider>(XorMacProvider)
     ServiceLoader.register<KDFOperationProvider>(RepeatingKdfProvider)
 
-    test("ext-digest-provider: a custom digest with ASN.1 mapping and operation") {
-        // --8<-- [start:ext-digest-use]
-        val digest = XorDigest.digest(byteArrayOf(0x0f, 0x33, 0x01))
-        val roundTrip = Digest.fromAsn1(XorDigest.asn1.toDer())
-        // --8<-- [end:ext-digest-use]
-        digest.toList() shouldBe listOf(0x3d.toByte())
-        roundTrip shouldBe XorDigest
-        Digest.SHA256.digest("abc".encodeToByteArray()).size shouldBe 32
+    "A custom digest" - {
+        "digests data and round-trips through ASN.1" {
+            // --8<-- [start:ext-digest-use]
+            val digest = XorDigest.digest(byteArrayOf(0x0f, 0x33, 0x01))
+            val roundTrip = Digest.fromAsn1(XorDigest.asn1.toDer())
+            // --8<-- [end:ext-digest-use]
+            digest.toList() shouldBe listOf(0x3d.toByte())
+            roundTrip shouldBe XorDigest
+        }
+        "leaves the built-in digests working" {
+            Digest.SHA256.digest("abc".encodeToByteArray()).size shouldBe 32
+        }
     }
 
-    test("ext-mac-provider: a custom MAC with ASN.1 mapping and operation") {
+    "A custom MAC computes tags and round-trips through ASN.1" {
         // --8<-- [start:ext-mac-use]
         val tag = XorMac.mac(byteArrayOf(0x55), byteArrayOf(0x0f, 0x33))
         val roundTrip = MessageAuthenticationCode.fromAsn1(XorMac.asn1.toDer())
@@ -134,18 +140,22 @@ val OperationProviderExamples by testSuite {
         roundTrip shouldBe XorMac
     }
 
-    test("ext-kdf-provider: a custom KDF operation") {
-        // --8<-- [start:ext-kdf-use]
-        val key = RepeatingKdf.deriveKey(salt = byteArrayOf(1, 2), ikm = byteArrayOf(3), derivedKeyLength = 5.bytes)
-        // --8<-- [end:ext-kdf-use]
-        key.toList() shouldBe listOf<Byte>(1, 2, 3, 1, 2)
-        val failure = shouldThrow<UnsupportedCryptoException> {
-            RepeatingKdf.deriveKey(byteArrayOf(), byteArrayOf(), 1.bytes)
+    "A custom KDF" - {
+        "derives keys" {
+            // --8<-- [start:ext-kdf-use]
+            val key = RepeatingKdf.deriveKey(salt = byteArrayOf(1, 2), ikm = byteArrayOf(3), derivedKeyLength = 5.bytes)
+            // --8<-- [end:ext-kdf-use]
+            key.toList() shouldBe listOf<Byte>(1, 2, 3, 1, 2)
         }
-        (failure.suppressedExceptions.single() is IllegalArgumentException) shouldBe true
+        "reports a failed derivation with the provider's exception suppressed" {
+            val failure = shouldThrow<UnsupportedCryptoException> {
+                RepeatingKdf.deriveKey(byteArrayOf(), byteArrayOf(), 1.bytes)
+            }
+            (failure.suppressedExceptions.single() is IllegalArgumentException) shouldBe true
+        }
     }
 
-    test("ext-register-order: later registrations win, declining providers fall through") {
+    "Later registrations win, declining providers fall through" {
         // --8<-- [start:ext-register-order-use]
     /* (1)! */ val preferred = PreferredKdf.deriveKey(byteArrayOf(0), byteArrayOf(0), 2.bytes)
     /* (2)! */ val fallback = FallbackOnlyKdf.deriveKey(byteArrayOf(0), byteArrayOf(0), 2.bytes)

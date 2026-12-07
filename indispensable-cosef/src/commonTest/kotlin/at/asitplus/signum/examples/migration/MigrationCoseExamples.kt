@@ -24,7 +24,9 @@ import at.asitplus.signum.indispensable.sign.verifierFor
 import at.asitplus.signum.indispensable.sign.verify
 import at.asitplus.signum.indispensable.toPublicKey
 import at.asitplus.signum.supreme.installSupreme
-import de.infix.testBalloon.framework.core.testSuite
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.matrixConfig
+import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.cbor.CborLabel
@@ -61,41 +63,60 @@ import kotlinx.serialization.encodeToByteArray
     ) : CwtClaims
 // --8<-- [end:migration-cwt-claims]
 
-val MigrationCoseExamples by testSuite {
+private val helloPayload = "hello COSE".encodeToByteArray()
+
+/** The encoded COSE_Sign1 of the signing example, with the given [signer]. */
+private suspend fun signedHello(signer: Signer): ByteArray =
+    CoseSigner(signer).sign1(
+        header = ExampleHeader(algorithm = CoseAlgorithm.Signature.ES256),
+        payload = helloPayload,
+    ).encodeToByteArray()
+
+private val mdlDocType = coseCompliantSerializer.encodeToByteArray(mapOf("docType" to "org.iso.18013.5.1.mDL"))
+
+val MigrationCoseExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
     Signum.installSupreme()
 
-    test("create and verify COSE_Sign1") {
-        val signer = Signer.Ephemeral { ec { } }
-        val publicKey = signer.publicKey
-        val payload = "hello COSE".encodeToByteArray()
-        val protectedHeader = ExampleHeader(algorithm = CoseAlgorithm.Signature.ES256)
+    "A COSE_Sign1" - {
+        "verifies after serialization" {
+            val signer = Signer.Ephemeral { ec { } }
+            val publicKey = signer.publicKey
+            val payload = "hello COSE".encodeToByteArray()
+            val protectedHeader = ExampleHeader(algorithm = CoseAlgorithm.Signature.ES256)
 
-        // --8<-- [start:migration-cose-sign1]
-    /* (1)! */ val coseSigner = CoseSigner(signer)
-    /* (2)! */ val signed = coseSigner.sign1(
-            header = protectedHeader,
-            payload = payload,
-        )
-    /* (3)! */ val bytes = signed.encodeToByteArray()
-        // --8<-- [end:migration-cose-sign1]
+            // --8<-- [start:migration-cose-sign1]
+        /* (1)! */ val coseSigner = CoseSigner(signer)
+        /* (2)! */ val signed = coseSigner.sign1(
+                header = protectedHeader,
+                payload = payload,
+            )
+        /* (3)! */ val bytes = signed.encodeToByteArray()
+            // --8<-- [end:migration-cose-sign1]
 
-        // --8<-- [start:migration-cose-verify]
-    /* (1)! */ val received = CoseSign1<ExampleHeader, ByteArray>(bytes)
-        val algorithm = received.header.algorithm
-    /* (2)! */ require(algorithm is CoseAlgorithm.Signature) { "Not a COSE signature algorithm" }
-    /* (3)! */ val verifier = algorithm.algorithm.verifierFor(publicKey)
-    /* (4)! */ verifier.verify(received.signatureInput(), received.signature)
-        // --8<-- [end:migration-cose-verify]
-        received.payload shouldBe payload
-        verifier.verify(received.signatureInput(), received.signature) shouldBe SignatureVerifier.Success
+            // --8<-- [start:migration-cose-verify]
+        /* (1)! */ val received = CoseSign1<ExampleHeader, ByteArray>(bytes)
+            val algorithm = received.header.algorithm
+        /* (2)! */ require(algorithm is CoseAlgorithm.Signature) { "Not a COSE signature algorithm" }
+        /* (3)! */ val verifier = algorithm.algorithm.verifierFor(publicKey)
+        /* (4)! */ verifier.verify(received.signatureInput(), received.signature)
+            // --8<-- [end:migration-cose-verify]
+            verifier.verify(received.signatureInput(), received.signature) shouldBe SignatureVerifier.Success
+        }
+        "decodes its payload" {
+            CoseSign1<ExampleHeader, ByteArray>(signedHello(Signer.Ephemeral { ec { } })).payload shouldBe helloPayload
+        }
     }
 
-    test("header parameters") {
-        header.crit shouldBe listOf(CoseIdentifier.Numeric(16))
-        coseCompliantSerializer.decodeFromByteArray<ExampleHeader>(coseCompliantSerializer.encodeToByteArray(header)) shouldBe header
+    "The example header" - {
+        "lists the type as critical" {
+            header.crit shouldBe listOf(CoseIdentifier.Numeric(16))
+        }
+        "decodes to an equal header" {
+            coseCompliantSerializer.decodeFromByteArray<ExampleHeader>(coseCompliantSerializer.encodeToByteArray(header)) shouldBe header
+        }
     }
 
-    test("CWT claims") {
+    "CWT claims decode to the claims they were encoded from" {
         // --8<-- [start:migration-cwt]
     /* (1)! */ val claims = AppCwtClaims(issuer = "https://issuer.example", subject = "alice")
     /* (2)! */ val cbor = coseCompliantSerializer.encodeToByteArray(claims)
@@ -104,26 +125,34 @@ val MigrationCoseExamples by testSuite {
         parsed shouldBe claims
     }
 
-    test("tags and embedded items") {
-        val signer = Signer.Ephemeral { ec { } }
-        val payload = "hello COSE".encodeToByteArray()
-        val bytes = CoseSigner(signer).sign1(
-            header = ExampleHeader(algorithm = CoseAlgorithm.Signature.ES256),
-            payload = payload,
-        ).encodeToByteArray()
-        val docType = coseCompliantSerializer.encodeToByteArray(mapOf("docType" to "org.iso.18013.5.1.mDL"))
+    "Tags and embedding" - {
+        "prefix the encoded items with their tag" {
+            val signer = Signer.Ephemeral { ec { } }
+            val payload = "hello COSE".encodeToByteArray()
+            val bytes = CoseSigner(signer).sign1(
+                header = ExampleHeader(algorithm = CoseAlgorithm.Signature.ES256),
+                payload = payload,
+            ).encodeToByteArray()
+            val docType = coseCompliantSerializer.encodeToByteArray(mapOf("docType" to "org.iso.18013.5.1.mDL"))
 
-        // --8<-- [start:migration-cose-tags]
-    /* (1)! */ val tagged = CborRaw.deserialize(bytes).tagged(18u).encoded
-    /* (2)! */ val embedded = CborRaw.deserialize(docType).embedded().encoded
-        // --8<-- [end:migration-cose-tags]
-        tagged shouldBe byteArrayOf(0xD2.toByte()) + bytes
-        CoseSign1<ExampleHeader, ByteArray>(tagged).payload shouldBe payload
-        embedded shouldBe byteArrayOf(0xD8.toByte(), 24) + coseCompliantSerializer.encodeToByteArray(docType.copyOf())
-        CborRaw.deserialize(embedded).unwrapEmbedded().encoded shouldBe docType
+            // --8<-- [start:migration-cose-tags]
+        /* (1)! */ val tagged = CborRaw.deserialize(bytes).tagged(18u).encoded
+        /* (2)! */ val embedded = CborRaw.deserialize(docType).embedded().encoded
+            // --8<-- [end:migration-cose-tags]
+            tagged shouldBe byteArrayOf(0xD2.toByte()) + bytes
+            embedded shouldBe byteArrayOf(0xD8.toByte(), 24) + coseCompliantSerializer.encodeToByteArray(docType.copyOf())
+        }
+        "keep a tagged COSE_Sign1 decodable" {
+            val tagged = CborRaw.deserialize(signedHello(Signer.Ephemeral { ec { } })).tagged(18u).encoded
+            CoseSign1<ExampleHeader, ByteArray>(tagged).payload shouldBe helloPayload
+        }
+        "keep an embedded item unwrappable to the original" {
+            val embedded = CborRaw.deserialize(mdlDocType).embedded().encoded
+            CborRaw.deserialize(embedded).unwrapEmbedded().encoded shouldBe mdlDocType
+        }
     }
 
-    test("COSE_Key conversions") {
+    "A COSE_Key converts back to the public key it was made from" {
         val publicKey = Signer.Ephemeral { ec { } }.publicKey
 
         // --8<-- [start:migration-cose-key]
@@ -133,7 +162,7 @@ val MigrationCoseExamples by testSuite {
         restored shouldBe publicKey
     }
 
-    test("COSE_Key operations and identifiers") {
+    "A COSE_Key exposes the identifiers of its algorithm and operations" {
         val rawKey = ByteArray(32) { it.toByte() }
 
         // --8<-- [start:migration-cose-key-ops]

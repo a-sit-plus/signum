@@ -11,7 +11,9 @@ import at.asitplus.signum.indispensable.symmetric.nonce
 import at.asitplus.signum.indispensable.symmetric.sealedBox
 import at.asitplus.signum.supreme.symmetric.decrypt
 import at.asitplus.signum.supreme.symmetric.encrypt
-import de.infix.testBalloon.framework.core.testSuite
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.matrixConfig
+import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -67,52 +69,69 @@ suspend fun unprotect(password: String, container: ByteArray): ByteArray {
 }
 // --8<-- [end:supreme-e9-unprotect]
 
-val PasswordProtectedDataExample by testSuite {
+/** A named change to a container, applied to a copy. */
+private class Tampering(val description: String, val change: (ByteArray) -> ByteArray)
+
+/** Flips the lowest bit of the byte at [index] (computed from the container) in a copy of the container. */
+private fun flipAt(description: String, index: (ByteArray) -> Int) = Tampering(description) { container ->
+    container.copyOf().also { val i = index(it); it[i] = (it[i].toInt() xor 1).toByte() }
+}
+
+private val authenticatedFieldTamperings = listOf(
+    flipAt("the salt") { 5 },
+    // 1,000 -> 1,001
+    flipAt("the iteration count") { 4 },
+    flipAt("the ciphertext") { HEADER_BYTES + NONCE_BYTES },
+    flipAt("the tag") { it.size - 1 },
+)
+
+private val implausibleParameters = listOf(
+    Tampering("an unknown format version") { it.copyOf().also { c -> c[0] = 2 } },
+    Tampering("an iteration count above the maximum") { it.copyOf().also { c -> c[1] = 0x7f } },
+    Tampering("a truncated container") { it.copyOf(10) },
+)
+
+val PasswordProtectedDataExample by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
     val secret = "Dear diary, today I learned about PBKDF2.".encodeToByteArray()
 
-    test("round trip") {
-        // --8<-- [start:supreme-e9-usage]
-    /* (1)! */ val container = protect("correct horse battery staple", secret)
-    /* (2)! */ val recovered = unprotect("correct horse battery staple", container)
-    /* (3)! */ recovered shouldBe secret
-        // --8<-- [end:supreme-e9-usage]
-        container.size shouldBe HEADER_BYTES + NONCE_BYTES + secret.size + TAG_BYTES
-        container[0] shouldBe FORMAT_VERSION
-    }
-
-    test("every message gets a fresh salt and key") {
-        val first = protect("pw", secret)
-        val second = protect("pw", secret)
-        first.copyOfRange(5, HEADER_BYTES) shouldNotBe second.copyOfRange(5, HEADER_BYTES)
-        first shouldNotBe second
-    }
-
-    test("wrong password fails") {
-        val container = protect("correct horse battery staple", secret)
-        shouldThrowAny { unprotect("correct horse battery stapl3", container) }
-    }
-
-    test("tampered salt fails") {
-        val container = protect("pw", secret)
-        shouldThrowAny { unprotect("pw", container.copyOf().also { it[5] = (it[5].toInt() xor 1).toByte() }) }
-    }
-
-    test("tampered iteration count fails") {
-        val container = protect("pw", secret, iterations = 1_000)
-        // 1,000 -> 1,001
-        shouldThrowAny { unprotect("pw", container.copyOf().also { it[4] = (it[4].toInt() xor 1).toByte() }) }
-    }
-
-    test("tampered ciphertext fails") {
-        val container = protect("pw", secret)
-        shouldThrowAny { unprotect("pw", container.copyOf().also { it[HEADER_BYTES + NONCE_BYTES] = (it[HEADER_BYTES + NONCE_BYTES].toInt() xor 1).toByte() }) }
-        shouldThrowAny { unprotect("pw", container.copyOf().also { it[it.size - 1] = (it[it.size - 1].toInt() xor 1).toByte() }) }
-    }
-
-    test("implausible parameters are rejected before any key derivation") {
-        val container = protect("pw", secret)
-        shouldThrowAny { unprotect("pw", container.copyOf().also { it[0] = 2 }) }
-        shouldThrowAny { unprotect("pw", container.copyOf().also { it[1] = 0x7f }) }
-        shouldThrowAny { unprotect("pw", container.copyOf(10)) }
+    "A password-protected container" - {
+        "opens with the right password" {
+            // --8<-- [start:supreme-e9-usage]
+        /* (1)! */ val container = protect("correct horse battery staple", secret)
+        /* (2)! */ val recovered = unprotect("correct horse battery staple", container)
+        /* (3)! */ recovered shouldBe secret
+            // --8<-- [end:supreme-e9-usage]
+        }
+        "holds header, nonce, ciphertext and tag" {
+            protect("correct horse battery staple", secret).size shouldBe
+                HEADER_BYTES + NONCE_BYTES + secret.size + TAG_BYTES
+        }
+        "starts with the format version" {
+            protect("correct horse battery staple", secret)[0] shouldBe FORMAT_VERSION
+        }
+        "gets a fresh salt for every message" {
+            val first = protect("pw", secret)
+            val second = protect("pw", secret)
+            first.copyOfRange(5, HEADER_BYTES) shouldNotBe second.copyOfRange(5, HEADER_BYTES)
+        }
+        "differs for every message of the same plaintext and password" {
+            protect("pw", secret) shouldNotBe protect("pw", secret)
+        }
+        "does not open with a wrong password" {
+            val container = protect("correct horse battery staple", secret)
+            shouldThrowAny { unprotect("correct horse battery stapl3", container) }
+        }
+        "does not open after a bit flip in" - {
+            data(authenticatedFieldTamperings, nameFn = { it.description }) test { tampering ->
+                val container = protect("pw", secret, iterations = 1_000)
+                shouldThrowAny { unprotect("pw", tampering.change(container)) }
+            }
+        }
+        "is rejected before any key derivation for" - {
+            data(implausibleParameters, nameFn = { it.description }) test { tampering ->
+                val container = protect("pw", secret)
+                shouldThrowAny { unprotect("pw", tampering.change(container)) }
+            }
+        }
     }
 }

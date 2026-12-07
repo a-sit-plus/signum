@@ -46,7 +46,9 @@ import at.asitplus.signum.indispensable.sign.Signer
 import at.asitplus.signum.indispensable.sign.verifierFor
 import at.asitplus.signum.indispensable.sign.verify
 import at.asitplus.signum.indispensable.sourceFormat
-import de.infix.testBalloon.framework.core.testSuite
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.matrixConfig
+import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -154,79 +156,150 @@ private data class CursoryJwsHeader(@SerialName("alg") override val algorithm: J
 @Serializable
 private data class CursoryCoseHeader(@CborLabel(1) override val algorithm: CoseAlgorithm? = null) : CoseHeader
 
-val CursoryJoseCoseExample by testSuite {
+private suspend fun ephemeralCursorySigner(keyBit: Boolean) = Signer.Ephemeral { cursory { bit = keyBit } }
+
+/** The compact JWS of the JWS example, signed by [signer] and decoded again. */
+private suspend fun receivedJws(signer: Signer): JwsCompact<CursoryJwsHeader, String> {
+    val jws = JwsSigner(listOf(signer)).signCompact(CursoryJwsHeader(signer.signatureAlgorithm.toJwsAlgorithm()), "cursory")
+    return JwsCompact<CursoryJwsHeader, String>(jws.toString())
+}
+
+/** The COSE_Sign1 of the COSE example, signed by [signer] and decoded again. */
+private suspend fun receivedSign1(signer: Signer): CoseSign1<CursoryCoseHeader, ByteArray> {
+    val header = CursoryCoseHeader(signer.signatureAlgorithm.toCoseAlgorithm())
+    val bytes = CoseSigner(signer).sign1(header, byteArrayOf(0x80.toByte())).encodeToByteArray()
+    return CoseSign1<CursoryCoseHeader, ByteArray>(bytes)
+}
+
+val CursoryJoseCoseExample by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
     Signum.installCursory()
     // --8<-- [start:ext-cursory-jose-cose-register-call]
 /* (1)! */ Signum.installCursoryJoseCose()
     // --8<-- [end:ext-cursory-jose-cose-register-call]
 
-    test("ext-cursory-jose-cose-register: the scheme maps to its JWS and COSE identifiers") {
-        CursorySignatureScheme.toJwsAlgorithm() shouldBeSameInstanceAs CursoryJoseCoseFormats.CURSORY_JWS
-        CursorySignatureScheme.toCoseAlgorithm() shouldBeSameInstanceAs CursoryJoseCoseFormats.CURSORY_COSE
-    }
-
-    test("ext-cursory-jws: a compact JWS signed and verified with the cursory scheme") {
-        // --8<-- [start:ext-cursory-jws]
-        val signer = Signer.Ephemeral { cursory { bit = true } }
-    /* (1)! */ val algorithm = signer.signatureAlgorithm.toJwsAlgorithm()
-    /* (2)! */ val jws = JwsSigner(listOf(signer)).signCompact(CursoryJwsHeader(algorithm), "cursory")
-
-    /* (3)! */ val received = JwsCompact<CursoryJwsHeader, String>(jws.toString())
-    /* (4)! */ received.header.algorithm shouldBe CursoryJoseCoseFormats.CURSORY_JWS
-    /* (5)! */ CursorySignatureScheme.verifierFor(signer.publicKey).verify(received.signatureInput, received.signature)
-        // --8<-- [end:ext-cursory-jws]
-        received.signature.shouldBeInstanceOf<CursorySignature>()
-        received.signature.sourceFormat shouldBe "JwsSignatureValue"
-        received.signature.joseBytes shouldBe received.raw.plainSignature
-        CursorySignatureScheme.verifierFor(signer.publicKey)
-            .verify(received.signatureInput, received.signature) shouldBe SignatureVerifier.Success
-        val forged = CursorySignature(!(received.signature as CursorySignature).bit)
-        shouldThrow<InvalidSignature> {
-            CursorySignatureScheme.verifierFor(signer.publicKey).verify(received.signatureInput, forged)
+    "The installed scheme" - {
+        "maps to its JWS algorithm" {
+            CursorySignatureScheme.toJwsAlgorithm() shouldBeSameInstanceAs CursoryJoseCoseFormats.CURSORY_JWS
+        }
+        "maps to its COSE algorithm" {
+            CursorySignatureScheme.toCoseAlgorithm() shouldBeSameInstanceAs CursoryJoseCoseFormats.CURSORY_COSE
         }
     }
 
-    test("ext-cursory-akp: a cursory public key as AKP JWK and AKP COSE_Key") {
-        val publicKey = Signer.Ephemeral { cursory { bit = true } }.publicKey
+    "A compact JWS signed with the cursory scheme" - {
+        "names the cursory algorithm and verifies" {
+            // --8<-- [start:ext-cursory-jws]
+            val signer = Signer.Ephemeral { cursory { bit = true } }
+        /* (1)! */ val algorithm = signer.signatureAlgorithm.toJwsAlgorithm()
+        /* (2)! */ val jws = JwsSigner(listOf(signer)).signCompact(CursoryJwsHeader(algorithm), "cursory")
 
-        // --8<-- [start:ext-cursory-akp]
-    /* (1)! */ val jwk: JsonWebKey = publicKey.jsonWebKey
-    /* (2)! */ val coseKey: CoseKey = publicKey.coseKey
-    /* (3)! */ jwk.toPublicKey() shouldBe publicKey
-        coseKey.toPublicKey() shouldBe publicKey
-        // --8<-- [end:ext-cursory-akp]
-        val json = joseCompliantSerializer.encodeToString(JsonWebKey.serializer(), jwk)
-        json shouldBe """{"alg":"X-CURSORY","kty":"AKP","pub":"AQ"}"""
-        joseCompliantSerializer.decodeFromString(JsonWebKey.serializer(), json).toPublicKey() shouldBe publicKey
-        val cbor = coseCompliantSerializer.encodeToByteArray(CoseKey.serializer(), coseKey)
-        coseCompliantSerializer.decodeFromByteArray(CoseKey.serializer(), cbor).toPublicKey() shouldBe publicKey
-        jwk.jwkThumbprint shouldContain ":sha-256:"
-        coseKey.coseKeyThumbprint().size shouldBe 32
-        // A malformed key of the scheme is reported, not declined.
-        shouldThrow<UnsupportedCryptoException> { jwk.copy(pub = byteArrayOf(1, 1)).toPublicKey() }
-            .message shouldContain "single byte"
-        // AKP keys of other algorithms are not the scheme's to decode.
-        CursoryKeyFormats.decodeFromJwk(jwk.copy(algorithm = JwsAlgorithm.Signature.ES256)) shouldBe null
-        CursoryKeyFormats.decodeFromCose(coseKey.copy(algorithm = CoseAlgorithm.Signature.ES256)) shouldBe null
+        /* (3)! */ val received = JwsCompact<CursoryJwsHeader, String>(jws.toString())
+        /* (4)! */ received.header.algorithm shouldBe CursoryJoseCoseFormats.CURSORY_JWS
+        /* (5)! */ CursorySignatureScheme.verifierFor(signer.publicKey).verify(received.signatureInput, received.signature)
+            // --8<-- [end:ext-cursory-jws]
+            CursorySignatureScheme.verifierFor(signer.publicKey)
+                .verify(received.signatureInput, received.signature) shouldBe SignatureVerifier.Success
+        }
+        "decodes a CursorySignature" {
+            receivedJws(ephemeralCursorySigner(true)).signature.shouldBeInstanceOf<CursorySignature>()
+        }
+        "decodes its signature from a JWS signature value" {
+            receivedJws(ephemeralCursorySigner(true)).signature.sourceFormat shouldBe "JwsSignatureValue"
+        }
+        "re-encodes its signature to the signature bytes on the wire" {
+            val received = receivedJws(ephemeralCursorySigner(true))
+            received.signature.joseBytes shouldBe received.raw.plainSignature
+        }
+        "fails verification with a forged signature" {
+            val signer = ephemeralCursorySigner(true)
+            val received = receivedJws(signer)
+            val forged = CursorySignature(!(received.signature as CursorySignature).bit)
+            shouldThrow<InvalidSignature> {
+                CursorySignatureScheme.verifierFor(signer.publicKey).verify(received.signatureInput, forged)
+            }
+        }
     }
 
-    test("ext-cursory-cose: a COSE_Sign1 signed and verified with the cursory scheme") {
-        // --8<-- [start:ext-cursory-cose]
-        val signer = Signer.Ephemeral { cursory { bit = false } }
-    /* (1)! */ val header = CursoryCoseHeader(signer.signatureAlgorithm.toCoseAlgorithm())
-        val bytes = CoseSigner(signer).sign1(header, byteArrayOf(0x80.toByte())).encodeToByteArray()
+    "A cursory public key" - {
+        "converts to an AKP JWK and an AKP COSE_Key and back" {
+            val publicKey = ephemeralCursorySigner(true).publicKey
 
-    /* (2)! */ val received = CoseSign1<CursoryCoseHeader, ByteArray>(bytes)
-        received.header.algorithm shouldBe CursoryJoseCoseFormats.CURSORY_COSE
-    /* (3)! */ CursorySignatureScheme.verifierFor(signer.publicKey).verify(received.signatureInput(), received.signature)
-        // --8<-- [end:ext-cursory-cose]
-        received.signature.sourceFormat shouldBe "CoseSignatureValue"
-        received.signature.coseBytes shouldBe received.raw.plainSignature
-        CursorySignatureScheme.verifierFor(signer.publicKey)
-            .verify(received.signatureInput(), received.signature) shouldBe SignatureVerifier.Success
-        val forged = CursorySignature(!(received.signature as CursorySignature).bit)
-        shouldThrow<InvalidSignature> {
-            CursorySignatureScheme.verifierFor(signer.publicKey).verify(received.signatureInput(), forged)
+            // --8<-- [start:ext-cursory-akp]
+        /* (1)! */ val jwk: JsonWebKey = publicKey.jsonWebKey
+        /* (2)! */ val coseKey: CoseKey = publicKey.coseKey
+        /* (3)! */ jwk.toPublicKey() shouldBe publicKey
+            coseKey.toPublicKey() shouldBe publicKey
+            // --8<-- [end:ext-cursory-akp]
+        }
+        "serializes as an AKP JWK with a one-byte pub" {
+            val jwk = ephemeralCursorySigner(true).publicKey.jsonWebKey
+            joseCompliantSerializer.encodeToString(JsonWebKey.serializer(), jwk) shouldBe
+                    """{"alg":"X-CURSORY","kty":"AKP","pub":"AQ"}"""
+        }
+        "decodes again from its JWK JSON" {
+            val publicKey = ephemeralCursorySigner(true).publicKey
+            val json = joseCompliantSerializer.encodeToString(JsonWebKey.serializer(), publicKey.jsonWebKey)
+            joseCompliantSerializer.decodeFromString(JsonWebKey.serializer(), json).toPublicKey() shouldBe publicKey
+        }
+        "decodes again from its COSE_Key CBOR" {
+            val publicKey = ephemeralCursorySigner(true).publicKey
+            val cbor = coseCompliantSerializer.encodeToByteArray(CoseKey.serializer(), publicKey.coseKey)
+            coseCompliantSerializer.decodeFromByteArray(CoseKey.serializer(), cbor).toPublicKey() shouldBe publicKey
+        }
+        "has a SHA-256 JWK thumbprint" {
+            ephemeralCursorySigner(true).publicKey.jsonWebKey.jwkThumbprint shouldContain ":sha-256:"
+        }
+        "has a 32-byte COSE_Key thumbprint" {
+            ephemeralCursorySigner(true).publicKey.coseKey.coseKeyThumbprint().size shouldBe 32
+        }
+    }
+
+    "An AKP key" - {
+        "of the cursory scheme with a malformed pub is reported, not declined" {
+            val jwk = ephemeralCursorySigner(true).publicKey.jsonWebKey
+            shouldThrow<UnsupportedCryptoException> { jwk.copy(pub = byteArrayOf(1, 1)).toPublicKey() }
+                .message shouldContain "single byte"
+        }
+        "of another algorithm is not the scheme's to decode" - {
+            "as JWK" {
+                val jwk = ephemeralCursorySigner(true).publicKey.jsonWebKey
+                CursoryKeyFormats.decodeFromJwk(jwk.copy(algorithm = JwsAlgorithm.Signature.ES256)) shouldBe null
+            }
+            "as COSE_Key" {
+                val coseKey = ephemeralCursorySigner(true).publicKey.coseKey
+                CursoryKeyFormats.decodeFromCose(coseKey.copy(algorithm = CoseAlgorithm.Signature.ES256)) shouldBe null
+            }
+        }
+    }
+
+    "A COSE_Sign1 signed with the cursory scheme" - {
+        "names the cursory algorithm and verifies" {
+            // --8<-- [start:ext-cursory-cose]
+            val signer = Signer.Ephemeral { cursory { bit = false } }
+        /* (1)! */ val header = CursoryCoseHeader(signer.signatureAlgorithm.toCoseAlgorithm())
+            val bytes = CoseSigner(signer).sign1(header, byteArrayOf(0x80.toByte())).encodeToByteArray()
+
+        /* (2)! */ val received = CoseSign1<CursoryCoseHeader, ByteArray>(bytes)
+            received.header.algorithm shouldBe CursoryJoseCoseFormats.CURSORY_COSE
+        /* (3)! */ CursorySignatureScheme.verifierFor(signer.publicKey).verify(received.signatureInput(), received.signature)
+            // --8<-- [end:ext-cursory-cose]
+            CursorySignatureScheme.verifierFor(signer.publicKey)
+                .verify(received.signatureInput(), received.signature) shouldBe SignatureVerifier.Success
+        }
+        "decodes its signature from a COSE signature value" {
+            receivedSign1(ephemeralCursorySigner(false)).signature.sourceFormat shouldBe "CoseSignatureValue"
+        }
+        "re-encodes its signature to the signature bytes on the wire" {
+            val received = receivedSign1(ephemeralCursorySigner(false))
+            received.signature.coseBytes shouldBe received.raw.plainSignature
+        }
+        "fails verification with a forged signature" {
+            val signer = ephemeralCursorySigner(false)
+            val received = receivedSign1(signer)
+            val forged = CursorySignature(!(received.signature as CursorySignature).bit)
+            shouldThrow<InvalidSignature> {
+                CursorySignatureScheme.verifierFor(signer.publicKey).verify(received.signatureInput(), forged)
+            }
         }
     }
 }

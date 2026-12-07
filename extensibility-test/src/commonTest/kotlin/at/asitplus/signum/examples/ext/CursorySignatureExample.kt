@@ -42,7 +42,9 @@ import at.asitplus.signum.indispensable.sign.verifier
 import at.asitplus.signum.indispensable.sign.verifierFor
 import at.asitplus.signum.indispensable.sign.verify
 import com.ionspin.kotlin.bignum.integer.BigInteger
-import de.infix.testBalloon.framework.core.testSuite
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.matrixConfig
+import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -192,79 +194,127 @@ import at.asitplus.signum.indispensable.Signature as SignumSignature
     }
 // --8<-- [end:ext-cursory-register]
 
+private suspend fun cursorySigner(keyBit: Boolean) = Signer.Ephemeral { cursory { bit = keyBit } }
+
+/** The certificate of the certificate example: self-issued and signed by [signer] with the cursory scheme. */
+private suspend fun cursoryCertificate(signer: Signer): Certificate {
+    val name = Name.fromString("CN=Cursory Test,C=AT")
+    val validFrom = Instant.parse("2025-01-01T00:00:00Z")
+    val tbs = TbsCertificate(
+        serialNumber = BigInteger.ONE,
+        validFrom = validFrom,
+        validUntil = validFrom + 24.hours,
+        signatureAlgorithm = CursorySignatureScheme,
+        publicKey = signer.publicKey,
+        issuerName = name,
+        subjectName = name,
+    )
+    return Certificate(tbs, signer.sign(tbs.asn1.toDer()).signature)
+}
+
 @OptIn(SecretExposure::class)
-val CursorySignatureExample by testSuite {
+val CursorySignatureExample by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
     // --8<-- [start:ext-cursory-register-call]
 /* (1)! */ Signum.installCursory()
     // --8<-- [end:ext-cursory-register-call]
 
-    test("ext-cursory-register: the scheme becomes a known signature algorithm") {
+    "The installed scheme is a known signature algorithm" {
         SignatureAlgorithm.entries.contains(CursorySignatureScheme) shouldBe true
     }
 
-    test("ext-cursory-formats: algorithm, keys and signatures round-trip through ASN.1") {
-        // --8<-- [start:ext-cursory-asn1]
-    /* (1)! */ val algorithm = SignatureAlgorithm.fromAsn1(CursorySignatureScheme.asn1.toDer())
-    /* (2)! */ algorithm shouldBe CursorySignatureScheme
-    /* (3)! */ val publicKey = PublicKey.fromAsn1(CursoryPublicKey(true).asn1.toDer())
-        publicKey shouldBe CursoryPublicKey(true)
-    /* (4)! */ val signature = SignumSignature.fromAsn1(CursorySignature(true).asn1.toDer())
-        // --8<-- [end:ext-cursory-asn1]
-        publicKey.sourceRepresentation.toString().isNotEmpty() shouldBe true
-        // first bit of the data is set, the key bit is clear: the signature bit is set
-        val key = CursoryPublicKey(false)
-        CursorySignatureScheme.verifierFor(key).verify(byteArrayOf(0x80.toByte()), signature) shouldBe
-                SignatureVerifier.Success
-        PrivateKey.fromAsn1(CursoryPrivateKey(CursoryPublicKey(true)).asn1.toDer()) shouldBe
-                CursoryPrivateKey(CursoryPublicKey(true))
-        // an algorithm identifier that only names a key type is not a signature algorithm
-        shouldThrow<UnsupportedCryptoException> {
-            SignatureAlgorithm.fromAsn1(CursoryPublicKey.ALG).preHashedSignatureFormat
+    "The cursory scheme in ASN.1" - {
+        "decodes the algorithm, a public key and a verifiable signature from DER" {
+            // --8<-- [start:ext-cursory-asn1]
+        /* (1)! */ val algorithm = SignatureAlgorithm.fromAsn1(CursorySignatureScheme.asn1.toDer())
+        /* (2)! */ algorithm shouldBe CursorySignatureScheme
+        /* (3)! */ val publicKey = PublicKey.fromAsn1(CursoryPublicKey(true).asn1.toDer())
+            publicKey shouldBe CursoryPublicKey(true)
+        /* (4)! */ val signature = SignumSignature.fromAsn1(CursorySignature(true).asn1.toDer())
+            // --8<-- [end:ext-cursory-asn1]
+            // first bit of the data is set, the key bit is clear: the signature bit is set
+            val key = CursoryPublicKey(false)
+            CursorySignatureScheme.verifierFor(key).verify(byteArrayOf(0x80.toByte()), signature) shouldBe
+                    SignatureVerifier.Success
+        }
+        "keeps the source representation of a decoded public key" {
+            val publicKey = PublicKey.fromAsn1(CursoryPublicKey(true).asn1.toDer())
+            publicKey.sourceRepresentation.toString().isNotEmpty() shouldBe true
+        }
+        "round-trips a private key" {
+            PrivateKey.fromAsn1(CursoryPrivateKey(CursoryPublicKey(true)).asn1.toDer()) shouldBe
+                    CursoryPrivateKey(CursoryPublicKey(true))
+        }
+        "an algorithm identifier that only names a key type is no signature algorithm" {
+            shouldThrow<UnsupportedCryptoException> {
+                SignatureAlgorithm.fromAsn1(CursoryPublicKey.ALG).preHashedSignatureFormat
+            }
         }
     }
 
-    test("ext-cursory-sign: ephemeral signer, verifier and tampering") {
-        // --8<-- [start:ext-cursory-sign]
-    /* (1)! */ val signer = Signer.Ephemeral { cursory { bit = true } }
-    /* (2)! */ val data = byteArrayOf(0x80.toByte())
-    /* (3)! */ val signature = signer.sign(data).signature
+    "An ephemeral cursory signer" - {
+        "signs data its verifier accepts, and the verifier rejects other data" {
+            // --8<-- [start:ext-cursory-sign]
+        /* (1)! */ val signer = Signer.Ephemeral { cursory { bit = true } }
+        /* (2)! */ val data = byteArrayOf(0x80.toByte())
+        /* (3)! */ val signature = signer.sign(data).signature
 
-    /* (4)! */ val verifier = CursorySignatureScheme.verifierFor(signer.publicKey)
-    /* (5)! */ verifier.verify(data, signature)
-    /* (6)! */ shouldThrow<InvalidSignature> { verifier.verify(byteArrayOf(0x00), signature) }
-        // --8<-- [end:ext-cursory-sign]
-        signer.shouldBeInstanceOf<CursorySigner>()
-        verifier.shouldBeInstanceOf<CursoryVerifier>()
-        verifier.verify(data, signature) shouldBe SignatureVerifier.Success
-        signer.exportPrivateKey() shouldBe CursoryPrivateKey(CursoryPublicKey(true))
+        /* (4)! */ val verifier = CursorySignatureScheme.verifierFor(signer.publicKey)
+        /* (5)! */ verifier.verify(data, signature)
+        /* (6)! */ shouldThrow<InvalidSignature> { verifier.verify(byteArrayOf(0x00), signature) }
+            // --8<-- [end:ext-cursory-sign]
+            verifier.verify(data, signature) shouldBe SignatureVerifier.Success
+        }
+        "is a CursorySigner" {
+            cursorySigner(true).shouldBeInstanceOf<CursorySigner>()
+        }
+        "has a CursoryVerifier for its public key" {
+            CursorySignatureScheme.verifierFor(cursorySigner(true).publicKey).shouldBeInstanceOf<CursoryVerifier>()
+        }
+        "exports the private key of its configured bit" {
+            cursorySigner(true).exportPrivateKey() shouldBe CursoryPrivateKey(CursoryPublicKey(true))
+        }
     }
 
-    test("ext-cursory-certificate: an X.509 certificate signed with the cursory scheme") {
-        // --8<-- [start:ext-cursory-certificate]
-    /* (1)! */ val signer = Signer.Ephemeral { cursory { bit = false } }
-    /* (2)! */ val name = Name.fromString("CN=Cursory Test,C=AT")
-    /* (3)! */ val validFrom = Instant.parse("2025-01-01T00:00:00Z")
-    /* (4)! */ val tbs = TbsCertificate(
-            serialNumber = BigInteger.ONE,
-            validFrom = validFrom,
-            validUntil = validFrom + 24.hours,
-        /* (5)! */ signatureAlgorithm = CursorySignatureScheme,
-            publicKey = signer.publicKey,
-            issuerName = name,
-            subjectName = name,
-        )
-    /* (6)! */ val certificate = Certificate(tbs, signer.sign(tbs.asn1.toDer()).signature)
+    "An X.509 certificate signed with the cursory scheme" - {
+        "parses back to itself and verifies" {
+            // --8<-- [start:ext-cursory-certificate]
+        /* (1)! */ val signer = Signer.Ephemeral { cursory { bit = false } }
+        /* (2)! */ val name = Name.fromString("CN=Cursory Test,C=AT")
+        /* (3)! */ val validFrom = Instant.parse("2025-01-01T00:00:00Z")
+        /* (4)! */ val tbs = TbsCertificate(
+                serialNumber = BigInteger.ONE,
+                validFrom = validFrom,
+                validUntil = validFrom + 24.hours,
+            /* (5)! */ signatureAlgorithm = CursorySignatureScheme,
+                publicKey = signer.publicKey,
+                issuerName = name,
+                subjectName = name,
+            )
+        /* (6)! */ val certificate = Certificate(tbs, signer.sign(tbs.asn1.toDer()).signature)
 
-    /* (7)! */ val parsed = Certificate.fromAsn1(certificate.asn1.toDer())
-    /* (8)! */ parsed shouldBe certificate
-    /* (9)! */ parsed.verifier().verify(parsed)
-        // --8<-- [end:ext-cursory-certificate]
-        parsed shouldBe certificate
-        parsed.signatureAlgorithm shouldBe CursorySignatureScheme
-        parsed.publicKey shouldBe signer.publicKey
-        parsed.signature shouldBe certificate.signature
-        parsed.verifier().verify(parsed) shouldBe SignatureVerifier.Success
-        val forged = Certificate(parsed.tbsCertificate, CursorySignature(true))
-        shouldThrow<InvalidSignature> { forged.verifier().verify(forged) }
+        /* (7)! */ val parsed = Certificate.fromAsn1(certificate.asn1.toDer())
+        /* (8)! */ parsed shouldBe certificate
+        /* (9)! */ parsed.verifier().verify(parsed)
+            // --8<-- [end:ext-cursory-certificate]
+            parsed shouldBe certificate
+            parsed.verifier().verify(parsed) shouldBe SignatureVerifier.Success
+        }
+        "names the cursory scheme as its signature algorithm" {
+            val certificate = cursoryCertificate(cursorySigner(false))
+            Certificate.fromAsn1(certificate.asn1.toDer()).signatureAlgorithm shouldBe CursorySignatureScheme
+        }
+        "carries the signer's public key" {
+            val signer = cursorySigner(false)
+            Certificate.fromAsn1(cursoryCertificate(signer).asn1.toDer()).publicKey shouldBe signer.publicKey
+        }
+        "keeps its signature through DER" {
+            val certificate = cursoryCertificate(cursorySigner(false))
+            Certificate.fromAsn1(certificate.asn1.toDer()).signature shouldBe certificate.signature
+        }
+        "fails verification with a forged signature" {
+            val parsed = Certificate.fromAsn1(cursoryCertificate(cursorySigner(false)).asn1.toDer())
+            val forged = Certificate(parsed.tbsCertificate, CursorySignature(true))
+            shouldThrow<InvalidSignature> { forged.verifier().verify(forged) }
+        }
     }
 }

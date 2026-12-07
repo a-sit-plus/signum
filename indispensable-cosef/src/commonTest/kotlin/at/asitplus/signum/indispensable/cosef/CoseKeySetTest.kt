@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.cosef
 
+import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.signum.indispensable.cosef.io.structuredCose
 import at.asitplus.signum.internals.test.cborDataItem
@@ -62,7 +63,7 @@ val CoseKeySetTest by matrixSuite {
 
     "refuses plain kotlinx Cbor, naming coseCompliantSerializer" {
         shouldThrow<SerializationException> {
-            structuredCose.cbor.decodeFromByteArray(CoseKeySet.serializer(), twoKeys)
+            @OptIn(SignumInternals::class) structuredCose.cbor.decodeFromByteArray(CoseKeySet.serializer(), twoKeys)
         }.message shouldContain "coseCompliantSerializer"
     }
 
