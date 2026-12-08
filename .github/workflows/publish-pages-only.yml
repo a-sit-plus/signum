@@ -1,20 +1,40 @@
 name: Publish Pages
-on: workflow_dispatch
+# Builds the manual with the API docs and publishes it as one version of the versioned GitHub Pages site (mike, on the
+# gh-pages branch). Run on its own, or called by the publish workflows after publishing.
+on:
+  workflow_dispatch:
+    inputs:
+      docs_version:
+        description: 'Documentation version (for example, 3.26.0). Leave empty to use indispensableVersion from gradle.properties'
+        required: false
+        default: ''
+        type: string
+      latest:
+        description: 'Mark this version as latest'
+        required: true
+        default: true
+        type: boolean
+  workflow_call:
+    inputs:
+      docs_version:
+        required: false
+        default: ''
+        type: string
+      latest:
+        required: false
+        default: true
+        type: boolean
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 jobs:
   deploy-docs:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: macos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v3
         with:
           submodules: recursive
+          fetch-depth: 0
       - uses: actions/setup-java@v3
         with:
           distribution: 'temurin'
@@ -27,6 +47,7 @@ jobs:
           python-version: 3.x
       - run: pip install mkdocs-material==9.5.40
       - run: pip install mkdocs-material[imaging]==9.5.40
+      - run: pip install mike
       - name: Set up Homebrew
         id: set-up-homebrew
         uses: Homebrew/actions/setup-homebrew@master
@@ -36,13 +57,25 @@ jobs:
         run: |
           export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib
           ./gradlew mkDocsSite
-      - name: Setup Pages
-        uses: actions/configure-pages@v3
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          # Upload docs folder
-          path: './docs/site'
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Determine documentation version
+        id: version
+        run: |
+          VERSION="${{ inputs.docs_version }}"
+          if [ -z "$VERSION" ]; then
+            VERSION="$(grep '^indispensableVersion=' gradle.properties | cut -d= -f2)"
+          fi
+          if [ -z "$VERSION" ]; then
+            echo "Could not determine the documentation version" >&2
+            exit 1
+          fi
+          echo "docs_version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Publish versioned documentation
+        run: |
+          git config user.name "asitplus"
+          git config user.email "plus@a-sit.at"
+          # gh-pages does not exist before the first mike deployment
+          git fetch origin gh-pages:gh-pages || echo "No gh-pages branch yet; mike creates it"
+          export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib
+          cd docs
+          mike deploy --push --update-aliases "${{ steps.version.outputs.docs_version }}" ${{ inputs.latest && 'latest' || '' }}
+          if ${{ inputs.latest }}; then mike set-default --push latest; fi

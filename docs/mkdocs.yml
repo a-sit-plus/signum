@@ -12,6 +12,7 @@ theme:
     - navigation.sections
     - search.suggest
     - search.highlight
+    - announce.dismiss
   icon:
     repo: fontawesome/brands/github
 
@@ -55,7 +56,21 @@ plugins:
   - social
   - search
 
+# The release announcement is reachable by link only (from the banner).
+not_in_nav: |
+  /announcement.md
+
 extra:
+  version:
+    provider: mike
+    default: latest
+  # Banner at the top of every page except the announcement itself (overrides/partials/announce.html).
+  # Change the text for each release, so that readers who dismissed the previous banner see the new one.
+  # Remove this block to switch the banner off.
+  announcement:
+    text: Crypto-Agile Signum 4 released. Upgrade now!
+    link: Read the release notice
+    url: announcement/
   social:
     - icon: fontawesome/solid/earth-americas
       link: https://a-sit-plus.github.io

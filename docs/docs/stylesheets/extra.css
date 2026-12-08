@@ -143,3 +143,36 @@
 .valign {
     padding: 25px 0;
 }
+/* Lead paragraph opening a page (`{ .sg-lead }` on the paragraph). */
+.md-typeset .sg-lead {
+    font-size: 1.2em;
+    line-height: 1.55;
+    margin-bottom: 1.6em;
+}
+
+/* Release announcement banner (overrides/partials/announce.html, configured under `extra.announcement`). */
+.md-banner {
+    background-color: var(--md-primary-fg-color--dark);
+    color: #fff;
+}
+
+.md-banner__inner {
+    font-size: .75rem;
+}
+
+.md-announce__inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: .2rem .6rem;
+}
+
+.md-banner a,
+.md-banner a:focus {
+    color: #00c1ff;
+}
+
+.md-banner a:hover {
+    color: #fff;
+}
