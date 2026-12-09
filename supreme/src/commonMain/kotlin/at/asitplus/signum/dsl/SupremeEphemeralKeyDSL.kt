@@ -19,8 +19,8 @@ class EphemeralEcdsaConfiguration : EphemeralSignerConfiguration.AlgorithmSpecif
 
 /** Configuration of an ephemeral RSA signer. Select it using [EphemeralSignerConfiguration.rsa]. */
 class EphemeralRsaConfiguration : EphemeralSignerConfiguration.AlgorithmSpecific() {
-    /** The digest to sign over. Defaults to [SHA512][WellKnownDigest.SHA512]. */
-    var digest : WellKnownDigest = WellKnownDigest.SHA512
+    /** The digest to sign over. Defaults to [SHA256][WellKnownDigest.SHA256]. */
+    var digest : WellKnownDigest = WellKnownDigest.SHA256
     /** The padding algorithm to use. Defaults to [PSS][RsaAlgorithm.Padding.PSS]. */
     var padding : RsaAlgorithm.Padding = RsaAlgorithm.Padding.PSS
     /** The bit size of the generated key. Defaults to 3072 bits. */

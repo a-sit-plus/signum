@@ -1,0 +1,181 @@
+/*
+ * Adapted from kotlinx.serialization v1.13.0 (formats/cbor/commonTest) for Signum.
+ */
+
+package kotlinx.serialization.cbor
+
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.matrixConfig
+import at.asitplus.testballoon.matrix.matrixSuite
+import kotlinx.serialization.*
+import kotlinx.serialization.cbor.CborArrayTestScope.ClassAs1Array
+import kotlinx.serialization.cbor.CborArrayTestScope.ClassAs2Array
+import kotlinx.serialization.cbor.CborArrayTestScope.ClassAs4ArrayNullable
+import kotlinx.serialization.cbor.CborArrayTestScope.ClassWithArray
+import kotlinx.serialization.cbor.CborArrayTestScope.DoubleTaggedClassWithArray
+
+// Nested in upstream's test class; kept in a holder to avoid name clashes within the package.
+private object CborArrayTestScope {
+
+    @CborArray
+    @Serializable
+    data class ClassAs1Array(
+        @SerialName("alg")
+        val alg: Int,
+    )
+
+    @CborArray
+    @ObjectTags(8U)
+    @Serializable
+    data class ClassAs2Array(
+        @SerialName("alg")
+        val alg: Int,
+        @SerialName("kid")
+        val kid: String,
+    )
+
+    @CborArray
+    @Serializable
+    data class ClassAs4ArrayNullable(
+        @SerialName("alg")
+        val alg: Int,
+        @SerialName("kid")
+        val kid: String,
+        @SerialName("iv")
+        @ByteString
+        val iv: ByteArray?,
+        @SerialName("array")
+        val array: ClassWithArray?
+    ) {
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other == null || this::class != other::class) return false
+
+            other as ClassAs4ArrayNullable
+
+            if (alg != other.alg) return false
+            if (kid != other.kid) return false
+            if (iv != null) {
+                if (other.iv == null) return false
+                if (!iv.contentEquals(other.iv)) return false
+            } else if (other.iv != null) return false
+            if (array != other.array) return false
+
+            return true
+        }
+
+        override fun hashCode(): Int {
+            var result = alg
+            result = 31 * result + kid.hashCode()
+            result = 31 * result + (iv?.contentHashCode() ?: 0)
+            result = 31 * result + (array?.hashCode() ?: 0)
+            return result
+        }
+    }
+
+
+    @Serializable
+    data class ClassWithArray(
+        @SerialName("array")
+        val array: ClassAs2Array,
+    )
+
+
+    @Serializable
+    data class DoubleTaggedClassWithArray(
+        @ValueTags(9u)
+        @SerialName("array")
+        val array: ClassAs2Array,
+    )
+}
+
+val CborArrayTest by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
+
+    test("writeReadVerifyArraySize1") {
+        /**
+         * 81    # array(1)
+         *    26 # negative(6)
+         */
+        val referenceHexString = "8126"
+        val reference = ClassAs1Array(alg = -7)
+
+        assertEquals(referenceHexString, format.encodeToHexString(ClassAs1Array.serializer(), reference))
+        assertEquals(reference, format.decodeFromHexString(ClassAs1Array.serializer(), referenceHexString))
+    }
+
+    test("writeReadVerifyArraySize2") {
+        /**
+         * C8              # tag(8)
+         *    82           # array(2)
+         *       26        # negative(6)
+         *       63        # text(3)
+         *          666F6F # "foo"
+         */
+        val referenceHexString = "c8822663666f6f"
+        val reference = ClassAs2Array(alg = -7, kid = "foo")
+
+        assertEquals(referenceHexString, format.encodeToHexString(ClassAs2Array.serializer(), reference))
+        assertEquals(reference, format.decodeFromHexString(ClassAs2Array.serializer(), referenceHexString))
+    }
+
+    test("writeReadVerifyArraySize4Nullable") {
+        /**
+         * 84           # array(4)
+         *    26        # negative(6)
+         *    63        # text(3)
+         *       626172 # "bar"
+         *    F6        # primitive(22)
+         *    A0        # map(0)
+         */
+        val referenceHexString = "842663626172f6a0"
+        val reference = ClassAs4ArrayNullable(alg = -7, kid = "bar", iv = null, array = null)
+
+        assertEquals(referenceHexString, format.encodeToHexString(ClassAs4ArrayNullable.serializer(), reference))
+        assertEquals(reference, format.decodeFromHexString(ClassAs4ArrayNullable.serializer(), referenceHexString))
+    }
+
+    test("writeReadVerifyClassWithArray") {
+        /**
+         * A1                 # map(1)
+         *    65              # text(5)
+         *       6172726179   # "array"
+         *    C8              # tag(8)
+         *       82           # array(2)
+         *          26        # negative(6)
+         *          63        # text(3)
+         *             626172 # "bar"
+         */
+        val referenceHexString = "a1656172726179c8822663626172"
+        val reference = ClassWithArray(array = ClassAs2Array(alg = -7, kid = "bar"))
+
+        assertEquals(referenceHexString, format.encodeToHexString(ClassWithArray.serializer(), reference))
+        assertEquals(reference, format.decodeFromHexString(ClassWithArray.serializer(), referenceHexString))
+
+        println(
+            format.encodeToHexString(
+                DoubleTaggedClassWithArray.serializer(),
+                DoubleTaggedClassWithArray(array = ClassAs2Array(alg = -7, kid = "bar"))
+            )
+        )
+    }
+
+
+    test("writeReadVerifyDoubleTaggedClassWithArray") {
+        /**
+         * A1                    # map(1)
+         *    65                 # text(5)
+         *       6172726179      # "array"
+         *    C9                 # tag(9)
+         *       C8              # tag(8)
+         *          82           # array(2)
+         *             26        # negative(6)
+         *             63        # text(3)
+         *                626172 # "bar"
+         */
+        val referenceHexString = "a1656172726179c9c8822663626172"
+        val reference = DoubleTaggedClassWithArray(array = ClassAs2Array(alg = -7, kid = "bar"))
+
+        assertEquals(referenceHexString, format.encodeToHexString(DoubleTaggedClassWithArray.serializer(), reference))
+        assertEquals(reference, format.decodeFromHexString(DoubleTaggedClassWithArray.serializer(), referenceHexString))
+    }
+}

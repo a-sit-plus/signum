@@ -19,7 +19,7 @@ private val uint1700000000 = bytes(0x1A, 0x65, 0x53, 0xF1, 0x00)
 
 /** Decodes a CWT consisting only of claim 4 ("exp") with the given encoded value */
 private fun decodeExp(value: ByteArray) =
-    coseCompliantSerializer.decodeFromByteArray<CborWebToken>(bytes(0xA1, 0x04) + value).expiration
+    coseCompliantSerializer.decodeFromByteArray<TestCwtClaims>(bytes(0xA1, 0x04) + value).expiration
 
 val CborNumericDateTest by matrixSuite {
     "CBOR NumericDate representations are decoded" - {
@@ -60,7 +60,7 @@ val CborNumericDateTest by matrixSuite {
         val encoded = bytes(0xA3, 0x04) + float64(1700000000.5) +
                 bytes(0x05) + float32(1.7e9f) +
                 bytes(0x06) + uint1700000000
-        val cwt = coseCompliantSerializer.decodeFromByteArray<CborWebToken>(encoded)
+        val cwt = coseCompliantSerializer.decodeFromByteArray<TestCwtClaims>(encoded)
 
         cwt.expiration shouldBe Instant.fromEpochSeconds(1700000000, 500_000_000)
         cwt.notBefore shouldBe Instant.fromEpochSeconds(1700000000)
@@ -71,7 +71,7 @@ val CborNumericDateTest by matrixSuite {
 
     "NumericDate alternatives retain following fields and reject truncation" {
         for (value in listOf(bytes(0x01), bytes(0x20), bytes(0xF9, 0x3C, 0x00), float32(1.5f), float64(1.5))) {
-            val decoded = coseCompliantSerializer.decodeFromByteArray<CborWebToken>(bytes(0xA2, 0x04) + value + bytes(0x01, 0x61, 0x78))
+            val decoded = coseCompliantSerializer.decodeFromByteArray<TestCwtClaims>(bytes(0xA2, 0x04) + value + bytes(0x01, 0x61, 0x78))
             decoded.issuer shouldBe "x"
         }
         for (value in listOf(bytes(0x1A, 0x01), bytes(0xF9, 0x3C), bytes(0xFA, 0x00), bytes(0xFB, 0x00))) {

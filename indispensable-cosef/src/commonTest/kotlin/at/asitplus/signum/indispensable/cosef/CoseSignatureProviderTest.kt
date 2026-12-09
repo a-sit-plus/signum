@@ -28,7 +28,9 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.serializer
 import kotlin.random.Random
 
-private class AlgorithmHeader(override val algorithm: CoseAlgorithm?) : CoseHeader
+/** Every built-in algorithm that is no signature algorithm: MACs, content encryption, hashes and HPKE. */
+private val nonSignatureAlgorithms: List<CoseAlgorithm> = (CoseAlgorithm.MAC.entries + CoseAlgorithm.SymmetricEncryption.entries +
+        CoseAlgorithm.Hash.entries + CoseAlgorithm.HPKE.entries).toList()
 
 private val builtInSignatureAlgorithms = IndispensableCoseSignatureAlgorithms.knownCoseAlgorithms.toList()
 
@@ -52,7 +54,7 @@ private fun sampleSignature(algorithm: CoseAlgorithm.Signature): Signature = whe
 }
 
 private fun decode(bytes: ByteArray, algorithm: CoseAlgorithm?) =
-    COSE.getSignature(bytes, AlgorithmHeader(algorithm))
+    COSE.getSignature(algorithm, bytes)
 
 private val ecdsaCurveBound = builtInSignatureAlgorithms.filter { (it.algorithm as? EcdsaAlgorithm)?.requiredCurve != null }
 private val ecdsaCurveless = builtInSignatureAlgorithms.filter { (it.algorithm as? EcdsaAlgorithm)?.requiredCurve == null && it.algorithm is EcdsaAlgorithm }
@@ -152,17 +154,14 @@ val CoseSignatureProviderTest by matrixSuite {
         shouldThrow<UnsupportedCryptoException> { EcdsaSignature.fromRS(signature.r, signature.s).coseBytes }
     }
 
-    "a MAC algorithm is rejected before decoding" {
-        shouldThrow<IllegalArgumentException> { decode(ByteArray(32), CoseAlgorithm.MAC.HS256) }
+    "an algorithm that is no signature algorithm" - {
+        data(nonSignatureAlgorithms, nameFn = { "$it (${it.identifier}) is rejected with SerializationException, as in josef" }) test { algorithm ->
+            shouldThrow<SerializationException> { decode(ByteArray(32), algorithm) }
+        }
     }
 
-    "a missing algorithm is rejected" {
-        shouldThrow<IllegalArgumentException> { decode(ByteArray(64), null) }
-    }
-
-    "the fallback header supplies a missing algorithm" {
-        val bytes = sampleSignature(CoseAlgorithm.Signature.ESP256).coseBytes
-        COSE.getSignature(bytes, AlgorithmHeader(null), AlgorithmHeader(CoseAlgorithm.Signature.ESP256)).coseBytes shouldBe bytes
+    "a missing algorithm is rejected with SerializationException" {
+        shouldThrow<SerializationException> { decode(ByteArray(64), null) }
     }
 
     "unknown identifiers are rejected with SerializationException" - {
@@ -259,7 +258,7 @@ val CoseSignatureProviderTest by matrixSuite {
             CoseKeyType.entries.map { it.value } shouldContainExactly listOf(2, 3, 4, 7)
         }
         "CoseKeyOperation values are named and enumerated in order" {
-            CoseKeyOperation.entries.map { it.value } shouldContainExactly (1..10).toList()
+            CoseKeyOperation.entries.map { it.identifier } shouldContainExactly (1..10).map { CoseIdentifier.Numeric(it) }
             CoseKeyOperation.entries.first().name shouldBe "SIGN"
         }
         "CoseEllipticCurve values are named and enumerated in order" {

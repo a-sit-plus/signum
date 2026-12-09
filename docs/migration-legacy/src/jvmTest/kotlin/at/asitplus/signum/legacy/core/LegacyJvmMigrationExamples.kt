@@ -22,9 +22,9 @@ class LegacyJvmMigrationExamples {
         val signature = (signer.sign(data) as SignatureResult.Success<*>).signature
 
         // --8<-- [start:legacy-kmmresult]
-        /* (1)! */ val jcaKey = key.toJcaPublicKey().getOrThrow()
-        /* (2)! */ val verifier = algorithm.verifierFor(key).getOrThrow()
-        /* (3)! */ val result: KmmResult<Verifier.Success> = verifier.verify(data, signature)
+    /* (1)! */ val jcaKey = key.toJcaPublicKey().getOrThrow()
+    /* (2)! */ val verifier = algorithm.verifierFor(key).getOrThrow()
+    /* (3)! */ val result: KmmResult<Verifier.Success> = verifier.verify(data, signature)
         // --8<-- [end:legacy-kmmresult]
 
         jcaKey.algorithm shouldBe "EC"

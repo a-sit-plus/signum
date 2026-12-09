@@ -1,15 +1,23 @@
-# Signum Examples
+# Examples
 
-Real tasks, solved end to end: a small PKI, JWTs and key rotation, CWTs, password-protected data, and two providers
-of our own. Every example on this page compiles and runs in _Signum_'s test suite on every documented target, so if
+!!! warning "P-256 Curves"
+    Examples avoid P-256 curves and opt for P-384 curves by default.
+    Where supported, a move to ML-DSA is **strongly recommended**.  
+    See the [ML-DSA add-on](mldsa.md) for details, and [Dual-Signed JWS](#dual-signed-jws-es384-plus-ml-dsa-65) for a
+    move that does not bet everything on one algorithm.
+
+Real tasks, solved end to end: a small PKI, JWTs and key rotation, post-quantum dual signatures, CWTs,
+password-protected data, and two providers of our own. Every example on this page compiles and runs in _Signum_'s test suite on every documented target, so if
 it is printed here, it works. The modules each example needs are listed right below its heading.
 
 That is also why some examples end in an assertion: the test suite checks that the example does what we claim. Your
 production code can do without those lines.
 
-Looking for ASN.1? That's awesn1's job, and [Where Signum Meets awesn1](migration.md#where-signum-meets-awesn1) shows
-how the two fit together. End-to-end attestation flows, such as issuing binding certificates, are what
-[_Warden Supreme_](https://a-sit-plus.github.io/warden-supreme/) is for.
+!!! tip "Looking for ASN.1 or Attestation?"
+    * Handling ASN.1 has become awesn1's job, and [Where Signum Meets awesn1](migration.md#where-signum-meets-awesn1) shows
+      how the two fit together.
+    * End-to-end attestation flows, such as issuing binding certificates, are what
+      [_Warden Supreme_](https://a-sit-plus.github.io/warden-supreme/) is for.
 
 ## Mini PKI: Certificate Chain Creation
 
@@ -21,7 +29,7 @@ TLS leaf certificate. _Supreme_ signers issue the certificates, and the typed ex
 _Indispensable PKIX_ fill them in. Validating the chain is a different job, left to the
 [validation interfaces](indispensable-pkix.md#validation-interfaces) you implement yourself.
 
-First, install _Supreme_ and the PKIX types, create three ephemeral P-256 signers, and fix the validity period, so
+First, install _Supreme_ and the PKIX types, create three ephemeral P-384 signers, and fix the validity period, so
 the example comes out the same every time:
 
 ```kotlin
@@ -31,23 +39,26 @@ the example comes out the same every time:
 1. Registers _Supreme_ as the operation provider that creates and verifies signatures.
 2. Registers the PKIX decoders, so extensions and names are read and written as typed classes.
 3. A fixed validity period instead of the clock keeps the example deterministic.
-4. A signer for a fresh, ephemeral P-256 key, signing with ECDSA and SHA-256. The intermediate and leaf signers are created the same way.
+4. A signer for a fresh, ephemeral P-384 key, signing with ECDSA and SHA-384. The intermediate and leaf signers are created the same way.
 
 The root vouches for itself: issuer and subject are the same name, and the root signs its own `TbsCertificate`.
 `BasicConstraints` makes it a CA that allows at most one more level of CAs below it, and `KeyUsage` restricts what
-its key may do.
+its key may do. Every certificate in the chain carries a `SubjectKeyIdentifier` for its own key and an
+`AuthorityKeyIdentifier` for its issuer's key, so a path builder can link each certificate to its issuer by key, not
+only by name.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/CertificateChainExample.kt:pkix-chain-root"
 ```
 
 1. A distinguished name made of an organization and a common name. It is both issuer and subject of the root.
-2. The key identifier is the SHA-256 hash of the encoded public key. It need not be a SHA-1 hash; any unique value will do.
+2. The key identifier is the SHA-256 hash of the DER-encoded `SubjectPublicKeyInfo`, method 4 of [RFC 7093 Section 2](https://www.rfc-editor.org/rfc/rfc7093.html#section-2). All three certificates derive their identifiers this way.
 3. The root signs its own `TbsCertificate`, which yields a `Certificate`.
 4. Issuer and subject are identical, which makes the certificate self-issued.
 5. This certificate is a CA. At most one further CA level may follow below it.
 6. The key may only be used to sign certificates and revocation lists.
 7. Identifies this certificate's key, so that issued certificates can refer to it.
+8. A self-signed certificate refers to its own key. [RFC 5280 Section 4.2.1.1](https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.1) allows a root to omit this extension, but with it, every certificate in the chain links to its issuer the same way.
 
 The root signs the intermediate CA. Its `AuthorityKeyIdentifier` points at the root's `SubjectKeyIdentifier`, and a
 path length constraint of zero means it may issue end-entity certificates only:
@@ -61,7 +72,8 @@ path length constraint of zero means it may issue end-entity certificates only:
 3. The issuer name is the root's subject name, which links the two certificates.
 4. The certificate carries the intermediate's public key, not the signer's, so the intermediate can later sign certificates itself.
 5. A path length constraint of zero: this CA may only issue end-entity certificates.
-6. Refers to the root's key identifier, so that the issuer's certificate can be found.
+6. The intermediate's own key identifier, which the leaf refers to.
+7. Refers to the root's key identifier, so that the issuer's certificate can be found.
 
 The intermediate signs the leaf. The leaf is no CA, may be used for `serverAuth`, and lists its host names as
 `SubjectAlternativeName`:
@@ -70,7 +82,7 @@ The intermediate signs the leaf. The leaf is no CA, may be used for `serverAuth`
 --8<-- "at/asitplus/signum/examples/pkix/CertificateChainExample.kt:pkix-chain-leaf"
 ```
 
-1. The key identifier is again the SHA-256 hash of the encoded public key.
+1. The leaf's key identifier, derived like the others. End-entity certificates should carry one, CA certificates must.
 2. The intermediate's signer signs the leaf.
 3. The issuer is the intermediate CA.
 4. An end-entity certificate: it must not be used to issue certificates.
@@ -106,7 +118,7 @@ travels in the CSR's extension request:
 --8<-- "at/asitplus/signum/examples/pkix/CsrIssuanceExample.kt:pkix-csr-create"
 ```
 
-1. The client's ephemeral P-256 signer. Its key pair is the one the certificate will be issued for.
+1. The client's ephemeral P-384 signer. Its key pair is the one the certificate will be issued for.
 2. Signs the request with the client's private key. The signature proves possession of that key.
 3. The public key that the certificate is requested for.
 4. The extension request: extensions the client asks the CA to include in the certificate.
@@ -209,21 +221,40 @@ explain the idea.
 !!! info "Modules"
     This example requires _Supreme_ and _Indispensable Josef_.
 
-The JWT is the workhorse of web authentication, so here is a complete round trip: an issuer creates an ES256-signed
+The JWT is the workhorse of web authentication, so here is a complete round trip: an issuer creates an ES384-signed
 JWT in compact serialization, with a custom header member and typed claims, and a relying party verifies it.
-`AppHeader` and `AppClaims` are the application's own `JwsHeader` and `JwtPayload` implementations; their
-declarations are in [Custom Headers and Typed Access](indispensable-josef.md#custom-headers-and-typed-access) and
-[JWT Payloads](indispensable-josef.md#jwt-payloads).
 
-The issuer signs with an ephemeral P-256 signer:
+Issuer and relying party share two classes of the application's own. `AppHeader` implements `JwsHeader` and adds a
+`tenant` member:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-custom-header"
+```
+
+1. The application's own header member, an ordinary serializable property.
+2. `JwsHeader` requires every standard member to be overridden. Kotlin does not inherit annotations from interfaces, so the wire names are declared here, and the members this application does not use are `@Transient` and stay `null`.
+
+`AppClaims` implements `JwtPayload` with the registered claims the application uses, plus one of its own:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josef/JwtExample.kt:josef-jwt-claims"
+```
+
+1. RFC 7519 allows `aud` as an array of strings or, for one audience, as a plain string. `JwtAudienceSerializer` reads both into a list and writes a single audience back as a string.
+2. `InstantLongSerializer` reads and writes NumericDate values.
+3. The application's own claim, next to the registered ones.
+
+[Custom Headers and Typed Access](indispensable-josef.md#custom-headers-and-typed-access) and
+[JWT Payloads](indispensable-josef.md#jwt-payloads) explain the rules for both. The issuer signs with an ephemeral
+P-384 signer:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JwtExample.kt:josef-jwt-issue"
 ```
 
-1. A `JwsSigner` picks the signer that matches the `alg` of the header it signs. `signer` is an ephemeral P-256 signer.
-2. `ES256` selects the signer, `typ` marks the token as a JWT, and `tenant` is `AppHeader`'s custom member. Header members are protected by default.
-3. `AppClaims` is the application's own `JwtPayload` implementation.
+1. A `JwsSigner` picks the signer that matches the `alg` of the header it signs. `signer` is an ephemeral P-384 signer.
+2. `ES384` selects the signer, `typ` marks the token as a JWT, and `tenant` is `AppHeader`'s custom member. Header members are protected by default.
+3. The claims, an `AppClaims` instance.
 4. `issuedAt` is the issuance time as a `kotlin.time.Instant`. `iat` and `exp` are written as NumericDate values.
 5. `toString()` produces the compact serialization: header, payload and signature, separated by dots.
 
@@ -248,7 +279,7 @@ has the general rules for verification.
     This example requires _Supreme_ and _Indispensable Josef_.
 
 Sometimes one signature is not enough: two parties co-sign, or you are migrating from one key type to another. A
-JWS can carry several signatures over the same payload. Here, an ES256 and an ES384 key sign the claims from the
+JWS can carry several signatures over the same payload. Here, an ES384 and an ES512 key sign the claims from the
 previous example, and the result is serialized as general JWS JSON. Both signatures share the payload, but each has
 its own protected header.
 
@@ -256,7 +287,7 @@ its own protected header.
 --8<-- "at/asitplus/signum/examples/josef/MultiSignerJwsExample.kt:josef-multisig-sign"
 ```
 
-1. A `JwsSigner` selects the signer by algorithm, so each signature needs an algorithm of its own. `es256Signer` is an ephemeral P-256 signer, `es384Signer` an ephemeral P-384 signer.
+1. A `JwsSigner` selects the signer by algorithm, so each signature needs an algorithm of its own. `es384Signer` is an ephemeral P-384 signer, `es512Signer` an ephemeral P-521 signer.
 2. Each signature gets its own header. The wrapper states which of its members are unprotected.
 3. `tenant` is marked as an **unprotected** header member. It travels next to the signature and is not covered by it.
 4. A general JWS serializes as a JSON object with a `signatures` array.
@@ -314,7 +345,7 @@ The issuer publishes both its current and its previous public key:
 --8<-- "at/asitplus/signum/examples/josef/JwksRotationExample.kt:josef-jwks-publish"
 ```
 
-1. `oldSigner` and `newSigner` are ephemeral P-256 signers, standing in for the issuer's previous and current key. Only their public keys go into the set, each labelled with its thumbprint as `kid`.
+1. `oldSigner` and `newSigner` are ephemeral P-384 signers, standing in for the issuer's previous and current key. Only their public keys go into the set, each labelled with its thumbprint as `kid`.
 2. `joseCompliantSerializer` produces the JSON to serve. It contains public keys only.
 
 New tokens carry the thumbprint of the signing key as `kid`:
@@ -349,6 +380,83 @@ Rotating a key out is as unceremonious as publishing a set without it:
     A JWKS is public by design, so it must contain **public keys only**. A private key in there is a private key
     handed to the world. [JSON Web Key Sets](indispensable-josef.md#json-web-key-sets) has the details.
 
+## Dual-Signed JWS: ES384 plus ML-DSA-65
+
+!!! info "Modules"
+    This example requires _Supreme ML-DSA_, _Indispensable Josef_ and the `josef-mldsa` bridge.
+    [Using it in your Projects](mldsa.md#using-it-in-your-projects) lists the dependencies and install calls.
+
+A firmware update signed today may still be checked by a device in the field many years from now. Should a quantum
+computer break ECDSA by then, an attacker can forge updates. Switching to ML-DSA alone means betting on an algorithm
+with far less mileage than ECDSA. Signing with both hedges both bets: a forger has to break ECDSA **and** ML-DSA.
+
+This example builds on [Multi-Signer JWS](#multi-signer-jws) and [JWKS and Key Rotation](#jwks-and-key-rotation). A
+vendor signs a release manifest with an ES384 and an ML-DSA-65 key, and devices accept the release only if both
+signatures verify. `thumbprintKid()` and `select()` are the helpers from the JWKS example.
+
+The vendor publishes both public keys in one JWKS:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josefmldsa/DualSignedJwsExample.kt:josef-mldsa-dual-publish"
+```
+
+1. Ephemeral software keys stand in for the vendor's long-term keys, which belong in secure hardware
+   ([Hardware-Backed Keys](mldsa.md#hardware-backed-keys)).
+2. The ES384 key becomes an EC JWK, the ML-DSA-65 key an AKP JWK ([ML-DSA in JOSE](indispensable-josef.md#ml-dsa)),
+   each with its thumbprint as `kid`.
+3. One JWKS from one endpoint, public keys only.
+
+The release manifest is the payload, an ordinary serializable class:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josefmldsa/DualSignedJwsExample.kt:josef-mldsa-dual-manifest"
+```
+
+Each key signs the manifest, and both signatures go into one general JWS. `KidHeader` is a header model with nothing
+but `alg` and `kid`, written like any other ([Custom Headers](indispensable-josef.md#custom-headers-and-typed-access)):
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josefmldsa/DualSignedJwsExample.kt:josef-mldsa-dual-sign"
+```
+
+1. One header per signer. `JwsSigner` picks the signer for each header by its algorithm and `kid`.
+2. General JWS JSON, carrying an ES384 and an ML-DSA-65 signature over the same payload.
+
+The verifier is where the hedge holds or falls apart. A device that accepts a release if **either** signature
+verifies gains nothing from ML-DSA: once ECDSA is broken, an attacker drops the ML-DSA signature and forges the ES384
+one. So the device demands both:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josefmldsa/DualSignedJwsExample.kt:josef-mldsa-dual-verify"
+```
+
+1. The policy: these two algorithms, fixed in the code and never taken from the message.
+2. Signatures of any other algorithm are rejected rather than skipped.
+3. The key comes from the vendor's JWKS, selected by `kid`. Unknown `kid`s are rejected.
+4. The verifier is built for the algorithm the policy expects. Throws `InvalidSignature` if the signature does not
+   match.
+5. Every signature present has verified; this line checks that both algorithms are present, once each. **Without it,
+   the hedge is worthless.**
+
+Here is the attack that last check stops. The attacker keeps the ES384 signature and drops the ML-DSA one:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/josefmldsa/DualSignedJwsExample.kt:josef-mldsa-dual-strip"
+```
+
+1. What remains is a well-formed general JWS with a single, genuine ES384 signature. On its own, it verifies.
+2. `verifyRelease` rejects it all the same, because the ML-DSA signature is missing.
+
+!!! warning "ML-DSA signatures are big"
+    An ML-DSA-65 signature takes 3,309 bytes, an ES384 signature 96. In base64url, the ML-DSA signature alone takes
+    4,412 characters, so the dual-signed release is larger than 4 KB.
+
+    That is fine for a download. It is not fine for a cookie, for many HTTP header size limits, or for a QR code, which
+    holds 2,953 bytes at most. Measure before you ship.
+
+Retiring ECDSA later is two changes: drop the EC key from the JWKS, as in the rotation example, and drop ES384 from
+the policy on the devices. [ML-DSA](mldsa.md) covers the add-on itself: keys, encodings and platform support.
+
 ## COSE_Sign1 as a CWT
 
 !!! info "Modules"
@@ -362,15 +470,18 @@ go into the protected header, so the signature covers them. The reading itself i
 --8<-- "at/asitplus/signum/examples/cosef/CwtSign1Example.kt:cose-cwt-payload"
 ```
 
-The header is the application's own model (see [Header Models](indispensable-cosef.md#header-models)) and holds the
-algorithm, the content type, the claims and the chain, all of them in the protected bucket:
+The claims and the header are the application's own models (see [Header Models](indispensable-cosef.md#header-models)).
+The header holds the algorithm, the type, the claims and the chain, all of them in the protected bucket:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/cosef/CoseHeaders.kt:cose-cwt-header"
 ```
 
-1. `CborWebToken` is _Signum_'s CWT claim set. Your own claims class works too, as long as it implements `CwtClaims`.
-2. `certificateChain` is the `x5chain` header: a list of DER-encoded certificates, written as RFC 9360 requires.
+1. `SensorClaims` is the sensor's CWT claim set. It implements `CwtClaims`, which defines the registered claims, and declares the ones the sensor uses.
+2. Kotlin does not inherit annotations from interfaces, so every claim needs its key. `CwtClaimKeys` has the keys of the IANA-registered claims, grouped by specification, here RFC 8392.
+3. `CoseHeader.Labels` does the same for the header parameters that `CoseHeader` defines.
+4. `cwtClaims` is the CWT Claims header parameter of RFC 9597, narrowed to `SensorClaims`.
+5. `certificateChain` is the `x5chain` header: a list of DER-encoded certificates, written as RFC 9360 requires.
 
 The sensor signs and serializes:
 
@@ -378,9 +489,9 @@ The sensor signs and serializes:
 --8<-- "at/asitplus/signum/examples/cosef/CwtSign1Example.kt:cose-cwt-sign"
 ```
 
-1. `issuedAt` is the issuance time as a `kotlin.time.Instant`. The CWT claim set carries the issuer, subject and validity of the reading.
-2. The algorithm is derived from `signer`, an ephemeral P-256 signer.
-3. `cwtClaims` places the CWT claim set in the protected header.
+1. `SensorClaims` carries the issuer, subject and validity of the reading. `issuedAt` is the issuance time as a `kotlin.time.Instant`.
+2. The algorithm is derived from `signer`, an ephemeral P-384 signer.
+3. `cwtClaims` places the claims in the protected header.
 4. `certificate` holds the signer's DER-encoded certificate.
 5. `sign1` encodes the protected header and the payload, builds the `Sig_structure` and signs it. The created structure keeps the encoded bytes.
 6. The result is the CBOR encoding of the `COSE_Sign1`.
@@ -398,7 +509,7 @@ The recipient parses the bytes, verifies the signature and inspects claims and c
 5. As with JWT, a valid signature says nothing about time. Check `exp` yourself. `now` is the current time.
 6. _Signum_ hands you the certificates; whether to trust them is up to you. See the [validation interfaces](indispensable-pkix.md#validation-interfaces).
 
-Protected headers are signed as bytes, and another implementation may well encode the very same header differently
+Protected headers are signed as bytes, and another implementation may well encode the same header differently
 than _Signum_ would. CBOR leaves room for that. This is why _Signum_ keeps the received bytes:
 
 ```kotlin
@@ -427,7 +538,7 @@ previous one.
 ```
 
 1. `HS256` is HMAC with SHA-256.
-2. The CWT claims travel in the protected header, and the tag covers them. `issuedAt` is the issuance time as a `kotlin.time.Instant`.
+2. The `SensorClaims` travel in the protected header, and the tag covers them. `issuedAt` is the issuance time as a `kotlin.time.Instant`.
 3. `CoseMacCreator` builds the MAC input from the protected header and the payload and computes the tag. `key` is a fixed 32-byte test key; a real one comes from a key store or a KDF.
 4. The result is the CBOR encoding of the `COSE_Mac0`.
 
@@ -447,7 +558,7 @@ The recipient recomputes the tag over the received protected header and payload,
     tag was right. Where timing attacks matter, **compare tags in constant time**, using your platform's function
     for it.
 
-## Password-Protected Data at Rest (NIST)
+## Password-Protected Data at Rest (NIST Recommendations)
 
 !!! info "Modules"
     This example requires _Supreme_. It runs on all _Supreme_ targets.
@@ -548,7 +659,7 @@ just representations, so converting one is a non-event:
 4. The DER form is produced from the semantic signature.
 5. The DER bytes are identical to the original ones. The test suite enforces this; production code has no use for it.
 6. Both semantic signatures are equal, no matter which representation they were parsed from.
-7. `publicKey` is the signer's public key, and `message` holds the signed bytes. The verifier is bound to ECDSA with SHA-256 and this key.
+7. `publicKey` is the signer's public key, and `message` holds the signed bytes. The verifier is bound to ECDSA with SHA-384 and this key.
 8. The signature that went through the round trip verifies. `verify` throws `InvalidSignature` if it does not.
 
 [_Indispensable_](indispensable.md#semantic-data-classes-vs-representations) explains the idea behind this.
@@ -579,7 +690,7 @@ carries its own source storage.
 4. The scheme's X.509 algorithm identifier, without parameters. There is nothing to parameterize here, which is about the only thing this scheme has in common with a one-time pad.
 5. Signatures are semantic classes, too. This one carries a single bit: an attacker who guesses it is right half of the time, without any effort. That is not a bug, it is the security level.
 6. Signatures are semantic classes, so they carry source storage, too.
-7. One bit of public key. The private key is the very same bit, which makes this a rather symmetric flavour of asymmetric cryptography.
+7. One bit of public key. The private key is the same bit, which makes this a rather symmetric flavour of asymmetric cryptography.
 8. The multicodec prefix identifies this key type in `did:key` encodings. The value is made up.
 9. The raw key material for `did:key`: one byte to carry one bit. The other seven bits are, informationally speaking, pure padding.
 10. Keys get an identifier of their own, which is distinct from the algorithm's.
@@ -695,7 +806,7 @@ will ever accept them, but that's hardly the scheme's fault. Well, it is.
 3. A fixed instant keeps the example deterministic.
 4. The to-be-signed part of the certificate. Its named arguments are self-explanatory.
 5. The certificate names the scheme as its signature algorithm. This works because the scheme is registered as an `Asn1SignatureAlgorithmProvider`.
-6. The certificate is signed with the new scheme. A DER `SEQUENCE` always starts with the byte `0x30`, so the one bit that is signed is always zero. Every certificate signed with the same key therefore carries the very same signature.
+6. The certificate is signed with the new scheme. A DER `SEQUENCE` always starts with the byte `0x30`, so the one bit that is signed is always zero. Every certificate signed with the same key therefore carries the same signature.
 7. A DER round trip, which parses the certificate through the scheme's representation providers.
 8. The parsed certificate equals the original. The test suite enforces this; production code has no use for it.
 9. The parsed certificate verifies against its own key.
@@ -799,7 +910,7 @@ The provider brings its own `ec { }` block for key generation:
 ```
 
 1. `AlgorithmSpecific` is the public hook for algorithm-specific blocks of `Signer.Ephemeral { }`.
-2. The curve to generate the key on. P-256 is the default.
+2. The curve to generate the key on. P-384 is the default.
 3. `defaultOption` applies the defaults when nothing is configured. It yields `null` when another provider's option was chosen, so this provider can decline.
 
 The signer wraps a cryptography-kotlin key:
@@ -852,7 +963,7 @@ The provider itself implements both interfaces:
 11. If another provider's option was chosen, there is no `ec` block for this provider, so it declines.
 12. Key generation is a `suspend` call, which is fine, because `makeEphemeralSigner` is a `suspend` function, too.
 13. The public key is converted by round-tripping it through its DER encoding.
-14. The signer uses the curve's native digest (SHA-256 for P-256, SHA-384 for P-384, …). The key pair exists already, so the loader returns it as is.
+14. The signer uses the curve's native digest (SHA-384 for P-384, SHA-512 for P-521, …). The key pair exists already, so the loader returns it as is.
 15. This factory only validates and wires things up, although it could suspend. The `SecretExposure` opt-in is needed, because encoding the private key exposes it.
 16. Checking the digest here makes the factory decline right away, instead of failing on the first `sign`.
 17. The key is encoded to PKCS#8 DER right away.
@@ -877,7 +988,7 @@ From here on, ephemeral signing and verification run on cryptography-kotlin. Tam
 ```
 
 1. Signing works on bytes.
-2. Without configuration, the provider's defaults (P-256, SHA-256) apply.
+2. Without configuration, the provider's defaults (P-384, SHA-384) apply.
 3. The signature is produced by the provider's signer, on WebCrypto.
 4. The verifier is found through `SignatureVerifierProvider`.
 5. A valid signature verifies; anything else throws `InvalidSignature`.
@@ -889,7 +1000,7 @@ The provider's own block selects another curve, and the matching digest follows:
 --8<-- "at/asitplus/signum/examples/ck/CryptographyKotlinProviderExample.kt:ck-curve-block"
 ```
 
-1. This `ec` is the provider's block from above, not _Supreme_'s. It selects P-384, and the matching SHA-384 follows.
+1. This `ec` is the provider's block from above, not _Supreme_'s. It selects P-521, and the matching SHA-512 follows.
 
 The private key can be exported to a _Signum_ `PrivateKey`:
 
@@ -915,5 +1026,5 @@ Finally, X.509 certificates verify on the web, too:
 --8<-- "at/asitplus/signum/examples/ck/CryptographyKotlinProviderExample.kt:ck-x509-verify"
 ```
 
-1. `certPem` holds a PEM-encoded, self-signed P-256 certificate.
+1. `certPem` holds a PEM-encoded, self-signed P-384 certificate.
 2. `verifier()` selects the verifier for the certificate's signature algorithm, which is the provider's. The signature covers the certificate's to-be-signed part.

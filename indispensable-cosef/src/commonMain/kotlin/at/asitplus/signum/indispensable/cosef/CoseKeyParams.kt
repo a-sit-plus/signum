@@ -15,14 +15,15 @@ import at.asitplus.signum.indispensable.sign.RsaPublicKey
 abstract class CoseKeyParams internal constructor() : SpecializedPublicKey {
 
     /**
-     * COSE EC public key parameters
-     * Since this is used as part of a COSE-specific DTO, every property is nullable
+     * The public key parameters of an EC2 key (RFC 9053 Section 7.1.1): [curve] (`crv`, label -1), [x] (label -2) and
+     * [y] (label -3). Every property is nullable, since a received key may lack any of them; a `crv` that is not in
+     * [CoseEllipticCurve.entries] decodes to a `null` [curve]. The private key `d` (label -4) is not modelled: decoding
+     * drops it.
      */
     abstract class EcKeyParams<T> internal constructor() : CoseKeyParams() {
         abstract val curve: CoseEllipticCurve?
         abstract val x: ByteArray?
         abstract val y: T?
-        abstract val d: ByteArray?
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
             if (other == null || other !is EcKeyParams<*>) return false
@@ -36,10 +37,6 @@ abstract class CoseKeyParams internal constructor() : SpecializedPublicKey {
                 if (other.y == null) return false
                 if (!yEquals(other)) return false
             } else if (other.y != null) return false
-            if (d != null) {
-                if (other.d == null) return false
-                if (!d.contentEquals(other.d)) return false
-            } else if (other.d != null) return false
 
             return true
         }
@@ -52,29 +49,27 @@ abstract class CoseKeyParams internal constructor() : SpecializedPublicKey {
             var result = curve?.hashCode() ?: 0
             result = 31 * result + (x?.contentHashCode() ?: 0)
             result = 31 * result + yHashCode()
-            result = 31 * result + (d?.contentHashCode() ?: 0)
             return result
         }
     }
 
     /**
-     * COSE EC public key parameters **without point compression**, i.e. the y coordinate being a ByteArray.
-     * Since this is used as part of a COSE-specific DTO, every property is nullable
+     * EC2 public key parameters **without point compression**: the y coordinate is a byte string. Every property is
+     * nullable (see [EcKeyParams]).
      */
     data class EcYByteArrayParams(
         override val curve: CoseEllipticCurve? = null,
         override val x: ByteArray? = null,
         override val y: ByteArray? = null,
-        override val d: ByteArray? = null,
     ) : EcKeyParams<ByteArray>() {
 
 
-        //do not remove or IT WILL break
+        // A data class would generate equals and hashCode that compare the byte arrays by identity. These overrides keep
+        // the content-based ones of EcKeyParams.
         override fun equals(other: Any?): Boolean {
             return super.equals(other)
         }
 
-        //do not remove or IT WILL break
         override fun hashCode(): Int {
             return super.hashCode()
         }
@@ -97,19 +92,22 @@ abstract class CoseKeyParams internal constructor() : SpecializedPublicKey {
 
     }
 
+    /**
+     * EC2 public key parameters **with point compression**: the y coordinate is the sign bit, a boolean
+     * (RFC 9053 Section 7.1.1). Every property is nullable (see [EcKeyParams]).
+     */
     data class EcYBoolParams(
         override val curve: CoseEllipticCurve? = null,
         override val x: ByteArray? = null,
         override val y: Boolean? = null,
-        override val d: ByteArray? = null,
     ) : EcKeyParams<Boolean>() {
 
-        //do not remove or IT WILL break
+        // A data class would generate equals and hashCode that compare the byte arrays by identity. These overrides keep
+        // the content-based ones of EcKeyParams.
         override fun equals(other: Any?): Boolean {
             return super.equals(other)
         }
 
-        //do not remove or IT WILL break
         override fun hashCode(): Int {
             return super.hashCode()
         }
@@ -127,12 +125,13 @@ abstract class CoseKeyParams internal constructor() : SpecializedPublicKey {
     }
 
     /**
-     * COSE RSA public key params. Since this is used as part of a COSE-specific DTO, every property is nullable
+     * The public key parameters of an RSA key (RFC 8230 Section 4): the modulus [n] (label -1) and the public exponent
+     * [e] (label -2). Every property is nullable, since a received key may lack any of them. The private key
+     * parameters (labels -3 to -12) are not modelled: decoding drops them.
      */
     data class RsaParams(
         val n: ByteArray? = null,
         val e: ByteArray? = null,
-        val d: ByteArray? = null,
     ) : CoseKeyParams() {
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
@@ -148,10 +147,6 @@ abstract class CoseKeyParams internal constructor() : SpecializedPublicKey {
                 if (other.e == null) return false
                 if (!e.contentEquals(other.e)) return false
             } else if (other.e != null) return false
-            if (d != null) {
-                if (other.d == null) return false
-                if (!d.contentEquals(other.d)) return false
-            } else if (other.d != null) return false
 
             return true
         }
@@ -159,7 +154,6 @@ abstract class CoseKeyParams internal constructor() : SpecializedPublicKey {
         override fun hashCode(): Int {
             var result = n?.contentHashCode() ?: 0
             result = 31 * result + (e?.contentHashCode() ?: 0)
-            result = 31 * result + (d?.contentHashCode() ?: 0)
             return result
         }
 
@@ -174,6 +168,7 @@ abstract class CoseKeyParams internal constructor() : SpecializedPublicKey {
     }
 
 
+    /** The key value [k] (label -1) of a symmetric key (RFC 9053 Section 7.3). */
     data class SymmKeyParams(
         val k: ByteArray,
     ) : CoseKeyParams() {
@@ -196,7 +191,8 @@ abstract class CoseKeyParams internal constructor() : SpecializedPublicKey {
 
     /**
      * The public key of an algorithm key pair ([CoseKeyType.AKP], RFC 9964 Section 3): [pub] (label `-1`), in the
-     * format the key's [CoseKey.algorithm] defines. Private AKP keys (label `-2`) are not supported.
+     * format the key's [CoseKey.algorithm] defines. The private key `priv` (label `-2`) is not modelled: decoding
+     * drops it.
      *
      * The bytes mean nothing without that algorithm, so [toPublicKey] throws: convert the whole key with
      * [CoseKey.toPublicKey] instead.

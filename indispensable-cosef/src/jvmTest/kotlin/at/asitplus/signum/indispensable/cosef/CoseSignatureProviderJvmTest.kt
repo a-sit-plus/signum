@@ -164,6 +164,16 @@ private val selectionCases = listOf(
     },
 )
 
+/**
+ * Signature algorithms that no COSE algorithm is cryptographically equal to, from josef's `JwsSignatureProviderTest`.
+ * Josef's "ECDSA with SHA-256 on P-384" is missing on purpose: COSE's generic ES256 admits any curve.
+ */
+private val unmappableSignerAlgorithms = listOf<Pair<String, SignatureAlgorithm>>(
+    "curveless ECDSA with SHA-1" to EcdsaAlgorithm(Digest.SHA1),
+    "ECDSA without digest" to EcdsaAlgorithm(null),
+    "non-default RSA-PSS" to RsaAlgorithm(RsaAlgorithm.Parameters.PssPadded(Digest.SHA256, saltLength = 0u)),
+)
+
 /** Signs until the DER form of the signature has an even length, as a P1363 form would. */
 private suspend fun evenLengthDer(signer: Signer, data: ByteArray): ByteArray {
     while (true) {
@@ -228,14 +238,27 @@ val CoseSignatureProviderJvmTest by matrixSuite {
             signer.calls shouldBe 0
         }
 
-        "signers without a COSE mapping do not abort the selection" {
-            val real = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1; digest = Digest.SHA256 } }
-            val unmappable = RebadgedSigner(real, EcdsaAlgorithm(Digest.SHA1))
-            shouldThrow<UnsupportedCryptoException> { unmappable.signatureAlgorithm.toCoseAlgorithm() }
-            val signed = CoseSigner(listOf(unmappable, real)).sign1(SignatureHeader(CoseAlgorithm.Signature.ES256), byteArrayOf(1))
-            unmappable.calls shouldBe 0
-            real.makeVerifier().verify(signed.signatureInput(), signed.signature) shouldBe SignatureVerifier.Success
+    }
+
+    // As JwsSigner does, CoseSigner checks the algorithm of every signer at construction, not when a header selects it.
+    "a signer whose algorithm has no COSE identifier" - {
+        data(unmappableSignerAlgorithms, nameFn = { it.first }) - { (_, algorithm) ->
+            "has no COSE algorithm" {
+                shouldThrow<UnsupportedCryptoException> { algorithm.toCoseAlgorithm() }
+            }
+            "is rejected at construction among mappable signers" {
+                val real = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1; digest = Digest.SHA256 } }
+                shouldThrow<UnsupportedCryptoException> { CoseSigner(listOf(real, RebadgedSigner(real, algorithm))) }
+            }
+            "is rejected at construction on its own" {
+                val real = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1; digest = Digest.SHA256 } }
+                shouldThrow<UnsupportedCryptoException> { CoseSigner(RebadgedSigner(real, algorithm)) }
+            }
         }
+    }
+
+    "a CoseSigner without signers is rejected at construction" {
+        shouldThrow<IllegalArgumentException> { CoseSigner(emptyList()) }
     }
 
     "curveless COSE ECDSA signatures not of the key's curve are rejected by every verifier" - {
@@ -249,12 +272,12 @@ val CoseSignatureProviderJvmTest by matrixSuite {
             data(VerifierKind.entries, nameFn = { it.description }) - { kind ->
                 "the exact P1363 signature verifies" {
                     val (signer, verifiers) = fixture.get()
-                    val decoded = COSE.getSignature(signer.sign(data).signature.coseBytes, SignatureHeader(algorithm))
+                    val decoded = COSE.getSignature(algorithm, signer.sign(data).signature.coseBytes)
                     verifiers.getValue(kind).verify(data, decoded) shouldBe SignatureVerifier.Success
                 }
                 "an even-length DER signature decodes but does not verify" {
                     val (signer, verifiers) = fixture.get()
-                    val decoded = COSE.getSignature(evenLengthDer(signer, data), SignatureHeader(algorithm))
+                    val decoded = COSE.getSignature(algorithm, evenLengthDer(signer, data))
                     shouldThrow<InvalidSignature> { verifiers.getValue(kind).verify(data, decoded) }
                 }
                 "a zero-padded P1363 signature decodes but does not verify" {
@@ -262,7 +285,7 @@ val CoseSignatureProviderJvmTest by matrixSuite {
                     val signature = signer.sign(data).signature as EcdsaSignature
                     val padded =
                         EcdsaSignature.DefiniteLength(curve.scalarLength.bytes + 1u, signature.r, signature.s).p1363Bytes
-                    val decoded = COSE.getSignature(padded, SignatureHeader(algorithm))
+                    val decoded = COSE.getSignature(algorithm, padded)
                     shouldThrow<InvalidSignature> { verifiers.getValue(kind).verify(data, decoded) }
                 }
             }
@@ -284,7 +307,7 @@ val CoseSignatureProviderJvmTest by matrixSuite {
         ) test { (_, malform) ->
             val (verifier, bytes) = fixture.get()
             val malformed = malform(bytes)
-            val decoded = COSE.getSignature(malformed, SignatureHeader(CoseAlgorithm.Signature.RS256))
+            val decoded = COSE.getSignature(CoseAlgorithm.Signature.RS256, malformed)
             (decoded as RsaSignature).rawBytes shouldBe malformed
             shouldThrow<InvalidSignature> { verifier.verify(data, decoded) }
         }
@@ -601,7 +624,7 @@ internal object CoseSignatureProviderScenarios {
 
     @JvmStatic fun reuseDecodesOwnIdentifiers(order: String) {
         registerReuse(order)
-        decodeAlgorithm(-65001).coseValue shouldBe -65001
+        decodeAlgorithm(-65001).identifier shouldBe CoseIdentifier.Numeric(-65001)
     }
 
     private fun espShadow() =

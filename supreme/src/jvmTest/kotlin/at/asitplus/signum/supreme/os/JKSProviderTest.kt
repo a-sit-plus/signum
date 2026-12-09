@@ -5,6 +5,8 @@ import at.asitplus.signum.dsl.Of
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.sign.*
 import at.asitplus.signum.supreme.azString
+import at.asitplus.signum.supreme.sign.MlDsaTestSuite
+import at.asitplus.signum.supreme.sign.SignatureTestSuite
 import at.asitplus.signum.supreme.sign.SignerTarget
 import at.asitplus.signum.supreme.sign.TestSuites
 import at.asitplus.signum.supreme.sign.checkKeyRoundTrip
@@ -108,7 +110,7 @@ val JKSProviderTest  by matrixSuite {
     }
     signatureSuites("Create, sign, reload", TestSuites.REPRESENTATIVE, SignerTarget.JKS) { suite ->
         "keys sign verifiably before and after reloading" {
-            JKSProvider.Ephemeral().checkKeyRoundTrip(suite)
+            ephemeralKeyStoreFor(suite).checkKeyRoundTrip(suite)
         }
     }
     // Bouncy Castle as the key store's JCA provider: the JDK's PKCS12 cannot store every algorithm (ML-DSA before JDK 24).
@@ -169,3 +171,13 @@ val JKSProviderTest  by matrixSuite {
         }
     }
 }
+
+/**
+ * An in-memory key store that can hold the keys of [suite]. The JDK's own PKCS12 recovers ML-DSA keys only from
+ * JDK 24 on (JEP 497); before that, ML-DSA keys need a key store provider that knows them, such as Bouncy Castle, as the
+ * ML-DSA page tells users. Supreme never registers Bouncy Castle globally, so this must not rely on another test
+ * having done so.
+ */
+private fun ephemeralKeyStoreFor(suite: SignatureTestSuite) =
+    if (suite is MlDsaTestSuite && Runtime.version().feature() < 24) JKSProvider.Ephemeral(provider = BouncyCastleProvider())
+    else JKSProvider.Ephemeral()

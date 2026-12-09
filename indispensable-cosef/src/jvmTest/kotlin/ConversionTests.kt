@@ -1,6 +1,8 @@
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
+import at.asitplus.signum.indispensable.cosef.coseKey
+import at.asitplus.signum.indispensable.cosef.coseKid
 import at.asitplus.signum.indispensable.cosef.toCoseAlgorithm
 import at.asitplus.signum.indispensable.cosef.toCoseKey
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
@@ -59,6 +61,27 @@ val ConversionTests by matrixSuite {
         cpk.toCoseKey().keyId shouldBe null
         val kid = Random.nextBytes(16)
         cpk.toCoseKey(keyId = kid).keyId shouldBe kid
+    }
+
+    // The ReplaceWith of the deprecated PublicKey.toCoseKey(algorithm, keyId), with the arguments as variables.
+    "The replacement of the deprecated toCoseKey" - {
+        // decoded from a COSE key with alg, which the public key retains
+        val publicKey = randomPublicKey().coseKey.copy(algorithm = CoseAlgorithm.Signature.ES256).toPublicKey()
+
+        "keeps the alg of the key without an algorithm, as toCoseKey() does" {
+            val algorithm: CoseAlgorithm.Signature? = null
+            val keyId = publicKey.coseKid
+            val replacement = publicKey.coseKey.copy(algorithm = algorithm ?: publicKey.coseKey.algorithm, keyId = keyId)
+            replacement shouldBe publicKey.toCoseKey()
+            replacement.algorithm shouldBe CoseAlgorithm.Signature.ES256
+        }
+
+        "sets the given algorithm and key ID, as toCoseKey(algorithm, keyId) does" {
+            val algorithm: CoseAlgorithm.Signature? = CoseAlgorithm.Signature.ES256
+            val keyId = Random.nextBytes(16)
+            publicKey.coseKey.copy(algorithm = algorithm ?: publicKey.coseKey.algorithm, keyId = keyId) shouldBe
+                    publicKey.toCoseKey(algorithm, keyId)
+        }
     }
 }
 

@@ -1,5 +1,6 @@
 package at.asitplus.signum.supreme.os
 
+import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
 import at.asitplus.awesn1.nextPositiveBigInteger
 import at.asitplus.signum.ServiceLoader
@@ -35,6 +36,8 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.use
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 /** Key configuration of the [JKSProvider], on top of the common [PlatformSigningKeyConfigurationBase] options. */
 class JKSSigningKeyConfiguration: PlatformSigningKeyConfigurationBase<JKSSignerConfiguration>() {
@@ -87,8 +90,13 @@ interface JavaKeyStoreOperationsProvider {
 /**
  * Built-in [JavaKeyStoreOperationsProvider]: handles EC keys on built-in curves and RSA keys.
  *
- * Signers for stored keys use the configured digest (and padding for RSA); if none is configured, they default to
- * SHA-256 (and RSA-PSS).
+ * The digest of a signer for a stored key follows the digests that the key's certificate records in the
+ * [supported-digests extension][JKSProvider.SUPPORTED_DIGESTS_EXTENSION_OID], as on the Android Keystore and the iOS
+ * Keychain: a configured digest must be one of them, and without one the signer uses the only recorded digest. A key
+ * that records several digests needs the digest configured. Keys whose certificate lacks the extension (created by
+ * earlier versions, or imported with a certificate issued elsewhere) use the configured digest, or SHA-256.
+ *
+ * RSA signers use the configured padding, or RSA-PSS.
  */
 object SupremeJKSOperationsProvider : JavaKeyStoreOperationsProvider {
     override suspend fun createKeyPair(config: JKSSigningKeyConfiguration): Pair<SignatureAlgorithm, KeyPair>? =
@@ -141,15 +149,18 @@ object SupremeJKSOperationsProvider : JavaKeyStoreOperationsProvider {
     override suspend fun getJKSSigner(jcaPrivateKey: PrivateKey, alias: String, config: JKSSignerConfiguration, attestation: SelfAttestation): JKSSigner? =
         when (val publicKey = attestation.certificate.publicKey) {
             is EcdsaPublicKey -> if (publicKey.curve.isBuiltIn && jcaPrivateKey is ECPrivateKey) {
+                val ecConfig = config.ec.v
                 JKSSigner.EC(jcaPrivateKey, config.provider, publicKey,
                     EcdsaAlgorithm(
-                        digest = if (config.ec.v.digestSpecified) config.ec.v.digest else Digest.SHA256,
+                        digest = resolveDigest(attestation.certificate, ecConfig.digestSpecified) { ecConfig.digest },
                         requiredCurve = publicKey.curve),
                     alias, attestation)
             } else null
             is RsaPublicKey -> {
-                val padding = if (config.rsa.v.paddingSpecified) config.rsa.v.padding else RsaAlgorithm.Padding.PSS
-                val digest= if (config.rsa.v.digestSpecified) config.rsa.v.digest else Digest.SHA256
+                val rsaConfig = config.rsa.v
+                val padding = if (rsaConfig.paddingSpecified) rsaConfig.padding else RsaAlgorithm.Padding.PSS
+                val digest = resolveDigest(attestation.certificate, rsaConfig.digestSpecified) { rsaConfig.digest }
+                    ?: throw IllegalArgumentException("RSA keys cannot sign raw input without a digest")
                 JKSSigner.RSA(
                     jcaPrivateKey as RSAPrivateKey, config.provider, publicKey,
                     RsaAlgorithm(padding, digest), alias, attestation
@@ -157,6 +168,22 @@ object SupremeJKSOperationsProvider : JavaKeyStoreOperationsProvider {
             }
             else -> null
         }
+
+    /**
+     * Resolves a signer's digest for the key certified by [certificate], as described on
+     * [SupremeJKSOperationsProvider].
+     */
+    private inline fun resolveDigest(certificate: Certificate, specified: Boolean, configured: () -> Digest?): Digest? {
+        val supported = certificate.jksSupportedDigests()
+            ?: return if (specified) configured() else Digest.SHA256
+        if (specified) return configured().also {
+            require(it in supported) { "Key does not support digest $it; supported: ${supported.joinToString(", ")}" }
+        }
+        require(supported.size == 1) {
+            "Key supports multiple digests (${supported.joinToString(", ")}). You need to specify digest in signer configuration."
+        }
+        return supported.single()
+    }
 }
 
 /**
@@ -224,7 +251,10 @@ interface JKSAccessor {
  * Signing provider backed by a Java [KeyStore] (JKS, PKCS#12, ...), available on the JVM and on Android.
  * Create instances using [JKSProvider.invoke] (configured through [JKSProviderConfiguration]) or [JKSProvider.Ephemeral].
  *
- * Created keys are stored together with a self-signed certificate whose subject is `CN=<alias>`.
+ * Created keys are stored together with a self-signed certificate whose subject is `CN=<alias>`. For EC and RSA keys,
+ * the certificate records the digests the key supports (its `digests` configuration) in a non-critical extension
+ * ([SUPPORTED_DIGESTS_EXTENSION_OID]), because a Java key store keeps no such metadata itself. Signers for the key
+ * choose their digest from this record.
  *
  * Key creation runs in three steps, so that no lock is held while a [JavaKeyStoreOperationsProvider] suspends:
  * 1. the alias is checked and reserved (within this process),
@@ -300,7 +330,14 @@ class JKSProvider internal constructor (private val access: JKSAccessor)
             subjectName = cn,
             validFrom = Clock.System.now(),
             validUntil = Clock.System.now() + config.certificateValidityPeriod,
-            publicKey = keyPair.public.toPublicKey()
+            publicKey = keyPair.public.toPublicKey(),
+            extensions = listOfNotNull(
+                when (val algSpec = DSL.options(config.ec, config.rsa)) {
+                    is SigningKeyConfiguration.ECConfiguration -> JKSSupportedDigests(algSpec.digests).toCertificateExtension()
+                    is SigningKeyConfiguration.RSAConfiguration -> JKSSupportedDigests(algSpec.digests).toCertificateExtension()
+                    else -> null
+                }
+            )
         )
         // The self-signed certificate is signed through the registered InMemoryKeysProviders (falling back to JCA),
         // so an in-memory provider that exports keys (e.g. imports them into a remote HSM) sees JKS keys too.
@@ -348,6 +385,22 @@ class JKSProvider internal constructor (private val access: JKSAccessor)
     }
 
     companion object {
+        /**
+         * OID of the non-critical certificate extension in which [JKSProvider] records the digests an EC or RSA key
+         * supports: `2.25.201878901983668175945668297974220676658`, the OID of the UUID
+         * `97e07655-d25f-468a-a8f1-1c25c90d5e32` (ITU-T X.667). Its value is a DER `SEQUENCE OF AlgorithmIdentifier`, one
+         * per supported digest; [RAW_INPUT_DIGEST_OID] stands for signing raw input without a digest.
+         */
+        @OptIn(ExperimentalUuidApi::class)
+        val SUPPORTED_DIGESTS_EXTENSION_OID: ObjectIdentifier =
+            ObjectIdentifier(Uuid.parse("97e07655-d25f-468a-a8f1-1c25c90d5e32"))
+
+        /**
+         * Algorithm OID that marks raw input (no digest) in the [SUPPORTED_DIGESTS_EXTENSION_OID] extension:
+         * arc 1 below it, `2.25.201878901983668175945668297974220676658.1`.
+         */
+        val RAW_INPUT_DIGEST_OID: ObjectIdentifier = ObjectIdentifier("$SUPPORTED_DIGESTS_EXTENSION_OID.1")
+
         /** Creates a provider as specified by [configure]. Without configuration, the provider is [ephemeral][JKSProviderConfiguration.ephemeral]. */
         operator fun invoke(configure: DSLConfigureFn<JKSProviderConfiguration> = null) =
             makePlatformSigningProvider(DSL.resolve(::JKSProviderConfiguration, configure))

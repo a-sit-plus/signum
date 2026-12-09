@@ -2,17 +2,20 @@
 
 package at.asitplus.signum.indispensable.cosef
 
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.contentEqualsIfArray
 import at.asitplus.signum.indispensable.contentHashCodeIfArray
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
+import at.asitplus.signum.indispensable.cosef.io.CborView
+import at.asitplus.signum.indispensable.cosef.io.decodeCurrentView
 import at.asitplus.signum.indispensable.cosef.io.CborWriter
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.signum.indispensable.io.TransformingSerializerTemplate
+import kotlinx.serialization.BinaryFormat
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.cbor.Cbor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.serializer
@@ -22,10 +25,10 @@ import kotlinx.serialization.serializer
  * [payload] and one or more signatures.
  *
  * The body header parameters are combined into [header], and those of each signature into the corresponding entry of
- * [signerHeaders]. Body and signature buckets must not share parameters. [raw] retains the original [Raw]
+ * [signerHeaders]. [raw] retains the original [Raw]
  * representation, including the bytes each signature covers.
  *
- * Decode received bytes with `CoseSign<H, S, P>(bytes)` or [Raw.typed]. Create signed values through
+ * Decode received bytes with `CoseSign<H, S, P>(bytes)` or [typed]. Create signed values through
  * [CoseSigner.sign]. Decoding does not verify the signatures: verify each of [signatures] over the matching
  * [signatureInput].
  */
@@ -47,17 +50,17 @@ class CoseSign<out H : CoseHeader, out S : CoseHeader, out P> internal construct
     val header: H get() = wrappedHeader.header
 
     /** Labels of the parameters in the body's unprotected bucket. */
-    val unprotectedLabels: Set<CoseHeaderLabel> get() = wrappedHeader.unprotectedLabels
+    val unprotectedLabels: Set<CoseIdentifier> get() = wrappedHeader.unprotectedLabels
 
     /** The effective header of each signature, in signature order. */
     val signerHeaders: List<S> = wrappedSignerHeaders.map { it.header }
 
     /** Labels of the parameters in the unprotected bucket of each signature, in signature order. */
-    val signerUnprotectedLabels: List<Set<CoseHeaderLabel>> = wrappedSignerHeaders.map { it.unprotectedLabels }
+    val signerUnprotectedLabels: List<Set<CoseIdentifier>> = wrappedSignerHeaders.map { it.unprotectedLabels }
 
     /** The signatures, in order, each decoded for the algorithm of its header (or of the body header). */
     val signatures: List<Signature> = raw.signatures.zip(signerHeaders) { signature, signerHeader ->
-        COSE.getSignature(signature.plainSignature, signerHeader, header)
+        COSE.getSignature(signerHeader.algorithm ?: header.algorithm, signature.plainSignature)
     }
 
     /** `true` if the payload is not part of the message (`nil` on the wire). */
@@ -67,38 +70,40 @@ class CoseSign<out H : CoseHeader, out S : CoseHeader, out P> internal construct
     fun signatureInput(index: Int, externalAad: ByteArray = byteArrayOf(), detachedPayload: ByteArray? = null): ByteArray =
         raw.signatureInput(index, externalAad, detachedPayload)
 
-    override fun encodeToByteArray(): ByteArray = raw.encodeToByteArray()
-
     override fun equals(other: Any?) = other is CoseSign<*, *, *> && raw == other.raw && header == other.header &&
             signerHeaders == other.signerHeaders && (payload?.contentEqualsIfArray(other.payload) ?: (other.payload == null))
 
     override fun hashCode() = 31 * (31 * (31 * raw.hashCode() + header.hashCode()) + signerHeaders.hashCode()) +
             (payload?.contentHashCodeIfArray() ?: 0)
 
-    override fun toString(): String = "CoseSign(header=$header, signerHeaders=$signerHeaders, payload=$payload, raw=$raw)"
-
     /**
      * `COSE_Sign` over-the-wire format: the body's protected header bytes and unprotected header map, the payload bytes
      * (`null` if detached), and the signatures.
      *
-     * Parse received bytes with `Raw(bytes)` and write them with [encodeToByteArray]: both are byte-exact. When a `Raw`
-     * is embedded inline in another serializable class, its serializer rebuilds the unprotected maps from their items,
-     * which drops CBOR tags inside them and normalizes their encoding.
+     * Parse received bytes with `Raw(bytes)` and write them with [encodeToByteArray]. What the signatures cover stays
+     * verbatim: the protected header bytes of the body and of every signature, the payload and the signature bytes.
+     * Everything else round-trips to an equal message: the unprotected headers are written as received, the arrays
+     * with definite lengths, and the outer tag only if you ask for it. To forward a message byte-exactly, send the
+     * bytes you received. The serializer, top-level or embedded in another serializable class, accepts and rejects
+     * exactly what `Raw(bytes)` does. It works under [coseCompliantSerializer] only.
+     *
+     * A `COSE_Sign` carries at least one signature (RFC 9052, Section 4.1); decoding rejects an empty `signatures`
+     * array.
      *
      * Use [typed] to decode a [CoseSign] view.
      */
     @Serializable(with = CoseSignRawSerializer::class)
     class Raw internal constructor(
-        val plainProtectedHeader: ByteArray,
-        val unprotectedHeader: CborRaw,
-        val plainPayload: ByteArray?,
+        override val plainProtectedHeader: ByteArray,
+        override val unprotectedHeader: CborRaw,
+        override val plainPayload: ByteArray?,
         signatures: List<SignatureRaw>,
-    ) {
+    ) : CoseRaw() {
         /** The signatures, in order. */
         val signatures: List<SignatureRaw> = signatures.toList()
 
         init {
-            unprotectedHeader.requireHeaderMap()
+            val _ = unprotectedHeader.view.requireHeaderMap()
             require(this.signatures.isNotEmpty()) { "COSE_Sign requires at least one signature" }
         }
 
@@ -111,78 +116,63 @@ class CoseSign<out H : CoseHeader, out S : CoseHeader, out P> internal construct
             COSE.signStructureInput(plainProtectedHeader, signatures[index].plainProtectedHeader, externalAad,
                 authenticationPayload(plainPayload, detachedPayload))
 
-        /**
-         * Decodes the payload with [serializer]. A byte string tagged with 24 is unwrapped; [CborRaw.ByteStringSerializer]
-         * keeps the payload bytes as a [CborRaw].
-         * @throws IllegalStateException if the payload is detached
-         */
-        @Throws(Throwable::class)
-        fun <P> getPayload(serializer: KSerializer<P>, payloadFormat: Cbor = coseCompliantSerializer): P =
-            checkNotNull(plainPayload) { "Payload is detached" }.toTypedPayload(serializer, payloadFormat)
-
-        /** Decodes the payload with a serializer found at compile time, see the non-reified overload. */
-        @Throws(Throwable::class)
-        inline fun <reified P> getPayload(payloadFormat: Cbor = coseCompliantSerializer): P =
-            getPayload(payloadFormat.serializersModule.serializer<P>(), payloadFormat)
-
-        /** Decodes a typed view using explicit serializers, retaining this raw message. */
-        @Throws(IllegalArgumentException::class, SerializationException::class)
-        fun <H : CoseHeader, S : CoseHeader, P> typed(
-            payloadSerializer: KSerializer<P>,
-            headerSerializer: KSerializer<H>,
-            signerHeaderSerializer: KSerializer<S>,
-            serialFormat: Cbor = coseCompliantSerializer,
-        ): CoseSign<H, S, P> {
-            val body = CoseHeaderWrapped.fromParts(headerSerializer, plainProtectedHeader, unprotectedHeader, serialFormat)
-            val signers = signatures.map {
-                CoseHeaderWrapped.fromParts(signerHeaderSerializer, it.plainProtectedHeader, it.unprotectedHeader, serialFormat)
-                    .also { signer -> requireDisjoint(body, signer) }
-            }
-            return CoseSign(this, plainPayload?.toTypedPayload(payloadSerializer, serialFormat), body, signers)
-        }
-
-        /** Decodes a typed view while [H], [S] and [P] are still reified at the call site. */
-        @Throws(IllegalArgumentException::class, SerializationException::class)
-        inline fun <reified H : CoseHeader, reified S : CoseHeader, reified P> typed(serialFormat: Cbor = coseCompliantSerializer): CoseSign<H, S, P> =
-            typed(
-                serialFormat.serializersModule.serializer<P>(),
-                serialFormat.serializersModule.serializer<H>(),
-                serialFormat.serializersModule.serializer<S>(),
-                serialFormat,
+        override fun encodeToByteArray(tagged: Boolean): ByteArray = encodeCoseMessage(
+            CBOR_TAG, tagged, listOf(
+                CborWriter.byteString(plainProtectedHeader),
+                unprotectedHeader.encoded,
+                encodeOptionalByteString(plainPayload),
+                CborWriter.array(signatures.map { it.encodeToByteArray() }),
             )
+        )
 
-        /** The untagged CBOR encoding, with the unprotected headers written verbatim. */
-        fun encodeToByteArray(): ByteArray = byteArrayOf(0x84.toByte()) + CborWriter.byteString(plainProtectedHeader) +
-                unprotectedHeader.encoded + encodeOptionalByteString(plainPayload) +
-                CborWriter.array(signatures.map { it.encodeToByteArray() })
+        override fun toCborRaw(tagged: Boolean): CborRaw = CborRaw.wrapFresh(encodeToByteArray(tagged))
 
-        override fun equals(other: Any?) = other is Raw && encodeToByteArray().contentEquals(other.encodeToByteArray())
-        override fun hashCode() = encodeToByteArray().contentHashCode()
+        override fun equals(other: Any?) = other is Raw &&
+                plainProtectedHeader.contentEquals(other.plainProtectedHeader) &&
+                unprotectedHeader == other.unprotectedHeader &&
+                plainPayload.contentEquals(other.plainPayload) &&
+                signatures == other.signatures
+
+        override fun hashCode() = 31 * (31 * (31 * plainProtectedHeader.contentHashCode() + unprotectedHeader.hashCode()) +
+                plainPayload.contentHashCode()) + signatures.hashCode()
+
         override fun toString(): String = "CoseSign.Raw(protectedHeader=${plainProtectedHeader.toHexString()}, " +
                 "unprotectedHeader=$unprotectedHeader, payload=${plainPayload?.toHexString()}, signatures=$signatures)"
 
         companion object {
             /**
-             * Parses a `COSE_Sign`, optionally tagged with 98, byte-exactly.
-             * @throws SerializationException if [bytes] are no well-formed `COSE_Sign`
+             * Parses a `COSE_Sign`, optionally tagged with 98. Nothing references [bytes] afterwards.
+             * @throws SerializationException if [bytes] are no well-formed `COSE_Sign`, including one without
+             * signatures
              */
             @Throws(SerializationException::class)
-            operator fun invoke(bytes: ByteArray): Raw {
-                val items = parseCoseMessage(bytes, COSE_SIGN_TAG, 4, "COSE_Sign")
+            operator fun invoke(bytes: ByteArray): Raw = fromCbor(CborView.parse(bytes))
+
+            /** Parses a received `COSE_Sign`, as `Raw(bytes)` and [CoseSignRawSerializer] do. */
+            internal fun fromCbor(message: CborView): Raw {
+                val items = message.coseMessageItems(CBOR_TAG, 4, "COSE_Sign")
                 val signatures = items[3]
                 if (signatures.type != CborRaw.Type.ARRAY || signatures.tags.isNotEmpty())
                     throw SerializationException("COSE_Sign signatures must be an array")
+                val signatureItems = signatures.items()
+                // RFC 9052, Section 4.1: signatures = [+ COSE_Signature]
+                if (signatureItems.isEmpty()) throw SerializationException("COSE_Sign requires at least one signature")
                 return Raw(
                     items[0].requireByteString("protected"),
-                    items[1].requireHeaderMap(),
+                    items[1].requireHeaderMap().toCborRaw(),
                     items[2].optionalByteString("payload"),
-                    signatures.items().map { SignatureRaw.fromCbor(it) },
+                    signatureItems.map { SignatureRaw.fromCbor(it) },
                 )
             }
         }
     }
 
-    /** A `COSE_Signature`: the protected header bytes, the unprotected header map, and the signature bytes. */
+    /**
+     * A `COSE_Signature`: the protected header bytes, the unprotected header map, and the signature bytes.
+     *
+     * The protected header bytes and the signature stay verbatim; the rest round-trips to an equal signature, as
+     * described for [Raw]. Its serializer works under [coseCompliantSerializer] only.
+     */
     @Serializable(with = CoseSignatureRawSerializer::class)
     class SignatureRaw internal constructor(
         val plainProtectedHeader: ByteArray,
@@ -190,26 +180,44 @@ class CoseSign<out H : CoseHeader, out S : CoseHeader, out P> internal construct
         val plainSignature: ByteArray,
     ) {
         init {
-            unprotectedHeader.requireHeaderMap()
+            val _ = unprotectedHeader.view.requireHeaderMap()
         }
 
-        /** The untagged CBOR encoding, with the unprotected header written verbatim. */
-        fun encodeToByteArray(): ByteArray = byteArrayOf(0x83.toByte()) + CborWriter.byteString(plainProtectedHeader) +
-                unprotectedHeader.encoded + CborWriter.byteString(plainSignature)
+        /**
+         * The CBOR encoding: a definite-length array of the protected header bytes, the unprotected header as
+         * received, and the signature bytes. A `COSE_Signature` is never tagged.
+         */
+        fun encodeToByteArray(): ByteArray = CborWriter.array(
+            listOf(
+                CborWriter.byteString(plainProtectedHeader),
+                unprotectedHeader.encoded,
+                CborWriter.byteString(plainSignature),
+            )
+        )
 
-        override fun equals(other: Any?) = other is SignatureRaw && encodeToByteArray().contentEquals(other.encodeToByteArray())
-        override fun hashCode() = encodeToByteArray().contentHashCode()
+        /** This signature as one [CborRaw], for its serializer. */
+        internal fun toCborRaw(): CborRaw = CborRaw.wrapFresh(encodeToByteArray())
+
+        override fun equals(other: Any?) = other is SignatureRaw &&
+                plainProtectedHeader.contentEquals(other.plainProtectedHeader) &&
+                unprotectedHeader == other.unprotectedHeader &&
+                plainSignature.contentEquals(other.plainSignature)
+
+        override fun hashCode() = 31 * (31 * plainProtectedHeader.contentHashCode() + unprotectedHeader.hashCode()) +
+                plainSignature.contentHashCode()
+
         override fun toString(): String = "CoseSign.SignatureRaw(protectedHeader=${plainProtectedHeader.toHexString()}, " +
                 "unprotectedHeader=$unprotectedHeader, signature=${plainSignature.toHexString()})"
 
         internal companion object {
-            fun fromCbor(item: CborRaw): SignatureRaw {
+            /** Parses a received `COSE_Signature`, as `Raw(bytes)` and [CoseSignatureRawSerializer] do. */
+            fun fromCbor(item: CborView): SignatureRaw {
                 if (item.type != CborRaw.Type.ARRAY || item.tags.isNotEmpty()) throw SerializationException("COSE_Signature must be an array")
                 val items = item.items()
                 if (items.size != 3) throw SerializationException("COSE_Signature must have 3 elements")
                 return SignatureRaw(
                     items[0].requireByteString("protected"),
-                    items[1].requireHeaderMap(),
+                    items[1].requireHeaderMap().toCborRaw(),
                     items[2].requireByteString("signature"),
                 )
             }
@@ -217,42 +225,90 @@ class CoseSign<out H : CoseHeader, out S : CoseHeader, out P> internal construct
     }
 
     companion object {
-        /** Parses [bytes] byte-exactly and decodes a typed view. */
-        @Throws(IllegalArgumentException::class, SerializationException::class)
+        /** The CBOR tag of a `COSE_Sign` (RFC 9052, Section 2). */
+        const val CBOR_TAG: ULong = 98uL
+
+        /**
+         * Parses [bytes] and decodes a typed view.
+         * @throws SerializationException if [bytes] are no well-formed `COSE_Sign` or do not decode, see [typed]
+         */
+        @Throws(SerializationException::class, UnsupportedCryptoException::class)
         inline operator fun <reified H : CoseHeader, reified S : CoseHeader, reified P> invoke(
             bytes: ByteArray,
-            serialFormat: Cbor = coseCompliantSerializer,
+            // BinaryFormat, not Cbor: kotlinx has no structured CBOR, so coseCompliantSerializer is our own wrapper.
+            // Deliberately this generic, so that moving to upstream CBOR later breaks nothing.
+            serialFormat: BinaryFormat = coseCompliantSerializer,
         ): CoseSign<H, S, P> = Raw(bytes).typed<H, S, P>(serialFormat)
     }
 }
 
-/** Serializes a [CoseSign.SignatureRaw] when embedded in another serializable class; see [CoseSign.Raw] for its limits. */
+/** Decodes a [CoseSign] view while [H], [S] and [P] are still reified at the call site. See the non-reified overload. */
+@Throws(SerializationException::class, UnsupportedCryptoException::class)
+inline fun <reified H : CoseHeader, reified S : CoseHeader, reified P> CoseSign.Raw.typed(
+    // BinaryFormat, not Cbor: kotlinx has no structured CBOR, so coseCompliantSerializer is our own wrapper.
+    // Deliberately this generic, so that moving to upstream CBOR later breaks nothing.
+    serialFormat: BinaryFormat = coseCompliantSerializer,
+): CoseSign<H, S, P> = typed(
+    payloadSerializer = serialFormat.serializersModule.serializer<P>(),
+    headerSerializer = serialFormat.serializersModule.serializer<H>(),
+    signerHeaderSerializer = serialFormat.serializersModule.serializer<S>(),
+    serialFormat = serialFormat,
+)
+
+/**
+ * Decodes a [CoseSign] view using explicit serializers, retaining this raw message.
+ *
+ * @throws SerializationException if a header bucket is malformed or violates RFC 9052, body and signature
+ * buckets share a parameter, a header or the payload does not decode, or a signature does not decode for its
+ * algorithm (see [COSE.getSignature])
+ */
+@Throws(SerializationException::class, UnsupportedCryptoException::class)
+fun <H : CoseHeader, S : CoseHeader, P> CoseSign.Raw.typed(
+    payloadSerializer: KSerializer<P>,
+    headerSerializer: KSerializer<H>,
+    signerHeaderSerializer: KSerializer<S>,
+    // BinaryFormat, not Cbor: kotlinx has no structured CBOR, so coseCompliantSerializer is our own wrapper.
+    // Deliberately this generic, so that moving to upstream CBOR later breaks nothing.
+    serialFormat: BinaryFormat = coseCompliantSerializer,
+): CoseSign<H, S, P> {
+    val body = CoseHeaderWrapped.fromParts(headerSerializer, plainProtectedHeader, unprotectedHeader, serialFormat)
+    val signers = signatures.map {
+        CoseHeaderWrapped.fromParts(signerHeaderSerializer, it.plainProtectedHeader, it.unprotectedHeader, serialFormat)
+    }
+    return CoseSign(this, plainPayload?.toTypedPayload(payloadSerializer, serialFormat), body, signers)
+}
+
+/**
+ * Serializes a [CoseSign.SignatureRaw], top-level or embedded in another serializable class, as
+ * [CoseSign.SignatureRaw.encodeToByteArray] writes it. It works under [coseCompliantSerializer] only.
+ */
 object CoseSignatureRawSerializer : KSerializer<CoseSign.SignatureRaw> {
-    override val descriptor = CoseSignatureEnvelope.serializer().descriptor
-    override fun serialize(encoder: Encoder, value: CoseSign.SignatureRaw) = encoder.encodeSerializableValue(
-        CoseSignatureEnvelope.serializer(), value.toEnvelope(),
-    )
+    override val descriptor = coseMessageDescriptor("at.asitplus.signum.indispensable.cosef.CoseSign.SignatureRaw")
+    override fun serialize(encoder: Encoder, value: CoseSign.SignatureRaw) =
+        encoder.encodeSerializableValue(CborRaw.InlineSerializer, value.toCborRaw())
 
     override fun deserialize(decoder: Decoder): CoseSign.SignatureRaw =
-        decoder.decodeSerializableValue(CoseSignatureEnvelope.serializer()).toSignatureRaw()
+        CoseSign.SignatureRaw.fromCbor(decoder.decodeCurrentView())
 }
 
-private fun CoseSign.SignatureRaw.toEnvelope() = CoseSignatureEnvelope(plainProtectedHeader, unprotectedHeader, plainSignature)
-private fun CoseSignatureEnvelope.toSignatureRaw() = CoseSign.SignatureRaw(protectedHeader, unprotectedHeader, signature)
-
-/** Serializes a [CoseSign.Raw] when embedded in another serializable class; see [CoseSign.Raw] for its limits. */
+/**
+ * Serializes a [CoseSign.Raw], top-level or embedded in another serializable class, as
+ * [CoseSign.Raw.encodeToByteArray] writes it (untagged), and accepts and rejects exactly what `CoseSign.Raw(bytes)`
+ * does. It works under [coseCompliantSerializer] only.
+ */
 object CoseSignRawSerializer : KSerializer<CoseSign.Raw> {
-    override val descriptor = CoseSignEnvelope.serializer().descriptor
-    override fun serialize(encoder: Encoder, value: CoseSign.Raw) = encoder.encodeSerializableValue(
-        CoseSignEnvelope.serializer(),
-        CoseSignEnvelope(value.plainProtectedHeader, value.unprotectedHeader, value.plainPayload, value.signatures.map { it.toEnvelope() }),
-    )
+    override val descriptor = coseMessageDescriptor("at.asitplus.signum.indispensable.cosef.CoseSign.Raw")
+    override fun serialize(encoder: Encoder, value: CoseSign.Raw) =
+        encoder.encodeSerializableValue(CborRaw.InlineSerializer, value.toCborRaw(tagged = false))
 
-    override fun deserialize(decoder: Decoder): CoseSign.Raw = decoder.decodeSerializableValue(CoseSignEnvelope.serializer())
-        .let { CoseSign.Raw(it.protectedHeader, it.unprotectedHeader, it.payload, it.signatures.map { s -> s.toSignatureRaw() }) }
+    override fun deserialize(decoder: Decoder): CoseSign.Raw =
+        CoseSign.Raw.fromCbor(decoder.decodeCurrentView())
 }
 
-/** Serializes a [CoseSign] through its raw representation. */
+/**
+ * Serializes a [CoseSign] through its raw representation, see [CoseSignRawSerializer]. A message that does not decode
+ * as a typed view fails with a [SerializationException].
+ */
 class CoseSignSerializer<H : CoseHeader, S : CoseHeader, P>(
     headerSerializer: KSerializer<H>,
     signerHeaderSerializer: KSerializer<S>,

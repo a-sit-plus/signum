@@ -18,18 +18,18 @@ import kotlin.time.Duration.Companion.seconds
 @Suppress("unused")
 internal suspend fun migrationIosKeyGeneration(alias: String): IosSigner {
     // --8<-- [start:migration-keygen-ios]
-    /* (1)! */ val signer = IosKeychainProvider.createSigningKey(alias) {
-        /* (2)! */ ec {
-            /* (3)! */ purposes {
+/* (1)! */ val signer = IosKeychainProvider.createSigningKey(alias) {
+    /* (2)! */ ec {
+        /* (3)! */ purposes {
                 signing = true
                 keyAgreement = true
             }
         }
-        /* (4)! */ hardware {
+    /* (4)! */ hardware {
             backing = PREFERRED
             allowBackup = false
-            /* (5)! */ availability = IosSecureEnclaveConfiguration.Availability.WHILE_UNLOCKED
-            /* (6)! */ protection {
+        /* (5)! */ availability = IosSecureEnclaveConfiguration.Availability.WHILE_UNLOCKED
+        /* (6)! */ protection {
                 timeout = 30.seconds
                 factors {
                     biometry = true

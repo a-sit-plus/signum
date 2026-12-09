@@ -30,6 +30,11 @@ import kotlinx.serialization.json.Json
  *
  * Note that the members are ordered lexicographically, as required for JWK Thumbprint calculation,
  * see [RFC7638 s3](https://www.rfc-editor.org/rfc/rfc7638.html#section-3)
+ *
+ * Unknown values are not all kept (known limitations, see "Unknown Values" in the manual): an unknown [type] or
+ * [curve] decodes to `null`, members this class does not model are dropped by [joseCompliantSerializer], and duplicate
+ * [keyOperations] merge. A key decoded and encoded again therefore need not be the JWK that was received, and a key
+ * whose [type] is `null` encodes without the required `kty`.
  */
 @Serializable
 data class JsonWebKey(

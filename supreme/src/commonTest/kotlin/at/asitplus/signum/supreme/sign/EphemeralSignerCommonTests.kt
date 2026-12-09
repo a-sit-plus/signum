@@ -144,11 +144,15 @@ val EphemeralSignerCommonTests by matrixSuite {
             }
         }
         "RSA" - {
-            "No digest specified" {
-                val signer = Signer.Ephemeral { rsa {} }
-                signer.signatureAlgorithm.shouldBeInstanceOf<RsaAlgorithm>()
-
-                shouldNotThrowAny { signer.exportPrivateKey().let { signer.signatureAlgorithm.signerFor(it) } }
+            "No digest specified" - {
+                "signs with SHA-256 and PSS" {
+                    Signer.Ephemeral { rsa {} }.signatureAlgorithm shouldBe
+                            RsaAlgorithm(RsaAlgorithm.Padding.PSS, Digest.SHA256)
+                }
+                "exports a key that imports into a signer" {
+                    val signer = Signer.Ephemeral { rsa {} }
+                    shouldNotThrowAny { signer.exportPrivateKey().let { signer.signatureAlgorithm.signerFor(it) } }
+                }
             }
         }
 

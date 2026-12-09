@@ -81,10 +81,38 @@ Post-quantum or not, an ML-DSA key is created like any other key. Ask for `mlDsa
 2. `MlDsaSignatureAlgorithm.ML_DSA_87` hands out a verifier for the public key.
 3. As for every other algorithm, `verify` returns `SignatureVerifier.Success` or throws `InvalidSignature`.
 
-Hardware-backed keys come from `PlatformSigningProvider`, with the very same `mlDsa { }` block. The
-[Apple migration guide](migration-apple.md#example-se-key-protected-by-biometrics) creates a Secure Enclave key guarded
-by biometrics, and on Android, the same code creates an Android Keystore key. [Key Generation](supreme.md#key-generation)
-lists all options.
+### Hardware-Backed Keys
+
+Platform keys take the same `mlDsa { }` block, handed to the platform's signing provider. ML-DSA in secure hardware
+is new on both platforms, so both examples prefer hardware and accept a software key where the device offers none.
+
+=== "Android"
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/mldsa/MlDsaAndroidExamples.kt:mldsa-keystore-android"
+    ```
+
+    1. `AndroidKeyStoreProvider` creates the key inside the Android Keystore. For ML-DSA, the Keystore needs API 37
+       and KeyMint 5.
+    2. `PREFERRED` asks for secure hardware and settles for a software-backed Keystore key otherwise. Few devices run
+       ML-DSA in secure hardware yet, so expect software backing for now. StrongBox does not support ML-DSA, so the
+       key goes to the TEE at best. `REQUIRED` fails instead of falling back.
+    3. `isInsideSecureHardware` tells you which one you got.
+
+=== "iOS"
+
+    ```kotlin
+    --8<-- "at/asitplus/signum/examples/mldsa/MlDsaIosExamples.kt:mldsa-keychain-ios"
+    ```
+
+    1. `IosKeychainProvider` creates the key and stores it in the Keychain. ML-DSA needs iOS 26 or later.
+    2. `PREFERRED` puts the key into the Secure Enclave where there is one, and creates a CryptoKit software key
+       otherwise, as on the simulator. Access control (`protection { }`) works inside the Secure Enclave only, so
+       creating a protected key fails on a device without one.
+    3. `isSecureEnclaveKey` tells you which one you got.
+
+The [Apple migration guide](migration-apple.md#example-se-key-protected-by-biometrics) creates a Secure Enclave key
+guarded by biometrics. [Key Generation](supreme.md#key-generation) lists all options.
 
 ### Platform Support
 
@@ -124,6 +152,11 @@ raw public key and names its algorithm. With the bridges installed, ML-DSA publi
 ([ML-DSA in JOSE](indispensable-josef.md#ml-dsa)) and AKP COSE_Keys ([ML-DSA in COSE](indispensable-cosef.md#ml-dsa)),
 thumbprints included. Private keys stay out of both.
 
+Install the bridges before you decode keys, not only before you convert them. A JWK or COSE_Key decoded earlier keeps
+its ML-DSA `alg` as an unknown algorithm (`JsonWebAlgorithm.UNKNOWN` or `CoseAlgorithm.UNKNOWN`) after installation, and
+`toPublicKey()` refuses it with an `UnsupportedCryptoException`. Decoding it again after installation fixes that, but
+installing at startup means you never have to.
+
 ### Private Keys
 
 [RFC 9881, Section 6](https://www.rfc-editor.org/rfc/rfc9881#section-6) defines three forms of an ML-DSA private key in
@@ -145,12 +178,19 @@ public key, and _Supreme ML-DSA_ derives it for you:
 3. `signerFor` imports the key into a signer.
 
 !!! warning "iOS wants the seed"
-    CryptoKit restores private keys from their seed and nothing else. On iOS, `signerFor` and public key derivation
+    CryptoKit restores private keys from their seed only. On iOS, `signerFor` and public key derivation
     therefore accept the `seed` and `both` forms (ignoring the expanded key in the latter), but reject keys that hold
     only the expanded key. If you need a key on iOS later, keep its seed. Ephemeral keys on iOS export with their seed.
 
 !!! note "NULL parameters"
     RFC 9881 requires the algorithm parameters to be absent. Not every implementation out there got the memo, so when
     decoding public keys, private keys and signature algorithms, we accept an explicit ASN.1 `NULL` as well and treat
-    it exactly like absent parameters. Decoded values re-encode to the bytes they were decoded from, while newly
+    it like absent parameters. Decoded values re-encode to the bytes they were decoded from, while newly
     constructed values leave the parameters out.
+
+## Examples
+
+Moving to post-quantum signatures does not have to mean betting everything on ML-DSA.
+[Dual-Signed JWS](examples.md#dual-signed-jws-es384-plus-ml-dsa-65) signs a firmware release with ES384 and
+ML-DSA-65 together, publishes both keys in one JWKS, and shows the verification policy that makes the pair worth more
+than either signature alone.

@@ -1,8 +1,9 @@
 package at.asitplus.signum.indispensable.cosef.io
 
+import at.asitplus.signum.SignumInternals
 import io.matthewnelson.encoding.base16.Base16
 import io.matthewnelson.encoding.base16.Base16ConfigBuilder
-import kotlinx.serialization.DeserializationStrategy
+import kotlinx.serialization.BinaryFormat
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -12,23 +13,47 @@ import kotlinx.serialization.cbor.Cbor
 import kotlinx.serialization.cbor.CborDecoder
 import kotlinx.serialization.cbor.CborEncoder
 import kotlinx.serialization.descriptors.SerialDescriptor
-import kotlinx.serialization.encoding.CompositeDecoder
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 /**
- * CBOR Serializer, preconfigured with COSE-compliant settings.
- * Ignores unknown keys and always uses ByteString encoding.
+ * The CBOR format for COSE. Encode and decode COSE structures, [CborRaw] values and your own classes that embed them
+ * with it.
  *
+ * It builds on kotlinx's [Cbor.CoseCompliant] preset, with `ignoreUnknownKeys` and `alwaysUseByteString` enabled, and
+ * kotlinx still does the work (annotations, null handling, polymorphism, inline classes). On top of that, it keeps
+ * every [CborRaw] byte-exact, tags included, at any depth: the unprotected header of a COSE message embedded in your own
+ * class survives decoding and re-encoding down to its bytes. Encoding is either byte-exact or fails with a
+ * [SerializationException], never something in between.
  *
- * **DOES NOT SORT KEYS!**
+ * **What it costs:** every decode parses the input twice, once to validate it and find the raw slices, and once with
+ * kotlinx. Output that holds raw values is parsed once more, to splice them in.
+ *
+ * **It does not sort map keys.** Entries are written in the order kotlinx encodes them, not in the deterministic order
+ * of RFC 8949 Section 4.2.1. Indefinite-length input (RFC 8949 Section 3.2) decodes, and a [CborRaw] keeps it as
+ * received, also when it is encoded again; everything else is encoded with definite lengths.
+ *
+ * **No other format handles [CborRaw].** A plain [Cbor] cannot see the bytes or the tags of an item, so a [CborRaw],
+ * every COSE message, and decoding a `CoseKey` or `CoseKeySet` throw a [SerializationException] there, naming this
+ * format. Code that needs a [Cbor] for its own types, which hold no [CborRaw], configures one itself.
+ *
+ * Behind it is our own format, `StructuredCose`, which wraps kotlinx's [Cbor] because kotlinx-serialization-cbor has no
+ * structured CBOR in a release yet. It is exposed as a plain [BinaryFormat] on purpose: once a kotlinx release supports
+ * structured CBOR, we can switch to it without breaking your code.
+ *
+ * **Upgrade kotlinx.serialization at your own risk.** `StructuredCose` delegates to kotlinx's decoder and encoder, so
+ * every kotlinx upgrade risks a breaking change that we must review by hand. A test pins the kotlinx members we
+ * delegate, so an upgrade that adds one fails our build first.
  */
-@OptIn(ExperimentalSerializationApi::class)
-val coseCompliantSerializer by lazy {
-    Cbor(from = Cbor.CoseCompliant) {
+val coseCompliantSerializer: BinaryFormat get() = @OptIn(SignumInternals::class) structuredCose
+
+/** The implementation behind [coseCompliantSerializer]; [StructuredCose.cbor] is the plain [Cbor] it delegates to. */
+@OptIn(SignumInternals::class)
+internal val structuredCose: StructuredCose by lazy {
+    StructuredCose(Cbor(from = Cbor.CoseCompliant) {
         ignoreUnknownKeys = true
         alwaysUseByteString = true
-    }
+    })
 }
 
 
@@ -48,16 +73,34 @@ private fun Long.toIntExact(): Int =
 
 /**
  * Decodes a CBOR value that is either an integer or a text string (`int / tstr`), as used for COSE labels and
- * content types.
+ * content types (RFC 9052 Section 3). Integers outside the [Int] range are rejected.
  *
- * The CBOR parser checks the major type before consuming the item itself (only preceding tags are consumed, which
- * kotlinx.serialization discards anyway), so falling back to a text string after a failed integer decode is safe.
- * Integers outside the [Int] range are rejected, without falling back.
+ * Under [StructuredCose], the type of [StructuredCoseDecoder.currentView] picks the read, and the integer's range is
+ * checked on that item, so an integer beyond the [Long] range is rejected instead of wrapping around, as it does in
+ * kotlinx's [Decoder.decodeLong].
+ *
+ * Any other decoder (a plain kotlinx `Cbor`, which is fine for types without [CborRaw]) offers no look at the item.
+ * There, it tries an integer and falls back to a text string. kotlinx checks the major type before it consumes the
+ * item (it only consumes preceding tags, which it discards anyway), so the fallback starts at the same item. Integers
+ * beyond the [Long] range wrap around there, as kotlinx reads them.
  *
  * @throws SerializationException if the item is neither an integer nor a text string, or an integer out of
  * [Int] range
  */
 internal inline fun <T> Decoder.decodeIntOrText(fromInt: (Int) -> T, fromText: (String) -> T): T {
+    if (this is StructuredCoseDecoder) {
+        val raw = currentView
+        return when (raw.type) {
+            CborRaw.Type.UNSIGNED_INT, CborRaw.Type.NEGATIVE_INT -> {
+                val number = raw.long()
+                val _ = decodeLong()
+                fromInt(number.toIntExact())
+            }
+
+            CborRaw.Type.TEXT_STRING -> fromText(decodeString())
+            else -> throw SerializationException("Expected a CBOR integer or text string, but found ${raw.type}")
+        }
+    }
     val number = try {
         decodeLong()
     } catch (_: SerializationException) {
@@ -65,42 +108,6 @@ internal inline fun <T> Decoder.decodeIntOrText(fromInt: (Int) -> T, fromText: (
     }
     return fromInt(number.toIntExact())
 }
-
-/** Result of [decodeElementFirstOf]: which alternative matched, and its decoded value. */
-internal sealed class FirstOf<out A, out B> {
-    class First<out A>(val value: A?) : FirstOf<A, Nothing>()
-    class Second<out B>(val value: B?) : FirstOf<Nothing, B>()
-
-    /** The decoded value, regardless of the alternative. */
-    val decoded: Any?
-        get() = when (this) {
-            is First -> value
-            is Second -> value
-        }
-}
-
-/**
- * Decodes the (nullable) element at [index] with [first], or, if [first] rejects the item, with [second].
- * A CBOR `null` decodes to [FirstOf.First] with a `null` value.
- *
- * **Safety contract:** [first] must reject an item by its major type *before* consuming any part of it, so that
- * [second] starts at the same item. This holds for alternatives that start with reading a byte string, text string,
- * array, integer or boolean (only tags preceding the item are consumed, which kotlinx.serialization discards
- * anyway). It does not hold for alternatives that consume a value before validating it (e.g. range-checked
- * integers via [Decoder.decodeInt], or structures that fail on their content), which may therefore only be used
- * as [second].
- */
-internal fun <A : Any, B : Any> CompositeDecoder.decodeElementFirstOf(
-    descriptor: SerialDescriptor,
-    index: Int,
-    first: DeserializationStrategy<A?>,
-    second: DeserializationStrategy<B?>,
-): FirstOf<A, B> = try {
-    FirstOf.First(decodeNullableSerializableElement(descriptor, index, first))
-} catch (_: SerializationException) {
-    FirstOf.Second(decodeNullableSerializableElement(descriptor, index, second))
-}
-
 
 /**
  * Strict Base16 encoder
@@ -111,44 +118,29 @@ val Base16Strict = Base16(config = Base16ConfigBuilder().apply {
 
 
 /**
- * Use this class if you'll need to serialize a complex type as a byte string before encoding it,
- * i.e. as it is the case with the protected header in COSE structures.
+ * A [value] that is encoded as a CBOR byte string holding the value's own CBOR encoding (`bstr .cbor T`,
+ * RFC 8610 Section 3.8.4), together with the bytes it was decoded from ([serialized]). No tag 24 is added.
  *
- * An example for a COSE header data class would be:
+ * Use it in your own `@Serializable` classes for a field whose exact bytes matter, such as data that is hashed or
+ * signed as received. [ByteStringWrapperSerializer] does the work:
+ * * Decoding keeps the content of the byte string in [serialized] and decodes [value] from it, with the format at hand
+ *   (under [coseCompliantSerializer], [CborRaw] values in it stay byte-exact as well).
+ * * Encoding writes [serialized] unchanged if it is not empty, so a decoded wrapper re-encodes byte-exactly. Otherwise,
+ *   it encodes [value] with the format at hand. **[serialized] is not checked against [value]**: to change the value,
+ *   create a new wrapper without [serialized].
  *
- * ```
- * @Serializable
- * data class CoseHeader(
- *     @CborLabel(1)
- *     @SerialName("alg")
- *     val alg: Int? = null
- * )
+ * Through [coseCompliantSerializer], the byte string needs no annotation. A plain kotlinx `Cbor` without
+ * `alwaysUseByteString` writes the bytes as an array of integers unless the property is annotated with `@ByteString`.
  *
- * @Serializable
- * data class CoseSigned(
- *     @ByteString
- *     @CborLabel(1)
- *     @SerialName("protectedHeader")
- *     val protectedHeader: ByteStringWrapper<CoseHeader>,
- * )
- * ```
+ * It is not a payload type for COSE messages: they embed typed payloads themselves, and reject a `ByteStringWrapper`.
  *
- * Serializing this `CoseHeader` object would result in `a10143a10126`, in diagnostic notation:
- *
- * ```
- * A1           # map(1)
- *    01        # unsigned(1)
- *    43        # bytes(3)
- *       A10126 # "\xA1\u0001&"
- * ```
- *
- * so the `protectedHeader` got serialized first and then encoded as a `@ByteString`.
- *
- * Note that `equals()` and `hashCode()` only use `value`, not `serialized`.
+ * [equals] and [hashCode] compare [value] only, not [serialized].
  */
 @Serializable(with = ByteStringWrapperSerializer::class)
 class ByteStringWrapper<T>(
+    /** The wrapped value. */
     val value: T,
+    /** The content of the byte string this wrapper was decoded from, or empty to encode [value] afresh. */
     val serialized: ByteArray = byteArrayOf()
 ) {
     override fun equals(other: Any?): Boolean {
@@ -169,6 +161,14 @@ class ByteStringWrapper<T>(
     }
 }
 
+/**
+ * Serializes a [ByteStringWrapper] as a CBOR byte string holding the CBOR encoding of its value, using
+ * [dataSerializer] for the value. See [ByteStringWrapper] for what decoding keeps and what encoding writes.
+ *
+ * The nested value is encoded and decoded with the format at hand: [coseCompliantSerializer] under
+ * [coseCompliantSerializer] (so that [CborRaw] values in it stay byte-exact), a plain kotlinx `Cbor` under that `Cbor`,
+ * and [coseCompliantSerializer] under any other format.
+ */
 @OptIn(ExperimentalSerializationApi::class)
 class ByteStringWrapperSerializer<T>(private val dataSerializer: KSerializer<T>) :
     KSerializer<ByteStringWrapper<T>> {
@@ -177,15 +177,22 @@ class ByteStringWrapperSerializer<T>(private val dataSerializer: KSerializer<T>)
 
     override fun serialize(encoder: Encoder, value: ByteStringWrapper<T>) {
         val bytes = value.serialized.takeIf { it.isNotEmpty() }
-            ?: (if (encoder is CborEncoder) encoder.cbor else coseCompliantSerializer)
-                .encodeToByteArray(dataSerializer, value.value)
+            ?: when (encoder) {
+                is StructuredCoseEncoder -> @OptIn(SignumInternals::class)encoder.format
+                is CborEncoder -> encoder.cbor
+                else -> coseCompliantSerializer
+            }.encodeToByteArray(dataSerializer, value.value)
         encoder.encodeSerializableValue(ByteArraySerializer(), bytes)
     }
 
     override fun deserialize(decoder: Decoder): ByteStringWrapper<T> {
         val bytes = decoder.decodeSerializableValue(ByteArraySerializer())
-        val value = (if (decoder is CborDecoder) decoder.cbor else coseCompliantSerializer)
-            .decodeFromByteArray(dataSerializer, bytes)
+        val format: BinaryFormat = when (decoder) {
+            is StructuredCoseDecoder -> @OptIn(SignumInternals::class)decoder.format
+            is CborDecoder -> decoder.cbor
+            else -> coseCompliantSerializer
+        }
+        val value = format.decodeFromByteArray(dataSerializer, bytes)
         return ByteStringWrapper(value, bytes)
     }
 }

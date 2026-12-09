@@ -1,502 +1,240 @@
 package at.asitplus.signum.indispensable.cosef
 
-import at.asitplus.signum.indispensable.cosef.legacy.CoseHeader
-import at.asitplus.signum.indispensable.cosef.legacy.CoseSigned
-import at.asitplus.signum.indispensable.cosef.legacy.CoseMac
-import at.asitplus.signum.indispensable.cosef.legacy.CoseBytes
-import at.asitplus.signum.indispensable.cosef.legacy.CoseInput
-
-import at.asitplus.signum.indispensable.cosef.io.Base16Strict
 import at.asitplus.signum.indispensable.cosef.io.ByteStringWrapper
-import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
-import at.asitplus.signum.indispensable.sign.RsaSignature
-import io.kotest.assertions.throwables.shouldThrow
+import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.testballoon.matrix.*
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
-import io.matthewnelson.encoding.base16.Base16
-import io.matthewnelson.encoding.core.Decoder.Companion.decodeToByteArray
-import io.matthewnelson.encoding.core.Encoder.Companion.encodeToString
-import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ByteArraySerializer
-import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.decodeFromByteArray
-import kotlinx.serialization.encodeToByteArray
-import kotlinx.serialization.json.Json
-import kotlin.random.Random
 
-@OptIn(ExperimentalSerializationApi::class)
-val CoseSerializationTest by matrixSuite {
+/** The structures of 3.x: `CoseSigned` was a `COSE_Sign1`, `CoseMac` a `COSE_Mac0`. */
+private enum class Structure { SIGN1, MAC0 }
 
-    "CoseSigned can not be constructed with ByteStringWrapper" {
-        val payload = ByteStringWrapper("StringType")
-        shouldThrow<IllegalArgumentException> {
-            CoseSigned.create(
-                protectedHeader = CoseHeader(algorithm = CoseAlgorithm.Signature.ES256),
-                unprotectedHeader = null,
-                payload = payload,
-                signature = RsaSignature(byteArrayOf()),
-                payloadSerializer = ByteStringWrapper.serializer(String.serializer())
-            )
+/**
+ * A message as Signum 3.x wrote it (`CoseSigned`, `CoseMac`), with the structure 3.x authenticated for it
+ * (`CoseInput`). [create] makes the same message through the current API; it is `null` where it cannot:
+ * creating a `COSE_Mac0` needs a MAC provider, which the common tests do not have, and Signum writes a protected
+ * header in its own parameter order.
+ */
+private class Message3x(
+    val name: String,
+    val structure: Structure,
+    val wire: String,
+    val header: TestCoseHeader,
+    val payloadSerializer: KSerializer<*>,
+    val payload: Any?,
+    /** The content of the payload byte string, `null` if the payload is detached. */
+    val plainPayload: String?,
+    val toBeAuthenticated: String,
+    val externalAad: ByteArray = byteArrayOf(),
+    val detachedPayload: ByteArray? = null,
+    val create: (suspend () -> ByteArray)? = null,
+)
+
+/** What the current API decodes from a [Message3x]. */
+private class Decoded(
+    val header: TestCoseHeader,
+    val payload: Any?,
+    val plainPayload: ByteArray?,
+    val encoded: ByteArray,
+    val toBeAuthenticated: ByteArray,
+)
+
+private fun Message3x.decode(): Decoded {
+    val bytes = wire.hexBytes()
+    // the outer tag is not kept: it is up to the application, so it is written only when asked for
+    val tagged = CborRaw.deserialize(bytes).tags.isNotEmpty()
+    @Suppress("UNCHECKED_CAST")
+    val serializer = payloadSerializer as KSerializer<Any?>
+    return when (structure) {
+        Structure.SIGN1 -> CoseSign1.Raw(bytes).typed(serializer, TestCoseHeader.serializer()).let {
+            Decoded(it.header, it.payload, it.raw.plainPayload, it.encodeToByteArray(tagged), it.signatureInput(externalAad, detachedPayload))
         }
-    }
 
-    "CoseMac can not be constructed with ByteStringWrapper" {
-        val payload = ByteStringWrapper("StringType")
-        shouldThrow<IllegalArgumentException> {
-            CoseMac.create(
-                protectedHeader = CoseHeader(algorithm = CoseAlgorithm.MAC.HS256),
-                unprotectedHeader = null,
-                payload = payload,
-                tag = byteArrayOf(),
-                payloadSerializer = ByteStringWrapper.serializer(String.serializer())
-            )
+        Structure.MAC0 -> CoseMac0.Raw(bytes).typed(serializer, TestCoseHeader.serializer()).let {
+            Decoded(it.header, it.payload, it.raw.plainPayload, it.encodeToByteArray(tagged), it.macInput(externalAad, detachedPayload))
         }
-    }
-
-    "Serialization is correct with JSON CoseSigned" {
-        val payload = "This is the content.".encodeToByteArray()
-        val cose = CoseSigned.create(
-            protectedHeader = CoseHeader(algorithm = CoseAlgorithm.Signature.RS256),
-            unprotectedHeader = null,
-            payload = payload,
-            signature = RsaSignature("bar".encodeToByteArray()),
-            payloadSerializer = ByteArraySerializer(),
-        )
-
-        Json.decodeFromString<CoseSigned<ByteArray>>(Json.encodeToString(cose)) shouldBe cose
-    }
-
-    "Serialization is correct with JSON CoseMac" {
-        val payload = "This is the content.".encodeToByteArray()
-        val cose = CoseMac.create(
-            protectedHeader = CoseHeader(algorithm = CoseAlgorithm.MAC.HS256),
-            unprotectedHeader = null,
-            payload = payload,
-            tag = byteArrayOf(),
-            payloadSerializer = ByteArraySerializer(),
-        )
-
-        Json.decodeFromString<CoseMac<ByteArray>>(Json.encodeToString(cose)) shouldBe cose
-    }
-
-    "Serialization is correct with JSON for data class CoseSigned" {
-        val payload = DataClass("This is the content.")
-        val cose = CoseSigned.create(
-            protectedHeader = CoseHeader(algorithm = CoseAlgorithm.Signature.RS256),
-            unprotectedHeader = null,
-            payload = payload,
-            signature = RsaSignature("bar".encodeToByteArray()),
-            payloadSerializer = DataClass.serializer(),
-        )
-
-        Json.decodeFromString<CoseSigned<DataClass>>(Json.encodeToString(cose)) shouldBe cose
-    }
-
-    "Serialization is correct with JSON for data class CoseMac" {
-        val payload = DataClass("This is the content.")
-        val cose = CoseMac.create(
-            protectedHeader = CoseHeader(algorithm = CoseAlgorithm.MAC.HS256),
-            unprotectedHeader = null,
-            payload = payload,
-            tag = byteArrayOf(),
-            payloadSerializer = DataClass.serializer(),
-        )
-
-        Json.decodeFromString<CoseMac<DataClass>>(Json.encodeToString(cose)) shouldBe cose
-    }
-
-    "Serialization is correct for byte array CoseSigned" {
-        val payload = "This is the content.".encodeToByteArray()
-        val cose = CoseSigned.create(
-            protectedHeader = CoseHeader(algorithm = CoseAlgorithm.Signature.RS256),
-            unprotectedHeader = null,
-            payload = payload,
-            signature = RsaSignature("bar".encodeToByteArray()), //RSAorHMAC because EC expects tuple
-            payloadSerializer = ByteArraySerializer(),
-        )
-        val serialized = cose.serialize(ByteArraySerializer())
-
-        val serializedString = serialized.encodeToString(Base16Strict).uppercase()
-        serializedString shouldContain "546869732069732074686520636F6E74656E742E" // "This is the content."
-        serializedString shouldContain "8445A101390100" // array of 5 bytes that is a map with -257 (the header for RS256)
-        cose.payload shouldBe payload
-
-        CoseSigned.deserialize(ByteArraySerializer(), serialized) shouldBe cose
-    }
-
-    "Serialization is correct for byte array with CoseMac" {
-        val payload = "This is the content.".encodeToByteArray()
-        val cose = CoseMac.create(
-            protectedHeader = CoseHeader(algorithm = CoseAlgorithm.MAC.HS256),
-            unprotectedHeader = null,
-            payload = payload,
-            tag = byteArrayOf(),
-            payloadSerializer = ByteArraySerializer(),
-        )
-        val serialized = cose.serialize(ByteArraySerializer())
-
-        val serializedString = serialized.encodeToString(Base16Strict).uppercase()
-        serializedString shouldContain "546869732069732074686520636F6E74656E742E" // "This is the content."
-        serializedString shouldContain "8443A10105" // array of 3 bytes that is a map with 4 (the header for HMAC256)
-
-        cose.payload.contentEquals(payload) shouldBe true
-
-        CoseMac.deserialize(ByteArraySerializer(), serialized) shouldBe cose
-    }
-
-    "Serialization is correct for null CoseSigned" {
-        val cose = CoseSigned.create(
-            protectedHeader = CoseHeader(algorithm = CoseAlgorithm.Signature.RS256),
-            unprotectedHeader = null,
-            payload = null,
-            signature = RsaSignature("bar".encodeToByteArray()), //RSAorHMAC because EC expects tuple
-            payloadSerializer = ByteArraySerializer(),
-        )
-        val serialized = cose.serialize(ByteArraySerializer())
-
-        val serializedString = serialized.encodeToString(Base16Strict).uppercase()
-        serializedString shouldContain "A0F643" // Empty unprotected header; null; begin of signature
-        serializedString shouldContain "8445A101390100" // array of 5 bytes that is a map with -257 (the header for RS256)
-        cose.payload shouldBe null
-
-        CoseSigned.deserialize(ByteArraySerializer(), serialized) shouldBe cose
-    }
-
-    "Serialization is correct for null CoseMac" {
-        val cose = CoseMac.create(
-            protectedHeader = CoseHeader(algorithm = CoseAlgorithm.MAC.HS256),
-            unprotectedHeader = null,
-            payload = null,
-            tag = byteArrayOf(),
-            payloadSerializer = ByteArraySerializer(),
-        )
-        val serialized = cose.serialize(ByteArraySerializer())
-
-        val serializedString = serialized.encodeToString(Base16Strict).uppercase()
-        serializedString shouldContain "A0F640" // Empty unprotected header; null; begin of tag
-        serializedString shouldContain "8443A10105" // array of 3 bytes that is a map with 4 (the header for HMAC256)
-        cose.payload shouldBe null
-
-        CoseMac.deserialize(ByteArraySerializer(), serialized) shouldBe cose
-    }
-
-    "Deserialization is correct for byte array CoseSigned" {
-        val input = "8445A101390100A054546869732069732074686520636F6E74656E742E43626172"
-
-        val cose = CoseSigned.deserialize(ByteArraySerializer(), input.decodeToByteArray(Base16()))
-        cose.payload shouldBe "This is the content.".encodeToByteArray()
-        cose.wireFormat.payload shouldBe "546869732069732074686520636F6E74656E742E".decodeToByteArray(Base16())
-    }
-
-    "Deserialization is correct for byte array CoseMac" {
-        val input = "8443A10105A054546869732069732074686520636F6E74656E742E40"
-
-        val cose = CoseMac.deserialize(ByteArraySerializer(), input.decodeToByteArray(Base16()))
-        cose.payload shouldBe "This is the content.".encodeToByteArray()
-        cose.wireFormat.payload shouldBe "546869732069732074686520636F6E74656E742E".decodeToByteArray(Base16())
-    }
-
-    "Deserialization is correct for null payload CoseSigned" {
-        val input = "8445A101390100A0F643626172"
-
-        val cose = CoseSigned.deserialize(ByteArraySerializer(), input.decodeToByteArray(Base16()))
-        cose.payload shouldBe null
-        cose.wireFormat.payload shouldBe null
-    }
-
-    "Deserialization is correct for null payload CoseMac" {
-        val input = "8443A10105A0F640"
-
-        val cose = CoseMac.deserialize(ByteArraySerializer(), input.decodeToByteArray(Base16()))
-        cose.payload shouldBe null
-        cose.wireFormat.payload shouldBe null
-    }
-
-    "Deserialization fails when trying to parse byte array as data class CoseSigned" {
-        val input = "8445A101390100A054546869732069732074686520636F6E74656E742E43626172"
-
-        shouldThrow<SerializationException> {
-            CoseSigned.deserialize(DataClass.serializer(), input.decodeToByteArray(Base16()))
-        }
-    }
-
-    "Deserialization fails when trying to parse byte array as data class CoseMac" {
-        val input = "8443A10105A054546869732069732074686520636F6E74656E742E40"
-
-        shouldThrow<SerializationException> {
-            CoseMac.deserialize(DataClass.serializer(), input.decodeToByteArray(Base16()))
-        }
-    }
-
-    "Serialization is correct for data class CoseSigned" {
-        val payload = DataClass("This is the content.")
-        val cose = CoseSigned.create(
-            protectedHeader = CoseHeader(algorithm = CoseAlgorithm.Signature.RS256),
-            unprotectedHeader = null,
-            payload = payload,
-            signature = RsaSignature("bar".encodeToByteArray()), //RSAorHMAC because EC expects tuple
-            payloadSerializer = DataClass.serializer(),
-        )
-        val serialized = cose.serialize(DataClass.serializer())
-        val serializedString = serialized.encodeToString(Base16Strict).uppercase()
-
-        serializedString shouldContain "546869732069732074686520636F6E74656E742E" // "This is the content."
-        serializedString shouldContain "8445A101390100" // array of 5 bytes that is a map with -257 (the header for RS256)
-        cose.payload shouldBe payload
-
-        CoseSigned.deserialize(DataClass.serializer(), serialized) shouldBe cose
-    }
-
-    "Serialization is correct for data class CoseMac" {
-        val payload = DataClass("This is the content.")
-        val cose = CoseMac.create(
-            protectedHeader = CoseHeader(algorithm = CoseAlgorithm.MAC.HS256),
-            unprotectedHeader = null,
-            payload = payload,
-            tag = byteArrayOf(),
-            payloadSerializer = DataClass.serializer(),
-        )
-        val serialized = cose.serialize(DataClass.serializer())
-        val serializedString = serialized.encodeToString(Base16Strict).uppercase()
-
-        serializedString shouldContain "546869732069732074686520636F6E74656E742E" // "This is the content."
-        serializedString shouldContain "8443A10105" // array of 3 bytes that is a map with 4 (the header for HMAC256)
-        cose.payload shouldBe payload
-
-        CoseMac.deserialize(DataClass.serializer(), serialized) shouldBe cose
-    }
-
-    "Deserialization is correct for data class CoseSigned" {
-        val input = "8445A101390100A05822D818581EA167636F6E74656E7474546869732069732074686520636F6E74656E742E43626172"
-
-        val cose = CoseSigned.deserialize(DataClass.serializer(), input.decodeToByteArray(Base16()))
-        cose.payload shouldBe DataClass("This is the content.")
-        cose.wireFormat.payload shouldBe "D818581EA167636F6E74656E7474546869732069732074686520636F6E74656E742E"
-            .decodeToByteArray(Base16())
-        // important part is the D818 as tag(24)
-    }
-
-    "Deserialization is correct for data class CoseMac" {
-        val input = "8443A10105A05822D818581EA167636F6E74656E7474546869732069732074686520636F6E74656E742E43626172"
-
-        val cose = CoseMac.deserialize(DataClass.serializer(), input.decodeToByteArray(Base16()))
-        cose.payload shouldBe DataClass("This is the content.")
-        cose.wireFormat.payload shouldBe "D818581EA167636F6E74656E7474546869732069732074686520636F6E74656E742E"
-            .decodeToByteArray(Base16())
-        // important part is the D818 as tag(24)
-    }
-
-    "Deserialization is correct for data class read as byte array CoseSigned" {
-        val input = "8445A101390100A05822D818581EA167636F6E74656E7474546869732069732074686520636F6E74656E742E43626172"
-
-        val cose = CoseSigned.deserialize(ByteArraySerializer(), input.decodeToByteArray(Base16()))
-        cose.wireFormat.payload shouldBe "D818581EA167636F6E74656E7474546869732069732074686520636F6E74656E742E"
-            .decodeToByteArray(Base16())
-        // important part is the D818 as tag(24)
-    }
-
-    "Deserialization is correct for data class read as byte array CoseMac" {
-        val input = "8443A10105A05822D818581EA167636F6E74656E7474546869732069732074686520636F6E74656E742E43626172"
-
-        val cose = CoseMac.deserialize(ByteArraySerializer(), input.decodeToByteArray(Base16()))
-        cose.wireFormat.payload shouldBe "D818581EA167636F6E74656E7474546869732069732074686520636F6E74656E742E"
-            .decodeToByteArray(Base16())
-        // important part is the D818 as tag(24)
-    }
-
-    "Serialize header" {
-        val header = CoseHeader(algorithm = CoseAlgorithm.Signature.ES256, kid = "11".encodeToByteArray())
-
-        val deserialized = coseCompliantSerializer.decodeFromByteArray<CoseHeader>(
-            coseCompliantSerializer.encodeToByteArray(header)
-        )
-
-        deserialized.algorithm shouldBe header.algorithm
-        deserialized.kid shouldBe header.kid
-    }
-
-    "Deserialization is correct for unprotected header too" {
-        val input = "d28443a10126a10442313154546869732069732074686520636f6e74656e" +
-                "742e58408eb33e4ca31d1c465ab05aac34cc6b23d58fef5c083106c4d25a" +
-                "91aef0b0117e2af9a291aa32e14ab834dc56ed2a223444547e01f11d3b09" +
-                "16e5a4c345cacb36"
-
-        val cose = CoseSigned.deserialize(ByteArraySerializer(), input.uppercase().decodeToByteArray(Base16Strict))
-
-        cose.payload shouldBe "This is the content.".encodeToByteArray()
-    }
-
-    "CoseInput is correct for ByteArray" {
-        val payload = Random.nextBytes(32)
-        var header = CoseHeader(algorithm = CoseAlgorithm.Signature.ES256)
-        val inputManualSignature = coseCompliantSerializer.encodeToByteArray(
-            CoseInput(
-                contextString = "Signature1",
-                protectedHeader = header,
-                externalAad = byteArrayOf(),
-                payload = payload
-            )
-        ).encodeToString(Base16())
-
-        val inputObjectSignature = CoseSigned.create(
-            protectedHeader = header,
-            payload = payload,
-            signature = RsaSignature("bar".encodeToByteArray()),
-            payloadSerializer = ByteArraySerializer(),
-        ).prepareCoseSignatureInput(byteArrayOf())
-            .encodeToString(Base16())
-
-        inputManualSignature.shouldContain("Signature1".encodeToByteArray().encodeToString(Base16()))
-        inputObjectSignature shouldBe inputManualSignature
-
-        header = CoseHeader(algorithm = CoseAlgorithm.MAC.HS256)
-        val inputManualMac = coseCompliantSerializer.encodeToByteArray(
-            CoseInput(
-                contextString = "MAC0",
-                protectedHeader = header,
-                externalAad = byteArrayOf(),
-                payload = payload
-            )
-        ).encodeToString(Base16())
-
-        val inputObjectMac = CoseMac.create(
-            protectedHeader = header,
-            payload = payload,
-            tag = byteArrayOf(),
-            payloadSerializer = ByteArraySerializer(),
-        ).prepareCoseMacInput(byteArrayOf())
-            .encodeToString(Base16())
-
-        inputManualMac.shouldContain("MAC0".encodeToByteArray().encodeToString(Base16()))
-        inputObjectMac shouldBe inputManualMac
-    }
-
-    "CoseInput is correct for custom types" {
-        val payload = DataClass(Random.nextBytes(32).encodeToString(Base16Strict))
-        var header = CoseHeader(algorithm = CoseAlgorithm.Signature.ES256)
-        val inputManualSignature = coseCompliantSerializer.encodeToByteArray(
-            CoseInput(
-                contextString = "Signature1",
-                protectedHeader = header,
-                externalAad = byteArrayOf(),
-                payload = coseCompliantSerializer.encodeToByteArray(ByteStringWrapper(payload)).wrapInCborTag(24),
-            )
-        ).encodeToString(Base16())
-
-        val inputObjectSignature = CoseSigned.create(
-            protectedHeader = header,
-            payload = payload,
-            signature = RsaSignature("bar".encodeToByteArray()),
-            payloadSerializer = DataClass.serializer(),
-        ).prepareCoseSignatureInput(byteArrayOf())
-            .encodeToString(Base16())
-
-        inputManualSignature.shouldContain("Signature1".encodeToByteArray().encodeToString(Base16()))
-        inputObjectSignature shouldBe inputManualSignature
-
-        header = CoseHeader(algorithm = CoseAlgorithm.MAC.HS256)
-        val inputManualMac = coseCompliantSerializer.encodeToByteArray(
-            CoseInput(
-                contextString = "MAC0",
-                protectedHeader = header,
-                externalAad = byteArrayOf(),
-                payload = coseCompliantSerializer.encodeToByteArray(ByteStringWrapper(payload)).wrapInCborTag(24),
-            )
-        ).encodeToString(Base16())
-
-        val inputObjectMac = CoseMac.create(
-            protectedHeader = header,
-            payload = payload,
-            tag = byteArrayOf(),
-            payloadSerializer = DataClass.serializer(),
-        ).prepareCoseMacInput(byteArrayOf())
-            .encodeToString(Base16())
-
-        inputManualMac.shouldContain("MAC0".encodeToByteArray().encodeToString(Base16()))
-        inputObjectMac shouldBe inputManualMac
-    }
-
-    // protected header {16: "t", 1: -257 (RS256)}, i.e. not in the order Signum would encode it
-    val protectedHeaderOtherOrder = "A210617401390100"
-    val payloadHex = "546869732069732074686520636F6E74656E742E"
-
-    "Protected header bytes are retained for CoseSigned" {
-        val input = "8448${protectedHeaderOtherOrder}A054${payloadHex}43626172".decodeToByteArray(Base16())
-
-        val cose = CoseSigned.deserialize(ByteArraySerializer(), input)
-        cose.protectedHeader shouldBe CoseHeader(algorithm = CoseAlgorithm.Signature.RS256, type = "t")
-        cose.wireFormat.rawProtectedHeader shouldBe protectedHeaderOtherOrder.decodeToByteArray(Base16())
-        // [ "Signature1", protected as received, external_aad, payload ]
-        cose.prepareCoseSignatureInput().encodeToString(Base16Strict).uppercase() shouldBe
-                "846A5369676E61747572653148${protectedHeaderOtherOrder}4054${payloadHex}"
-        cose.serialize(ByteArraySerializer()) shouldBe input
-        CoseSigned.deserialize(ByteArraySerializer(), cose.serialize(ByteArraySerializer())) shouldBe cose
-        Json.decodeFromString<CoseSigned<ByteArray>>(Json.encodeToString(cose)) shouldBe cose
-
-        val recreated = CoseSigned.create(
-            protectedHeader = cose.protectedHeader,
-            payload = cose.payload,
-            signature = cose.signature,
-            payloadSerializer = ByteArraySerializer(),
-        )
-        // same parsed header, but different bytes on the wire
-        recreated.protectedHeader shouldBe cose.protectedHeader
-        (recreated == cose) shouldBe false
-        recreated.wireFormat.rawProtectedHeader.encodeToString(Base16Strict).uppercase() shouldBe "A201390100106174"
-    }
-
-    "Protected header bytes are retained for CoseSigned with detached payload" {
-        val input = "8448${protectedHeaderOtherOrder}A0F643626172".decodeToByteArray(Base16())
-
-        val cose = CoseSigned.deserialize(ByteArraySerializer(), input)
-        cose.payload shouldBe null
-        cose.prepareCoseSignatureInput(detachedPayload = payloadHex.decodeToByteArray(Base16()))
-            .encodeToString(Base16Strict).uppercase() shouldBe
-                "846A5369676E61747572653148${protectedHeaderOtherOrder}4054${payloadHex}"
-        cose.serialize(ByteArraySerializer()) shouldBe input
-    }
-
-    "Protected header bytes are retained for CoseMac" {
-        // protected header {16: "t", 1: 5 (HS256)}
-        val protectedHeader = "A21061740105"
-        val input = "8446${protectedHeader}A054${payloadHex}40".decodeToByteArray(Base16())
-
-        val cose = CoseMac.deserialize(ByteArraySerializer(), input)
-        cose.protectedHeader shouldBe CoseHeader(algorithm = CoseAlgorithm.MAC.HS256, type = "t")
-        // [ "MAC0", protected as received, external_aad, payload ]
-        cose.prepareCoseMacInput().encodeToString(Base16Strict).uppercase() shouldBe
-                "84644D41433046${protectedHeader}4054${payloadHex}"
-        cose.serialize(ByteArraySerializer()) shouldBe input
-        CoseMac.deserialize(ByteArraySerializer(), cose.serialize(ByteArraySerializer())) shouldBe cose
-    }
-
-    "Empty protected header encoded as map is retained" {
-        // protected header h'A0' instead of h''
-        val input = "8441A0A10139010054${payloadHex}43626172".decodeToByteArray(Base16())
-
-        val cose = CoseSigned.deserialize(ByteArraySerializer(), input)
-        cose.protectedHeader shouldBe CoseHeader()
-        cose.wireFormat.rawProtectedHeader shouldBe byteArrayOf(0xA0.toByte())
-        cose.prepareCoseSignatureInput().encodeToString(Base16Strict).uppercase() shouldBe
-                "846A5369676E61747572653141A04054${payloadHex}"
-        cose.serialize(ByteArraySerializer()) shouldBe input
-    }
-
-    "Empty protected header is encoded as zero-length byte string on creation" {
-        val cose = CoseSigned.create(
-            protectedHeader = CoseHeader(),
-            unprotectedHeader = CoseHeader(algorithm = CoseAlgorithm.Signature.RS256),
-            payload = payloadHex.decodeToByteArray(Base16()),
-            signature = RsaSignature("bar".encodeToByteArray()),
-            payloadSerializer = ByteArraySerializer(),
-        )
-        cose.wireFormat.rawProtectedHeader shouldBe byteArrayOf()
-        cose.prepareCoseSignatureInput().encodeToString(Base16Strict).uppercase() shouldBe
-                "846A5369676E617475726531404054${payloadHex}"
-        CoseSigned.deserialize(ByteArraySerializer(), cose.serialize(ByteArraySerializer())) shouldBe cose
     }
 }
 
-private fun ByteArray.wrapInCborTag(tag: Byte) = byteArrayOf(0xd8.toByte()) + byteArrayOf(tag) + this
+private val DATA_CLASS_PAYLOAD = DataClass("This is the content.")
+
+/** [DATA_CLASS_PAYLOAD] as an embedded CBOR data item: tag 24 around the byte string of `{"content": "…"}`. */
+private const val DATA_CLASS_PAYLOAD_HEX = "D818581EA167636F6E74656E7474$CONTENT_HEX"
+
+/** The protected header `{16: "t", 1: …}`: not in the order Signum writes it. */
+private const val REORDERED_RS256_HEX = "A210617401390100"
+private const val REORDERED_HS256_HEX = "A21061740105"
+
+private val messages3x = listOf(
+    Message3x(
+        "COSE_Sign1 with a byte array payload", Structure.SIGN1,
+        wire = "8445${RS256_HEADER_HEX}A054${CONTENT_HEX}43626172",
+        header = RS256_HEADER, payloadSerializer = ByteArraySerializer(), payload = CONTENT, plainPayload = CONTENT_HEX,
+        toBeAuthenticated = "846A5369676E61747572653145${RS256_HEADER_HEX}4054$CONTENT_HEX",
+        create = { fakeRs256CoseSigner().sign1(RS256_HEADER, CONTENT).encodeToByteArray() },
+    ),
+    Message3x(
+        "COSE_Sign1 with a data class payload", Structure.SIGN1,
+        wire = "8445${RS256_HEADER_HEX}A05822${DATA_CLASS_PAYLOAD_HEX}43626172",
+        header = RS256_HEADER, payloadSerializer = DataClass.serializer(), payload = DATA_CLASS_PAYLOAD,
+        plainPayload = DATA_CLASS_PAYLOAD_HEX,
+        toBeAuthenticated = "846A5369676E61747572653145${RS256_HEADER_HEX}405822$DATA_CLASS_PAYLOAD_HEX",
+        create = { fakeRs256CoseSigner().sign1(RS256_HEADER, DATA_CLASS_PAYLOAD).encodeToByteArray() },
+    ),
+    Message3x(
+        "COSE_Sign1 with a detached payload", Structure.SIGN1,
+        wire = "8445${RS256_HEADER_HEX}A0F643626172",
+        header = RS256_HEADER, payloadSerializer = ByteArraySerializer(), payload = null, plainPayload = null,
+        toBeAuthenticated = "846A5369676E61747572653145${RS256_HEADER_HEX}4054$CONTENT_HEX",
+        detachedPayload = CONTENT,
+        create = { fakeRs256CoseSigner().sign1(RS256_HEADER, CONTENT, detached = true).encodeToByteArray() },
+    ),
+    Message3x(
+        "COSE_Sign1 with an unprotected key ID and external AAD", Structure.SIGN1,
+        wire = "8445${RS256_HEADER_HEX}A104410154${CONTENT_HEX}43626172",
+        header = RS256_HEADER.copy(keyId = byteArrayOf(1)), payloadSerializer = ByteArraySerializer(), payload = CONTENT,
+        plainPayload = CONTENT_HEX,
+        toBeAuthenticated = "846A5369676E61747572653145${RS256_HEADER_HEX}4C11AA22BB33CC44DD5500669954$CONTENT_HEX",
+        externalAad = EXTERNAL_AAD,
+        create = {
+            fakeRs256CoseSigner().sign1(
+                RS256_HEADER.copy(keyId = byteArrayOf(1)), CONTENT,
+                unprotectedLabels = setOf(CoseIdentifier.Numeric(4)), externalAad = EXTERNAL_AAD,
+            ).encodeToByteArray()
+        },
+    ),
+    Message3x(
+        "COSE_Sign1 with an empty protected header", Structure.SIGN1,
+        // the algorithm in the unprotected header
+        wire = "8440${RS256_HEADER_HEX}54${CONTENT_HEX}43626172",
+        header = RS256_HEADER, payloadSerializer = ByteArraySerializer(), payload = CONTENT, plainPayload = CONTENT_HEX,
+        toBeAuthenticated = "846A5369676E617475726531404054$CONTENT_HEX",
+        create = {
+            fakeRs256CoseSigner().sign1(RS256_HEADER, CONTENT, unprotectedLabels = setOf(CoseIdentifier.Numeric(1)))
+                .encodeToByteArray()
+        },
+    ),
+    Message3x(
+        "COSE_Sign1 with a protected header in foreign order", Structure.SIGN1,
+        wire = "8448${REORDERED_RS256_HEX}A054${CONTENT_HEX}43626172",
+        header = RS256_HEADER.copy(type = "t"), payloadSerializer = ByteArraySerializer(), payload = CONTENT,
+        plainPayload = CONTENT_HEX,
+        toBeAuthenticated = "846A5369676E61747572653148${REORDERED_RS256_HEX}4054$CONTENT_HEX",
+    ),
+    // RFC 9052 Appendix C.2.1
+    Message3x(
+        "COSE_Sign1 of RFC 9052 Appendix C.2.1, tagged", Structure.SIGN1,
+        wire = "D28443${ES256_HEADER_HEX}A10442313154${CONTENT_HEX}58408EB33E4CA31D1C465AB05AAC34CC6B23D58FEF5C083106C4D25A" +
+                "91AEF0B0117E2AF9A291AA32E14AB834DC56ED2A223444547E01F11D3B0916E5A4C345CACB36",
+        header = ES256_HEADER.copy(keyId = "11".encodeToByteArray()), payloadSerializer = ByteArraySerializer(),
+        payload = CONTENT, plainPayload = CONTENT_HEX,
+        toBeAuthenticated = "846A5369676E61747572653143${ES256_HEADER_HEX}4054$CONTENT_HEX",
+    ),
+    Message3x(
+        "COSE_Mac0 with a byte array payload", Structure.MAC0,
+        wire = "8443${HS256_HEADER_HEX}A054${CONTENT_HEX}40",
+        header = HS256_HEADER, payloadSerializer = ByteArraySerializer(), payload = CONTENT, plainPayload = CONTENT_HEX,
+        toBeAuthenticated = "84644D41433043${HS256_HEADER_HEX}4054$CONTENT_HEX",
+    ),
+    Message3x(
+        "COSE_Mac0 with a data class payload", Structure.MAC0,
+        wire = "8443${HS256_HEADER_HEX}A05822${DATA_CLASS_PAYLOAD_HEX}43626172",
+        header = HS256_HEADER, payloadSerializer = DataClass.serializer(), payload = DATA_CLASS_PAYLOAD,
+        plainPayload = DATA_CLASS_PAYLOAD_HEX,
+        toBeAuthenticated = "84644D41433043${HS256_HEADER_HEX}405822$DATA_CLASS_PAYLOAD_HEX",
+    ),
+    Message3x(
+        "COSE_Mac0 with a detached payload", Structure.MAC0,
+        wire = "8443${HS256_HEADER_HEX}A0F640",
+        header = HS256_HEADER, payloadSerializer = ByteArraySerializer(), payload = null, plainPayload = null,
+        toBeAuthenticated = "84644D41433043${HS256_HEADER_HEX}4054$CONTENT_HEX",
+        detachedPayload = CONTENT,
+    ),
+    Message3x(
+        "COSE_Mac0 with an unprotected key ID and external AAD", Structure.MAC0,
+        wire = "8443${HS256_HEADER_HEX}A104410154${CONTENT_HEX}43626172",
+        header = HS256_HEADER.copy(keyId = byteArrayOf(1)), payloadSerializer = ByteArraySerializer(), payload = CONTENT,
+        plainPayload = CONTENT_HEX,
+        toBeAuthenticated = "84644D41433043${HS256_HEADER_HEX}4C11AA22BB33CC44DD5500669954$CONTENT_HEX",
+        externalAad = EXTERNAL_AAD,
+    ),
+    Message3x(
+        "COSE_Mac0 with a protected header in foreign order", Structure.MAC0,
+        wire = "8446${REORDERED_HS256_HEX}A054${CONTENT_HEX}40",
+        header = HS256_HEADER.copy(type = "t"), payloadSerializer = ByteArraySerializer(), payload = CONTENT,
+        plainPayload = CONTENT_HEX,
+        toBeAuthenticated = "84644D41433046${REORDERED_HS256_HEX}4054$CONTENT_HEX",
+    ),
+)
+
+/**
+ * Messages written by Signum 3.x stay readable, keep their bytes and authenticate the same structures; messages created
+ * by the current API are byte for byte the ones 3.x created.
+ */
+val CoseSerializationTest by matrixSuite {
+
+    data("messages written by 3.x", messages3x, nameFn = { it.name }) - { message ->
+        "decode the header" {
+            message.decode().header shouldBe message.header
+        }
+
+        "decode the payload" {
+            when (val payload = message.decode().payload) {
+                is ByteArray -> payload.hex() shouldBe (message.payload as ByteArray).hex()
+                else -> payload shouldBe message.payload
+            }
+        }
+
+        "keep the payload bytes as received" {
+            message.decode().plainPayload?.hex() shouldBe message.plainPayload
+        }
+
+        "are written back unchanged, the outer tag when asked for" {
+            message.decode().encoded.hex() shouldBe message.wire
+        }
+
+        "authenticate the structure 3.x authenticated" {
+            message.decode().toBeAuthenticated.hex() shouldBe message.toBeAuthenticated
+        }
+
+        message.create?.let { create ->
+            "are created byte for byte by the current API" {
+                create().hex() shouldBe message.wire
+            }
+        }
+    }
+
+    "a byte array payload is no data class" - {
+        "for a COSE_Sign1" {
+            shouldThrow<SerializationException> {
+                CoseSign1.Raw("8445${RS256_HEADER_HEX}A054${CONTENT_HEX}43626172".hexBytes())
+                    .typed(DataClass.serializer(), TestCoseHeader.serializer())
+            }
+        }
+
+        "for a COSE_Mac0" {
+            shouldThrow<SerializationException> {
+                CoseMac0.Raw("8443${HS256_HEADER_HEX}A054${CONTENT_HEX}40".hexBytes())
+                    .typed(DataClass.serializer(), TestCoseHeader.serializer())
+            }
+        }
+    }
+
+    "a ByteStringWrapper payload is rejected" - {
+        "when signing" {
+            shouldThrow<IllegalArgumentException> {
+                fakeRs256CoseSigner().sign1(RS256_HEADER, ByteStringWrapper("StringType"))
+            }
+        }
+
+        // Creating a MAC needs a MAC provider, but the payload is rejected before the MAC is computed.
+        "when creating a MAC" {
+            shouldThrow<IllegalArgumentException> {
+                CoseMacCreator(CoseAlgorithm.MAC.HS256, ByteArray(32)).mac0(HS256_HEADER, ByteStringWrapper("StringType"))
+            }
+        }
+    }
+}

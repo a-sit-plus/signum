@@ -3,43 +3,69 @@
 package at.asitplus.signum.indispensable.cosef
 
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
-import at.asitplus.signum.indispensable.cosef.legacy.CoseHeader as FixtureHeader
 import at.asitplus.signum.indispensable.sign.RsaSignature
 import at.asitplus.testballoon.matrix.matrixSuite
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ByteArraySerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.encodeToByteArray
 
+/** A malformed `COSE_Sign1`. */
+private class MalformedSign1(val name: String, val hex: String)
+
+private val malformedSign1 = listOf(
+    MalformedSign1("a tagged protected header, [1(h'A10126'), {}, nil, h'00']", "84C143A10126A0F64100"),
+    MalformedSign1("a tagged signature, [h'A10126', {}, nil, 1(h'00')]", "8443A10126A0F6C14100"),
+    MalformedSign1("the tag of COSE_Mac0, 17([h'A10126', {}, nil, h'00'])", "D18443A10126A0F64100"),
+    MalformedSign1("five elements, [h'A10126', {}, nil, h'00', 0]", "8543A10126A0F6410000"),
+    MalformedSign1("three elements, [h'A10126', {}, nil]", "8343A10126A0F6"),
+    MalformedSign1("a map instead of an array, {1: h'00'}", "A1014100"),
+    MalformedSign1("an unprotected header that is no map, [h'A10126', [], nil, h'00']", "8443A1012680F64100"),
+)
+
 val CoseStructureSerializationTest by matrixSuite {
+    data("malformed COSE_Sign1 messages", malformedSign1, nameFn = { it.name }) - { message ->
+        val bytes = message.hex.hexBytes()
+
+        "are rejected by Raw(bytes)" {
+            shouldThrow<SerializationException> { CoseSign1.Raw(bytes) }
+        }
+
+        "are rejected by the serializer under coseCompliantSerializer, like Raw(bytes)" {
+            shouldThrow<SerializationException> { coseCompliantSerializer.decodeFromByteArray(CoseSign1.Raw.serializer(), bytes) }
+        }
+    }
+
     "Raw decoding needs neither the protected model nor the payload serializer" {
         // Protected bytes deliberately are not a CBOR map; raw decoding leaves them uninterpreted.
         val input = "844101A04040".hexBytes()
         val raw = CoseSign1.Raw(input)
         raw.plainProtectedHeader.hex() shouldBe "01"
         coseCompliantSerializer.encodeToByteArray(raw) shouldBe input
-        shouldThrowAny { raw.typed<FixtureHeader, ByteArray>() }
+        shouldThrowAny { raw.typed<TestCoseHeader, ByteArray>() }
     }
 
     "Both empty protected encodings survive typed serialization" {
         for (protected in listOf("40", "41A0")) {
             val input = "84${protected}A1013901004040".hexBytes()
-            val typed = CoseSign1<FixtureHeader, ByteArray>(input)
+            val typed = CoseSign1<TestCoseHeader, ByteArray>(input)
             typed.payload shouldBe byteArrayOf()
             typed.isDetached shouldBe false
             coseCompliantSerializer.encodeToByteArray(typed) shouldBe input
-            val mac = CoseMac0<FixtureHeader, ByteArray>(input)
+            val mac = CoseMac0<TestCoseHeader, ByteArray>(input)
             coseCompliantSerializer.encodeToByteArray(mac) shouldBe input
         }
     }
 
     "Detached payloads remain null and require externally supplied bytes" {
         val bytes = "8440A101390100F640".hexBytes()
-        val sign = CoseSign1<FixtureHeader, ByteArray>(bytes)
-        val mac = CoseMac0<FixtureHeader, ByteArray>(bytes)
+        val sign = CoseSign1<TestCoseHeader, ByteArray>(bytes)
+        val mac = CoseMac0<TestCoseHeader, ByteArray>(bytes)
         sign.isDetached shouldBe true
         sign.payload shouldBe null
         shouldThrowAny { sign.signatureInput() }
@@ -54,7 +80,7 @@ val CoseStructureSerializationTest by matrixSuite {
         for (protected in listOf("A210617401390100", "A2181061781801390100")) {
             val header = protected.hexBytes()
             val input = byteArrayOf(0x84.toByte(), (0x40 + header.size).toByte()) + header + "A04301020343626172".hexBytes()
-            val typed = CoseSign1<FixtureHeader, ByteArray>(input)
+            val typed = CoseSign1<TestCoseHeader, ByteArray>(input)
             typed.raw.plainProtectedHeader shouldBe header
             typed.signatureInput() shouldBe COSE.sign1StructureInput(header, payload = byteArrayOf(1, 2, 3))
             coseCompliantSerializer.encodeToByteArray(typed) shouldBe input
@@ -63,7 +89,7 @@ val CoseStructureSerializationTest by matrixSuite {
 
     "Typed serializers compose when nested" {
         val input = "8445A101390100A0404101".hexBytes()
-        val sign = CoseSign1<FixtureHeader, ByteArray>(input)
+        val sign = CoseSign1<TestCoseHeader, ByteArray>(input)
         val nested = NestedCose(sign)
         val bytes = coseCompliantSerializer.encodeToByteArray(nested)
         val decoded = coseCompliantSerializer.decodeFromByteArray(NestedCose.serializer(), bytes)
@@ -77,24 +103,29 @@ val CoseStructureSerializationTest by matrixSuite {
         raw.plainProtectedHeader.hex() shouldBe "A10126"
         raw.unprotectedHeader.encoded.hex() shouldBe "A23A00010000C1016170190018"
         raw.encodeToByteArray() shouldBe input
-        val typed = raw.typed<FixtureHeader, ByteArray>()
-        typed.unprotectedLabels shouldBe setOf(CoseHeaderLabel.Numeric(-65537), CoseHeaderLabel.Text("p"))
+        val typed = raw.typed<TestCoseHeader, ByteArray>()
+        typed.unprotectedLabels shouldBe setOf(CoseIdentifier.Numeric(-65537), CoseIdentifier.Text("p"))
         typed.encodeToByteArray() shouldBe input
-        // an outer COSE_Sign1 tag is accepted, and not written back
+        // an outer COSE_Sign1 tag is accepted, and written only when asked for
+        CoseSign1.Raw("D2".hexBytes() + input) shouldBe raw
         CoseSign1.Raw("D2".hexBytes() + input).encodeToByteArray() shouldBe input
+        CoseSign1.Raw("D2".hexBytes() + input).encodeToByteArray(tagged = true) shouldBe "D2".hexBytes() + input
         shouldThrowAny { CoseSign1.Raw("D1".hexBytes() + input) }
         shouldThrowAny { CoseSign1.Raw(input + byteArrayOf(0)) }
     }
 
-    "Embedded in another serializable class, unprotected parameters are rebuilt structurally" {
+    "Embedded in another serializable class, unprotected parameters are kept byte-exactly" {
         val input = ("8443A10126A23A00010000C1016170190018" + "40420102").hexBytes()
-        val nested = NestedCose(CoseSign1<FixtureHeader, ByteArray>(input))
-        val decoded = coseCompliantSerializer.decodeFromByteArray(NestedCose.serializer(), coseCompliantSerializer.encodeToByteArray(nested))
-        // the tag is lost and the integer is written in its preferred encoding; protected header and payload are exact
-        decoded.sign.raw.unprotectedHeader.encoded.hex() shouldBe "A23A00010000016170" + "1818"
+        val nested = NestedCose(CoseSign1<TestCoseHeader, ByteArray>(input))
+        val encoded = coseCompliantSerializer.encodeToByteArray(nested)
+        // {"sign": <input>}: the unprotected tag and the non-preferred integer are written back unchanged
+        encoded shouldBe "A1647369676E".hexBytes() + input
+        val decoded = coseCompliantSerializer.decodeFromByteArray(NestedCose.serializer(), encoded)
+        decoded.sign.raw.unprotectedHeader.encoded.hex() shouldBe "A23A00010000C1016170190018"
         decoded.sign.raw.plainProtectedHeader.hex() shouldBe "A10126"
+        coseCompliantSerializer.encodeToByteArray(decoded) shouldBe encoded
         decoded.sign.signatureInput() shouldBe nested.sign.signatureInput()
-        // every kind of data item survives structurally
+        // every kind of data item survives
         val rich = "8440A9" + "01" + "26" + "20" + "3901FF" + "21" + "4102" + "22" + "6178" + "23" + "82010A" +
                 "24" + "A161616162" + "25" + "F5" + "26" + "F6" + "27" + "FB3FF8000000000000" + "404101"
         val richRaw = CoseSign1.Raw(rich.hexBytes())
@@ -126,7 +157,7 @@ val CoseStructureSerializationTest by matrixSuite {
     "COSE_Sign has a list of three-element signatures and a distinct signing structure" {
         val bytes = "8440A040818340A040".hexBytes()
         val raw = CoseSign.Raw(bytes)
-        shouldThrowAny { raw.typed<FixtureHeader, FixtureHeader, ByteArray>() }
+        shouldThrowAny { raw.typed<TestCoseHeader, TestCoseHeader, ByteArray>() }
         raw.signatures.size shouldBe 1
         raw.signatureInput(0).hex() shouldBe "85695369676E617475726540404040"
         coseCompliantSerializer.encodeToByteArray(raw) shouldBe bytes
@@ -141,7 +172,7 @@ val CoseStructureSerializationTest by matrixSuite {
             "8440A040818345A101390100A043626172",
             "8440A040818340A10139010043626172",
         )) {
-            val decoded = CoseSign.Raw(wire.hexBytes()).typed<FixtureHeader, FixtureHeader, ByteArray>()
+            val decoded = CoseSign.Raw(wire.hexBytes()).typed<TestCoseHeader, TestCoseHeader, ByteArray>()
             decoded.signatures[0] shouldBe RsaSignature("bar".encodeToByteArray())
         }
     }
@@ -159,19 +190,19 @@ val CoseStructureSerializationTest by matrixSuite {
             val bytes = hex.hexBytes()
             val raw = CoseSign1.Raw(bytes)
             coseCompliantSerializer.encodeToByteArray(raw) shouldBe bytes
-            shouldThrowAny { raw.typed<FixtureHeader, ByteArray>() }
+            shouldThrowAny { raw.typed<TestCoseHeader, ByteArray>() }
         }
         // Generic ES256 has no required curve; ESP256 requires a P-256 signature length.
-        val generic = CoseSign1<FixtureHeader, ByteArray>("8443A10126A040420102".hexBytes())
+        val generic = CoseSign1<TestCoseHeader, ByteArray>("8443A10126A040420102".hexBytes())
         (generic.signature === generic.signature) shouldBe true
         val widened: CoseSign1<CoseHeader, Any?> = generic
         widened.payload shouldBe byteArrayOf()
         val multi = "8440A040828345A101390100A041018343A10128A0420102".hexBytes()
         val raw = CoseSign.Raw(multi)
         coseCompliantSerializer.encodeToByteArray(raw) shouldBe multi
-        shouldThrowAny { raw.typed<FixtureHeader, FixtureHeader, ByteArray>() }
+        shouldThrowAny { raw.typed<TestCoseHeader, TestCoseHeader, ByteArray>() }
     }
 }
 
 @Serializable
-private data class NestedCose(val sign: CoseSign1<FixtureHeader, ByteArray>)
+private data class NestedCose(val sign: CoseSign1<TestCoseHeader, ByteArray>)

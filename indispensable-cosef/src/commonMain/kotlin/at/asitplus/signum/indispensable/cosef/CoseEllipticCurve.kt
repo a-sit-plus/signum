@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
-import at.asitplus.signum.indispensable.cosef.io.decodeIntExact
+import at.asitplus.signum.indispensable.cosef.io.decodeIntOrText
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
@@ -19,7 +19,7 @@ import kotlinx.serialization.encoding.Encoder
  */
 @Serializable(with = CoseEllipticCurveSerializer::class)
 class CoseEllipticCurve private constructor(
-    /** The name of this curve, as the former enum constant. */
+    /** The name of this curve, as in [toString]: the name of its constant (such as `P256`). */
     val name: String,
     /** The COSE `crv` value. */
     val value: Int,
@@ -97,6 +97,10 @@ fun ECCurve.toCoseCurve(): CoseEllipticCurve = when {
 }
 
 
+/**
+ * Serializes a [CoseEllipticCurve] as its integer `crv` value. Decoding yields `null` for a value that is not in
+ * [CoseEllipticCurve.entries], and for a text string (`crv` is `int / tstr`, RFC 9053 Section 7.1), as [CoseKey] does.
+ */
 object CoseEllipticCurveSerializer : KSerializer<CoseEllipticCurve?> {
 
     override val descriptor: SerialDescriptor =
@@ -106,8 +110,8 @@ object CoseEllipticCurveSerializer : KSerializer<CoseEllipticCurve?> {
         value?.let { encoder.encodeInt(it.value) }
     }
 
-    override fun deserialize(decoder: Decoder): CoseEllipticCurve? {
-        val decoded = decoder.decodeIntExact()
-        return CoseEllipticCurve.entries.firstOrNull { it.value == decoded }
-    }
+    override fun deserialize(decoder: Decoder): CoseEllipticCurve? = decoder.decodeIntOrText(
+        { decoded -> CoseEllipticCurve.entries.firstOrNull { it.value == decoded } },
+        { null },
+    )
 }

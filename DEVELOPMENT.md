@@ -105,6 +105,26 @@ the `demoapp` composite build when it was applied to every module.
   ("decode NULL parameters").
 * Skip what a target cannot do with a reason in the test name or a comment, rather than silently passing.
 
+### Upgrading kotlinx-serialization
+
+`coseCompliantSerializer` is backed by `StructuredCose`, which wraps kotlinx-serialization-cbor's decoder and encoder
+through interface delegation (`indispensable-cosef`, `cosef/io/StructuredCose.kt`). The public API types
+`coseCompliantSerializer` as a plain `BinaryFormat`, so that it can switch to kotlinx's own structured CBOR once a
+release ships it: keep `StructuredCose` behind `@SignumInternals` and `structuredCose` internal. Delegation forwards members that a new
+kotlinx release adds, so the build keeps compiling even when such a member silently bypasses the wrapper. When bumping
+kotlinx-serialization, diff `Decoder`, `CompositeDecoder`, `Encoder`, `CompositeEncoder`, `CborDecoder` and
+`CborEncoder` in the published API dumps (`core/api/kotlinx-serialization-core.api`,
+`formats/cbor/api/kotlinx-serialization-cbor.api`) and decide for each new member whether `StructuredCose` must
+override it. A new member with a default implementation that calls back into `this`, or a new `encode*Element`
+member, always needs an override. `StructuredCoseDelegationGuardTest` (`indispensable-cosef` jvmTest) pins the members
+of the six delegated interfaces and fails on an upgrade that changes them; after the review, update its pinned lists.
+Then run the ported kotlinx tests (`indispensable-cosef`, package `kotlinx.serialization`) and re-port them from the
+new tag if upstream changed them. A re-ported test drops upstream's `import kotlin.test.*`: the assertions come from
+`KotlinTestAssertions.kt` in the same package (kotlin.test's signatures, delegating to Kotest), and one that is missing
+goes there. Never add kotlin-test as a
+dependency. On Kotlin/Wasm it makes the compiler emit a second `startUnitTests` export next to TestBalloon's, and Node
+refuses to load the test bundle.
+
 ## API Conventions
 
 * **Failures are thrown, not returned.** Signum does not wrap results in `KmmResult`. Callers handle expected
@@ -166,8 +186,9 @@ CI, and an API change that breaks a snippet breaks the build instead of silently
 
 * The include path is relative to the source root (`<module>/src/<sourceSet>/kotlin`), and the region id follows the
   colon.
-* No Gradle/Maven dependency fences either: coordinates go inline (`` `at.asitplus.signum:supreme:<version>` ``) or
-  into a table.
+* No Gradle/Maven dependency fences either: coordinates go inline or into a table, with the version as a placeholder
+  named after its property in `gradle.properties` (`` `at.asitplus.signum:supreme:<supremeVersion>` ``), never a
+  number that drifts. The overview's module table shows the latest release of each module.
 * `CHANGELOG.md` is exempt; it is not a manual page.
 * The README has exactly one code block, generated from region `readme-slice` between the
   `<!-- readme-slice:start -->` / `<!-- readme-slice:end -->` markers. Never edit it by hand. Run
@@ -191,6 +212,11 @@ Examples are ordinary [TestBalloon](https://github.com/infix-de/testBalloon) tes
 * **Annotations:** Material code annotations are written as a `/* (n)! */` comment at the **start** of the line
   (after the indentation), never at the line end. The page follows the fence with a numbered list of exactly as many
   items as there are markers.
+* **Annotation indentation:** a rendered marker takes four columns, so an annotated line is indented **four spaces
+  less** in the source than its code requires, to line up with its neighbours on the page. Where that is impossible
+  (the annotated line already starts at the region's base indentation, e.g. a top-level declaration), every other
+  line of the region is indented four spaces more instead. The source then looks off by four; that is intended, so
+  don't let the IDE reformat example regions. The README sync puts the four spaces back when it strips the markers.
 * **Targets:** by default examples run on JVM, iOS simulator and the pixelAVD Android device. A module can declare
   different targets with `signumConventions { docsExampleTargets(...) }` (e.g. JS for `examples-cryptography-kotlin`).
   The data modules see _Supreme_ in their examples through `kotlin { useSupremeForDocsExamples() }`.
@@ -257,8 +283,8 @@ For text-only changes, after one `mkDocsPrepare`, running `python3 -I docs/tools
 The manual reads as one voice. Before editing a page, read it and one or two neighbouring pages.
 
 The voice is that of the people who built _Signum_, explaining it to a colleague: "we" for the authors, "you" for the
-reader. It is opinionated where we have an opinion, and it says why. The danger is never too much character, but
-prose that reads like a specification. Two examples of the difference:
+reader. It is opinionated where we have an opinion, and it says why. The base is plain prose, neither a
+specification nor a show. Two examples of the difference:
 
 * Flat: "Registering providers after startup is supported on a best-effort basis." Ours: "So yes, you can register
   providers after startup. Please don't. Late registration works on a best-effort basis only."
@@ -269,11 +295,13 @@ The rules:
 
 * **Tone:** direct and confident. Short paragraphs (1–4 sentences), one idea each, active voice ("_Supreme_ generates
   the nonce", not "a nonce is generated").
-* **Humour is part of the voice, not an optional extra.** Prefer the sentence with character over the neutral one,
-  and write like someone who enjoys the subject: wry remarks about platform quirks and design choices, playful
-  example data, a punchy aside ("P-256, and that's it."). Most pages earn a few of these; a page without any is
-  probably too flat. Humour never obscures a fact, never replaces an explanation, and never makes an unbacked claim
-  ("the best", "in the known universe"). Emoji and "magic" are out; "just works" may appear once in the whole manual.
+* **Wit is rare and earned.** A wry remark belongs where a platform quirk or a design choice earns it, about one per
+  section at most ("P-256, and that's it."). Playful example data is welcome. Wit never obscures a fact, never
+  replaces an explanation, and never makes an unbacked claim ("the best", "in the known universe"). Emoji and
+  "magic" are out; "just works" may appear once in the whole manual.
+* **No stock phrases.** Formulaic emphasis reads as filler: "and nothing else", "not a byte more", "the very same",
+  "exactly" where nothing is measured, "fare well/worse", "for good", "is gone", staccato triplets ("Overwrite it,
+  reuse it, drop it."). Say the fact plainly instead ("`coseKey` only sets the key type, curve and coordinates").
 * **Contractions** belong to the voice's asides, imperatives and punchlines ("That's it.", "Please don't.",
   "Don't re-encode the protected header"). Explanations and statements of fact spell them out ("does not", "cannot",
   "is not").
@@ -293,6 +321,8 @@ The rules:
   noun, analyse). Never respell identifiers, product names or spec titles.
 * **Names:** module names in italics in prose: _Supreme_, _Indispensable_, _Indispensable PKIX_, _Indispensable
   Josef_, _Indispensable Cosef_. _Warden Supreme_ in full. awesn1 in lower case. Identifiers always in backticks.
+  kotlinx.serialization in full in prose, never "kotlinx" alone. An admonition about it may introduce
+  "kotlinx.serialization (kxs)" at its first mention and use kxs for the rest of that admonition.
 * **Terminology:** *semantic class*, *representation*, *wire model*, *platform type*, as defined in
   [Semantic Data Classes vs. Representations](docs/docs/indispensable.md#semantic-data-classes-vs-representations).
   Providers are qualified by what they contribute: *semantic type provider*, *representation provider*,

@@ -7,6 +7,10 @@ import kotlinx.serialization.encodeToString
 
 /**
  * JSON Web Key Set as per [RFC 7517](https://datatracker.ietf.org/doc/html/rfc7517#section-5)
+ *
+ * Unlike RFC 7517 Section 5 asks, decoding does not skip keys it cannot use (a known limitation, see "Unknown Values"
+ * in the manual): a key with an unknown `kty` stays in [keys] with a `null` [JsonWebKey.type], and a single malformed
+ * key fails the whole set.
  */
 @Serializable
 data class JsonWebKeySet(

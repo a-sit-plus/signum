@@ -3,6 +3,7 @@ package at.asitplus.signum.indispensable.cosef
 import at.asitplus.signum.indispensable.cosef.io.decodeIntOrText
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -28,7 +29,11 @@ sealed interface CoseContentType {
     }
 }
 
-/** Serializes a [CoseContentType] as an integer (CoAP content format) or a text string (media type). */
+/**
+ * Serializes a [CoseContentType] as an integer (CoAP content format) or a text string (media type).
+ *
+ * Decoding a negative integer throws a [SerializationException]: a content format is an unsigned integer.
+ */
 object CoseContentTypeSerializer : KSerializer<CoseContentType> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("CoseContentType", PrimitiveKind.STRING)
@@ -39,5 +44,11 @@ object CoseContentTypeSerializer : KSerializer<CoseContentType> {
     }
 
     override fun deserialize(decoder: Decoder): CoseContentType =
-        decoder.decodeIntOrText({ CoseContentType.ContentFormat(it) }, { CoseContentType.MediaType(it) })
+        decoder.decodeIntOrText(
+            {
+                if (it < 0) throw SerializationException("Content format must be an unsigned integer, but is $it")
+                CoseContentType.ContentFormat(it)
+            },
+            { CoseContentType.MediaType(it) },
+        )
 }

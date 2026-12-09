@@ -86,9 +86,7 @@ internal object CoseEntriesInitializationScenarios {
         bytes.size shouldBe 64
     }
     @JvmStatic fun getSignatureFirst() {
-        val signature = COSE.getSignature(ByteArray(64) { 1 }, object : CoseHeader {
-            override val algorithm = CoseAlgorithm.Signature.ESP256
-        })
+        val signature = COSE.getSignature(CoseAlgorithm.Signature.ESP256, ByteArray(64) { 1 })
         verify()
         signature.coseBytes shouldBe ByteArray(64) { 1 }
     }

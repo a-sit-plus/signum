@@ -52,7 +52,7 @@ val CosePublicKeyFormatTest by matrixSuite {
             decode(RFC9679_KEY.hexBytes()).coseKeyThumbprint().hex() shouldBe RFC9679_THUMBPRINT
         }
         "has the published thumbprint URI" {
-            decode(RFC9679_KEY.hexBytes()).coseKeyThumbprintUri() shouldBe RFC9679_THUMBPRINT_URI
+            decode(RFC9679_KEY.hexBytes()).coseKeyThumbprintUri shouldBe RFC9679_THUMBPRINT_URI
         }
         "has the same thumbprint with a compressed point (RFC 9679 Section 4.2)" {
             val key = decode(RFC9679_KEY.hexBytes()).toPublicKey() as EcdsaPublicKey
@@ -146,12 +146,26 @@ val CosePublicKeyFormatTest by matrixSuite {
             listOf(
                 "without alg" to "A201072044" + "00010203",
                 "without pub" to "A201070326",
-                "with a private key (label -2)" to "A40107032620440001020321" + "42FFFF",
-                "with label -3" to "A40107032620440001020322" + "42FFFF",
             ),
             nameFn = { it.first },
         ) test { (_, hex) ->
             shouldThrow<SerializationException> { decode(hex.hexBytes()) }
+        }
+
+        // {1: 7 (AKP), 3: -7 (ES256), -1: h'00010203', <label>: h'FFFF'}: priv is not modelled, -3 is no AKP parameter
+        data(
+            "AKP COSE keys decode without",
+            listOf(
+                "the private key (label -2)" to "A40107032620440001020321" + "42FFFF",
+                "label -3" to "A40107032620440001020322" + "42FFFF",
+            ),
+            nameFn = { it.first },
+        ) test { (_, hex) ->
+            decode(hex.hexBytes()) shouldBe CoseKey(
+                type = CoseKeyType.AKP,
+                algorithm = CoseAlgorithm.Signature.ES256,
+                keyParams = CoseKeyParams.AkpParams(byteArrayOf(0, 1, 2, 3)),
+            )
         }
     }
 

@@ -182,8 +182,8 @@ internal val nonProviderizedCoseAlgorithms: Set<CoseAlgorithm> by lazy {
             CoseAlgorithm.HPKE_KE.entries
 }
 
-private val nonProviderizedCoseIdentifiers: Set<Int> by lazy {
-    nonProviderizedCoseAlgorithms.mapTo(HashSet()) { it.coseValue }
+private val nonProviderizedCoseIdentifiers: Set<CoseIdentifier> by lazy {
+    nonProviderizedCoseAlgorithms.mapTo(HashSet()) { it.identifier }
 }
 
 /** Backs [CoseAlgorithm.Signature.entries]. */
@@ -191,7 +191,7 @@ internal fun currentCoseSignatureAlgorithms(): Set<CoseAlgorithm.Signature> {
     Signum.installCosef()
     val reserved = nonProviderizedCoseIdentifiers
     return providerEntries<CoseSignatureAlgorithmProvider, _> { knownCoseAlgorithms }
-        .filterTo(LinkedHashSet()) { it.coseValue !in reserved }
+        .filterTo(LinkedHashSet()) { it.identifier !in reserved }
 }
 
 /**

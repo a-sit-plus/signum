@@ -141,24 +141,24 @@
     font-weight: 700;
 }
 
-/* Top-level headings without a logo get a rounded underline in the text colour, as wide as the heading text. */
+/* Top-level headings without a logo get an underline in the text colour, flush with the bottom of the descenders,
+ * which cut through it (skip-ink), like in the hand-drawn logos. All metrics are in em and measured on Play Bold:
+ * the line ends where a "p" descender ends (0.208em below the baseline).
+ *
+ * An underline spans the glyphs' side bearings, so it overshoots the ink. The mask trims it: below the baseline
+ * (from 1em of each 1.2em line box down), the first 0.07em (the bearing of stemmed capitals like E, I, M) and the
+ * last 0.045em (that of a closing s or e) are hidden. Above that band, nothing is masked, so no glyph is clipped. */
 .md-typeset h1 {
-    display: table;
-    position: relative;
-    padding-bottom: .4rem;
+    width: fit-content;
     margin-bottom: 1.1rem;
     line-height: 1.2;
-}
-
-.md-typeset h1::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: .1667rem;
-    border-radius: .1rem;
-    background: var(--sg-text);
+    text-decoration: underline var(--sg-text);
+    text-decoration-thickness: .105em;
+    text-underline-offset: .103em;
+    text-decoration-skip-ink: auto;
+    mask:
+        linear-gradient(90deg, transparent .07em, #000 .07em calc(100% - .045em), transparent calc(100% - .045em)),
+        repeating-linear-gradient(#000 0 1em, transparent 1em 1.2em);
 }
 
 /* A page logo narrower than the content, shown centred above the heading. */
@@ -169,12 +169,8 @@
 
 /* On pages that open with a module logo, the logo is the heading; the text heading below it stays plain. */
 .md-content__inner:has(> p:first-of-type :is(img[src*="-large.png"], img[src$="/mldsa.png"])) > h1 {
-    display: block;
-    padding-bottom: 0;
-}
-
-.md-content__inner:has(> p:first-of-type :is(img[src*="-large.png"], img[src$="/mldsa.png"])) > h1::after {
-    content: none;
+    text-decoration: none;
+    mask: none;
 }
 
 .md-typeset a:hover {
@@ -315,8 +311,11 @@
     border-radius: 0 var(--sg-radius) var(--sg-radius) 0;
 }
 
+/* Inline code only: Material pads it by almost a third of an em on each side, which reads as a space next to the
+ * surrounding text ("`CoseKey`s" looked like "CoseKey s"). Keep just enough padding for the rounded background. */
 .md-typeset :not(pre) > code {
     border-radius: .25rem;
+    padding-inline: .1em;
 }
 
 .md-typeset .admonition,
@@ -518,4 +517,28 @@
     font-size: 1.2em;
     line-height: 1.55;
     margin-bottom: 1.6em;
+}
+
+/* Release announcement banner (overrides/partials/announce.html, configured under `extra.announcement`). */
+.md-banner {
+    background-color: var(--sg-surface);
+    border-bottom: .05rem solid var(--sg-line);
+    color: var(--sg-text);
+}
+
+.md-banner__inner {
+    font-family: var(--sg-display-font);
+    font-size: .75rem;
+}
+
+.md-announce__inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: .2rem .6rem;
+}
+
+.md-banner a {
+    color: var(--sg-cyan);
 }

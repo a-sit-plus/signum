@@ -28,10 +28,11 @@ _Indispensable_ is built for [Kotlin Multiplatform](https://kotlinlang.org/docs/
 JVM, Android, the Apple platforms (macOS, iOS, tvOS and watchOS), JavaScript and Wasm, Linux, MinGW and Android native.
 The [feature matrix](features.md#targets) has the details.
 
-Declare `at.asitplus.signum:indispensable:4.0.0`, and you are good to go.
+Declare `at.asitplus.signum:indispensable:<indispensableVersion>`, and you are good to go. The [overview](overview.md#using-it-in-your-projects) shows the latest
+release of every module.
 
 !!! tip "Extensible by design"
-    Third-party libraries can add digests, MACs, KDFs, signature algorithms, key formats, curves and platform type mappings, and _Signum_ treats them exactly like its own.
+    Third-party libraries can add digests, MACs, KDFs, signature algorithms, key formats, curves and platform type mappings, and _Signum_ treats them like its own.
     [Extensibility](extensibility.md) explains how, and the [cursory signature scheme](examples.md#bring-your-own-signature-scheme) walks through a complete one.
     Symmetric and asymmetric encryption, HPKE and key agreement schemes other than ECDH do not plug in yet; see [Current Limitations](extensibility.md#current-limitations).
 
@@ -49,7 +50,7 @@ _Indispensable_ and _Indispensable PKIX_ follow this design all the way, with th
 described below. _Indispensable Josef_ and _Indispensable Cosef_ follow it for signature values only: a `Signature`
 decoded from a JWS or COSE structure retains its `JwsSignatureValue` or `CoseSignatureValue`. Other values decoded from
 JOSE or COSE retain no source representation. There, the JOSE and COSE structures keep the received bytes in their own
-wire models (`JwsRaw`, `CoseSign1.Raw`, …) instead, so signatures verify over exactly what was received.
+wire models (`JwsRaw`, `CoseSign1.Raw`, …) instead, so signatures verify over the received bytes.
 
 Semantic classes such as `PublicKey`, `PrivateKey`, `Signature`, `SignatureAlgorithm`, `Digest`, `MessageAuthenticationCode`,
 `Certificate`, `TbsCertificate`, `CertificationRequest`, `CertificateExtension`, `AttributeTypeAndValue`, `GeneralName`
@@ -194,8 +195,7 @@ Got nothing but the private scalar? _Indispensable_ derives the public key for y
 #### Signatures and Algorithm Identifiers
 
 An ECDSA signature consists of `r` and `s`. X.509 and the JCA wrap them in DER, while JOSE and COSE concatenate them
-into a fixed-width `r‖s`. Same signature, two outfits. The [signature format interop example](examples.md#signature-format-interop)
-converts between them.
+into a fixed-width `r‖s`. Same signature, two outfits.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/core/SignatureExamples.kt:core-signature-types"
@@ -204,6 +204,10 @@ converts between them.
 1. An `EcdsaSignature` that does not know its curve yet.
 2. Adding the curve makes it a definite signature, which also provides the fixed-width `p1363Bytes`.
 3. An RSA signature is nothing but its raw bytes. Both kinds are `Signature`s.
+
+!!! tip "One ECDSA signature, as raw `r‖s` and as DER"
+    A full example that converts between the two can be found at
+    [Signature format interop](examples.md#signature-format-interop).
 
 Signature algorithms convert to and from their X.509 algorithm identifiers:
 
@@ -379,7 +383,3 @@ describe them is awesn1's story: see [Working with known OIDs](https://a-sit-plu
 
 Thousands of OID constants add weight to klibs and Xcode frameworks. If size matters, leave the OID add-on out of your
 framework export.
-
-## Examples
-
-* [Signature format interop](examples.md#signature-format-interop): one ECDSA signature, as raw `r‖s` and as DER

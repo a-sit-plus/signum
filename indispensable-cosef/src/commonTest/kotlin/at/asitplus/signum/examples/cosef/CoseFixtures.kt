@@ -4,10 +4,10 @@ import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.cosef.toCoseAlgorithm
 import at.asitplus.signum.indispensable.cosef.coseBytes
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
-import at.asitplus.signum.indispensable.cosef.CborWebToken
 import at.asitplus.signum.indispensable.cosef.CoseHeader
 import at.asitplus.signum.indispensable.cosef.X5ChainSerializer
 import at.asitplus.signum.indispensable.mac.mac
+import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.signum.indispensable.pki.Name
 import at.asitplus.signum.indispensable.pki.TbsCertificate
@@ -44,6 +44,20 @@ internal fun ByteArray.cborBstr(): ByteArray = when {
     else -> error("fixture too large")
 } + this
 
+/** CBOR text string header (major type 3) plus content, for strings shorter than 24 bytes. */
+internal fun String.cborText(): ByteArray = encodeToByteArray().also { require(it.size < 24) { "fixture too large" } }
+    .let { byteArrayOf((0x60 + it.size).toByte()) + it }
+
+/**
+ * Test scaffolding simulating a foreign sender: this COSE_Sign1 with its unprotected header replaced by the encoded map
+ * [unprotectedHeader]. The signature does not cover the unprotected header, so it still verifies.
+ */
+internal fun ByteArray.withUnprotectedHeader(unprotectedHeader: ByteArray): ByteArray {
+    val items = CborRaw.deserialize(this).items()
+    require(items.size == 4) { "not a COSE_Sign1" }
+    return byteArrayOf(0x84.toByte()) + items[0].encoded + unprotectedHeader + items[2].encoded + items[3].encoded
+}
+
 @Serializable
 private data class AlgorithmOnly(@CborLabel(1) override val algorithm: CoseAlgorithm) : CoseHeader
 
@@ -51,7 +65,7 @@ private data class AlgorithmOnly(@CborLabel(1) override val algorithm: CoseAlgor
 private data class TypeOnly(@CborLabel(16) override val type: String) : CoseHeader
 
 @Serializable
-private data class CwtClaimsOnly(@CborLabel(15) override val cwtClaims: CborWebToken) : CoseHeader
+private data class CwtClaimsOnly(@CborLabel(15) override val cwtClaims: SensorClaims) : CoseHeader
 
 @Serializable
 private data class CertificateChainOnly(
@@ -62,7 +76,7 @@ private data class CertificateChainOnly(
 private fun <H : CoseHeader> headerEntry(serializer: KSerializer<H>, header: H): ByteArray =
     coseCompliantSerializer.encodeToByteArray(serializer, header).drop(1).toByteArray()
 
-internal fun cwtClaimsEntry(claims: CborWebToken) = headerEntry(CwtClaimsOnly.serializer(), CwtClaimsOnly(claims))
+internal fun cwtClaimsEntry(claims: SensorClaims) = headerEntry(CwtClaimsOnly.serializer(), CwtClaimsOnly(claims))
 internal fun certificateChainEntry(chain: List<ByteArray>) =
     headerEntry(CertificateChainOnly.serializer(), CertificateChainOnly(chain))
 

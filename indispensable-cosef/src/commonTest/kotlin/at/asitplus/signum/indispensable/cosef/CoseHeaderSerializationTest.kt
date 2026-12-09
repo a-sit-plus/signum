@@ -1,6 +1,5 @@
 package at.asitplus.signum.indispensable.cosef
 
-import at.asitplus.signum.indispensable.cosef.legacy.CoseHeader
 
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.testballoon.matrix.*
@@ -55,7 +54,7 @@ val CoseHeaderSerializationTest by matrixSuite {
               20c46feb839a35                   #             " \xc4o\xeb\x83\x9a5"
         """.trimIndent().split("\n").joinToString("") { it.split("#").first().replace(" ", "") }
 
-        coseCompliantSerializer.decodeFromHexString<CoseHeader>(input).also {
+        coseCompliantSerializer.decodeFromHexString<TestCoseHeader>(input).also {
             it.certificateChain.shouldNotBeNull().shouldHaveSize(1)
         }
     }
@@ -149,78 +148,82 @@ val CoseHeaderSerializationTest by matrixSuite {
                 915cb19fc18f7d7dbb108cf3b3               #                 "\x91\\\xb1\x9f\xc1\x8f}}\xbb\x10\x8c\xf3\xb3"
         """.trimIndent().split("\n").joinToString("") { it.split("#").first().replace(" ", "") }
 
-        coseCompliantSerializer.decodeFromHexString<CoseHeader>(input).also {
+        coseCompliantSerializer.decodeFromHexString<TestCoseHeader>(input).also {
             it.certificateChain.shouldNotBeNull().shouldHaveSize(2)
         }
     }
 
     "COSE header with x5t" {
         val hash = ByteArray(32) { it.toByte() }
-        val header = CoseHeader(certificateHash = CoseCertificateHash(CoseAlgorithm.Hash.SHA256, hash))
+        val header = TestCoseHeader(certificateHash = CoseCertificateHash(CoseAlgorithm.Hash.SHA256, hash))
         val encoded = "a1" + "1822" + "82" + "2f" + "5820" + hash.toHexString()
 
         coseCompliantSerializer.encodeToHexString(header) shouldBe encoded
-        coseCompliantSerializer.decodeFromHexString<CoseHeader>(encoded) shouldBe header
+        coseCompliantSerializer.decodeFromHexString<TestCoseHeader>(encoded) shouldBe header
     }
 
     "COSE header with x5u" {
-        val header = CoseHeader(certificateUrl = "https://a.b/c")
+        val header = TestCoseHeader(certificateUrl = "https://a.b/c")
         val encoded = "a1" + "1823" + "6d" + "https://a.b/c".encodeToByteArray().toHexString()
 
         coseCompliantSerializer.encodeToHexString(header) shouldBe encoded
-        coseCompliantSerializer.decodeFromHexString<CoseHeader>(encoded) shouldBe header
+        coseCompliantSerializer.decodeFromHexString<TestCoseHeader>(encoded) shouldBe header
     }
 
     "COSE header with CWT Claims" {
-        val header = CoseHeader(cwtClaims = CborWebToken(issuedAt = Instant.fromEpochSeconds(1700000000)))
+        val header = TestCoseHeader(cwtClaims = TestCwtClaims(issuedAt = Instant.fromEpochSeconds(1700000000)))
         val encoded = "a1" + "0f" + "a1" + "06" + "1a6553f100"
 
         coseCompliantSerializer.encodeToHexString(header) shouldBe encoded
-        coseCompliantSerializer.decodeFromHexString<CoseHeader>(encoded) shouldBe header
+        coseCompliantSerializer.decodeFromHexString<TestCoseHeader>(encoded) shouldBe header
     }
 
     "COSE header with crit" {
-        val header = CoseHeader(
-            criticalHeaders = listOf(CoseHeaderLabel.Numeric(267), CoseHeaderLabel.Text("foo"))
+        val header = TestCoseHeader(
+            crit = listOf(CoseIdentifier.Numeric(267), CoseIdentifier.Text("foo"))
         )
         val encoded = "a1" + "02" + "82" + "19010b" + "63666f6f"
 
         coseCompliantSerializer.encodeToHexString(header) shouldBe encoded
-        coseCompliantSerializer.decodeFromHexString<CoseHeader>(encoded) shouldBe header
+        coseCompliantSerializer.decodeFromHexString<TestCoseHeader>(encoded) shouldBe header
     }
 
-    "COSE header with empty crit" {
-        shouldThrow<IllegalArgumentException> {
-            coseCompliantSerializer.decodeFromHexString<CoseHeader>("a1" + "02" + "80")
+    "COSE header with empty crit" - {
+        "fails to decode with a SerializationException" {
+            shouldThrow<SerializationException> {
+                coseCompliantSerializer.decodeFromHexString<TestCoseHeader>("a1" + "02" + "80")
+            }
         }
-        shouldThrow<IllegalArgumentException> {
-            coseCompliantSerializer.encodeToHexString(CoseHeader(criticalHeaders = listOf()))
+        "fails to encode with an IllegalArgumentException" {
+            shouldThrow<IllegalArgumentException> {
+                coseCompliantSerializer.encodeToHexString(TestCoseHeader(crit = listOf()))
+            }
         }
     }
 
     "COSE header with content type" {
-        val format = CoseHeader(contentType = CoseContentType.ContentFormat(60))
+        val format = TestCoseHeader(contentType = CoseContentType.ContentFormat(60))
         val formatEncoded = "a1" + "03" + "183c"
         coseCompliantSerializer.encodeToHexString(format) shouldBe formatEncoded
-        coseCompliantSerializer.decodeFromHexString<CoseHeader>(formatEncoded) shouldBe format
+        coseCompliantSerializer.decodeFromHexString<TestCoseHeader>(formatEncoded) shouldBe format
 
-        val mediaType = CoseHeader(contentType = CoseContentType.MediaType("application/cbor"))
+        val mediaType = TestCoseHeader(contentType = CoseContentType.MediaType("application/cbor"))
         val mediaTypeEncoded = "a1" + "03" + "70" + "application/cbor".encodeToByteArray().toHexString()
         coseCompliantSerializer.encodeToHexString(mediaType) shouldBe mediaTypeEncoded
-        coseCompliantSerializer.decodeFromHexString<CoseHeader>(mediaTypeEncoded) shouldBe mediaType
+        coseCompliantSerializer.decodeFromHexString<TestCoseHeader>(mediaTypeEncoded) shouldBe mediaType
     }
 
-    "COSE header with negative content type" {
-        shouldThrow<IllegalArgumentException> {
-            coseCompliantSerializer.decodeFromHexString<CoseHeader>("a1" + "03" + "20")
+    "COSE header with negative content type fails to decode with a SerializationException" {
+        shouldThrow<SerializationException> {
+            coseCompliantSerializer.decodeFromHexString<TestCoseHeader>("a1" + "03" + "20")
         }
     }
 
     "COSE header with x5t of all hash algorithms" {
         CoseAlgorithm.Hash.entries.forEach { algorithm ->
             algorithm.digest.toCoseAlgorithm() shouldBe algorithm
-            val header = CoseHeader(certificateHash = CoseCertificateHash(algorithm, byteArrayOf(1)))
-            coseCompliantSerializer.decodeFromHexString<CoseHeader>(coseCompliantSerializer.encodeToHexString(header))
+            val header = TestCoseHeader(certificateHash = CoseCertificateHash(algorithm, byteArrayOf(1)))
+            coseCompliantSerializer.decodeFromHexString<TestCoseHeader>(coseCompliantSerializer.encodeToHexString(header))
                 .certificateHash.shouldNotBeNull().algorithm shouldBe algorithm
         }
     }
@@ -229,7 +232,7 @@ val CoseHeaderSerializationTest by matrixSuite {
         // SHA-256/64 (-15), "foo", ES256 (-7)
         listOf("2e", "63666f6f", "26").forEach { algorithm ->
             shouldThrow<SerializationException> {
-                coseCompliantSerializer.decodeFromHexString<CoseHeader>("a1182282" + algorithm + "4101")
+                coseCompliantSerializer.decodeFromHexString<TestCoseHeader>("a1182282" + algorithm + "4101")
             }
         }
     }

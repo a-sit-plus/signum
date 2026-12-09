@@ -38,13 +38,13 @@ class LegacyAsn1Examples {
     @Test
     fun legacyAsn1KeyFormats() {
         // --8<-- [start:legacy-asn1-key]
-        /* (1)! */ val fromDer = CryptoPublicKey.decodeFromDer(publicKeyDer)
-        /* (2)! */ val fromPem = CryptoPublicKey.decodeFromPem(publicKeyPem).getOrThrow()
-        /* (3)! */ val fromTlv = CryptoPublicKey.decodeFromTlv(Asn1Element.parse(publicKeyDer) as Asn1Sequence)
+    /* (1)! */ val fromDer = CryptoPublicKey.decodeFromDer(publicKeyDer)
+    /* (2)! */ val fromPem = CryptoPublicKey.decodeFromPem(publicKeyPem).getOrThrow()
+    /* (3)! */ val fromTlv = CryptoPublicKey.decodeFromTlv(Asn1Element.parse(publicKeyDer) as Asn1Sequence)
 
-        /* (4)! */ val der = fromDer.encodeToDer()
-        /* (5)! */ val pem = fromPem.encodeToPEM().getOrThrow()
-        /* (6)! */ val tlv = fromTlv.encodeToTlv()
+    /* (4)! */ val der = fromDer.encodeToDer()
+    /* (5)! */ val pem = fromPem.encodeToPEM().getOrThrow()
+    /* (6)! */ val tlv = fromTlv.encodeToTlv()
         // --8<-- [end:legacy-asn1-key]
         fromDer shouldBe fromPem
         fromTlv shouldBe fromPem
@@ -56,9 +56,9 @@ class LegacyAsn1Examples {
     @Test
     fun legacyAlgorithmIdentifiersUsedTlvEncoding() {
         // --8<-- [start:legacy-asn1-algorithm]
-        /* (1)! */ val algorithm = X509SignatureAlgorithm.ES256
-        /* (2)! */ val tlv = algorithm.encodeToTlv()
-        /* (3)! */ val decoded = X509SignatureAlgorithm.decodeFromTlv(tlv)
+    /* (1)! */ val algorithm = X509SignatureAlgorithm.ES256
+    /* (2)! */ val tlv = algorithm.encodeToTlv()
+    /* (3)! */ val decoded = X509SignatureAlgorithm.decodeFromTlv(tlv)
         // --8<-- [end:legacy-asn1-algorithm]
         decoded shouldBe algorithm
     }
@@ -70,7 +70,7 @@ class LegacyAsn1Examples {
         val keyAnnouncement = Asn1.Sequence {
             +Asn1.Int(1)
             +Asn1.Utf8String("signing key")
-            /* (1)! */ +publicKey
+        /* (1)! */ +publicKey
         }
         // --8<-- [end:legacy-asn1-builder]
         keyAnnouncement.children.size shouldBe 3
@@ -80,11 +80,11 @@ class LegacyAsn1Examples {
     @Test
     fun legacyCertificatesDecodedFromPemAndDer() {
         // --8<-- [start:legacy-asn1-certificate]
-        /* (1)! */ val fromPem = X509Certificate.decodeFromPem(certificatePem).getOrThrow()
-        /* (2)! */ val fromDer = X509Certificate.decodeFromDer(certificateDer)
+    /* (1)! */ val fromPem = X509Certificate.decodeFromPem(certificatePem).getOrThrow()
+    /* (2)! */ val fromDer = X509Certificate.decodeFromDer(certificateDer)
 
-        /* (3)! */ val der = fromPem.encodeToDer()
-        /* (4)! */ val pem = fromDer.encodeToPEM().getOrThrow()
+    /* (3)! */ val der = fromPem.encodeToDer()
+    /* (4)! */ val pem = fromDer.encodeToPEM().getOrThrow()
         // --8<-- [end:legacy-asn1-certificate]
         fromDer shouldBe fromPem
         der.contentEquals(certificateDer) shouldBe true

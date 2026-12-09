@@ -122,14 +122,14 @@ val MlDsaCoseSigningTest by matrixSuite {
         "the key ID selects among signers of the same parameter set" {
             val first = KeyedSigner(mlDsaSigner(case.parameterSet), byteArrayOf(1))
             val second = KeyedSigner(mlDsaSigner(case.parameterSet), byteArrayOf(2))
-            val signed = CoseSigner(listOf(first, second)).sign1(MlDsaHeader(case.algorithm, kid = byteArrayOf(2)), payload)
+            val signed = CoseSigner(listOf(first, second)).sign1(MlDsaHeader(case.algorithm, keyId = byteArrayOf(2)), payload)
             verify(case.algorithm, second.publicKey, signed.signatureInput(), signed.signature) shouldBe SignatureVerifier.Success
         }
         "an unknown key ID selects no signer" {
             val first = KeyedSigner(mlDsaSigner(case.parameterSet), byteArrayOf(1))
             val second = KeyedSigner(mlDsaSigner(case.parameterSet), byteArrayOf(2))
             shouldThrow<IllegalArgumentException> {
-                CoseSigner(listOf(first, second)).sign1(MlDsaHeader(case.algorithm, kid = byteArrayOf(3)), payload)
+                CoseSigner(listOf(first, second)).sign1(MlDsaHeader(case.algorithm, keyId = byteArrayOf(3)), payload)
             }
         }
     }

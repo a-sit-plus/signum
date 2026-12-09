@@ -39,10 +39,10 @@ class LegacyPkixExamples {
     fun legacyCertificateSigning() = runTest {
         val signer = Signer.Ephemeral { ec { } }.getOrThrow()
         // --8<-- [start:legacy-cert-create]
-        /* (1)! */ val name = listOf(
+    /* (1)! */ val name = listOf(
             RelativeDistinguishedName(AttributeTypeAndValue.CommonName(Asn1String.UTF8("Example CA"))),
         )
-        /* (2)! */ val tbs = TbsCertificate(
+    /* (2)! */ val tbs = TbsCertificate(
             serialNumber = byteArrayOf(1),
             signatureAlgorithm = X509SignatureAlgorithm.ES256,
             issuerName = name,
@@ -51,7 +51,7 @@ class LegacyPkixExamples {
             subjectName = name,
             publicKey = signer.publicKey,
         )
-        /* (3)! */ val certificate: X509Certificate = signer.sign(tbs).getOrThrow()
+    /* (3)! */ val certificate: X509Certificate = signer.sign(tbs).getOrThrow()
         // --8<-- [end:legacy-cert-create]
         certificate.tbsCertificate.serialNumber shouldBe byteArrayOf(1)
         certificate.tbsCertificate.subjectName shouldBe name
@@ -61,10 +61,10 @@ class LegacyPkixExamples {
     fun legacyCertificationRequestSigning() = runTest {
         val signer = Signer.Ephemeral { ec { } }.getOrThrow()
         // --8<-- [start:legacy-csr-create]
-        /* (1)! */ val subject = listOf(
+    /* (1)! */ val subject = listOf(
             RelativeDistinguishedName(AttributeTypeAndValue.CommonName(Asn1String.UTF8("device.example.com"))),
         )
-        /* (2)! */ val tbs = TbsCertificationRequest(
+    /* (2)! */ val tbs = TbsCertificationRequest(
             subjectName = subject,
             publicKey = signer.publicKey,
             extensions = listOf(
@@ -75,7 +75,7 @@ class LegacyPkixExamples {
                 ),
             ),
         )
-        /* (3)! */ val request: Pkcs10CertificationRequest = signer.sign(tbs).getOrThrow()
+    /* (3)! */ val request: Pkcs10CertificationRequest = signer.sign(tbs).getOrThrow()
         // --8<-- [end:legacy-csr-create]
         request.tbsCsr.subjectName shouldBe subject
         request.tbsCsr.attributes.size shouldBe 1
@@ -84,8 +84,8 @@ class LegacyPkixExamples {
     @Test
     fun legacyExtensionsWereLookedUpAsRawOidValues() {
         // --8<-- [start:legacy-cert-extensions]
-        /* (1)! */ val certificate = X509Certificate.decodeFromPem(certificatePem).getOrThrow()
-        /* (2)! */ val basicConstraints = certificate.tbsCertificate.extensions
+    /* (1)! */ val certificate = X509Certificate.decodeFromPem(certificatePem).getOrThrow()
+    /* (2)! */ val basicConstraints = certificate.tbsCertificate.extensions
             ?.firstOrNull { it.oid == ObjectIdentifier("2.5.29.19") }
         // --8<-- [end:legacy-cert-extensions]
         basicConstraints shouldNotBe null
@@ -94,12 +94,12 @@ class LegacyPkixExamples {
     @Test
     fun legacyDistinguishedNamesWereListsOfRdns() {
         // --8<-- [start:legacy-names]
-        /* (1)! */ val name = listOf(
+    /* (1)! */ val name = listOf(
             RelativeDistinguishedName(AttributeTypeAndValue.Country(Asn1String.Printable("AT"))),
             RelativeDistinguishedName(AttributeTypeAndValue.Organization(Asn1String.UTF8("Example PKI"))),
             RelativeDistinguishedName(AttributeTypeAndValue.CommonName(Asn1String.UTF8("Example Issuing CA"))),
         )
-        /* (2)! */ val commonName = name.flatMap { it.attrsAndValues }
+    /* (2)! */ val commonName = name.flatMap { it.attrsAndValues }
             .filterIsInstance<AttributeTypeAndValue.CommonName>()
             .single()
         // --8<-- [end:legacy-names]

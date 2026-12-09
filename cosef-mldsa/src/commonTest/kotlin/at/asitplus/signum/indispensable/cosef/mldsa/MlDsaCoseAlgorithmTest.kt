@@ -39,7 +39,7 @@ import kotlin.random.Random
 @Serializable
 internal data class MlDsaHeader(
     @CborLabel(1) override val algorithm: CoseAlgorithm? = null,
-    @CborLabel(4) override val kid: ByteArray? = null,
+    @CborLabel(4) override val keyId: ByteArray? = null,
 ) : CoseHeader
 
 /** A supported ML-DSA COSE algorithm, with its RFC 9964 identifier and its companion-extension getter. */
@@ -106,7 +106,7 @@ val MlDsaCoseAlgorithmTest by matrixSuite {
 
         "a signature value of the parameter set's length" - {
             val bytes = Random.nextBytes(case.signatureLength)
-            val decoded = COSE.getSignature(bytes, MlDsaHeader(case.algorithm))
+            val decoded = COSE.getSignature(case.algorithm, bytes)
             "decodes to an MlDsaSignature" {
                 decoded shouldBe MlDsaSignature(bytes)
             }
@@ -123,7 +123,7 @@ val MlDsaCoseAlgorithmTest by matrixSuite {
 
         val wrongLengths = Arb.int(0..2 * case.signatureLength).filter { it != case.signatureLength }
         property("a signature value of another length is rejected at decode", wrongLengths, iterations = 32) test { length ->
-            shouldThrow<SerializationException> { COSE.getSignature(ByteArray(length), MlDsaHeader(case.algorithm)) }
+            shouldThrow<SerializationException> { COSE.getSignature(case.algorithm, ByteArray(length)) }
         }
         property("a signature value of another length is rejected by the provider", wrongLengths, iterations = 32) test { length ->
             shouldThrow<IllegalArgumentException> {
@@ -142,7 +142,7 @@ val MlDsaCoseAlgorithmTest by matrixSuite {
         "a signature value of the other parameter set's length is rejected at decode" {
             val other = mlDsaCoseCases.single { it !== case }
             shouldThrow<SerializationException> {
-                COSE.getSignature(ByteArray(other.signatureLength), MlDsaHeader(case.algorithm))
+                COSE.getSignature(case.algorithm, ByteArray(other.signatureLength))
             }
         }
     }

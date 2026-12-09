@@ -75,7 +75,7 @@ val CoseCursoryProviderTest by matrixSuite {
 
     "a malformed cursory signature value is rejected at decode" {
         shouldThrow<SerializationException> {
-            COSE.getSignature(byteArrayOf(1, 1), CursoryHeader(CursoryJoseCoseFormats.CURSORY_COSE))
+            COSE.getSignature(CursoryJoseCoseFormats.CURSORY_COSE, byteArrayOf(1, 1))
         }
     }
 }

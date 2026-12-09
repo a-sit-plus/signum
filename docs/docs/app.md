@@ -3,7 +3,7 @@ hide:
   - navigation
 ---
 
-# Supreme CMP Showcase App
+# CMP Showcase Application
 
 <figure markdown="span">
 ![App Screenshot](assets/app.png){ width="300" }

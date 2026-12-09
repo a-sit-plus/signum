@@ -43,13 +43,13 @@ private data class JoseHeader(
 @Serializable
 private data class CoseAppHeader(
     @CborLabel(1) override val algorithm: CoseAlgorithm,
-    @CborLabel(4) override val kid: ByteArray? = null,
+    @CborLabel(4) override val keyId: ByteArray? = null,
 ) : CoseHeader {
-    override fun equals(other: Any?) = other is CoseAppHeader && algorithm == other.algorithm && kid.contentEquals(other.kid)
-    override fun hashCode() = 31 * algorithm.hashCode() + (kid?.contentHashCode() ?: 0)
+    override fun equals(other: Any?) = other is CoseAppHeader && algorithm == other.algorithm && keyId.contentEquals(other.keyId)
+    override fun hashCode() = 31 * algorithm.hashCode() + (keyId?.contentHashCode() ?: 0)
 }
 
-private val KID = setOf<CoseHeaderLabel>(CoseHeaderLabel.Numeric(4))
+private val KID = setOf<CoseIdentifier>(CoseIdentifier.Numeric(4))
 
 
 private class ObservedSigner(private val delegate: Signer) : Signer by delegate {
@@ -105,7 +105,7 @@ val ApiParityTest by matrixSuite {
             signers[selected].makeVerifier().verify(cos.signatureInput(), cos.signature) shouldBe SignatureVerifier.Success
             signers.map { it.calls } shouldBe signers.indices.map { if (it == selected) 2 else 0 }
             jws.header.keyId shouldBe case.requested
-            cos.header.kid shouldBe case.requested?.encodeToByteArray()
+            cos.header.keyId shouldBe case.requested?.encodeToByteArray()
             val bytes = cos.encodeToByteArray()
             val roundtrip = CoseSign1<CoseAppHeader, ByteArray>(bytes)
             roundtrip shouldBe cos

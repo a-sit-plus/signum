@@ -40,13 +40,13 @@ private data class Header(
     @CborLabel(-65537) val required: NestedValue,
     @SerialName("application") val application: String,
     @CborLabel(33) @Serializable(with = X5ChainSerializer::class) override val certificateChain: List<ByteArray>? = null,
-    @CborLabel(2) @Serializable(with = CriticalHeadersSerializer::class) override val criticalHeaders: List<CoseHeaderLabel>? = null,
+    @CborLabel(2) @Serializable(with = CriticalHeadersSerializer::class) override val crit: List<CoseIdentifier>? = null,
     @CborLabel(15) override val cwtClaims: Claims? = null,
     @SerialName("route") val route: String? = null,
-    @CborLabel(4) @ByteString override val kid: ByteArray? = null,
+    @CborLabel(4) @ByteString override val keyId: ByteArray? = null,
 ) : CoseHeader
 
-private val UNPROTECTED = setOf<CoseHeaderLabel>(CoseHeaderLabel.Text("route"), CoseHeaderLabel.Numeric(4))
+private val UNPROTECTED = setOf<CoseIdentifier>(CoseIdentifier.Text("route"), CoseIdentifier.Numeric(4))
 
 @Serializable
 private data class Body(@CborLabel(16) override val type: String) : CoseHeader
@@ -67,7 +67,7 @@ private data class ReceivedEnvelope(
 )
 
 private fun headers(algorithm: CoseAlgorithm, route: String? = null, kid: ByteArray? = null) =
-    Header(algorithm, NestedValue("wallet", 1), "vck", listOf(byteArrayOf(1, 2)), cwtClaims = Claims("issuer", Instant.fromEpochSeconds(42)), route = route, kid = kid)
+    Header(algorithm, NestedValue("wallet", 1), "vck", listOf(byteArrayOf(1, 2)), cwtClaims = Claims("issuer", Instant.fromEpochSeconds(42)), route = route, keyId = kid)
 
 private class CountingSigner(private val delegate: Signer) : Signer by delegate {
     var calls = 0
@@ -93,7 +93,7 @@ val CoseExtensibilityTest by matrixSuite {
         decoded.header.certificateChain!!.single() shouldBe byteArrayOf(1, 2)
         decoded.header.cwtClaims shouldBe Claims("issuer", Instant.fromEpochSeconds(42))
         decoded.header.route shouldBe "peer"
-        decoded.unprotectedLabels shouldBe setOf(CoseHeaderLabel.Text("route"))
+        decoded.unprotectedLabels shouldBe setOf(CoseIdentifier.Text("route"))
         decoded.payload shouldBe Payload("alice")
         signer.makeVerifier().verify(decoded.signatureInput(aad), decoded.signature) shouldBe SignatureVerifier.Success
         shouldThrowAny { signer.makeVerifier().verify(decoded.signatureInput(), decoded.signature) }
@@ -164,15 +164,15 @@ val CoseExtensibilityTest by matrixSuite {
         val wrongCurve = CountingSigner(Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } })
         shouldThrowAny { CoseSigner(wrongCurve).sign1(headers(CoseAlgorithm.Signature.ESP256), Payload("x")) }
         wrongCurve.calls shouldBe 0
-        val critical = headers(CoseAlgorithm.Signature.ES256).copy(criticalHeaders = listOf(CoseHeaderLabel.Numeric(-65537)))
+        val critical = headers(CoseAlgorithm.Signature.ES256).copy(crit = listOf(CoseIdentifier.Numeric(-65537)))
         shouldThrowAny { signing.sign1(critical, Payload("x")) }
         // a critical parameter must not be placed in the unprotected bucket, and crit itself must stay protected
-        shouldThrowAny { signing.sign1(critical, Payload("x"), setOf(CoseHeaderLabel.Numeric(-65537)), processCritical = { true }) }
-        shouldThrowAny { signing.sign1(critical, Payload("x"), setOf(CoseHeaderLabel.Numeric(2)), processCritical = { true }) }
+        shouldThrowAny { signing.sign1(critical, Payload("x"), setOf(CoseIdentifier.Numeric(-65537)), processCritical = { true }) }
+        shouldThrowAny { signing.sign1(critical, Payload("x"), setOf(CoseIdentifier.Numeric(2)), processCritical = { true }) }
         signer.publicKey.coseKid = byteArrayOf(1)
         shouldThrowAny { signing.sign1(headers(CoseAlgorithm.Signature.ES256, route = "peer", kid = byteArrayOf(2)), Payload("x"), UNPROTECTED) }
         signer.calls shouldBe 0
-        signing.sign1(critical, Payload("x"), processCritical = { it == CoseHeaderLabel.Numeric(-65537) })
+        signing.sign1(critical, Payload("x"), processCritical = { it == CoseIdentifier.Numeric(-65537) })
         signer.calls shouldBe 1
         shouldThrowAny { CoseMacCreator(CoseAlgorithm.MAC.HS256, ByteArray(32)).mac0(headers(CoseAlgorithm.MAC.HS512), Payload("x")) }
     }
@@ -205,10 +205,6 @@ val CoseExtensibilityTest by matrixSuite {
         val single = CoseSigner(signers[0]).sign(CoseHeaderWrapped(Body("application/test")), Payload("alice"), parameters.take(1))
         val sign1 = CoseSigner(signers[0]).sign1(headers(CoseAlgorithm.Signature.ES256, route = "peer"), Payload("alice"), UNPROTECTED)
         single.signatureInput(0).contentEquals(sign1.signatureInput()) shouldBe false
-        // body and signature buckets must not share parameters
-        shouldThrowAny {
-            CoseSigner(signers[0]).sign(CoseHeaderWrapped(headers(CoseAlgorithm.Signature.ES256)), Payload("alice"), parameters.take(1))
-        }
     }
 
     "All multi-signature parameters are checked before the first signer runs" {

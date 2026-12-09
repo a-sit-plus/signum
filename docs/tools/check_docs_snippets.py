@@ -200,8 +200,13 @@ def check_pages(root: Path, regions: dict[str, Region], report: Report) -> set[s
 
 
 def readme_fence(region: Region) -> str:
-    # Material annotation markers mean nothing on GitHub, so the README gets the code without them.
-    code = re.sub(r"/\*\s*\(\d+\)!\s*\*/ ?", "", region.text())
+    # Material annotation markers mean nothing on GitHub, so the README gets the code without them. A marker renders four
+    # columns wide, so an annotated line is indented four spaces less in the source (see DEVELOPMENT.md); the four spaces
+    # go back in its place, and the block is dedented again.
+    lines = re.sub(r"/\*\s*\(\d+\)!\s*\*/ ?", "    ", region.text()).split("\n")
+    indents = [len(l) - len(l.lstrip()) for l in lines if l.strip()]
+    cut = min(indents) if indents else 0
+    code = "\n".join(l[cut:] if l.strip() else "" for l in lines)
     return f"{README_START}\n```kotlin\n{code}\n```\n{README_END}"
 
 

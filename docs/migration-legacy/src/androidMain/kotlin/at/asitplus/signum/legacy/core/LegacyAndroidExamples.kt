@@ -6,17 +6,17 @@ import kotlin.time.Duration.Companion.seconds
 
 internal suspend fun legacyAndroidKeyGeneration(alias: String) {
     // --8<-- [start:legacy-keygen-android]
-    /* (1)! */ val signer = AndroidKeyStoreProvider.createSigningKey(alias) {
-        /* (2)! */ ec {
-            /* (3)! */ purposes {
+/* (1)! */ val signer = AndroidKeyStoreProvider.createSigningKey(alias) {
+    /* (2)! */ ec {
+        /* (3)! */ purposes {
                 signing = true
                 keyAgreement = true
             }
         }
-        /* (4)! */ hardware {
+    /* (4)! */ hardware {
             backing = PREFERRED
-            /* (5)! */ strongBox = PREFERRED
-            /* (6)! */ protection {
+        /* (5)! */ strongBox = PREFERRED
+        /* (6)! */ protection {
                 timeout = 30.seconds
                 factors {
                     biometry = true

@@ -1,6 +1,7 @@
 package at.asitplus.signum.indispensable.josef
 
 import at.asitplus.signum.indispensable.io.InstantLongSerializer
+import at.asitplus.signum.indispensable.josef.io.JwtAudienceSerializer
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import at.asitplus.testballoon.matrix.*
 import io.kotest.assertions.throwables.shouldThrow
@@ -10,7 +11,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlin.time.Instant
 
-/** [JwtPayload] implementation annotating its NumericDate claims, as implementations are required to. */
+/** [JwtPayload] implementation annotating its NumericDate and audience claims, as implementations are required to. */
 @Serializable
 internal data class NumericDatePayload(
     @SerialName("iss")
@@ -18,7 +19,8 @@ internal data class NumericDatePayload(
     @SerialName("sub")
     override val subject: String? = null,
     @SerialName("aud")
-    override val audience: String? = null,
+    @Serializable(with = JwtAudienceSerializer::class)
+    override val audience: List<String>? = null,
     @SerialName("nbf")
     @Serializable(with = InstantLongSerializer::class)
     override val notBefore: Instant? = null,

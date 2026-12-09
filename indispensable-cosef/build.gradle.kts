@@ -26,7 +26,8 @@ kotlin {
                 implementation(libs.bignum) //Intellij bug work-around
             }
         }
-        jvmTest.dependencies {
+        commonTest.dependencies {
+            // common, not JVM only: commonTest uses its CBOR generators (Arb.cborDataItem)
             gradle.startParameter.taskNames.firstOrNull { it.contains("publish") } ?:implementation(project(":internals-test"))
         }
     }
