@@ -91,6 +91,10 @@ class RsaPublicKey(
 /**
  * ECDSA public key representation
  * The properties and constructor params are exactly what their names suggest
+ *
+ * [publicPoint] is guaranteed to lie in the prime-order subgroup of its curve (see [Point.isInSubgroup]).
+ * @throws IllegalArgumentException if [publicPoint] is not in the prime-order subgroup
+ * @throws at.asitplus.signum.UnsupportedCryptoException if the curve cannot check subgroup membership
  * @see Companion.asPublicKey
  */
 @SerialName("EC")
@@ -99,6 +103,12 @@ class EcdsaPublicKey(
     // TODO: remove this once COSE/JOSE are source formats
     val preferCompressedRepresentation: Boolean,
 ) : PublicKey, KeyAgreementPublicValue.ECDH {
+
+    init {
+        require(publicPoint.isInSubgroup()) {
+            "Public point is not in the prime-order subgroup of ${publicPoint.curve.name}"
+        }
+    }
 
     override val sourceRepresentation = SourceRepresentationStorage()
 

@@ -723,6 +723,11 @@ existing providers.
 To construct an `EcdsaPrivateKey.WithPublicKey` on an external curve, register an `EcdsaPublicKeyDerivationProvider`;
 _Signum_ also uses the derived point to validate supplied public keys.
 
+An `ECCurve` describes domain parameters: a curve together with a prime-order subgroup of order `order`. An
+`EcdsaPublicKey` checks that its point lies in that subgroup through `ShortWeierstrassCurve.isInSubgroup`, which is
+trivially `true` for a cofactor of 1. If your curve has a cofactor greater than 1, override `isInSubgroup`; otherwise, 
+constructing a key on it throws `UnsupportedCryptoException`. This prevents small-subgroup attacks, e.g. in ECDH.
+
 ```kotlin
 --8<-- "at/asitplus/signum/examples/ext/CurveProviderExamples.kt:ext-curve"
 ```

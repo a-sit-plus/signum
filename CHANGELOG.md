@@ -255,6 +255,10 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * Compile with Kotlin's return value checker (`-Xreturn-value-checker=full`) instead of relying on `KmmResult`: Signum's API is marked must-use, and functions whose result may be ignored, such as `SignatureVerifier.verify` and `CertificationRequest.verify`, carry `@IgnorableReturnValue`. Enable `-Xreturn-value-checker=check` in your build to get warnings for ignored results
 * Change `Base64Strict` and `Base64UrlStrict` to no longer be lenient during de-/encoding: decoding rejects whitespace (**breaking**)
 * Extend provider contracts for custom curves, ECDH and signature verification. Allow external symmetric and asymmetric encryption algorithm types with their own operations.
+    * `EcdsaPublicKey` checks that its point lies in the curve's prime-order subgroup through the new
+      `ShortWeierstrassCurve.Point.isInSubgroup()`. It is trivially `true` for cofactor 1, so built-in curves are
+      unaffected. Custom curves with a cofactor greater than 1 must override `ShortWeierstrassCurve.isInSubgroup`;
+      otherwise, constructing a key on them throws `UnsupportedCryptoException`
 * Reshape the core data types (**breaking**; deprecated typealiases remain where noted):
     * `CryptoPublicKey`, `CryptoPrivateKey` and `CryptoSignature` become the interfaces `PublicKey`, `PrivateKey` and `Signature`, with `EcdsaPublicKey`/`RsaPublicKey`, `EcdsaPrivateKey`/`RsaPrivateKey` and `EcdsaSignature`/`RsaSignature` in `at.asitplus.signum.indispensable.sign` (deprecated typealiases remain). `Signature` is no longer kotlinx-serializable (`CryptoSignatureSerializer` is removed)
     * `SignatureAlgorithm` moves to `at.asitplus.signum.indispensable.sign`, `Digest` to `…indispensable.digest`, and `HMAC` and `MessageAuthenticationCode` to `…indispensable.mac`, without aliases

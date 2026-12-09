@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable
 
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.internals.ensureSize
 import at.asitplus.signum.indispensable.misc.BitLength
 import at.asitplus.signum.indispensable.misc.compressY
@@ -13,7 +14,12 @@ import kotlin.jvm.JvmSynthetic
 private fun BigNumber.Creator<ModularBigInteger>.fromByteArray(v: ByteArray) =
     fromBigInteger(BigInteger.fromByteArray(v, Sign.POSITIVE))
 
-/** A short-Weierstrass curve over a prime field, with equation y² = x³ + ax + b. */
+/**
+ * Domain parameters for a short-Weierstrass curve `E: y² = x³ + ax + b` over the prime field (p = [modulus]),
+ * together with a [generator] of prime order [order].
+ *
+ * @see ECCurve for how the curve and the subgroup ⟨G⟩ relate.
+ */
 interface ShortWeierstrassCurve : ECCurve {
     val modulus: BigInteger
     val a: ModularBigInteger
@@ -27,8 +33,23 @@ interface ShortWeierstrassCurve : ECCurve {
     val coordinateLength: BitLength get() = BitLength.of(modulus)
 
     /**
+     * Implementation hook for [Point.isInSubgroup]; callers should use that instead.
+     *
+     * The default returns `true` for [cofactor] 1 and throws [UnsupportedCryptoException] otherwise,
+     * so curves with cofactor > 1 must override it.
+     */
+    fun isInSubgroup(point: Point): Boolean =
+        if (cofactor == 1) true
+        else throw UnsupportedCryptoException("Subgroup membership check not implemented for $name (cofactor $cofactor)")
+
+    /**
      * A point on a short-Weierstrass curve in homogeneous coordinates (X, Y, Z).
      * Normalize finite points to access their affine coordinates.
+     *
+     * This is an element of the curve's group of points, not necessarily of the
+     * prime-order subgroup ⟨[generator]⟩. The checked factory methods (e.g. [fromXY]) verify that
+     * the point lies on the curve, but do not check subgroup membership. This is equivalent for curves with
+     * [cofactor] 1, such as all built-in curves. Use [isInSubgroup] to check it; [EcdsaPublicKey] always does.
      * @see normalize
      * @see tryNormalize
      */
@@ -56,6 +77,13 @@ interface ShortWeierstrassCurve : ECCurve {
             c: ShortWeierstrassCurve, hX: ModularBigInteger, hY: ModularBigInteger, hZ: ModularBigInteger
         ) : Point(c, hX, hY, hZ) {
             companion object {
+                /**
+                 * Constructs a point without any validation.
+                 *
+                 * The caller must guarantee that (x : y : z) is a valid point on [c] (or the point at infinity, z = 0),
+                 * with coordinates modulo [ShortWeierstrassCurve.modulus]. Public point factories rely on this
+                 * invariant to guarantee that every [Point] lies on its curve.
+                 */
                 @PublishedApi
                 @JvmSynthetic
                 internal fun unsafeFromXYZ(c: ShortWeierstrassCurve, x: ModularBigInteger, y: ModularBigInteger, z: ModularBigInteger) =
@@ -82,6 +110,13 @@ interface ShortWeierstrassCurve : ECCurve {
             override fun hashCode() = (31 * (31 * curve.hashCode()) + x.hashCode()) + y.hashCode()
 
             companion object {
+                /**
+                 * Constructs a normalized point without any validation.
+                 *
+                 * The caller must guarantee that (x, y) lies on [curve], with coordinates modulo
+                 * [ShortWeierstrassCurve.modulus]. Public point factories rely on this invariant to guarantee that
+                 * every [Point] lies on its curve.
+                 */
                 @PublishedApi
                 @JvmSynthetic
                 internal fun unsafeFromXY(curve: ShortWeierstrassCurve, x: ModularBigInteger, y: ModularBigInteger) =
@@ -112,6 +147,9 @@ interface ShortWeierstrassCurve : ECCurve {
 
         /** whether this is the additive identity (point at infinity). the point at infinity cannot be normalized. */
         val isPointAtInfinity inline get() = this.homZ.isZero()
+
+        /** Whether this point lies in the prime-order subgroup of its curve. */
+        fun isInSubgroup(): Boolean = curve.isInSubgroup(this)
 
         /** normalizes this point, converting it to affine coordinates. throws for the point at infinity.
          * @see tryNormalize */
@@ -156,6 +194,7 @@ interface ShortWeierstrassCurve : ECCurve {
             fun fromCompressed(curve: ShortWeierstrassCurve, x: ByteArray, root: Sign): Normalized {
                 val x = curve.coordinateCreator.fromByteArray(x)
                 val y = decompressY(curve, x, root)
+                return Normalized.unsafeFromXY(curve, x, y)
                 return Normalized.unsafeFromXY(curve, x, y)
             }
 
