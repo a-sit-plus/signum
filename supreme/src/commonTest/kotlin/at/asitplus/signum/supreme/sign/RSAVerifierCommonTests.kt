@@ -29,6 +29,14 @@ private fun RsaAlgorithm.Parameters.Companion.valueOf(name: String, digest: Dige
     }
 }
 
+/** The PKCS #1 v1.5 and default PSS presets. */
+private val rsaParameterPresets: List<RsaAlgorithm.Parameters<*>> = listOf(
+    RsaAlgorithm.Parameters.Pkcs1Padded.SHA1, RsaAlgorithm.Parameters.Pkcs1Padded.SHA256,
+    RsaAlgorithm.Parameters.Pkcs1Padded.SHA384, RsaAlgorithm.Parameters.Pkcs1Padded.SHA512,
+    RsaAlgorithm.Parameters.PssPadded.DEFAULT_SHA512, RsaAlgorithm.Parameters.PssPadded.DEFAULT_SHA256,
+    RsaAlgorithm.Parameters.PssPadded.DEFAULT_SHA384,
+)
+
 @OptIn(ExperimentalEncodingApi::class)
 val RSAVerifierCommonTests by matrixSuite {
     @Serializable
@@ -190,7 +198,7 @@ fun main() {
                     }
                 }
                 compact("parameter mismatch") { concurrency = CompactConcurrency.Shared(8) } - {
-                    property(Arb.of(RsaAlgorithm.Parameters.entries.filter { it != test.parameters })) test { pad ->
+                    property(Arb.of(rsaParameterPresets.filter { it != test.parameters })) test { pad ->
                         shouldThrowAny { RsaAlgorithm(pad).verifierFor(test.key).verify(test.msg, test.sig) }
                     }
                 }

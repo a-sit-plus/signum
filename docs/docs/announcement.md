@@ -73,8 +73,8 @@ In _Signum_ 3, the algorithms, key types and encodings were a fixed set. In _Sig
 algorithms, encodings, operations and platform integration, _Signum_'s own included. The idea is borrowed from the JCA,
 then taken a good deal further thanks to Kotlin's type system and language features.
 
-This is what makes _Signum_ crypto-agile. Algorithms, curves and digests are open types, and their `entries` list what
-the registered providers contribute, not a closed enum. Code that decodes a key or a signature does not need to know in
+This is what makes _Signum_ crypto-agile. Algorithms, curves and digests are open types, not closed enums: the registered
+providers decide which identifiers decode. Code that decodes a key or a signature does not need to know in
 advance which algorithms exist. Keys of algorithms nobody has registered decode as `PublicKey.Unknown` and
 `PrivateKey.Unknown` instead of failing, so you can pass them along unchanged.
 

@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.cosef
 
+import at.asitplus.signum.indispensable.digest.WellKnownDigest
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.signum.indispensable.digest.Digest
@@ -89,19 +90,6 @@ private val CoseAlgorithm.indispensableAlgorithm: Any?
     }
 
 val CoseAlgorithmConversionsTest by matrixSuite {
-    "entries are exactly the table" {
-        val all = coseTable.map { it.constant }
-        CoseAlgorithm.entries shouldBe all.toSet()
-        CoseAlgorithm.Symmetric.entries shouldBe all.filterIsInstance<CoseAlgorithm.Symmetric>().toSet()
-        CoseAlgorithm.DataIntegrity.entries shouldBe all.filterIsInstance<CoseAlgorithm.DataIntegrity>().toSet()
-        CoseAlgorithm.Signature.entries shouldBe all.filterIsInstance<CoseAlgorithm.Signature>().toSet()
-        CoseAlgorithm.MAC.entries shouldBe all.filterIsInstance<CoseAlgorithm.MAC>().toSet()
-        CoseAlgorithm.SymmetricEncryption.entries shouldBe all.filterIsInstance<CoseAlgorithm.SymmetricEncryption>().toSet()
-        CoseAlgorithm.Hash.entries shouldBe all.filterIsInstance<CoseAlgorithm.Hash>().toSet()
-        CoseAlgorithm.HPKE.entries shouldBe all.filterIsInstance<CoseAlgorithm.HPKE>().toSet()
-        CoseAlgorithm.HPKE_KE.entries shouldBe all.filterIsInstance<CoseAlgorithm.HPKE_KE>().toSet()
-    }
-
     data(coseTable, nameFn = { it.name }) test { row ->
         val constant = row.constant
         constant.identifier shouldBe CoseIdentifier.Numeric(row.coseValue)
@@ -115,11 +103,19 @@ val CoseAlgorithmConversionsTest by matrixSuite {
 
         when (constant) {
             is CoseAlgorithm.Signature -> (row.algorithm as SignatureAlgorithm).toCoseAlgorithm() shouldBe constant
-            is CoseAlgorithm.MAC -> (row.algorithm as MessageAuthenticationCode).toCoseAlgorithm() shouldBe constant
-            is CoseAlgorithm.SymmetricEncryption ->
-                (row.algorithm as SymmetricEncryptionAlgorithm<*, *>).toCoseAlgorithm() shouldBe constant
+            is CoseAlgorithm.MAC -> when (val mac = row.algorithm) {
+                is HMAC -> mac.toCoseAlgorithm() shouldBe constant
+                is MessageAuthenticationCode.Truncated -> mac.toCoseAlgorithm() shouldBe constant
+                else -> error("Unexpected MAC $mac")
+            }
+            is CoseAlgorithm.SymmetricEncryption -> when (val algorithm = row.algorithm) {
+                is SymmetricEncryptionAlgorithm.AES.GCM -> algorithm.toCoseAlgorithm() shouldBe constant
+                SymmetricEncryptionAlgorithm.ChaCha20Poly1305 ->
+                    SymmetricEncryptionAlgorithm.ChaCha20Poly1305.toCoseAlgorithm() shouldBe constant
+                else -> error("Unexpected content encryption algorithm $algorithm")
+            }
             is CoseAlgorithm.Hash -> {
-                (row.algorithm as Digest).toCoseAlgorithm() shouldBe constant
+                (row.algorithm as WellKnownDigest).toCoseAlgorithm() shouldBe constant
                 coseCompliantSerializer.decodeFromByteArray(CoseHashAlgorithmSerializer, cbor) shouldBe constant
             }
             else -> {}

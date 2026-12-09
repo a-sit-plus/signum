@@ -1,11 +1,15 @@
 package at.asitplus.signum.indispensable.cosef
 
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.SerializationException
 
@@ -22,16 +26,30 @@ private fun CoseKey.cbor() = CborRaw.deserialize(coseCompliantSerializer.encodeT
 val CoseUnknownValuesTest by matrixSuite {
 
     "an unknown kty" - {
-        // {1: 1 (OKP), -1: 6 (Ed25519), -2: h'010203'}
-        val key = coseKey("a3 01 01 20 06 21 43 010203")
+        // {1: 5 (HSS-LMS), -1: h'010203'}
+        val key = coseKey("a2 01 05 20 43 010203")
 
-        "decodes to a null type" { key.type.shouldBeNull() }
-        "is not written back" { key.cbor()[1L].shouldBeNull() }
+        "decodes to an UNKNOWN type keeping its value" { key.type shouldBe CoseKeyType.UNKNOWN(5) }
+        "drops the key type parameters" { key.keyParams.shouldBeNull() }
+        "is written back" { key.cbor()[1L].shouldNotBeNull().long() shouldBe 5L }
+        "equals only an UNKNOWN type with the same value" {
+            key.type shouldNotBe CoseKeyType.UNKNOWN(6)
+        }
     }
 
-    "an unknown crv is not written back" {
+    "an unknown crv" - {
         // {1: 2 (EC2), -1: 99, -2: h'010203', -3: h'010203'}
-        coseKey("a4 01 02 20 1863 21 43 010203 22 43 010203").cbor()[-1L].shouldBeNull()
+        val key = coseKey("a4 01 02 20 1863 21 43 010203 22 43 010203")
+        val curve = key.keyParams.shouldBeInstanceOf<CoseKeyParams.EcKeyParams<*>>().curve
+
+        "decodes to an UNKNOWN curve keeping its value" { curve shouldBe CoseEllipticCurve.UNKNOWN(99) }
+        "is written back" { key.cbor()[-1L].shouldNotBeNull().long() shouldBe 99L }
+        "has no ECCurve" {
+            shouldThrow<UnsupportedCryptoException> { curve.shouldNotBeNull().toEcCurve() }
+        }
+        "yields no public key" {
+            shouldThrow<UnsupportedCryptoException> { key.toPublicKey() }
+        }
     }
 
     "an unknown COSE_Key label is dropped" {
@@ -61,14 +79,14 @@ val CoseUnknownValuesTest by matrixSuite {
     }
 
     "a key set" - {
-        "keeps a key with an unknown kty, with a null type" {
-            // [{1: 1 (OKP), -1: 6 (Ed25519), -2: h'010203'}, {1: 4 (Symmetric), -1: h'010203'}]
+        "keeps a key with an unknown kty, with an UNKNOWN type" {
+            // [{1: 5 (HSS-LMS), -1: h'010203'}, {1: 4 (Symmetric), -1: h'010203'}]
             val set = coseCompliantSerializer.decodeFromByteArray(
                 CoseKeySet.serializer(),
-                "82 a3 01 01 20 06 21 43 010203 a2 01 04 20 43 010203".replace(" ", "").hexBytes(),
+                "82 a2 01 05 20 43 010203 a2 01 04 20 43 010203".replace(" ", "").hexBytes(),
             )
             set.keys shouldHaveSize 2
-            set.keys.map { it.type } shouldBe listOf(null, CoseKeyType.SYMMETRIC)
+            set.keys.map { it.type } shouldBe listOf(CoseKeyType.UNKNOWN(5), CoseKeyType.SYMMETRIC)
         }
 
         "fails as a whole on one malformed key" {

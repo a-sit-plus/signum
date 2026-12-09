@@ -50,7 +50,7 @@ val JwkPublicKeyFormatTest by matrixSuite {
 
         "encodes to kty and its key members only" {
             val jwk = decode(RFC7517_EC_KEY)
-            freshKey().jsonWebKey shouldBe JsonWebKey(type = JwkType.EC, curve = ECCurve.SECP_256_R_1, x = jwk.x, y = jwk.y)
+            freshKey().jsonWebKey shouldBe JsonWebKey(type = JwkType.EC, curve = JwkCurve.P256, x = jwk.x, y = jwk.y)
         }
         "encodes without its jwkId" {
             freshKey().also { it.jwkId = "mine" }.jsonWebKey.keyId shouldBe null
@@ -99,7 +99,7 @@ val JwkPublicKeyFormatTest by matrixSuite {
     data(
         "JWKs without a set of required members have no thumbprint",
         listOf(
-            "an unknown kty" to """{"kty":"OKP","crv":"Ed25519","x":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}""",
+            "an unknown kty" to """{"kty":"XYZ","x":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}""",
             "no kty" to """{"x":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}""",
         ),
         nameFn = { it.first },

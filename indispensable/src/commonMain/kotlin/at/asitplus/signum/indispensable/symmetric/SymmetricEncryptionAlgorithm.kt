@@ -1,7 +1,6 @@
 @file:Suppress("INFERRED_TYPE_VARIABLE_INTO_POSSIBLE_EMPTY_INTERSECTION")
 package at.asitplus.signum.indispensable.symmetric
 
-import at.asitplus.signum.Enumeration
 import at.asitplus.signum.HazardousMaterials
 import at.asitplus.signum.indispensable.mac.HMAC
 import at.asitplus.signum.indispensable.mac.MessageAuthenticationCode
@@ -36,19 +35,7 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
 
     override fun toString(): String
 
-    companion object : Enumeration<SymmetricEncryptionAlgorithm<*, *>> {
-
-        // Cached because this set is static (closed) and never changes at runtime.
-        // If this type is ever opened to providers, this must become a computed getter (e.g. via providerEntries),
-        // since provider registration stays mutable after first access.
-        /** The built-in symmetric encryption algorithms. */
-        @OptIn(HazardousMaterials::class)
-        override val entries: Set<SymmetricEncryptionAlgorithm<*, *>> by lazy {
-            linkedSetOf<SymmetricEncryptionAlgorithm<*, *>>(ChaCha20Poly1305).apply {
-                // Aggregates the canonical presets; each definition enumerates its own instances.
-                for (aes in listOf(AES_128, AES_192, AES_256)) addAll(aes.entries)
-            }
-        }
+    companion object {
 
         //ChaCha20Poly1305 is already an object, so we don't need to redeclare here
 
@@ -57,16 +44,9 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
         val AES_256 = AESDefinition(256.bit)
 
         /**
-         * AES configuration hierarchy
+         * AES configuration hierarchy. The set of definitions is closed: [AES_128], [AES_192] and [AES_256].
          */
-        class AESDefinition(val keySize: BitLength) : Enumeration<AES<*, *>> {
-
-            /** All AES algorithms of this definition (built from this instance's own members). */
-            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
-            @OptIn(HazardousMaterials::class)
-            override val entries: Set<AES<*, *>> by lazy {
-                linkedSetOf<AES<*, *>>(GCM, ECB, ECB_NOPADDING).apply { addAll(CBC.entries); addAll(WRAP.entries) }
-            }
+        class AESDefinition internal constructor(val keySize: BitLength) {
 
             /**
              * AES in Galois Counter Mode
@@ -95,20 +75,11 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
              */
             val WRAP = WrapDefinition(keySize)
 
-            class WrapDefinition(private val keySize: BitLength) : Enumeration<AES.WRAP> {
-                /** All AES key wrapping algorithms of this definition. */
-                // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
-                override val entries: Set<AES.WRAP> by lazy { linkedSetOf(RFC3394) }
+            class WrapDefinition internal constructor(private val keySize: BitLength) {
                 val RFC3394 = AES.WRAP.RFC3394(keySize)
             }
 
-            class CbcDefinition(private val keySize: BitLength) : Enumeration<AES.CBC<*>> {
-                /** All AES-CBC algorithms of this definition. */
-                // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
-                @OptIn(HazardousMaterials::class)
-                override val entries: Set<AES.CBC<*>> by lazy {
-                    linkedSetOf<AES.CBC<*>>(PLAIN).apply { addAll(HMAC.entries) }
-                }
+            class CbcDefinition internal constructor(private val keySize: BitLength) {
 
                 /**
                  * Plain, Unauthenticated AES in Cipher Block Chaining mode.
@@ -126,12 +97,7 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
                 /**
                  * AES-CBC-HMAC as per [RFC 7518](https://datatracker.ietf.org/doc/html/rfc7518#section-5.2.2.1)
                  */
-                class HmacDefinition(private val innerCipher: AES.CBC.Unauthenticated) :
-                    Enumeration<AES.CBC.HMAC> {
-                    /** All AES-CBC-HMAC algorithms of this definition. */
-                    // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
-                    @OptIn(HazardousMaterials::class)
-                    override val entries: Set<AES.CBC.HMAC> by lazy { linkedSetOf(SHA_256, SHA_384, SHA_512, SHA_1) }
+                class HmacDefinition internal constructor(private val innerCipher: AES.CBC.Unauthenticated) {
 
                     /**
                      * AES-CBC-HMAC as per [RFC 7518](https://datatracker.ietf.org/doc/html/rfc7518#section-5.2.2.1)
@@ -178,7 +144,7 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
     /**
      * Advanced Encryption Standard
      */
-    abstract class AES<I : NonceTrait<*>, A : AuthCapability<*>>(
+    abstract class AES<I : NonceTrait<*>, A : AuthCapability<*>> internal constructor(
         modeOfOps: BlockCipher.ModeOfOperation,
         override val keySize: BitLength
     ) : SymmetricEncryptionAlgorithm<A, I>, BlockCipher<A, I> {
@@ -190,14 +156,8 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
 
         override fun toString(): String = name
 
-        companion object : Enumeration<AES<*, *>> {
+        companion object {
             val blockSize = 128.bit
-
-            /** View of [SymmetricEncryptionAlgorithm.entries]: all AES algorithms. */
-            // Cached: static (closed) set; see the note on the first lazy `entries` in this file.
-            override val entries: Set<AES<*, *>> by lazy {
-                SymmetricEncryptionAlgorithm.entries.filterIsInstanceTo(LinkedHashSet())
-            }
         }
 
 
@@ -218,7 +178,7 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
             }
         }
 
-        abstract class WRAP(keySize: BitLength) :
+        abstract class WRAP internal constructor(keySize: BitLength) :
             AES<NonceTrait.Without, AuthCapability.Unauthenticated>(BlockCipher.ModeOfOperation.ECB, keySize) {
 
             /**
@@ -252,7 +212,7 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
         }
 
         @HazardousMaterials("ECB is almost always insecure!")
-        class ECB_NOPADDING(keySize: BitLength) :
+        class ECB_NOPADDING internal constructor(keySize: BitLength) :
             AES<NonceTrait.Without, AuthCapability.Unauthenticated>(BlockCipher.ModeOfOperation.ECB, keySize) {
             override val authCapability = AuthCapability.unauthenticated
             override val nonceTrait = NonceTrait.without
@@ -264,7 +224,7 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
             }
         }
 
-        abstract class CBC<A : AuthCapability<*>>(keySize: BitLength) :
+        abstract class CBC<A : AuthCapability<*>> internal constructor(keySize: BitLength) :
             AES<NonceTrait.Required, A>(BlockCipher.ModeOfOperation.CBC, keySize) {
             override val requiredNonceSize: BitLength = 128u.bit
             override val oid: ObjectIdentifier = when (keySize.bits) {
@@ -497,15 +457,10 @@ interface BlockCipher<A : AuthCapability<*>, I : NonceTrait<*>> : SymmetricEncry
     interface ModeOfOperation {
         val friendlyName: String
         val acronym: String
-        companion object : Enumeration<ModeOfOperation> {
+        companion object {
             val GCM: ModeOfOperation = BuiltInMode("Galois Counter Mode", "GCM")
             val CBC: ModeOfOperation = BuiltInMode("Cipher Block Chaining Mode", "CBC")
             val ECB: ModeOfOperation = BuiltInMode("Electronic Codebook Mode", "ECB")
-
-            /** Modes of all block ciphers in [SymmetricEncryptionAlgorithm.entries]. */
-            override val entries: Set<ModeOfOperation>
-                get() = SymmetricEncryptionAlgorithm.entries.filterIsInstance<BlockCipher<*, *>>()
-                    .mapTo(LinkedHashSet()) { it.mode }
         }
     }
 }

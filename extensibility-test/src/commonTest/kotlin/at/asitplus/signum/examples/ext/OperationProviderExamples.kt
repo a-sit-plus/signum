@@ -43,10 +43,9 @@ import io.kotest.matchers.shouldBe
         override fun encodeToAsn1(value: Digest) = XorDigest.ALG.takeIf { value == XorDigest }
         override fun decodeFromAsn1(algorithmIdentifier: X509AlgorithmIdentifier) =
             XorDigest.takeIf { algorithmIdentifier == XorDigest.ALG }
-    /* (3)! */ override val knownAlgorithms = listOf(XorDigest)
 
         override suspend fun doDigest(digest: Digest, data: Sequence<ByteArray>): ByteArray? {
-        /* (4)! */ if (digest != XorDigest) return null
+        /* (3)! */ if (digest != XorDigest) return null
             return byteArrayOf(data.flatMap { it.asSequence() }.fold(0) { acc, b -> acc xor b.toInt() }.toByte())
         }
     }
@@ -126,9 +125,6 @@ val OperationProviderExamples by matrixSuite(matrixConfig { execution = Executio
             // --8<-- [end:ext-digest-use]
             digest.toList() shouldBe listOf(0x3d.toByte())
             roundTrip shouldBe XorDigest
-        }
-        "is listed in Digest.entries" {
-            Digest.entries.contains(XorDigest) shouldBe true
         }
         "leaves the built-in digests working" {
             Digest.SHA256.digest("abc".encodeToByteArray()).size shouldBe 32

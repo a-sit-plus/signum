@@ -52,15 +52,6 @@ private val JweAlgorithm.hpkeIds: Triple<Int, Int, Int>?
     }
 
 val JweAlgorithmConversionsTest by matrixSuite {
-    "entries are exactly the table" {
-        val all = jweTable.map { it.constant }
-        JweAlgorithm.entries shouldBe all.toSet()
-        JweAlgorithm.HPKE.entries shouldBe all.filterIsInstance<JweAlgorithm.HPKE>().toSet()
-        JweAlgorithm.HPKE_KE.entries shouldBe all.filterIsInstance<JweAlgorithm.HPKE_KE>().toSet()
-        JweAlgorithm.Symmetric.entries shouldBe all.filterIsInstance<JweAlgorithm.Symmetric>().toSet()
-        JsonWebAlgorithm.entries shouldBe JwsAlgorithm.entries + JweAlgorithm.entries
-    }
-
     data(jweTable, nameFn = { it.identifier }) test { row ->
         row.constant.identifier shouldBe row.identifier
 
@@ -71,7 +62,11 @@ val JweAlgorithmConversionsTest by matrixSuite {
         val constant = row.constant
         if (constant is JweAlgorithm.Symmetric) {
             constant.algorithm shouldBe row.algorithm
-            row.algorithm!!.toJweKwAlgorithm() shouldBe constant
+            when (val algorithm = row.algorithm) {
+                is SymmetricEncryptionAlgorithm.AES.WRAP.RFC3394 -> algorithm.toJweKwAlgorithm() shouldBe constant
+                is SymmetricEncryptionAlgorithm.AES.GCM -> algorithm.toJweKwAlgorithm() shouldBe constant
+                else -> error("No JWE key wrapping mapping for $algorithm")
+            }
         } else {
             row.algorithm shouldBe null
         }

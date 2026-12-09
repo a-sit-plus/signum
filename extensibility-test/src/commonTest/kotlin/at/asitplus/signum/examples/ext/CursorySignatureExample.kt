@@ -121,40 +121,38 @@ import at.asitplus.signum.indispensable.Signature as SignumSignature
 /* (1)! */ object CursoryFormats : Asn1SignatureAlgorithmProvider, Asn1PublicKeyFormatProvider,
         Asn1PrivateKeyFormatProvider, SignatureFormatProvider {
 
-    /* (2)! */ override val knownAlgorithms: Iterable<SignatureAlgorithm> get() = listOf(CursorySignatureScheme)
-
-    /* (3)! */ override fun encodeToAsn1(value: SignatureAlgorithm): X509AlgorithmIdentifier? =
+    /* (2)! */ override fun encodeToAsn1(value: SignatureAlgorithm): X509AlgorithmIdentifier? =
             CursorySignatureScheme.ALG.takeIf { value == CursorySignatureScheme }
 
-    /* (4)! */ override fun decodeFromAsn1(algorithmIdentifier: X509AlgorithmIdentifier) =
+    /* (3)! */ override fun decodeFromAsn1(algorithmIdentifier: X509AlgorithmIdentifier) =
             CursorySignatureScheme.takeIf { algorithmIdentifier == CursorySignatureScheme.ALG }
 
-    /* (5)! */ override fun encodeToAsn1(value: PublicKey): SubjectPublicKeyInfo? =
+    /* (4)! */ override fun encodeToAsn1(value: PublicKey): SubjectPublicKeyInfo? =
             (value as? CursoryPublicKey)?.let { SubjectPublicKeyInfo(CursoryPublicKey.ALG, Asn1BitString(it.bit)) }
 
-    /* (6)! */ override fun decodeFromAsn1(publicKeyInfo: SubjectPublicKeyInfo): PublicKey? =
+    /* (5)! */ override fun decodeFromAsn1(publicKeyInfo: SubjectPublicKeyInfo): PublicKey? =
             publicKeyInfo.takeIf { it.algorithmIdentifier == CursoryPublicKey.ALG }
                 ?.let { CursoryPublicKey(it.subjectPublicKey.also { bits -> require(bits.sizeBits == 1L) }[0]) }
 
-    /* (7)! */ override fun decodeFromDidKey(codec: UVarInt, keyBytes: ByteArray) = null
+    /* (6)! */ override fun decodeFromDidKey(codec: UVarInt, keyBytes: ByteArray) = null
 
-    /* (8)! */ override fun encodeToAsn1(value: PrivateKey): Pkcs8PrivateKeyInfo? =
+    /* (7)! */ override fun encodeToAsn1(value: PrivateKey): Pkcs8PrivateKeyInfo? =
             (value as? CursoryPrivateKey)?.let {
                 Pkcs8PrivateKeyInfo(CursoryPublicKey.ALG, Asn1OctetString(byteArrayOf(if (it.publicKey.bit) 1 else 0)))
             }
 
-    /* (9)! */ override fun decodeFromAsn1(privateKeyInfo: Pkcs8PrivateKeyInfo): PrivateKey? =
+    /* (8)! */ override fun decodeFromAsn1(privateKeyInfo: Pkcs8PrivateKeyInfo): PrivateKey? =
             privateKeyInfo.takeIf { it.privateKeyAlgorithm == CursoryPublicKey.ALG }
                 ?.let { CursoryPrivateKey(CursoryPublicKey(it.privateKey.content[0] != 0.toByte())) }
 
-    /* (10)! */ override fun encodeToAsn1(value: Signature): X509SignatureValue? =
+    /* (9)! */ override fun encodeToAsn1(value: Signature): X509SignatureValue? =
             (value as? CursorySignature)?.let { X509SignatureValue(Asn1BitString(it.bit)) }
 
-    /* (11)! */ override fun parseSignature(signatureAlgorithm: SignatureAlgorithm, signature: X509SignatureValue): Signature? =
+    /* (10)! */ override fun parseSignature(signatureAlgorithm: SignatureAlgorithm, signature: X509SignatureValue): Signature? =
             signature.takeIf { signatureAlgorithm == CursorySignatureScheme }
                 ?.let { CursorySignature(it.rawBitString.also { bits -> require(bits.sizeBits == 1L) }[0]) }
 
-    /* (12)! */ override fun parseSignature(x509Algorithm: X509AlgorithmIdentifier, signature: X509SignatureValue): Signature? =
+    /* (11)! */ override fun parseSignature(x509Algorithm: X509AlgorithmIdentifier, signature: X509SignatureValue): Signature? =
             signature.takeIf { x509Algorithm == CursorySignatureScheme.ALG }
                 ?.let { parseSignature(CursorySignatureScheme, it) }
     }
@@ -217,10 +215,6 @@ val CursorySignatureExample by matrixSuite(matrixConfig { execution = ExecutionM
     // --8<-- [start:ext-cursory-register-call]
 /* (1)! */ Signum.installCursory()
     // --8<-- [end:ext-cursory-register-call]
-
-    "The installed scheme is a known signature algorithm" {
-        SignatureAlgorithm.entries.contains(CursorySignatureScheme) shouldBe true
-    }
 
     "The cursory scheme in ASN.1" - {
         "decodes the algorithm, a public key and a verifiable signature from DER" {

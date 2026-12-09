@@ -3,7 +3,6 @@ package at.asitplus.signum.indispensable.asymmetric
 import at.asitplus.awesn1.Identifiable
 import at.asitplus.awesn1.KnownOIDs
 import at.asitplus.awesn1.rsaEncryption
-import at.asitplus.signum.Enumeration
 import at.asitplus.signum.HazardousMaterials
 import at.asitplus.signum.indispensable.digest.Digest
 
@@ -28,12 +27,10 @@ sealed interface RSAPadding {
         override fun toString(): String = "OAEP_${digest.name}"
     }
 
-    companion object : Enumeration<RSAPadding> {
-        // Cached because this set is static (closed) and never changes at runtime.
-        // If this type is ever opened to providers, this must become a computed getter (e.g. via providerEntries),
-        // since provider registration stays mutable after first access.
+    companion object {
+        /** Every RSA padding scheme. The set is closed: [RSAPadding] is sealed. */
         @OptIn(HazardousMaterials::class)
-        override val entries: Set<RSAPadding> by lazy {
+        val entries: Set<RSAPadding> by lazy {
             setOf(PKCS1, NONE, OAEP.SHA1, OAEP.SHA256, OAEP.SHA384, OAEP.SHA512)
         }
 

@@ -2,6 +2,9 @@ import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
 import at.asitplus.signum.indispensable.cosef.coseKey
+import at.asitplus.signum.indispensable.cosef.entries
+import at.asitplus.signum.indispensable.mac.HMAC
+import at.asitplus.signum.indispensable.mac.MessageAuthenticationCode
 import at.asitplus.signum.indispensable.cosef.coseKid
 import at.asitplus.signum.indispensable.cosef.toCoseAlgorithm
 import at.asitplus.signum.indispensable.cosef.toCoseKey
@@ -23,7 +26,11 @@ val ConversionTests by matrixSuite {
                 it.algorithm.toCoseAlgorithm() shouldBe it
             }
             data(CoseAlgorithm.MAC.entries) test {
-                it.algorithm.toCoseAlgorithm() shouldBe it
+                when (val mac = it.algorithm) {
+                    is HMAC -> mac.toCoseAlgorithm() shouldBe it
+                    is MessageAuthenticationCode.Truncated -> mac.toCoseAlgorithm() shouldBe it
+                    else -> error("Unexpected MAC $mac")
+                }
             }
         }
         "Specialized Signature Algorithms" - {

@@ -19,7 +19,6 @@ import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignature
 import at.asitplus.signum.indispensable.sourceFormat
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -62,13 +61,10 @@ val MlDsaJwsTest by matrixSuite {
             }
             "are the provider's stored value through the companion getter" {
                 case.jwsAlgorithm shouldBeSameInstanceAs
-                        MlDsaJwsSignatureAlgorithms.knownJwsAlgorithms.single { it.identifier == case.identifier }
+                        MlDsaJwsSignatureAlgorithms.decodeFromJws(case.identifier)
             }
             "denote pure ML-DSA of the parameter set" {
                 case.jwsAlgorithm.algorithm shouldBe case.signatureAlgorithm
-            }
-            "are among the JWS signature entries" {
-                JwsAlgorithm.Signature.entries.any { it === case.jwsAlgorithm } shouldBe true
             }
             "decode from their identifier to the stored value" {
                 decodeAlgorithm(case.identifier) shouldBeSameInstanceAs case.jwsAlgorithm
@@ -86,8 +82,8 @@ val MlDsaJwsTest by matrixSuite {
     }
 
     "ML-DSA-44 (unsupported)" - {
-        "is not among the JWS signature entries" {
-            JwsAlgorithm.Signature.entries.filter { it.identifier == "ML-DSA-44" }.shouldBeEmpty()
+        "is not decoded by the provider" {
+            MlDsaJwsSignatureAlgorithms.decodeFromJws("ML-DSA-44") shouldBe null
         }
         "is rejected by the JWS algorithm serializer" {
             shouldThrow<SerializationException> { decodeAlgorithm("ML-DSA-44") }

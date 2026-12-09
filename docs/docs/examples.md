@@ -7,7 +7,7 @@
     move that does not bet everything on one algorithm.
 
 Real tasks, solved end to end: a small PKI, JWTs and key rotation, post-quantum dual signatures, CWTs,
-password-protected data, and two providers of our own. Every example on this page compiles and runs in _Signum_'s test suite on every documented target, so if
+password-protected data, and three providers of our own. Every example on this page compiles and runs in _Signum_'s test suite on every documented target, so if
 it is printed here, it works. The modules each example needs are listed right below its heading.
 
 That is also why some examples end in an assertion: the test suite checks that the example does what we claim. Your
@@ -729,17 +729,16 @@ Representation providers map the scheme to and from ASN.1:
 ```
 
 1. One object can implement all four representation providers: signature algorithm identifiers, public keys, private keys and signatures.
-2. This makes the scheme show up in `SignatureAlgorithm.entries`.
-3. Return `null` for everything that is not yours, so other providers get their turn.
-4. Decoding works the same way: only your own identifier decodes to your scheme.
-5. A public key is a `SubjectPublicKeyInfo` that wraps a `BIT STRING` of exactly one bit. The surrounding ASN.1 takes dozens of bytes to carry it, which is not great in terms of information-theoretic efficiency.
-6. Anything but exactly one bit is rejected. A two-bit key would be an unreasonable luxury.
-7. Decoding from `did:key` is not supported for this scheme. Returning `null` declines.
-8. A private key is a PKCS#8 structure, whose key material is an `OCTET STRING`: a whole byte for the one bit.
-9. Any byte other than zero reads as a set bit.
-10. A signature becomes a `BIT STRING`, which is the shape X.509 expects for signature values, and suits a one-bit signature remarkably well.
-11. A signature does not know its algorithm. The caller supplies it, and anything that is not your scheme is declined. Again, exactly one bit is accepted.
-12. The overload that receives the algorithm identifier from a certificate delegates to the one above.
+2. Return `null` for everything that is not yours, so other providers get their turn.
+3. Decoding works the same way: only your own identifier decodes to your scheme.
+4. A public key is a `SubjectPublicKeyInfo` that wraps a `BIT STRING` of exactly one bit. The surrounding ASN.1 takes dozens of bytes to carry it, which is not great in terms of information-theoretic efficiency.
+5. Anything but exactly one bit is rejected. A two-bit key would be an unreasonable luxury.
+6. Decoding from `did:key` is not supported for this scheme. Returning `null` declines.
+7. A private key is a PKCS#8 structure, whose key material is an `OCTET STRING`: a whole byte for the one bit.
+8. Any byte other than zero reads as a set bit.
+9. A signature becomes a `BIT STRING`, which is the shape X.509 expects for signature values, and suits a one-bit signature remarkably well.
+10. A signature does not know its algorithm. The caller supplies it, and anything that is not your scheme is declined. Again, exactly one bit is accepted.
+11. The overload that receives the algorithm identifier from a certificate delegates to the one above.
 
 The operation provider creates signers and verifiers:
 
@@ -768,7 +767,7 @@ Registration is a plain extension function on `Signum`, called once at startup:
 --8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-register-call"
 ```
 
-1. Call it once, at startup, before any business logic. From here on, `SignatureAlgorithm.entries` includes the scheme.
+1. Call it once, at startup, before any business logic. From here on, _Signum_ decodes, signs and verifies the scheme.
 
 From now on, the scheme is a full citizen of the ASN.1 world:
 
@@ -821,7 +820,7 @@ the scheme both, next to its ASN.1 representations ([JOSE and COSE](extensibilit
 1. One object implements the JWS and the COSE provider. The member names do not clash, so it can implement the core ASN.1 providers as well (delegated to the `CursoryFormats` from above).
 2. A JWS `alg` value of your own. Use a collision-resistant name, or one registered with IANA, for a real scheme.
 3. A COSE algorithm identifier from the private-use range (below -65536).
-4. The identifiers become known through these lists, so that they decode. Return the same instances on every access.
+4. Your identifiers decode to your values, and every other identifier is declined with `null`. Return the same instances every time.
 5. Claiming the scheme makes its signers emit these identifiers: `toJwsAlgorithm()` and `toCoseAlgorithm()` ask the newest provider first. Any other algorithm is declined with `null`.
 6. Parsing is keyed on the `SignatureAlgorithm`, so the JWS and COSE parsers can share the code.
 7. Encoding a signature value returns `null` for signatures of other schemes, so that other providers get their turn.
@@ -888,6 +887,121 @@ And the keys travel, too:
 Want a new encoding for an existing semantic class instead? [Writing Your Own Representation](extensibility.md#writing-your-own-representation)
 shows how. [What Can Be Extended](extensibility.md#what-can-be-extended) lists everything that plugs in, and what
 does not yet.
+
+## Verify Ed448 JWTs with Bouncy Castle
+
+!!! info "Modules"
+    This example requires _Indispensable_, _Indispensable Josef_ and Bouncy Castle (`org.bouncycastle:bcprov-jdk18on`).
+    It runs on the JVM only.
+
+A partner's identity provider signs its ID tokens with Ed448, the EdDSA scheme on the Goldilocks curve, and publishes
+its keys as a JWKS. _Signum_ has no EdDSA built in, but four provider interfaces and Bouncy Castle are enough to
+verify those tokens like any other JWT.
+
+### Types and Verifier
+
+Ed448 needs no curve object. EdDSA is not ECDSA on another curve: the scheme fixes its curve and its hash, so the
+scheme, its public key and its signature are semantic classes of their own, as for the cursory scheme.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/Ed448JwtExample.kt:ext-ed448-types"
+```
+
+1. The scheme. Ed448 fixes its curve and its hash (SHAKE256), so there is nothing to configure, and an `object` suffices.
+2. `id-Ed448` from RFC 8410 names the key type and the signature algorithm alike. Its parameters are absent.
+3. The public key is the encoded curve point: 57 bytes (RFC 8032 Section 5.2.2).
+4. The key copies its bytes, so that the caller cannot change them afterwards, and rejects any other length.
+5. The multicodec value of `ed448-pub`, for `did:key`.
+6. Keys compare by content. A `ByteArray` compares by identity, which is why this is no data class.
+7. The signature has 114 bytes, and JWS, COSE and X.509 all carry them unchanged.
+
+Bouncy Castle does the arithmetic. The verifier hands it the key, the data and the signature, and an operation
+provider creates the verifier:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/Ed448JwtExample.kt:ext-ed448-verifier"
+```
+
+1. A `SignatureVerifier` for one public key, backed by Bouncy Castle's `Ed448Signer`.
+2. Ed448 hashes the message as part of the signature, so a digest computed elsewhere is of no use. The verifier refuses pre-hashed input.
+3. JOSE uses Ed448 with an empty context (RFC 8037 Section 3.1). The input may arrive in chunks, and each goes to Bouncy Castle.
+4. A mismatch throws `InvalidSignature`, as with every other verifier.
+5. The operation provider creates verifiers for Ed448 and declines every other algorithm with `null`.
+6. The right algorithm with the wrong kind of key is a programming error, so this throws instead of declining.
+
+### Keys and JOSE
+
+Partners send keys as PEM files and DIDs as often as in a JWKS. A representation provider for public keys covers the
+first two:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/Ed448JwtExample.kt:ext-ed448-asn1"
+```
+
+1. One representation provider for `SubjectPublicKeyInfo` and `did:key`.
+2. RFC 8410 Section 4 wraps the 57 bytes in a `BIT STRING`, under `id-Ed448` without parameters.
+3. `did:key` carries the raw bytes after the multicodec prefix. Any other codec is declined.
+
+JOSE needs the `alg` value, the signature value and the JWK:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/Ed448JwtExample.kt:ext-ed448-jose"
+```
+
+1. One object implements the JWS signature provider and the JWK key provider.
+2. RFC 9864 registers the fully-specified `Ed448` for JWS. RFC 8037's polymorphic `EdDSA` names no curve and is deprecated. A provider that must accept it decodes it as well.
+3. A JWS signature value is the signature itself, so parsing it is a constructor call. Other algorithms are declined.
+4. OKP is a built-in key type, but its curves have no constants, because none of them is an `ECCurve`. Ed448 is a `JwkCurve.UNKNOWN`, which keeps its text, encodes to it and compares by it.
+5. An OKP JWK carries the key in `x` (RFC 8037 Section 2).
+6. An OKP key on Ed448 without `x` is malformed, and throwing reports it.
+
+All four provider interfaces are registered in one install function:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/Ed448JwtExample.kt:ext-ed448-register"
+```
+
+1. Install the built-in JOSE providers first, so that yours are registered after them.
+2. Each provider interface is registered separately, even where one object implements two.
+3. The install function is lazy and idempotent, following the `Signum.installXxx()` convention.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/Ed448JwtExample.kt:ext-ed448-register-call"
+```
+
+1. Call it once at startup, before the first token arrives.
+
+### Verifying a Token
+
+In the test suite, the partner is played by Bouncy Castle alone: it writes its JWKS and its ID tokens by hand. The
+relying party fetches the JWKS and verifies a token:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/Ed448JwtExample.kt:ext-ed448-jwt"
+```
+
+1. `jwks` is the partner's JWKS as fetched. Its one key reads `{"kty":"OKP","crv":"Ed448","kid":"partner-2026-1","x":"…"}`, plus `use` and `alg`.
+2. `idToken` is the compact JWS as received. `IdTokenHeader` and `IdTokenClaims` are the application's own types, written as in [Issue and Verify a JWT](#issue-and-verify-a-jwt). Parsing verifies nothing.
+3. Check the algorithm **before** verifying. The header's `Ed448` decodes to the registered instance.
+4. The `kid` selects the key. `single` throws for an unknown `kid`, which rejects the token.
+5. `Ed448VerifierProvider` supplies the verifier, which throws `InvalidSignature` if the signature does not match.
+6. A valid signature says nothing about whom the token is for or how long it is valid. `now` is the current time.
+
+The key works outside JOSE, too:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/Ed448JwtExample.kt:ext-ed448-keys"
+```
+
+1. SPKI, as in a PEM file. The test suite checks that the encoding matches Bouncy Castle's.
+2. `did:key`, through the same provider.
+3. A decoded key re-encodes to the JWK it came from. A key built from its bytes encodes to `{"crv":"Ed448","kty":"OKP","x":"…"}`.
+4. The RFC 7638 thumbprint covers `crv`, `kty` and `x` (RFC 8037 Section 2). OKP is a built-in key type, so it needs nothing from the provider.
+
+Signing is one more operation provider away: an `InMemoryKeysProvider` that creates signers, as in
+[Bring Your Own Signature Scheme](#bring-your-own-signature-scheme). X.509 certificates signed with Ed448 also need a
+`SignatureFormatProvider`, and COSE gets the same treatment through its own providers: `CoseKey` reads and writes
+OKP keys, too.
 
 ## Signum on the Web with cryptography-kotlin
 

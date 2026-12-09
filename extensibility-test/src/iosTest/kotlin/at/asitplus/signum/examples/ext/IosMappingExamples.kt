@@ -101,8 +101,5 @@ val IosMappingExamples by matrixSuite(matrixConfig { execution = ExecutionMode.S
             // --8<-- [end:ext-mapping-ios-parse]
             signature.shouldBeInstanceOf<EcdsaSignature>()
         }
-        "does not make the algorithm a known signature algorithm" {
-            SignatureAlgorithm.entries.contains(EcdsaSha224) shouldBe false
-        }
     }
 }

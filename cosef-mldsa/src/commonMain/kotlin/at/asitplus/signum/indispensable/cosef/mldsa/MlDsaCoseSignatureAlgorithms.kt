@@ -38,13 +38,19 @@ object MlDsaCoseSignatureAlgorithms : CoseSignatureAlgorithmProvider {
     /** `ML-DSA-87` (`-50`): pure ML-DSA-87 ([RFC 9964 Section 5](https://www.rfc-editor.org/rfc/rfc9964#section-5)). */
     val ML_DSA_87: CoseAlgorithm.Signature = CoseAlgorithm.Signature(-50, MlDsaSignatureAlgorithm.ML_DSA_87)
 
-    /** [ML_DSA_65] and [ML_DSA_87]. */
-    override val knownCoseAlgorithms: Iterable<CoseAlgorithm.Signature>
-        get() = listOf(ML_DSA_65, ML_DSA_87)
+    /** Decodes `-49` to [ML_DSA_65] and `-50` to [ML_DSA_87]; declines any other identifier. */
+    override fun decodeFromCose(value: Int): CoseAlgorithm.Signature? = when (value) {
+        ML_DSA_65.coseValue -> ML_DSA_65
+        ML_DSA_87.coseValue -> ML_DSA_87
+        else -> null
+    }
 
     /** Claims ML-DSA-65 and ML-DSA-87 as [ML_DSA_65] and [ML_DSA_87]; declines any other algorithm. */
-    override fun encodeToCose(value: SignatureAlgorithm): CoseAlgorithm.Signature? =
-        knownCoseAlgorithms.firstOrNull { it.algorithm == value }
+    override fun encodeToCose(value: SignatureAlgorithm): CoseAlgorithm.Signature? = when (value) {
+        ML_DSA_65.algorithm -> ML_DSA_65
+        ML_DSA_87.algorithm -> ML_DSA_87
+        else -> null
+    }
 
     /**
      * Parses the raw FIPS 204 signature in [signature] for an [MlDsaSignatureAlgorithm]; returns `null` for any other

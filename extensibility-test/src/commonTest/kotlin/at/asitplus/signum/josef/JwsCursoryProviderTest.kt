@@ -28,7 +28,6 @@ import at.asitplus.signum.examples.ext.installCursoryJoseCose
 import at.asitplus.signum.supreme.installSupreme
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -107,8 +106,8 @@ val JwsCursoryProviderTest by matrixSuite {
         CursorySignatureScheme.toJwsAlgorithm() shouldBeSameInstanceAs CursoryJoseCoseFormats.CURSORY_JWS
     }
 
-    "the JWS identifier is a known signature algorithm" {
-        JwsAlgorithm.Signature.entries shouldContain CursoryJoseCoseFormats.CURSORY_JWS
+    "the provider decodes the JWS identifier to the registered value" {
+        CursoryJoseCoseFormats.decodeFromJws("X-CURSORY") shouldBeSameInstanceAs CursoryJoseCoseFormats.CURSORY_JWS
     }
 
     "the JWS identifier decodes to the registered value" {

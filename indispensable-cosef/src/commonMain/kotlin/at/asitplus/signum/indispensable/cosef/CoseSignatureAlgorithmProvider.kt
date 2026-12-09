@@ -14,7 +14,6 @@ import at.asitplus.signum.indispensable.sign.EcdsaSignature
 import at.asitplus.signum.indispensable.sign.RsaAlgorithm
 import at.asitplus.signum.indispensable.sign.RsaSignature
 import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
-import at.asitplus.signum.providerEntries
 
 /**
  * Contributes COSE signature algorithms ([CoseAlgorithm.Signature]) and converts [Signature]s to and from their COSE
@@ -23,7 +22,7 @@ import at.asitplus.signum.providerEntries
  *
  * Register implementations with `ServiceLoader.register<CoseSignatureAlgorithmProvider>(…)` after
  * [Signum.installCosef]. Providers registered later are consulted first, in both directions:
- * - **Decoding** an identifier yields the value of the newest provider that lists it in [knownCoseAlgorithms], so a
+ * - **Decoding** an identifier yields the value of the newest provider that returns one from [decodeFromCose], so a
  *   provider may shadow a built-in identifier (e.g. `-7`).
  * - **Encoding** a [SignatureAlgorithm] ([SignatureAlgorithm.toCoseAlgorithm]) yields the value of the newest provider
  *   that claims it in [encodeToCose].
@@ -40,19 +39,20 @@ import at.asitplus.signum.providerEntries
  */
 interface CoseSignatureAlgorithmProvider {
     /**
-     * COSE signature algorithms of this provider. Contributes to [CoseAlgorithm.Signature.entries].
+     * The COSE signature algorithm with the integer identifier [value]; `null` if this provider does not own [value].
      *
-     * Return the same instances on every access: COSE algorithms are compared by identity. A value listed here
-     * shadows an older value with the same identifier when decoding. Listing a value only makes its identifier
-     * decodable; signers emit it only if [encodeToCose] claims its algorithm.
+     * Return the same instance every time, with [CoseAlgorithm.Signature.coseValue] equal to [value]: COSE algorithms
+     * are compared by identity. A value returned here shadows an older provider's value with the same identifier when
+     * decoding. Decoding a value only makes its identifier decodable; signers emit it only if [encodeToCose] claims its
+     * algorithm. The counterpart of `decodeFromAsn1` for the COSE `alg` header parameter (RFC 9052 Section 3.1).
      */
-    val knownCoseAlgorithms: Iterable<CoseAlgorithm.Signature> get() = emptyList()
+    fun decodeFromCose(value: Int): CoseAlgorithm.Signature? = null
 
     /**
      * The COSE signature algorithm that signers of [value] emit; `null` if this provider does not claim [value].
      *
-     * Claim the algorithms whose signers should emit one of your identifiers, and return a value listed in
-     * [knownCoseAlgorithms], so that the emitted identifier decodes again. Decline an algorithm that you only add
+     * Claim the algorithms whose signers should emit one of your identifiers, and return a value that
+     * [decodeFromCose] returns for its identifier, so that the emitted identifier decodes again. Decline an algorithm that you only add
      * another identifier for: claiming it changes the `alg` that its signers emit, since the newest provider claiming
      * an algorithm wins.
      */
@@ -107,7 +107,11 @@ class CoseSignatureValue(bytes: ByteArray) {
  * curveless algorithms (the verifier checks the length against the key's curve). DER is never accepted.
  */
 object IndispensableCoseSignatureAlgorithms : CoseSignatureAlgorithmProvider {
-    override val knownCoseAlgorithms: Iterable<CoseAlgorithm.Signature>
+    /** Decodes the identifiers of the built-in signature algorithms listed above. */
+    override fun decodeFromCose(value: Int): CoseAlgorithm.Signature? = builtIns.firstOrNull { it.coseValue == value }
+
+    /** The built-in values, in the order [encodeToCose] matches them. */
+    private val builtIns: List<CoseAlgorithm.Signature>
         get() = listOf(
             CoseAlgorithm.Signature.ESP256,
             CoseAlgorithm.Signature.ES256,
@@ -131,7 +135,7 @@ object IndispensableCoseSignatureAlgorithms : CoseSignatureAlgorithmProvider {
      * default parameters as `PS*` or `RS*`.
      */
     override fun encodeToCose(value: SignatureAlgorithm): CoseAlgorithm.Signature? =
-        knownCoseAlgorithms.firstOrNull { it.algorithm == value }
+        builtIns.firstOrNull { it.algorithm == value }
 
     override fun parseCoseSignature(signatureAlgorithm: SignatureAlgorithm, signature: CoseSignatureValue): Signature? =
         when (signatureAlgorithm) {
@@ -171,27 +175,9 @@ fun Signum.installCosef() {
 }
 
 /** The registered COSE signature providers, newest first, after installing the built-ins. */
-private fun coseSignatureProviders(): ServiceLoader.ServiceProviders<CoseSignatureAlgorithmProvider> {
+internal fun coseSignatureProviders(): ServiceLoader.ServiceProviders<CoseSignatureAlgorithmProvider> {
     Signum.installCosef()
     return ServiceLoader.load<CoseSignatureAlgorithmProvider>()
-}
-
-/** All values of the non-providerized families, in the order decoding searches them. */
-internal val nonProviderizedCoseAlgorithms: Set<CoseAlgorithm> by lazy {
-    CoseAlgorithm.Symmetric.entries + CoseAlgorithm.Hash.entries + CoseAlgorithm.HPKE.entries +
-            CoseAlgorithm.HPKE_KE.entries
-}
-
-private val nonProviderizedCoseIdentifiers: Set<CoseIdentifier> by lazy {
-    nonProviderizedCoseAlgorithms.mapTo(HashSet()) { it.identifier }
-}
-
-/** Backs [CoseAlgorithm.Signature.entries]. */
-internal fun currentCoseSignatureAlgorithms(): Set<CoseAlgorithm.Signature> {
-    Signum.installCosef()
-    val reserved = nonProviderizedCoseIdentifiers
-    return providerEntries<CoseSignatureAlgorithmProvider, _> { knownCoseAlgorithms }
-        .filterTo(LinkedHashSet()) { it.identifier !in reserved }
 }
 
 /**

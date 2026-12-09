@@ -2,6 +2,7 @@
 
 package at.asitplus.signum.indispensable.cosef
 
+import at.asitplus.signum.HazardousMaterials
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.PublicKey
@@ -9,6 +10,8 @@ import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.signum.indispensable.cosef.io.structuredCose
 import at.asitplus.signum.indispensable.mac.HMAC
+import at.asitplus.signum.indispensable.symmetric.SymmetricEncryptionAlgorithm
+import at.asitplus.signum.indispensable.symmetric.keyFrom
 import at.asitplus.signum.internals.test.cborDataItem
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
@@ -106,18 +109,32 @@ val CoseKeyParityTest by matrixSuite {
         }
     }
 
-    "unknown or text kty decodes to null" - {
+    "an unknown int kty decodes to an UNKNOWN type" - {
         data(
             "kty",
             listOf(
-                "unknown int, first" to "a2 01 1863 20 41 00",
-                "unknown int, last" to "a2 20 41 00 01 1863",
+                "unknown int, first" to ("a2 01 1863 20 41 00" to 99),
+                "unknown int, last" to ("a2 20 41 00 01 1863" to 99),
+                // WalnutDSA-like (kty 6): -1 and -2 are uint, -4 an array
+                "unknown, first, non-bstr parameters" to ("a4 01 06 20 05 21 05 23 81 01" to 6),
+                "unknown, last, non-bstr parameters" to ("a4 20 05 21 05 23 81 01 01 06" to 6),
+            ),
+            nameFn = { it.first }
+        ) - { (_, case) ->
+            val (input, value) = case
+            val decoded = key(input)
+            "keeping its value" { decoded.type shouldBe CoseKeyType.UNKNOWN(value) }
+            "without key parameters" { decoded.keyParams.shouldBeNull() }
+        }
+    }
+
+    "a text or absent kty decodes to null" - {
+        data(
+            "kty",
+            listOf(
                 "text" to "a2 01 63 454332 20 01",
                 "text, last, before int crv" to "a2 20 01 01 63 454332",
                 "absent" to "a1 20 41 00",
-                // WalnutDSA-like (kty 6): -1 and -2 are uint, -4 an array
-                "unknown, first, non-bstr parameters" to "a4 01 06 20 05 21 05 23 81 01",
-                "unknown, last, non-bstr parameters" to "a4 20 05 21 05 23 81 01 01 06",
             ),
             nameFn = { it.first }
         ) - { (_, input) ->
@@ -127,11 +144,19 @@ val CoseKeyParityTest by matrixSuite {
         }
     }
 
-    "unknown or text crv decodes to null" - {
+    "an unknown int crv decodes to an UNKNOWN curve" - {
+        val decoded = key("a4 01 02 20 1863 21 $X 22 $Y")
+        "with the key type kept" { decoded.type shouldBe CoseKeyType.EC2 }
+        "keeping its value" {
+            decoded.keyParams.shouldBeInstanceOf<CoseKeyParams.EcYByteArrayParams>().curve shouldBe
+                    CoseEllipticCurve.UNKNOWN(99)
+        }
+    }
+
+    "a text crv decodes to null" - {
         data(
             "crv",
             listOf(
-                "unknown int" to "a4 01 02 20 1863 21 $X 22 $Y",
                 "text" to "a4 01 02 20 65 502d323536 21 $X 22 $Y",
                 "text, before kty" to "a4 20 65 502d323536 01 02 21 $X 22 $Y",
             ),
@@ -379,7 +404,7 @@ val CoseKeyParityTest by matrixSuite {
                 ListSerializer(CoseKey.serializer()),
                 bytes("82 a3 01 04 1863 81 01 20 $K a2 01 1863 20 41 00")
             )
-            keys.map { it.type } shouldBe listOf(CoseKeyType.SYMMETRIC, null)
+            keys.map { it.type } shouldBe listOf(CoseKeyType.SYMMETRIC, CoseKeyType.UNKNOWN(99))
         }
     }
 
@@ -399,8 +424,12 @@ val CoseKeyParityTest by matrixSuite {
         }
     }
 
-    "a key of unknown type encodes without kty" {
-        key("a3 01 1863 02 41 01 03 26").encoded() shouldBe bytes("a2 02 41 01 03 26")
+    "a key of unknown type keeps kty, but not the key type parameters" {
+        key("a4 01 1863 02 41 01 03 26 20 41 00").encoded() shouldBe bytes("a3 01 1863 02 41 01 03 26")
+    }
+
+    "a key with a text kty encodes without kty" {
+        key("a3 01 63 454332 02 41 01 03 26").encoded() shouldBe bytes("a2 02 41 01 03 26")
     }
 
     "forMacKey" - {
@@ -409,6 +438,32 @@ val CoseKeyParityTest by matrixSuite {
         "creates a key with the MAC algorithm" { macKey.algorithm shouldBe CoseAlgorithm.MAC.HS256 }
         "creates a key whose toSymmetricKey names the MAC algorithm in an UnsupportedCryptoException" {
             shouldThrow<UnsupportedCryptoException> { macKey.toSymmetricKey() }.message shouldContain "MAC"
+        }
+    }
+
+    "SymmetricKey.toCoseKey" - {
+        data(
+            "content encryption algorithm",
+            listOf(
+                SymmetricEncryptionAlgorithm.AES_128.GCM to CoseAlgorithm.SymmetricEncryption.A128GCM,
+                SymmetricEncryptionAlgorithm.AES_192.GCM to CoseAlgorithm.SymmetricEncryption.A192GCM,
+                SymmetricEncryptionAlgorithm.AES_256.GCM to CoseAlgorithm.SymmetricEncryption.A256GCM,
+                SymmetricEncryptionAlgorithm.ChaCha20Poly1305 to CoseAlgorithm.SymmetricEncryption.ChaCha20Poly1305,
+            ),
+            nameFn = { "${it.second}" },
+        ) - { (algorithm, expected) ->
+            val key = algorithm.keyFrom(ByteArray(algorithm.keySize.bytes.toInt()) { 7 })
+            "names the built-in COSE algorithm by default" { key.toCoseKey().algorithm shouldBe expected }
+            "round-trips to the same key" { key.toCoseKey().toSymmetricKey() shouldBe key }
+        }
+        @OptIn(HazardousMaterials::class)
+        val unmapped = SymmetricEncryptionAlgorithm.AES_128.CBC.PLAIN.keyFrom(ByteArray(16) { 7 })
+        "rejects a key without a built-in COSE algorithm" {
+            shouldThrow<UnsupportedCryptoException> { unmapped.toCoseKey() }
+        }
+        "uses an explicitly given algorithm" {
+            unmapped.toCoseKey(algorithm = CoseAlgorithm.SymmetricEncryption.A128GCM).algorithm shouldBe
+                    CoseAlgorithm.SymmetricEncryption.A128GCM
         }
     }
 

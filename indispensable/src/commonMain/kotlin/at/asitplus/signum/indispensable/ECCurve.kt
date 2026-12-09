@@ -3,10 +3,8 @@
 package at.asitplus.signum.indispensable
 
 import at.asitplus.awesn1.*
-import at.asitplus.signum.Enumeration
 import at.asitplus.signum.Signum
 import at.asitplus.signum.UnsupportedCryptoException
-import at.asitplus.signum.providerEntries
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.misc.BitLength
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
@@ -30,7 +28,7 @@ interface ECCurve : Identifiable {
     val cofactor: Int
     val scalarLength: BitLength get() = BitLength.of(order)
 
-    companion object : Enumeration<ECCurve> {
+    companion object {
         // Getters, not stored fields: on the JVM, initializing BuiltInECCurve first initializes its superinterface
         // ECCurve (it has default methods), which constructs this companion while BuiltInECCurve's constants are
         // still null. A stored field would capture that null for the rest of the process.
@@ -41,21 +39,7 @@ interface ECCurve : Identifiable {
         init {
             Signum.installIndispensable()
         }
-
-        /** Currently known curves: built-ins plus curves contributed by registered [ECCurveProvider]s. */
-        override val entries: Set<ECCurve>
-            get() = providerEntries<ECCurveProvider, _> { curves }
-
-        fun withOid(oid: ObjectIdentifier): ECCurve = entries.find { it.oid == oid } ?:
-            throw IllegalArgumentException("No curve with OID $oid is supported")
-        fun valueOf(name: String): ECCurve = entries.find { it.name == name } ?:
-            throw IllegalArgumentException("No known curve named $name")
     }
-}
-
-/** Contributes named curves to [ECCurve.entries]. */
-interface ECCurveProvider {
-    val curves: Iterable<ECCurve>
 }
 
 internal enum class BuiltInECCurve(

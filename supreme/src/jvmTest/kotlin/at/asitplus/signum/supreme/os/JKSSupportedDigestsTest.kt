@@ -97,7 +97,7 @@ val JKSSupportedDigestsTest by matrixSuite {
         }
     }
 
-    data(ECCurve.entries, nameFn = { "An EC key on $it created with the default digests" }) - { curve ->
+    data(listOf(ECCurve.SECP_256_R_1, ECCurve.SECP_384_R_1, ECCurve.SECP_521_R_1), nameFn = { "An EC key on $it created with the default digests" }) - { curve ->
         "records only the curve's native digest in its certificate" {
             val (_, created) = ecKey(curve)
             created.attestation.certificate.jksSupportedDigests()!! shouldContainExactly setOf(curve.nativeDigest)

@@ -1,6 +1,5 @@
 package at.asitplus.signum.indispensable.cosef
 
-import at.asitplus.signum.Enumeration
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.cosef.io.decodeIntOrText
 import kotlinx.serialization.KSerializer
@@ -12,9 +11,9 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 /**
- * COSE key operation (`key_ops`), see RFC 9052 Section 7.1, Table 5. The known operations are compared by identity;
- * [entries] lists all of them. A value nobody registered (an integer outside Table 5, or a text string) decodes to an
- * [UNKNOWN] operation that keeps its [identifier].
+ * COSE key operation (`key_ops`), see RFC 9052 Section 7.1, Table 5. The known operations are compared by identity.
+ * A value outside Table 5 (an integer, or a text string) decodes to an [UNKNOWN] operation that keeps its
+ * [identifier].
  */
 @Serializable(with = CoseKeyOperationSerializer::class)
 open class CoseKeyOperation private constructor(
@@ -46,8 +45,8 @@ open class CoseKeyOperation private constructor(
     override fun toString(): String = name
 
     /**
-     * A key operation that is not in RFC 9052 Table 5, with the [identifier] it was received with. It is never part of
-     * [entries]. Equal to another [UNKNOWN] with the same [identifier], and to nothing else.
+     * A key operation that is not in RFC 9052 Table 5, with the [identifier] it was received with. Equal to another
+     * [UNKNOWN] with the same [identifier], and to nothing else.
      */
     class UNKNOWN(identifier: CoseIdentifier) : CoseKeyOperation("UNKNOWN", identifier) {
         override fun equals(other: Any?) = (other is UNKNOWN) && (identifier == other.identifier)
@@ -55,7 +54,7 @@ open class CoseKeyOperation private constructor(
         override fun toString() = "Unknown COSE key operation (identifier=$identifier)"
     }
 
-    companion object : Enumeration<CoseKeyOperation> {
+    companion object {
         val SIGN = CoseKeyOperation("SIGN", 1)
         val VERIFY = CoseKeyOperation("VERIFY", 2)
         val ENCRYPT = CoseKeyOperation("ENCRYPT", 3)
@@ -67,27 +66,20 @@ open class CoseKeyOperation private constructor(
         val MAC_CREATE = CoseKeyOperation("MAC_CREATE", 9)
         val MAC_VERIFY = CoseKeyOperation("MAC_VERIFY", 10)
 
-        override val entries: Set<CoseKeyOperation> by lazy {
-            linkedSetOf(
-                SIGN, VERIFY, ENCRYPT, DECRYPT, WRAP_KEY, UNWRAP_KEY, DERIVE_KEY, DERIVE_BITS, MAC_CREATE, MAC_VERIFY
-            )
+        /** The operation of RFC 9052 Table 5 with [identifier], or an [UNKNOWN] operation that keeps it. */
+        internal fun of(identifier: CoseIdentifier): CoseKeyOperation = when (identifier) {
+            SIGN.identifier -> SIGN
+            VERIFY.identifier -> VERIFY
+            ENCRYPT.identifier -> ENCRYPT
+            DECRYPT.identifier -> DECRYPT
+            WRAP_KEY.identifier -> WRAP_KEY
+            UNWRAP_KEY.identifier -> UNWRAP_KEY
+            DERIVE_KEY.identifier -> DERIVE_KEY
+            DERIVE_BITS.identifier -> DERIVE_BITS
+            MAC_CREATE.identifier -> MAC_CREATE
+            MAC_VERIFY.identifier -> MAC_VERIFY
+            else -> UNKNOWN(identifier)
         }
-
-        /** The operation of [entries] with [identifier], or an [UNKNOWN] operation that keeps it. */
-        internal fun of(identifier: CoseIdentifier): CoseKeyOperation =
-            entries.firstOrNull { it.identifier == identifier } ?: UNKNOWN(identifier)
-
-        @Deprecated("CoseKeyOperation is no longer an enum", ReplaceWith("entries.toTypedArray()"))
-        fun values(): Array<CoseKeyOperation> = entries.toTypedArray()
-
-        @Deprecated(
-            "CoseKeyOperation is no longer an enum",
-            ReplaceWith(
-                "entries.firstOrNull { it.name == name } ?: throw IllegalArgumentException(\"No CoseKeyOperation named \$name\")"
-            )
-        )
-        fun valueOf(name: String): CoseKeyOperation =
-            entries.firstOrNull { it.name == name } ?: throw IllegalArgumentException("No CoseKeyOperation named $name")
     }
 }
 

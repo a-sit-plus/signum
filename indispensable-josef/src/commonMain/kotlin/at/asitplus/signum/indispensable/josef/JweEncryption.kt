@@ -2,7 +2,6 @@ package at.asitplus.signum.indispensable.josef
 
 import at.asitplus.signum.indispensable.misc.BitLength
 import at.asitplus.signum.indispensable.misc.bit
-import at.asitplus.signum.Enumeration
 import at.asitplus.signum.indispensable.symmetric.*
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -30,7 +29,7 @@ class JweEncryption private constructor(
 
     override fun toString() = name
 
-    companion object : Enumeration<JweEncryption> {
+    companion object {
         /** AES GCM using a 128-bit key ([RFC 7518 Section 5.3](https://www.rfc-editor.org/rfc/rfc7518#section-5.3)). */
         val A128GCM = JweEncryption("A128GCM", "A128GCM", SymmetricEncryptionAlgorithm.AES_128.GCM)
         /** AES GCM using a 192-bit key ([RFC 7518 Section 5.3](https://www.rfc-editor.org/rfc/rfc7518#section-5.3)). */
@@ -50,20 +49,17 @@ class JweEncryption private constructor(
             "A256CBC_HS512", "A256CBC-HS512", SymmetricEncryptionAlgorithm.AES_256.CBC.HMAC.SHA_512
         )
 
-        /** The built-in content encryption algorithms ([RFC 7518 Section 5.1](https://www.rfc-editor.org/rfc/rfc7518#section-5.1)). A static set. */
-        override val entries: Set<JweEncryption> by lazy {
-            linkedSetOf(A128GCM, A192GCM, A256GCM, A128CBC_HS256, A192CBC_HS384, A256CBC_HS512)
+        /** The known content encryption algorithm with `enc` [identifier], or `null`. */
+        internal fun decodeOrNull(identifier: String): JweEncryption? = when (identifier) {
+            A128GCM.identifier -> A128GCM
+            A192GCM.identifier -> A192GCM
+            A256GCM.identifier -> A256GCM
+            A128CBC_HS256.identifier -> A128CBC_HS256
+            A192CBC_HS384.identifier -> A192CBC_HS384
+            A256CBC_HS512.identifier -> A256CBC_HS512
+            else -> null
         }
 
-        /** The values in [entries], formerly the enum's values. */
-        @Deprecated("JweEncryption is no longer an enum", ReplaceWith("entries.toTypedArray()"))
-        fun values(): Array<JweEncryption> = entries.toTypedArray()
-
-        /** The value whose [name] is [name], formerly the enum's `valueOf`. */
-        @Deprecated("JweEncryption is no longer an enum", ReplaceWith("entries.firstOrNull { it.name == name } ?: throw IllegalArgumentException(\"No JweEncryption named \" + name)"))
-        @Throws(IllegalArgumentException::class)
-        fun valueOf(name: String): JweEncryption =
-            entries.firstOrNull { it.name == name } ?: throw IllegalArgumentException("No JweEncryption named $name")
     }
 
     @Deprecated("Clumsy name", ReplaceWith("identifier"))
@@ -128,6 +124,6 @@ object JweEncryptionSerializer : KSerializer<JweEncryption?> {
 
     override fun deserialize(decoder: Decoder): JweEncryption? {
         val decoded = decoder.decodeString()
-        return JweEncryption.entries.firstOrNull { it.identifier == decoded }
+        return JweEncryption.decodeOrNull(decoded)
     }
 }

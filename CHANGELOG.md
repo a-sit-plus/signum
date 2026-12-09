@@ -22,8 +22,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       these identifiers are unknown. ML-DSA public keys convert to and from AKP JWKs and COSE keys (RFC 9964
       Section 3) through `MlDsaJwkFormat` and `MlDsaCoseKeyFormat`. The bridges are built with modulator: declare them directly, or apply the modulator Gradle plugin to get them together with both of their
       carriers.
-    * Contribute ML-DSA-65 and ML-DSA-87 to `SignatureAlgorithm.entries`. ML-DSA signature algorithms compare by
-      parameter set.
+    * ML-DSA signature algorithms compare by parameter set.
     * Accept ASN.1 `NULL` algorithm parameters like absent ones in ML-DSA signature algorithm identifiers,
       SubjectPublicKeyInfo and PKCS#8, also for JCA keys. Decoded values re-encode to the received bytes, newly
       constructed ones omit parameters, and other parameter values are rejected. Reject ML-DSA signatures of the wrong
@@ -92,19 +91,24 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Remove `JwsCompactStringSerializer` and `JwsProtectedHeaderSerializer`; add `JwsCompactRawStringSerializer`
     * Rename the `serialFormat` parameter of `getPayload` to `payloadFormat`
     * Remove `JwsHeader.publicKey`, `keyAttestationParsed` and `verifierAttestationParsed`
-    * JWK `crv` serialization supports P-256, P-384 and P-521; encoding a custom curve throws
+    * Add `JwkCurve`, the JWK `crv` value (`P256`, `P384`, `P521`, `UNKNOWN`), with `toEcCurve()`. `JsonWebKey.curve` is
+      a `JwkCurve?` instead of an `ECCurve?`, and `JsonWebKey.fromCoordinates` takes a `JwkCurve`; comparing
+      `jwk.curve` with an `ECCurve` still compiles, but is always `false`
+    * An unknown `kty` decodes to `JwkType.UNKNOWN` and an unknown `crv` to `JwkCurve.UNKNOWN`, both written back,
+      instead of `null`
+    * Replace `MessageAuthenticationCode.toJwsAlgorithm()` with `HMAC.toJwsAlgorithm()`, and
+      `SymmetricEncryptionAlgorithm.toJweKwAlgorithm()` with `toJweKwAlgorithm()` on
+      `SymmetricEncryptionAlgorithm.AES.WRAP.RFC3394` and `SymmetricEncryptionAlgorithm.AES.GCM`
+    * Merge the `SymmetricKey.toJsonWebKey` overloads into `toJsonWebKey(keyId, vararg includedOps, algorithm)`;
+      keys other than AES key wrap and AES-GCM need the `alg` as the named `algorithm` argument
     * Open the JOSE algorithm and key types: `JwsAlgorithm` and `JweAlgorithm` (with `JweAlgorithm.HPKE`, `HPKE_KE` and
       `Symmetric`) are abstract classes, `JwsAlgorithm.Signature` is an open class with a public constructor, and
       `JwsAlgorithm.Signature.EC`, `.RSA` and `JwsAlgorithm.MAC` are abstract. `when` over them is no longer exhaustive:
       add an `else` branch
     * `JweEncryption` and `JwkType` are no longer enums but classes with the same constants (and `name`) on their
-      companion. `values()` and `valueOf()` are deprecated (use `entries`); `ordinal`, `Comparable` and `EnumSet`/`EnumMap`
-      support are gone
+      companion. `entries`, `values()`, `valueOf()`, `ordinal`, `Comparable` and `EnumSet`/`EnumMap` support are gone
     * Algorithms compare by identity. `JweAlgorithm.UNKNOWN` equals another `UNKNOWN` with the same identifier, but no
       longer a known algorithm: `JweAlgorithm.UNKNOWN("A128KW") != JweAlgorithm.A128KW`
-    * `JwsAlgorithm.entries`, `JwsAlgorithm.Signature.entries` and `JsonWebAlgorithm.entries` are computed on each
-      access. `JwsAlgorithm.entries` lists the MAC algorithms first, and `JsonWebAlgorithm.entries` the MAC and JWE
-      algorithms, so that a signature provider cannot take over their identifiers
     * `SignatureAlgorithm.toJwsAlgorithm()` returns `JwsAlgorithm.Signature` and throws `UnsupportedCryptoException`
       for algorithms without a JWS identifier (e.g. ECDSA with SHA-1, a curve that does not match the digest,
       non-default RSA-PSS parameters), instead of `IllegalArgumentException`
@@ -123,11 +127,15 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       `.HPKE_KE`, `CoseKeyParams` and `CoseKeyParams.EcKeyParams` are abstract. `when` over them is no longer
       exhaustive: add an `else` branch
     * `CoseKeyType`, `CoseEllipticCurve` and `CoseKeyOperation` are no longer enums but classes with the same constants
-      (and `name`) on their companion. `values()` and `valueOf()` are deprecated (use `entries`); `ordinal`,
-      `Comparable` and `EnumSet`/`EnumMap` support are gone
-    * `CoseAlgorithm.entries`, `CoseAlgorithm.DataIntegrity.entries` and `CoseAlgorithm.Signature.entries` are computed
-      on each access and list the algorithms that are not provider-based first (`DataIntegrity.entries`: MAC algorithms
-      before signature algorithms)
+      (and `name`) on their companion. `entries`, `values()`, `valueOf()`, `ordinal`, `Comparable` and
+      `EnumSet`/`EnumMap` support are gone. `CoseEllipticCurve.toEcCurve()` returns an `ECCurve`, and
+      `keyLengthBits`, `coordinateLengthBytes` and `signatureLengthBytes` are removed
+    * Replace the general reverse mappings with mappings on the types that have a COSE identifier:
+      `HMAC.toCoseAlgorithm()`, `MessageAuthenticationCode.Truncated.toCoseAlgorithm()`,
+      `SymmetricEncryptionAlgorithm.AES.GCM.toCoseAlgorithm()`, `SymmetricEncryptionAlgorithm.ChaCha20Poly1305.toCoseAlgorithm()`
+      and `WellKnownDigest.toCoseAlgorithm()` (was `Digest.toCoseAlgorithm()`). `SymmetricKey.toCoseKey` takes the
+      `alg` as a trailing named `algorithm` argument, required for keys other than AES-GCM and ChaCha20-Poly1305
+    * Remove `ECCurve.toCoseCurve()`; `PublicKey.coseKey` sets the curve
     * `SignatureAlgorithm.toCoseAlgorithm()` throws `UnsupportedCryptoException` for RSA-PSS with non-default
       parameters, instead of mapping it to `PS256`, `PS384` or `PS512` by digest
     * Add `COSE.getSignature(algorithm, plainSignature)`, which decodes a signature value for an algorithm, like
@@ -139,7 +147,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       algorithm instance
 * Make JWS and COSE signature algorithms provider-based, so that third-party signature schemes work in JOSE and COSE:
     * Add `JwsSignatureAlgorithmProvider` (_Indispensable Josef_) and `CoseSignatureAlgorithmProvider`
-      (_Indispensable Cosef_), which contribute algorithm identifiers (`knownJwsAlgorithms`, `knownCoseAlgorithms`),
+      (_Indispensable Cosef_), which decode algorithm identifiers (`decodeFromJws(String)`, `decodeFromCose(Int)`),
       claim the identifier that signers of a `SignatureAlgorithm` emit (`encodeToJws(SignatureAlgorithm)`,
       `encodeToCose(SignatureAlgorithm)`), and parse and encode signature values. One object can implement both and
       the core ASN.1 format providers
@@ -153,19 +161,24 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       (`at.asitplus.signum.indispensable.josef`) and `Signature.coseBytes` (`at.asitplus.signum.indispensable.cosef`)
       (**breaking**). They throw `UnsupportedCryptoException` for signatures no provider encodes, such as
       `EcdsaSignature.IndefiniteLength`. ECDSA signatures are never DER-encoded or DER-decoded in JOSE and COSE
-    * Decoding an identifier yields the value of the newest provider that lists it, so a provider can shadow a
+    * Decoding an identifier yields the value of the newest provider that decodes it, so a provider can shadow a
       built-in identifier such as `ES256`. Identifiers of MAC, JWE, symmetric, hash and HPKE algorithms cannot be
       taken over. `toJwsAlgorithm()` and `toCoseAlgorithm()` resolve the same way: the newest provider claiming the
       algorithm determines the identifier, and the result is what decoding that identifier yields. A provider that
-      only lists another identifier for an existing algorithm leaves the identifier its signers emit unchanged
+      only decodes another identifier to an existing algorithm leaves the identifier its signers emit unchanged
     * `JwsSigner` and `CoseSigner` select signers for any registered signature algorithm: the header's algorithm must
-      be one of the known `entries`, and signers are matched against what decoding its identifier yields (so a shadow
+      decode to a registered signature algorithm, and signers are matched against what decoding its identifier yields (so a shadow
       of a built-in identifier applies to signing as well). The algorithm must be cryptographically equal to the
       signer's, an ECDSA key must be on a curve both algorithms admit, and an RSA key must meet the minimum size
       (`Signer.isCompatibleWith`)
 * Make JWK and COSE key conversion provider-based, so that third-party key types work in JOSE and COSE:
     * Add the AKP key type (RFC 9964 Section 3): `JwkType.AKP` with `JsonWebKey.pub`, and `CoseKeyType.AKP` with
       `CoseKeyParams.AkpParams`. Public keys only: decoding drops `priv` (label `-2`)
+    * Add the OKP key type (RFC 8037, RFC 9053 Section 7.2) as a wire format only: `JwkType.OKP` and `CoseKeyType.OKP`
+      with `CoseKeyParams.OkpParams`, with JWK and COSE Key thumbprints over `crv`, `kty` and `x`. OKP curves stay
+      `JwkCurve.UNKNOWN` and `CoseEllipticCurve.UNKNOWN`, and a provider converts the key. OKP keys no longer decode to
+      `JwkType.UNKNOWN("OKP")` and `CoseKeyType.UNKNOWN(1)`, and COSE keeps their parameters. Public keys only: decoding
+      drops `d`
     * Add the representation providers `JwkPublicKeyFormatProvider` and `CosePublicKeyFormatProvider`, with the
       built-ins `IndispensableJwkFormats` and `IndispensableCoseKeyFormats` (EC on the built-in curves, RSA), which
       `Signum.installJosef()` and `Signum.installCosef()` register. The newest provider claiming a key wins
@@ -187,7 +200,6 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       equals its decoded round trip
     * Add the COSE Key Thumbprint (RFC 9679): `CoseKey.coseKeyThumbprint()`, `CoseKey.coseKeyThumbprintUri` and
       `CoseKey.toMinimalCoseKey()`
-* COSE: `ECCurve.toCoseCurve()` throws `UnsupportedCryptoException` for curves without a COSE identifier
 * COSE: Add `CborRaw`, a read-only, byte-exact view of a single CBOR data item that retains all tags, for data of unknown structure
     * `CborRaw.deserialize()` validates the input strictly (well-formed indefinite lengths, valid UTF-8, bounded nesting); `type`, `tags`, typed accessors, `items()`, `entries()` (order and duplicates preserved), `get()` and `unwrapEmbedded()` navigate it, and `decodeAs()` hands any part to a typed serializer
     * `CborRaw.tagged()` puts a tag in front of an item, and `CborRaw.embedded()` wraps it as `24(<< … >>)` (the reverse of `unwrapEmbedded()`); both write shortest heads and leave the item unchanged, for top-level values that kotlinx-serialization cannot tag
@@ -205,10 +217,10 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * An empty byte string payload no longer decodes to `null`: `null` now means `nil` (a detached payload) only, a `ByteArray` payload is empty, and typed payloads fail to decode
 * COSE: Reject integers outside the `Int` range in header labels, content types, algorithms, key types, key operations and curves, instead of silently wrapping values above `Int.MAX_VALUE` to negative numbers or misreading the following item; under `coseCompliantSerializer` this includes integers beyond the `Long` range, which header labels and content types read as wrapped values (2^64−1 as label −1). Unknown algorithm identifiers in headers throw a `SerializationException` instead of a `NoSuchElementException`
 * COSE: `CoseKey` decodes like _Indispensable Josef_'s `JsonWebKey`, keeping what it can name and dropping what it cannot model (see "Unknown Values" in the manual):
-    * `CoseKey.type` is nullable (**breaking**): an unknown or text `kty` decodes to `null`, without key parameters, and such a key encodes without `kty`
+    * `CoseKey.type` is nullable (**breaking**): an unknown integer `kty` decodes to `CoseKeyType.UNKNOWN` and is written back, a text `kty` to `null`; such keys have no key parameters
     * An unknown or text `alg` keeps its identifier as `CoseAlgorithm.UNKNOWN` and is written back. An `alg` of another family, such as a MAC algorithm on an EC2 key, is kept instead of failing with a `ClassCastException`
     * `CoseKey.operations` is a `Set<CoseKeyOperation>` instead of an `Array` (**breaking**): duplicates merge, and unknown or text values are kept as `CoseKeyOperation.UNKNOWN` and written back
-    * An unknown or text `crv` decodes to a `null` curve
+    * An unknown integer `crv` decodes to `CoseEllipticCurve.UNKNOWN` and is written back, a text `crv` to a `null` curve
     * Unknown labels are dropped instead of rejected
     * Private key parameters are dropped and no longer modelled (**breaking**): `d` is removed from `CoseKeyParams.EcKeyParams`, `EcYByteArrayParams`, `EcYBoolParams` and `RsaParams`, without a replacement. This also removes the RSA `d` label, which was -4 instead of RFC 8230's -3
     * Decoding needs `coseCompliantSerializer`; a plain `Cbor` throws a `SerializationException` (**breaking**). Encoding works with any `Cbor`
@@ -220,11 +232,11 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * `CoseKey.fromDid` sets the DID as `kid`, as `JsonWebKey.fromDid` does
     * A key decoded before the provider of its `alg` is registered, such as an AKP key before `Signum.installCosefMlDsa()`, keeps `CoseAlgorithm.UNKNOWN`, and `toPublicKey()` throws `UnsupportedCryptoException`; decode it again after registration
 * COSE: Add `CoseIdentifier` (`int / tstr`), for algorithm and key operation identifiers and for header labels, `CoseAlgorithm.identifier` and `CoseKeyOperation.identifier`. Deprecate `CoseKeyOperation.value` and `coseValue` on the root `CoseAlgorithm`, which throw `UnsupportedCryptoException` for a text identifier; the known algorithm families keep `coseValue`
-* COSE: Add `CoseKeySet` (COSE_KeySet, RFC 9052 Section 7). A key with an unknown `kty` stays in the set with a `null` `type`, a malformed key fails the whole set, and an empty set decodes
+* COSE: Add `CoseKeySet` (COSE_KeySet, RFC 9052 Section 7). A key with an unknown `kty` stays in the set, with a `CoseKeyType.UNKNOWN` or `null` `type`, a malformed key fails the whole set, and an empty set decodes
 * COSE: `CoseKeyTypeSerializer` throws `SerializationException` instead of `IllegalArgumentException`
 * COSE: Make `CoseAlgorithm.HPKE`, `CoseAlgorithm.HPKE_KE` and their objects (`HPKE_0` … `HPKE_7`, `HPKE_0_KE` … `HPKE_7_KE`) `@Serializable` with `CoseAlgorithmSerializer`, like the other algorithm objects
 * COSE header parameters:
-    * Add `x5t` (RFC 9360) as `CoseHeader.certificateHash`, with `CoseCertificateHash`, using the new `CoseAlgorithm.Hash` (with `Digest.toCoseAlgorithm()`)
+    * Add `x5t` (RFC 9360) as `CoseHeader.certificateHash`, with `CoseCertificateHash`, using the new `CoseAlgorithm.Hash` (with `WellKnownDigest.toCoseAlgorithm()`)
     * Add `x5u` (RFC 9360) as `CoseHeader.certificateUrl`
     * Add `CWT Claims` (RFC 9597) as `CoseHeader.cwtClaims`
     * Rename `CoseHeader.criticalHeaders` to `crit`, after `JwsHeader`, and change it to a non-empty `List<CoseIdentifier>`, as defined in RFC 9052 (**breaking**)
@@ -289,20 +301,22 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * Provider selection and algorithm extensibility:
     * Try the next provider after a null result or a non-fatal failure (digest and MAC lookup stop once the input iterator has been obtained). Collect failures in lookup order on exhaustion, identify requests by type, and render opaque values using type metadata only. `UnsupportedCryptoException` opts out of coroutine stack-trace recovery, so the collected failures stay attached when it crosses coroutine boundaries.
     * Provider registration must not race with provider lookups
-    * Make `providerEntries`, which collects provider-backed `entries`, public under `@SignumInternals`
     * Route typed SPKI conversion for non-built-in EC curves through registered public-key codecs
     * Select ECDH-capable provider results for ephemeral ECDH and private-key agreement. Fall back to the built-in NIST JCA mapping when registered providers decline.
     * Add `SignatureAlgorithm.equalsCryptographically` and `cryptographicHashCode`, which ignore format-specific metadata such as an ECDSA required curve. Certificates and CSRs compare and hash their signature algorithms this way, so values signed with a curve-bound signer equal their decoded X.509 form, and decoded `TbsCertificate`s can be signed and verified with curve-bound signers and verifiers
     * Preserve unsupported PKCS#8 as byte-exact `PrivateKey.Unknown` values, and unsupported SubjectPublicKeyInfo as `PublicKey.Unknown`, instead of throwing (**breaking**)
     * Add `JavaKeyStoreOperationsProvider` (with `suspend` `createKeyPair` and `getJKSSigner`) for further key types in `JKSProvider`. JKS publishes an alias after key creation and signer resolution succeed, and concurrent creates for the alias preserve the first successful entry.
-* Provider-backed `entries` (**breaking**):
-    * Remove the `Enumerable` marker interface. `Enumeration<out T>` now means "currently known values" (built-ins plus registered providers' contributions, not exhaustive), returns `Set<T>`, and may be provider-backed. Providers that fail non-fatally while contributing `entries` are skipped
-    * Add `SignatureAlgorithm.entries`, collected from the new defaulted `Asn1SignatureAlgorithmProvider.knownAlgorithms`. `EcdsaAlgorithm.entries` and `RsaAlgorithm.entries` are views of it
-    * Add `Digest.entries`, collected from the new defaulted `Asn1DigestAlgorithmProvider.knownAlgorithms`. `WellKnownDigest.entries` keeps listing only the built-in digests
-    * Add `ECCurveProvider`. `ECCurve.entries` is provider-backed and returns `Set<ECCurve>`; `ECCurve.withOid` and `ECCurve.valueOf` search it and return `ECCurve`
-    * Remove `ECCurve.of(bits)`
+* Remove `entries` from open types (**breaking**): providers add algorithms at any time, so a list of all known values
+  cannot be complete. Decode identifiers or use the constants instead
+    * Remove `Enumerable` and `Enumeration`, and `entries` on `SignatureAlgorithm`, `EcdsaAlgorithm`, `RsaAlgorithm`,
+      `RsaAlgorithm.Parameters`, `Digest`, `ECCurve`, `MessageAuthenticationCode`, `SymmetricEncryptionAlgorithm` and
+      all JOSE and COSE identifier types. The closed built-in sets keep `entries`: `WellKnownDigest.entries` and
+      encryption `RSAPadding.entries`
+    * Remove `ECCurve.withOid`, `ECCurve.valueOf` and `ECCurve.of(bits)`; there is no public curve lookup. A curve is
+      a type of its own, carried by key representation providers
     * Remove `ECCurve.jwkName`, `ECCurveSerializer` and `ECPointSerializer`; curves and points are no longer kotlinx-serializable. `indispensable-josef` serializes the JWK `crv` member itself
-    * `BlockCipher.ModeOfOperation` no longer exposes enum-like API (`values()`, `valueOf()`, `ordinal`, `name`). Its `entries` are derived from `SymmetricEncryptionAlgorithm.entries`
+    * Make the constructors of the AES algorithm families internal; use the constants
+    * `BlockCipher.ModeOfOperation` no longer exposes enum-like API (`entries`, `values()`, `valueOf()`, `ordinal`, `name`)
 * Dependency Updates:
     * Kotlin 2.4.21
     * KmmResult 2.0.0

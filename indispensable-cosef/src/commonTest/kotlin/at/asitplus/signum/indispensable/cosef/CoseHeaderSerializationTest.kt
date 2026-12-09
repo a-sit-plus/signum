@@ -1,6 +1,7 @@
 package at.asitplus.signum.indispensable.cosef
 
 
+import at.asitplus.signum.indispensable.digest.WellKnownDigest
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.testballoon.matrix.*
 import io.kotest.assertions.throwables.shouldThrow
@@ -221,7 +222,7 @@ val CoseHeaderSerializationTest by matrixSuite {
 
     "COSE header with x5t of all hash algorithms" {
         CoseAlgorithm.Hash.entries.forEach { algorithm ->
-            algorithm.digest.toCoseAlgorithm() shouldBe algorithm
+            (algorithm.digest as WellKnownDigest).toCoseAlgorithm() shouldBe algorithm
             val header = TestCoseHeader(certificateHash = CoseCertificateHash(algorithm, byteArrayOf(1)))
             coseCompliantSerializer.decodeFromHexString<TestCoseHeader>(coseCompliantSerializer.encodeToHexString(header))
                 .certificateHash.shouldNotBeNull().algorithm shouldBe algorithm

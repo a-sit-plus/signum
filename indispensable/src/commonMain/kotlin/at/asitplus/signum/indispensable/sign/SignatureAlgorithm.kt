@@ -1,14 +1,12 @@
 package at.asitplus.signum.indispensable.sign
 
 import at.asitplus.awesn1.crypto.X509AlgorithmIdentifier
-import at.asitplus.signum.Enumeration
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.WithSourceRepresentation
 import at.asitplus.signum.indispensable.installIndispensable
-import at.asitplus.signum.providerEntries
 
 interface SignatureAlgorithm : WithSourceRepresentation {
 
@@ -47,13 +45,8 @@ interface SignatureAlgorithm : WithSourceRepresentation {
         override val preHashedSignatureFormat get() = fails
     }
 
-    companion object : Enumeration<SignatureAlgorithm> {
+    companion object {
         init { Signum.installIndispensable() }
-
-        /** Currently known signature algorithms, as contributed by registered [Asn1SignatureAlgorithmProvider]s. */
-        override val entries: Set<SignatureAlgorithm>
-            @OptIn(SignumInternals::class)
-            get() = providerEntries<Asn1SignatureAlgorithmProvider, _> { knownAlgorithms }
 
         @Deprecated(message = "Concrete algorithms migrated out of SignatureAlgorithm as part of providerization",
             replaceWith = ReplaceWith("EcdsaAlgorithm.withSHA256", "at.asitplus.signum.indispensable.sign.EcdsaAlgorithm"))
