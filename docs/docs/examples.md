@@ -7,7 +7,7 @@
     move that does not bet everything on one algorithm.
 
 Real tasks, solved end to end: a small PKI, JWTs and key rotation, post-quantum dual signatures, CWTs,
-password-protected data, and three providers of our own. Every example on this page compiles and runs in _Signum_'s test suite on every documented target, so if
+password-protected data, and five providers of our own. Every example on this page compiles and runs in _Signum_'s test suite on every documented target, so if
 it is printed here, it works. The modules each example needs are listed right below its heading.
 
 That is also why some examples end in an assertion: the test suite checks that the example does what we claim. Your
@@ -1002,6 +1002,174 @@ Signing is one more operation provider away: an `InMemoryKeysProvider` that crea
 [Bring Your Own Signature Scheme](#bring-your-own-signature-scheme). X.509 certificates signed with Ed448 also need a
 `SignatureFormatProvider`, and COSE gets the same treatment through its own providers: `CoseKey` reads and writes
 OKP keys, too.
+
+## Verify brainpoolP512r1 Certificates with Bouncy Castle
+
+!!! info "Modules"
+    This example requires _Indispensable_, _Indispensable PKIX_, _Supreme_ and Bouncy Castle
+    (`org.bouncycastle:bcprov-jdk18on`). It runs on the JVM only.
+
+Brainpool curves are common in European eID and smart-card PKIs. _Signum_'s built-in arithmetic stops at P-521, but ECDSA on
+brainpoolP512r1 is still ECDSA: the algorithm, the keys and the signatures are _Signum_'s own classes. What is missing
+is the curve, a key format that knows it, and an operation provider that verifies on it.
+
+### A Curve from Bouncy Castle
+
+Bouncy Castle knows the named curves, so one class wraps the parameters of any prime-field curve into a
+`ShortWeierstrassCurve`:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/BrainpoolCertificateExample.kt:ext-bc-curve"
+```
+
+1. A `ShortWeierstrassCurve` whose parameters come from Bouncy Castle. One class serves any named prime curve Bouncy Castle knows.
+2. The curve keeps Bouncy Castle's parameters, so that the verifier can hand them back to it.
+3. Bouncy Castle also has curves over binary fields, which are not short Weierstrass curves. _Signum_'s ECDSA keys need a prime field, so the class refuses the others.
+4. The generator is lazy: constructing a point checks it against the curve, which must be fully constructed first.
+
+The verifier works for every such curve. _Signum_ hashes the input, Bouncy Castle checks the signature:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/BrainpoolCertificateExample.kt:ext-bc-ecdsa-verifier"
+```
+
+1. A `SignatureVerifier` for ECDSA on any `BouncyCastleCurve`.
+2. The input is hashed with the algorithm's digest, by whichever digest operation provider supports it. Input that arrives hashed with that digest passes through.
+3. Bouncy Castle takes the key as a point on its own curve object, decoded from the uncompressed encoding.
+4. `ECDSASigner` checks the hash against `r` and `s`. A mismatch throws `InvalidSignature`, as with every other verifier.
+5. The operation provider claims ECDSA keys on Bouncy Castle curves and declines everything else with `null`, built-in curves included.
+6. An algorithm bound to another curve is a programming error, so this throws instead of declining.
+
+### brainpoolP512r1 and its Keys
+
+Now the curve itself, and the key format that brings it into _Signum_:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/BrainpoolCertificateExample.kt:ext-brainpool-curve"
+```
+
+1. brainpoolP512r1, the largest curve of RFC 5639, as a `BouncyCastleCurve`.
+2. Its object identifier from RFC 5639.
+3. There is no curve registry. A representation provider that decodes keys on the curve is how it reaches _Signum_ (see [Curves](extensibility.md#curves)).
+4. `id-ecPublicKey` with the curve's OID as its parameters (RFC 5480 Section 2.1.1).
+5. Decoding claims this identifier only and hands out the `BrainpoolP512r1` instance. Every other key is declined with `null`.
+
+The ECDSA verifier gets an install function of its own, because the [next example](#verify-ethereum-signatures-with-keccak-256)
+uses it on another curve:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/BrainpoolCertificateExample.kt:ext-brainpool-register"
+```
+
+1. _Supreme_ computes SHA-512 for the verifier. Installing it first also registers your verifier after its own.
+2. _Indispensable PKIX_ brings the certificate types. Then come the verifier and the key format.
+3. Both install functions are lazy and idempotent, following the `Signum.installXxx()` convention.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/BrainpoolCertificateExample.kt:ext-brainpool-register-call"
+```
+
+1. Call it once at startup, before the first certificate arrives.
+
+### Verifying the Chain
+
+In the test suite, Bouncy Castle issues a root and a leaf certificate, both on brainpoolP512r1 and signed with
+`ecdsa-with-SHA512`. _Signum_ verifies them:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/BrainpoolCertificateExample.kt:ext-brainpool-verify"
+```
+
+1. `rootDer` and `leafDer` are the certificates as received, in DER. Their keys decode through `BrainpoolKeyFormats`.
+2. Building the chain is the application's job. Here, the issuer name has to match.
+3. The root is self-signed, so `verifier()` takes algorithm and key from the certificate itself. Whether you trust the root is decided by your trust store, not by its signature.
+4. The leaf's signature, checked with the root's key. Both calls throw `InvalidSignature` if a signature does not match.
+
+This checks signatures and nothing else. Validity periods, key usage, basic constraints and revocation are up to the
+application, as for certificates on built-in curves.
+
+## Verify Ethereum Signatures with Keccak-256
+
+!!! info "Modules"
+    This example requires _Indispensable_, _Supreme_ and Bouncy Castle (`org.bouncycastle:bcprov-jdk18on`). It runs
+    on the JVM only, and it builds on the curve class and the verifier of the
+    [brainpoolP512r1 example](#verify-brainpoolp512r1-certificates-with-bouncy-castle).
+
+Ethereum wallets sign with ECDSA on secp256k1, over Keccak-256 hashes. A web application that lets users sign in with
+their wallet sends a challenge, the wallet signs it with `personal_sign` (EIP-191), and the application checks the
+signature against the account's address.
+
+### Keccak-256
+
+Keccak-256 is not SHA3-256: Ethereum uses the original Keccak, and FIPS 202 changed its padding for SHA-3. _Supreme_
+has no Keccak, so it becomes a digest of its own, with a digest operation provider that computes it:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/EthereumSignatureExample.kt:ext-keccak-digest"
+```
+
+1. Keccak-256 is a `Digest`, a semantic class. It needs no ASN.1 identifier here, so no representation provider either.
+2. Keccak-256 ingests 1088-bit blocks, as SHA3-256 does.
+3. The digest operation provider computes Keccak-256 with Bouncy Castle and declines every other digest with `null`.
+4. The input may arrive in chunks, and each goes to Bouncy Castle. Once it has started reading, a provider may no longer decline.
+
+### secp256k1
+
+The curve is a `BouncyCastleCurve` from the [brainpoolP512r1 example](#a-curve-from-bouncy-castle), and the
+signature algorithm is plain `EcdsaAlgorithm` with another digest:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/EthereumSignatureExample.kt:ext-eth-curve"
+```
+
+1. secp256k1, with its parameters from Bouncy Castle.
+2. Its object identifier from SEC 2.
+3. ECDSA over Keccak-256, bound to secp256k1. `EcdsaAlgorithm` takes any `Digest`, and the required curve makes the verifier refuse keys on any other curve.
+
+The install function reuses the ECDSA verifier and adds Keccak-256:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/EthereumSignatureExample.kt:ext-eth-register"
+```
+
+1. The verifier and _Supreme_ come from the [brainpoolP512r1 example](#verify-brainpoolp512r1-certificates-with-bouncy-castle). The verifier does not change: it asks for the algorithm's digest, and now Keccak-256 has a provider.
+2. Lazy and idempotent, like every `Signum.installXxx()`.
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/EthereumSignatureExample.kt:ext-eth-register-call"
+```
+
+1. Call it once at startup.
+
+### Verifying a Login
+
+An Ethereum address is derived from the public key, with Keccak-256 once more:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/EthereumSignatureExample.kt:ext-eth-address"
+```
+
+1. The address is the last 20 bytes of the Keccak-256 hash of the public key.
+2. The key's coordinates, x followed by y: the uncompressed encoding without its `0x04` prefix.
+3. `Keccak256.digest` goes through `BouncyCastleKeccak`. The result is in lower case, without EIP-55's checksum casing.
+
+The wallet returns the signature together with its public key, and the application knows the address the user
+claims:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/ext/EthereumSignatureExample.kt:ext-eth-login"
+```
+
+1. `publicKey` is the wallet's uncompressed key, `address` the account the user signs in with.
+2. Decoding checks that the point lies on secp256k1.
+3. The key must belong to the address, or any key would do. The comparison ignores case, so EIP-55 addresses match, but their checksum is not checked.
+4. A wallet signature is `r`, `s` and `v`. `v` only serves to recover the public key from the signature, and the key is already here.
+5. Ethereum accepts low-`s` signatures only (EIP-2), so the twin `(r, n − s)` of a valid signature is refused.
+6. EIP-191 prefixes the message with `0x19`, a fixed text and the message length in decimal.
+7. The verifier hashes with Keccak-256 and verifies with Bouncy Castle. A mismatch throws `InvalidSignature`.
+
+Most Ethereum libraries recover the key from `r`, `s` and `v` instead of receiving it. That is curve arithmetic on
+top of Bouncy Castle, not an extension of _Signum_, so we leave it out.
 
 ## Signum on the Web with cryptography-kotlin
 

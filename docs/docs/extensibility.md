@@ -716,9 +716,10 @@ The ML-DSA bridges `josef-mldsa` and `cosef-mldsa` are built this way, for algor
 
 ## Curves
 
-`ECCurve` holds named curve parameters, and `ECPoint` is a curve-specific point representation. For an external
-curve over a prime field, implement `ShortWeierstrassCurve` to use `ShortWeierstrassCurve.Point` with it. External
-curves can bring their own key formats and sign through the existing providers.
+`ECCurve` holds named curve parameters. For an external curve over a prime field, implement `ShortWeierstrassCurve`:
+`EcdsaPublicKey` holds a `ShortWeierstrassCurve.Point`, and _Signum_'s EC arithmetic works on prime fields only, so
+ECDSA over binary fields is not supported. External curves can bring their own key formats and sign through the
+existing providers.
 To construct an `EcdsaPrivateKey.WithPublicKey` on an external curve, register an `EcdsaPublicKeyDerivationProvider`;
 _Signum_ also uses the derived point to validate supplied public keys.
 

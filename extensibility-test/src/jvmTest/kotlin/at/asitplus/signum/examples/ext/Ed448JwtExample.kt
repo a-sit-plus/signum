@@ -51,6 +51,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.bouncycastle.crypto.params.Ed448PrivateKeyParameters
 import org.bouncycastle.crypto.params.Ed448PublicKeyParameters
+import org.bouncycastle.crypto.signers.Ed448Signer
 import org.bouncycastle.crypto.util.SubjectPublicKeyInfoFactory
 import java.security.MessageDigest
 import java.security.SecureRandom
