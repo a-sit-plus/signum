@@ -620,10 +620,13 @@ and `Signer.trySetupUninterruptedSigning` already were.
 
 ## Algorithms, Curves and Known Values
 
-Enums cannot grow, but providers keep adding algorithms. A list of every known value would be a snapshot that a
-provider registered a moment later makes wrong, so open types have no `entries` anymore. `Enumerable` and
-`Enumeration` are gone. Decode the identifier you received, map the algorithm you have, or compare against the
-constants you care about.
+Signum 3.x kept its algorithms, digests and curves in closed sets, each with `entries`. That worked because nothing
+outside Signum could add to them. In Signum 4, providers add algorithms, and some algorithms take parameters, so a
+list of every value cannot exist. Open types have no `entries` anymore, and `Enumerable` and `Enumeration` are gone.
+[Why Open Types Have No `entries`](#why-open-types-have-no-entries) makes the case with SHAKE256.
+
+Instead, decode the identifier you received, map the algorithm you have, or compare against the constants you care
+about.
 
 * **Breaks:** `entries`, `values()`, `valueOf()` and `ordinal` on `SignatureAlgorithm`, `SignatureAlgorithm.ECDSA`
   (now `EcdsaAlgorithm`), `SignatureAlgorithm.RSA` (now `RsaAlgorithm`), `Digest`, `ECCurve`, `MessageAuthenticationCode`,
@@ -660,6 +663,42 @@ constants you care about.
     1. `WellKnownDigest.entries` lists the built-in digests.
     2. `when` over the sealed `WellKnownDigest` is exhaustive, with type checks instead of constants. Over a `Digest`, it needs an `else` branch.
     3. Construct `EcdsaAlgorithm` directly.
+
+### Why Open Types Have No `entries`
+
+In 3.x, `entries` worked because every algorithm was one of a handful of constants. That stops working once an
+algorithm takes a parameter. SHAKE256 is the textbook case: it is an extendable-output function, so you pick the
+output length. NIST registers `id-shake256-len` (2.16.840.1.101.3.4.2.18) for it, with the output length as an
+INTEGER parameter. SHAKE256 with 256 bits of output and SHAKE256 with 384 bits are different digests, and so is every
+other length.
+
+_Signum_ has no SHAKE built in, but a provider can add; a semantic class carries the output length, and a
+representation provider maps it to and from its `AlgorithmIdentifier`:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/migration/ShakeCounterexample.kt:migration-shake"
+```
+
+1. The semantic class. The output length is a constructor argument, so every length is an instance of its own.
+2. SHAKE256 absorbs its input in blocks of 1088 bits: the 1600-bit state minus 512 bits of capacity (FIPS 202 Section 6.2).
+3. Two instances are equal when their output lengths are.
+4. The representation provider for `AlgorithmIdentifier`. It handles `id-shake256-len` and declines every other identifier with `null`.
+5. The output length travels as the INTEGER parameter, in bits, and decoding reads it back.
+6. Registration follows the `Signum.registerXxx()` convention and runs once.
+
+Now try to write `Digest.entries`. This one provider contributes more than four billion digests, one per `UInt`
+output length, and the INTEGER on the wire has no upper bound at all. Constants for a few common lengths would not
+help either: a partner who sends 384 bits gets an instance that nobody listed. ECDSA is parameterized the same way,
+since `EcdsaAlgorithm` takes a digest and a curve, and providers add both.
+
+So _Signum_ does not pretend there is a list. You decode what you receive and look at its type:
+
+```kotlin
+--8<-- "at/asitplus/signum/examples/migration/ShakeCounterexample.kt:migration-shake-decode"
+```
+
+1. Decode the identifier you received. With the provider registered, it is a `Shake256` with the length it carries.
+2. Match on the type. Only the sealed `WellKnownDigest` is a closed set, so the `else` branch takes the digests of providers you do not know about.
 
 ## Encryption, MACs, Digests and Key Derivation
 
