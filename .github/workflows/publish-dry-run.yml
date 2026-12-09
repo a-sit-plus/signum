@@ -14,8 +14,6 @@ on:
         type: string
 permissions:
   contents: read
-  pages: write
-  id-token: write
 jobs:
   build:
     runs-on: macos-latest
@@ -75,7 +73,10 @@ jobs:
               done
 
   docs:
-    # Builds the docs as the publish workflows do, without deploying them.
+    # Builds the docs as the publish workflows do, without deploying them. The called workflow requests contents: write
+    # for its deploy steps, which deploy: false skips.
+    permissions:
+      contents: write
     uses: ./.github/workflows/publish-pages-only.yml
     with:
       deploy: false

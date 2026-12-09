@@ -1,6 +1,7 @@
 name: Publish Pages
-# Builds the manual with the API docs and, unless deploy is false, deploys it to GitHub Pages. Called by the publish
-# workflows after publishing, and by the dry run without deploying.
+# Builds the manual with the API docs and, unless deploy is false, publishes it as one version of the versioned GitHub
+# Pages site (mike, on the gh-pages branch), together with the placeholder pages for URLs from before versioning.
+# Called by the publish workflows after publishing, and by the dry run without deploying.
 on:
   workflow_dispatch:
     inputs:
@@ -9,9 +10,27 @@ on:
         required: false
         default: true
         type: boolean
+      docs_version:
+        description: "Documentation version (for example, 4.0.0). Leave empty to use indispensableVersion from gradle.properties"
+        required: false
+        default: ""
+        type: string
+      latest:
+        description: "Mark this version as latest"
+        required: false
+        default: true
+        type: boolean
   workflow_call:
     inputs:
       deploy:
+        required: false
+        default: true
+        type: boolean
+      docs_version:
+        required: false
+        default: ""
+        type: string
+      latest:
         required: false
         default: true
         type: boolean
@@ -24,9 +43,7 @@ on:
         default: ""
         type: string
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 env:
   KOTLIN_VERSION_ENV: ${{ inputs.kotlin-version }}
   TESTBALLOON_VERSION_OVERRIDE: ${{ inputs.testballoon-version }}
@@ -36,6 +53,8 @@ jobs:
     name: Docs examples - pixelAVD
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    permissions:
+      contents: read
     env:
       CI: true
     steps:
@@ -46,14 +65,17 @@ jobs:
       - name: Run documentation examples on pixelAVD
         run: ./gradlew docsExamplesPixelAVDAndroidDeviceTest
 
-  build-docs:
+  docs:
     needs: android-examples
     runs-on: macos-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v6
         with:
           submodules: recursive
+          fetch-depth: 0
       - uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
@@ -64,28 +86,49 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: 3.x
-      - run: pip install 'mkdocs-material[imaging]==9.5.40'
+      - run: pip install 'mkdocs-material[imaging]==9.5.40' mike
       - name: Install imaging libraries for social cards
         run: brew install cairo freetype libffi libjpeg libpng zlib
       - name: Build the manual and API docs
         run: |
           export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib
           ./gradlew mkDocsSite -Psignum.docs.androidDeviceExamplesVerified=true
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: './docs/site'
-
-  deploy:
-    if: ${{ inputs.deploy }}
-    needs: build-docs
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Determine documentation version
+        id: version
+        run: |
+          VERSION="${{ inputs.docs_version }}"
+          if [ -z "$VERSION" ]; then
+            VERSION="$(grep '^indispensableVersion=' gradle.properties | cut -d= -f2)"
+          fi
+          if [ -z "$VERSION" ]; then
+            echo "Could not determine the documentation version" >&2
+            exit 1
+          fi
+          echo "docs_version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Publish versioned documentation
+        if: ${{ inputs.deploy }}
+        run: |
+          git config user.name "asitplus"
+          git config user.email "plus@a-sit.at"
+          # gh-pages does not exist before the first mike deployment
+          git fetch origin gh-pages:gh-pages || echo "No gh-pages branch yet; mike creates it"
+          export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib
+          cd docs
+          mike deploy --push --update-aliases "${{ steps.version.outputs.docs_version }}" ${{ inputs.latest && 'latest' || '' }}
+          if ${{ inputs.latest }}; then mike set-default --push latest; fi
+      - name: Publish the placeholder pages to the root of gh-pages
+        if: ${{ inputs.deploy }}
+        run: |
+          # docs/legacy-urls holds one page per manual page of the Signum 3.x site, which lived at the root before
+          # versioning, and a 404.html for all other paths. mike only touches its version folders, versions.json and the
+          # root index.html, so these files stay put; after the first run, this step finds nothing to commit.
+          git worktree add "$RUNNER_TEMP/gh-pages" gh-pages
+          cp -R docs/legacy-urls/. "$RUNNER_TEMP/gh-pages/"
+          cd "$RUNNER_TEMP/gh-pages"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Placeholder pages unchanged"
+          else
+            git commit -m "Update placeholder pages for URLs from before versioning"
+            git push origin gh-pages
+          fi

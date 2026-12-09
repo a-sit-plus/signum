@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Indispensable Cosef has moved - Signum</title>
+  <link rel="icon" href="/signum/latest/assets/schloss.svg">
+  <style>
+@font-face { font-family: 'Play'; src: url('/signum/legacy-assets/Play-Regular-latin.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Play'; src: url('/signum/legacy-assets/Play-Bold-latin.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+:root {
+  --teal: #005b79; --teal-light: #0a86ab; --cyan: #54c9e3; --bg: #0c1217; --surface: #141c23; --line: #1f2a33;
+  --text: #eef3f7; --muted: #8c9aa6; --radius: .45rem;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--text); }
+body {
+  margin: 0; font: 16px/1.6 "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+  display: flex; justify-content: center; padding: 3rem 1rem 4rem;
+}
+main { width: 100%; max-width: 44rem; }
+a { color: var(--cyan); }
+a:hover { color: var(--text); }
+code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .9em; background: var(--surface); padding: .1em .3em; border-radius: .25rem; }
+.logo { display: block; margin-bottom: 2.5rem; }
+.logo img { width: min(22rem, 70%); height: auto; }
+.kicker { font-family: "Play", sans-serif; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-size: .8rem; margin: 0 0 .4rem; }
+h1 { font-family: "Play", sans-serif; font-weight: 700; font-size: 2rem; line-height: 1.2; margin: 0 0 1.2rem; }
+h2 { font-family: "Play", sans-serif; font-size: 1.15rem; margin: 0 0 .5rem; }
+.lead { font-size: 1.15rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: 2rem 0; }
+.btn {
+  display: inline-block; padding: .6rem 1.1rem; border-radius: var(--radius); border: 1px solid var(--teal-light);
+  color: var(--text); text-decoration: none; font-family: "Play", sans-serif;
+}
+.btn:hover { border-color: var(--cyan); color: var(--text); }
+.btn.primary { background: var(--teal); border-color: var(--teal); }
+.btn.primary:hover { background: var(--teal-light); }
+.archive { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.2rem; color: var(--muted); }
+.archive p { margin: 0; }
+.archive a { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <a class="logo" href="/signum/"><img src="/signum/legacy-assets/signum-4.png" alt="Signum 4"></a>
+  <p class="kicker">Signum's documentation is now versioned</p>
+  <h1>Indispensable Cosef has moved</h1>
+  <p class="lead">This address used to hold the Signum 3.x documentation for Indispensable Cosef. Signum 4 has since been released, and
+    Signum 3.x no longer receives updates.</p>
+  <p>Indispensable Cosef was rebuilt for Signum 4, on the same design as Indispensable Josef. It adds <code>CborRaw</code> for CBOR of unknown structure and a serializer that keeps embedded raw values byte-exact, and signature algorithms and keys come from providers, which is how ML-DSA reaches COSE.</p>
+  <div class="actions">
+    <a class="btn primary" href="/signum/latest/announcement/">Signum 4 release announcement</a>
+    <a class="btn" href="/signum/latest/migration/#cose-indispensable-cosef">Migration guide</a>
+    <a class="btn" href="/signum/latest/indispensable-cosef/">Latest Indispensable Cosef docs</a>
+  </div>
+  <aside class="archive">
+    <h2>Still on Signum 3.x?</h2>
+    <p>The page is archived, unchanged, at <a data-keep-hash href="/signum/3.26.0/indispensable-cosef/">3.26.0/indispensable-cosef/</a>. All fixes,
+      security fixes included, go into Signum 4 only, so plan your upgrade.</p>
+  </aside>
+
+<script>
+  for (const a of document.querySelectorAll("a[data-keep-hash]")) a.href += location.hash;
+</script></main>
+</body>
+</html>
