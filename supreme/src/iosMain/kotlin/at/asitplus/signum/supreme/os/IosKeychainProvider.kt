@@ -510,6 +510,13 @@ interface IosKeychainOperationsProvider {
         fun CFDictionaryInitScope.initTopLevelDictionary()
         fun CFDictionaryInitScope.initPrivateKeyDictionary()
         fun GetAlgSpecificMetadata(): JsonElement?
+
+        /**
+         * The purposes the key may be used for. Supreme persists them with the key and enforces them itself; they are
+         * not passed to the Keychain, so do not add `kSecAttrCan*` attributes to the dictionaries: earlier releases never sent
+         * them, and Secure Enclave key generation has been seen to fail with `errSecParam` since they were added.
+         */
+        fun GetKeyPurposes(): IosKeyPurposes
     }
 
     /**
@@ -530,7 +537,7 @@ interface IosKeychainOperationsProvider {
      * - kSecAttrAccessControl (to enable access control)
      */
     context (scope: MemScope)
-    fun makeKeyAttributes(alias: String, config: IosSigningKeyConfiguration): Pair<CFMutableDictionaryRef, JsonElement?>? {
+    fun makeKeyAttributes(alias: String, config: IosSigningKeyConfiguration): IosKeyAttributes? {
         val bundle = getOperationsBundle(config) ?: return null
         return createCFDictionary {
             kSecAttrTokenID mapsTo "placeholder" // will be set in generate()
@@ -547,7 +554,7 @@ interface IosKeychainOperationsProvider {
                 kSecAttrIsPermanent to true,
                 kSecAttrApplicationTag to KeychainTags.PUBLIC_KEYS
             )
-        }.let { Pair(it, bundle.GetAlgSpecificMetadata()) }
+        }.let { IosKeyAttributes(it, bundle.GetAlgSpecificMetadata(), bundle.GetKeyPurposes()) }
     }
 
     /**
@@ -591,6 +598,29 @@ class IosOpaqueKey(
     val allowDecryption: Boolean = false,
 )
 
+/**
+ * The purposes of a key generated through an [IosKeychainOperationsProvider.OperationsBundle].
+ * Supreme persists them with the key and enforces them in software, as the Keychain is not told about them.
+ */
+data class IosKeyPurposes(
+    /** Whether the key may be used for signing. */
+    val signing: Boolean = true,
+    /** Whether the key may be used for key agreement. */
+    val keyAgreement: Boolean = false,
+    /** Whether the key may be used for decryption. */
+    val decryption: Boolean = false,
+)
+
+/** The result of [IosKeychainOperationsProvider.makeKeyAttributes]. */
+class IosKeyAttributes(
+    /** The dictionary passed to [SecKeyGeneratePair]. */
+    val dictionary: CFMutableDictionaryRef,
+    /** Algorithm-specific metadata to persist with the key. */
+    val algSpecificMetadata: JsonElement?,
+    /** The purposes to persist with the key and enforce. */
+    val purposes: IosKeyPurposes,
+)
+
 /** Built-in [IosKeychainOperationsProvider]: handles EC keys on built-in curves and RSA keys as SecKeys. */
 object SupremeIosKeychainOperationsProvider: IosKeychainOperationsProvider {
     private class ECDSAOps(val config: PlatformSigningKeyConfigurationBase.ECConfiguration) : IosKeychainOperationsProvider.OperationsBundle {
@@ -599,12 +629,12 @@ object SupremeIosKeychainOperationsProvider: IosKeychainOperationsProvider {
             kSecAttrKeySizeInBits mapsTo config.curve.requireBuiltIn().coordinateLength.bits.toInt()
         }
 
-        override fun CFDictionaryInitScope.initPrivateKeyDictionary() {
-            kSecAttrCanSign mapsTo config.purposes.v.signing
-            kSecAttrCanDecrypt mapsTo false
-            kSecAttrCanUnwrap mapsTo false
-            kSecAttrCanDerive mapsTo config.purposes.v.keyAgreement
-        }
+        override fun CFDictionaryInitScope.initPrivateKeyDictionary() {}
+
+        override fun GetKeyPurposes() = IosKeyPurposes(
+            signing = config.purposes.v.signing,
+            keyAgreement = config.purposes.v.keyAgreement,
+        )
 
         override fun GetAlgSpecificMetadata() =
             Json.encodeToJsonElement(IosKeyAlgSpecificMetadata.ECDSA(config.digests.filterIsInstance<WellKnownDigest>().toSet()))
@@ -616,12 +646,12 @@ object SupremeIosKeychainOperationsProvider: IosKeychainOperationsProvider {
             kSecAttrKeySizeInBits mapsTo config.bits
         }
 
-        override fun CFDictionaryInitScope.initPrivateKeyDictionary() {
-            kSecAttrCanSign mapsTo config.purposes.v.signing
-            kSecAttrCanDecrypt mapsTo config.purposes.v.decrypting
-            kSecAttrCanUnwrap mapsTo config.purposes.v.decrypting // TODO: expose this separately?
-            kSecAttrCanDerive mapsTo false
-        }
+        override fun CFDictionaryInitScope.initPrivateKeyDictionary() {}
+
+        override fun GetKeyPurposes() = IosKeyPurposes(
+            signing = config.purposes.v.signing,
+            decryption = config.purposes.v.decrypting,
+        )
 
         override fun GetAlgSpecificMetadata() =
             Json.encodeToJsonElement(IosKeyAlgSpecificMetadata.RSA(config.digests.filterIsInstance<WellKnownDigest>().toSet(), config.paddings))
@@ -907,14 +937,11 @@ object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfigu
                     opaqueFailure?.let(failure::addSuppressed)
                     throw failure
                 }
-                val attr = attributes.first
-                algSpecificMetadata = attributes.second
-
-                attr.get<CFDictionaryRef>(kSecPrivateKeyAttrs).value.let { privateAttrs ->
-                    allowSigning = privateAttrs.getAndTake<Boolean?>(kSecAttrCanSign) ?: true
-                    allowDecryption = privateAttrs.getAndTake<Boolean?>(kSecAttrCanDecrypt) ?: true
-                    allowKeyAgreement = privateAttrs.getAndTake<Boolean?>(kSecAttrCanDerive) ?: true
-                }
+                val attr = attributes.dictionary
+                algSpecificMetadata = attributes.algSpecificMetadata
+                allowSigning = attributes.purposes.signing
+                allowDecryption = attributes.purposes.decryption
+                allowKeyAgreement = attributes.purposes.keyAgreement
 
                 data class KeyPair(val public: OwnedCFValue<SecKeyRef>, val private: OwnedCFValue<SecKeyRef>)
                 fun generate(useSecureEnclave: Boolean): KeyPair {

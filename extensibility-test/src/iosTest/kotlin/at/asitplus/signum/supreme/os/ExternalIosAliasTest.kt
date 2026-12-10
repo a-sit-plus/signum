@@ -72,11 +72,9 @@ private object ExternalSha224Provider :
                 kSecAttrKeySizeInBits mapsTo 256
             }
 
-            override fun CFDictionaryInitScope.initPrivateKeyDictionary() {
-                kSecAttrCanSign mapsTo options.allowSigning
-                kSecAttrCanDecrypt mapsTo false
-                kSecAttrCanDerive mapsTo false
-            }
+            override fun CFDictionaryInitScope.initPrivateKeyDictionary() {}
+
+            override fun GetKeyPurposes() = IosKeyPurposes(signing = options.allowSigning)
 
             override fun GetAlgSpecificMetadata() = algorithmMetadata
         }
