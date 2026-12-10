@@ -73,7 +73,9 @@ import java.util.Date
         override val scalarCreator = ModularBigInteger.creatorForModulo(order)
         override val a = coordinateCreator.fromBigInteger(parameters.curve.a.toBigInteger().toSignum())
         override val b = coordinateCreator.fromBigInteger(parameters.curve.b.toBigInteger().toSignum())
-    /* (4)! */ override val generator by lazy {
+    /* (4)! */ override fun isInSubgroupAssumingOnCurve(x: ModularBigInteger, y: ModularBigInteger) =
+            parameters.curve.createPoint(x.residue.toJavaBigInteger(), y.residue.toJavaBigInteger()).isValid
+    /* (5)! */ override val generator by lazy {
             val g = parameters.g.normalize()
             ShortWeierstrassCurve.Point.fromXY(this, g.affineXCoord.toBigInteger().toSignum(), g.affineYCoord.toBigInteger().toSignum())
         }

@@ -110,6 +110,7 @@ class RsaPublicKey(
  */
 @SerialName("EC")
 class EcdsaPublicKey(
+    /** Like every [Point], [publicPoint] lies in the prime-order subgroup of its curve. */
     val publicPoint: Point.Normalized,
     // TODO: remove this once COSE/JOSE are source formats
     val preferCompressedRepresentation: Boolean,

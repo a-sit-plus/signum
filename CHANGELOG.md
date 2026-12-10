@@ -179,6 +179,8 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
   Enable `-Xreturn-value-checker=check` to get warnings for ignored results
 * `Base64Strict` and `Base64UrlStrict` reject whitespace (**breaking**)
 * Extend the provider contracts for custom curves, ECDH, verification and external encryption algorithms
+    * Every `ShortWeierstrassCurve.Point` lies in the curve's prime-order subgroup: the point factories check the curve
+      equation, then the new `ShortWeierstrassCurve.isInSubgroupAssumingOnCurve` (for cofactor 1, return `true`)
 * Reshape the core data types (**breaking**):
     * Rename `CryptoPublicKey` -> `PublicKey`, `CryptoPrivateKey` -> `PrivateKey` and `CryptoSignature` -> `Signature`,
       with deprecated type aliases to ease migration. They are interfaces with `Ecdsa…` and `Rsa…` implementations
