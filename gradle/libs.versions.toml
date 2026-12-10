@@ -1,6 +1,6 @@
 [versions]
 kotlin = "2.4.21"
-agp = "9.1.1"
+agp = "9.5.3"
 #core = "1.5.0"
 kotlinxIoCore = "0.9.3"
 multibase = "1.4.1"

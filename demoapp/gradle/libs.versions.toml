@@ -3,7 +3,7 @@
 biometric = "1.2.0-alpha05"
 kotlin = "2.4.21"
 compose = "1.9.3"
-agp = "9.1.1"
+agp = "9.5.3"
 androidx-appcompat = "1.7.0"
 androidx-activityCompose = "1.9.1"
 compose-uitooling = "1.7.7"
