@@ -285,6 +285,7 @@ in `at.asitplus.signum.indispensable.sign`. Here are the most common renames sid
     | `ECCurve.cofactor: Int` | `ECCurve.cofactor: BigInteger`, so that large cofactors (e.g. of BLS12-381) fit. Compare with `BigInteger.ONE` instead of `1` | Breaks |
     | `ECPoint` sealed class and its nested point classes | `ShortWeierstrassCurve.Point`. `ECPoint` itself is removed | Breaks |
     | `ECPoint` arithmetic receivers | Same operations on `ShortWeierstrassCurve.Point` | Breaks |
+    | `RFC9380.map_to_curve_simple_swu(curve)` returning an `ECPoint` | Returns `RFC9380.AffineCoordinates` (`x`, `y`), since `map_to_curve` output need not lie in the prime-order subgroup. The hash-to-curve suites still return points | Breaks |
     | `AsymmetricEncryptionAlgorithm` and encryption `RSAPadding` | Same names. Provider-defined algorithms can implement `AsymmetricEncryptionAlgorithm`, and encryption `RSAPadding.entries`, a closed set, returns a `Set` | Compiles |
     | Attestation certificate chains and public keys using the old types | `Certificate` and `PublicKey`. The iOS client data uses a custom versioned serializer | Breaks |
     | `CryptoException` | `UnsupportedCryptoException` and `CryptoOperationFailed`, with standard exception superclasses | Breaks |

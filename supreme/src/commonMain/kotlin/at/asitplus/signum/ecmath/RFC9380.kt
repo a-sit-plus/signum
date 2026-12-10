@@ -20,8 +20,9 @@ import kotlin.jvm.JvmInline
 import kotlin.native.HiddenFromObjC
 
 private typealias HashToFieldFn = suspend (msg: Sequence<ByteArray>, count: Int) -> Array<ModularBigInteger>
-private typealias MapToCurveFn = (ModularBigInteger) -> Point
-private typealias ClearCofactorFn = (Point) -> Point
+private typealias MapToCurveFn = (ModularBigInteger) -> RFC9380.AffineCoordinates
+/** RFC 9380 clear_cofactor: maps a point on the curve to a [Point] in its prime-order subgroup. Suite-specific (h_eff). */
+private typealias ClearCofactorFn = (RFC9380.AffineCoordinates) -> Point
 private typealias ExpandMessageFn = suspend (msg: Sequence<ByteArray>, domain: ByteArray, lenInBytes: Int) -> Buffer
 
 /** RFC 9380 8.2ff */
@@ -63,8 +64,12 @@ private inline val ECCurve.L get(): Int {
 fun ECCurve.randomScalar(L: Int = this.L) = CryptoRand.Default.nextBytes(ByteArray(L))
     .let { BigInteger.fromByteArray(it, Sign.POSITIVE).toModularBigInteger(this.order) }
 
-@Suppress("NOTHING_TO_INLINE")
-private inline fun clearCofactorTrivial(p: Point) = p.curve.cofactor * p
+/** clear_cofactor as multiplication by the curve's cofactor (h_eff = h, RFC 9380 Section 7). */
+private fun clearCofactorTrivial(curve: ShortWeierstrassCurve): ClearCofactorFn {
+    // Cofactor 1 only for built-ins: then every point on the curve is a valid Point, and multiplying by 1 is a no-op.
+    require(curve.cofactor == BigInteger.ONE) { "Trivial cofactor clearing requires cofactor 1, but $curve has ${curve.cofactor}" }
+    return { c -> Point.fromXY(curve, c.x, c.y) }
+}
 
 private infix fun ByteArray.xor(other: ByteArray): ByteArray {
     check(this.size == other.size)
@@ -190,7 +195,7 @@ private inline fun mapToCurveSimplifiedSWUWeierstrassABNonZero(curve: ShortWeier
 /* 23.*/val e1 = sgn0ForPrimeFields(u) == sgn0ForPrimeFields(y)
 /* 24.*/  y = CMOV(-y, y, e1)
 /* 25.*/  x = x / tv4
-        /* return */ Point.fromXY(curve, x, y)
+        /* return */ RFC9380.AffineCoordinates(x, y)
     }
 }
 
@@ -213,15 +218,27 @@ RFC9380.HashToEllipticCurve { msg: Sequence<ByteArray> ->
     val u = htf(msg, 2)
     val Q0 = mtc(u[0])
     val Q1 = mtc(u[1])
-    val R = Q0 + Q1
-    val P = ccf(R)
+    /* clear_cofactor(Q0 + Q1) = clear_cofactor(Q0) + clear_cofactor(Q1), since clearing is a scalar multiplication.
+     * Clearing first keeps Q0 and Q1 as coordinates, as they need not lie in the prime-order subgroup. */
+    val P = ccf(Q0) + ccf(Q1)
     /*return*/ P
 }
 
 @Suppress("NOTHING_TO_INLINE")
 private inline fun <T> CMOV(a: T, b: T, c: Boolean) = if (c) b else a
 
+/**
+ * Hashing to elliptic curves and scalars per RFC 9380, for the built-in curves only.
+ * Assumes curves over prime fields.
+ */
 object RFC9380 {
+    /**
+     * Affine coordinates of a point on a [ShortWeierstrassCurve] (over its prime field), as returned by
+     * [map_to_curve_simple_swu]. Unlike a [Point], the point need not lie in the prime-order subgroup;
+     * the suites map it there with clear_cofactor.
+     */
+    class AffineCoordinates(val x: ModularBigInteger, val y: ModularBigInteger)
+
     @JvmInline
     value class HashToECScalar(private val fn: HashToFieldFn) {
         suspend operator fun invoke(data: Sequence<ByteArray>) = fn(data, 1)[0]
@@ -261,7 +278,12 @@ object RFC9380 {
     fun expand_message_xmd(digest: Digest) =
         expandMessageXMD(digest)
 
-    /** the map_to_curve_simple_swu function as specified in RFC9380 */
+    /**
+     * the map_to_curve_simple_swu function as specified in RFC9380.
+     *
+     * Returns [AffineCoordinates] rather than a [Point]: the mapped point need not lie in the prime-order subgroup
+     * until clear_cofactor maps it there.
+     */
     fun map_to_curve_simple_swu(curve: ECCurve): MapToCurveFn =
         mapToCurveSimplifiedSWUWeierstrassABNonZero(curve.requireBuiltIn())
 
@@ -274,7 +296,7 @@ object RFC9380 {
         hashToCurveComposition(
             hashToFieldRFC9380ForPrimeField(expandMessageXMD(Digest.SHA256), ECCurve.SECP_256_R_1, domain),
             mapToCurveSimplifiedSWUWeierstrassABNonZero(ECCurve.SECP_256_R_1),
-            ::clearCofactorTrivial)
+            clearCofactorTrivial(ECCurve.SECP_256_R_1))
 
     /** The P256_XMD:SHA-256_SSWU_NU_ suite as defined in RFC9380;
      *   Usage: `suite(dst)(input)`
@@ -285,7 +307,7 @@ object RFC9380 {
         encodeToCurveComposition(
             hashToFieldRFC9380ForPrimeField(expandMessageXMD(Digest.SHA256), ECCurve.SECP_256_R_1, domain),
             mapToCurveSimplifiedSWUWeierstrassABNonZero(ECCurve.SECP_256_R_1),
-            ::clearCofactorTrivial)
+            clearCofactorTrivial(ECCurve.SECP_256_R_1))
 
     /** The P384_XMD:SHA-384_SSWU_RO_ suite as defined in RFC9380;
      *   Usage: `suite(dst)(input)`
@@ -296,7 +318,7 @@ object RFC9380 {
         hashToCurveComposition(
             hashToFieldRFC9380ForPrimeField(expandMessageXMD(Digest.SHA384), ECCurve.SECP_384_R_1, domain),
             mapToCurveSimplifiedSWUWeierstrassABNonZero(ECCurve.SECP_384_R_1),
-            ::clearCofactorTrivial)
+            clearCofactorTrivial(ECCurve.SECP_384_R_1))
 
     /** The P384_XMD:SHA-384_SSWU_NU_ suite as defined in RFC9380;
      *   Usage: `suite(dst)(input)`
@@ -307,7 +329,7 @@ object RFC9380 {
         encodeToCurveComposition(
             hashToFieldRFC9380ForPrimeField(expandMessageXMD(Digest.SHA384), ECCurve.SECP_384_R_1, domain),
             mapToCurveSimplifiedSWUWeierstrassABNonZero(ECCurve.SECP_384_R_1),
-            ::clearCofactorTrivial)
+            clearCofactorTrivial(ECCurve.SECP_384_R_1))
 
     /** The P521_XMD:SHA-512_SSWU_RO_ suite as defined in RFC9380;
      *   Usage: `suite(dst)(input)`
@@ -318,7 +340,7 @@ object RFC9380 {
         hashToCurveComposition(
             hashToFieldRFC9380ForPrimeField(expandMessageXMD(Digest.SHA512), ECCurve.SECP_521_R_1, domain),
             mapToCurveSimplifiedSWUWeierstrassABNonZero(ECCurve.SECP_521_R_1),
-            ::clearCofactorTrivial)
+            clearCofactorTrivial(ECCurve.SECP_521_R_1))
 
     /** The P521_XMD:SHA-512_SSWU_NU_ suite as defined in RFC9380;
      *   Usage: `suite(dst)(input)`
@@ -329,7 +351,7 @@ object RFC9380 {
         encodeToCurveComposition(
             hashToFieldRFC9380ForPrimeField(expandMessageXMD(Digest.SHA512), ECCurve.SECP_521_R_1, domain),
             mapToCurveSimplifiedSWUWeierstrassABNonZero(ECCurve.SECP_521_R_1),
-            ::clearCofactorTrivial)
+            clearCofactorTrivial(ECCurve.SECP_521_R_1))
 }
 
 /** Obtains a suitable secure hash-to-scalar function as defined in [RFC9380].
