@@ -196,6 +196,8 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       interface with `WellKnownDigest` for the built-ins
     * `ECCurve` is an interface; `ShortWeierstrassCurve.Point` replaces `ECPoint`
     * `ECCurve.cofactor` is a `BigInteger`, so that large cofactors (e.g. BLS12-381) fit
+    * `RFC9380.map_to_curve_simple_swu` returns `RFC9380.AffineCoordinates`, since its output need not lie in the
+      prime-order subgroup
     * `SymmetricEncryptionAlgorithm`, `SymmetricKey` and `SealedBox` lose type parameters, and `KeyType` is removed,
       from [#401](https://github.com/a-sit-plus/signum/pull/401) (thanks to [@kyay10](https://github.com/kyay10))
     * Remove `CryptoException`; `UnsupportedCryptoException` extends `UnsupportedOperationException`,

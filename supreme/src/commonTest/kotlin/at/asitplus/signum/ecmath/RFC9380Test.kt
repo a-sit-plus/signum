@@ -711,13 +711,13 @@ Q.y     = 0068889ea2e1442245fe42bfda9e58266828c0263119f35a61631a
                 test("map_to_curve"){
                     val mtc = RFC9380.map_to_curve_simple_swu(suiteInfo.curve)
                     val u0 = BigInteger.parseString(test.u0, 16).toModularBigInteger(suiteInfo.curve.modulus)
-                    val Q0 = mtc(u0).normalize()
+                    val Q0 = mtc(u0)
                     Q0.x.toString(16).padStart(test.Q0x.length, '0') shouldBe test.Q0x
                     Q0.y.toString(16).padStart(test.Q0y.length, '0') shouldBe test.Q0y
                     if (test.u1 != null) {
                         test.Q1x.shouldNotBeNull(); test.Q1y.shouldNotBeNull()
                         val u1 = BigInteger.parseString(test.u1, 16).toModularBigInteger(suiteInfo.curve.modulus)
-                        val Q1 = mtc(u1).normalize()
+                        val Q1 = mtc(u1)
                         Q1.x.toString(16).padStart(test.Q1x.length, '0') shouldBe test.Q1x
                         Q1.y.toString(16).padStart(test.Q1y.length, '0') shouldBe test.Q1y
                     }
