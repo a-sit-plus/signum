@@ -282,6 +282,7 @@ in `at.asitplus.signum.indispensable.sign`. Here are the most common renames sid
     | `ECCurve.withOid(oid)` | Removed: _Signum_ has no public curve lookup. Decode the key instead (`PublicKey.fromAsn1`), which yields its curve | Breaks |
     | `ECCurve.of(bits)` | Removed. Pick the constant with the `scalarLength` you need | Breaks |
     | `ECCurve.jwkName` | `JwkCurve` in _Indispensable Josef_, the JWK `crv` value (`JwkCurve.P256` and its siblings) | Breaks |
+    | `ECCurve.cofactor: Int` | `ECCurve.cofactor: BigInteger`, so that large cofactors (e.g. of BLS12-381) fit. Compare with `BigInteger.ONE` instead of `1` | Breaks |
     | `ECPoint` sealed class and its nested point classes | `ShortWeierstrassCurve.Point`. `ECPoint` itself is removed | Breaks |
     | `ECPoint` arithmetic receivers | Same operations on `ShortWeierstrassCurve.Point` | Breaks |
     | `AsymmetricEncryptionAlgorithm` and encryption `RSAPadding` | Same names. Provider-defined algorithms can implement `AsymmetricEncryptionAlgorithm`, and encryption `RSAPadding.entries`, a closed set, returns a `Set` | Compiles |

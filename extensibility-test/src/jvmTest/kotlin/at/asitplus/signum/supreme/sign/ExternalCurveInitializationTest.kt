@@ -196,7 +196,7 @@ private enum class ExternalCurve : ShortWeierstrassCurve {
     override val oid = brainpoolOid
     override val modulus = parameters.curve.field.characteristic.toCurveInteger()
     override val order = parameters.n.toCurveInteger()
-    override val cofactor = parameters.h.intValueExact()
+    override val cofactor = parameters.h.toCurveInteger()
     override val coordinateCreator = ModularBigInteger.creatorForModulo(modulus)
     override val scalarCreator by lazy { ModularBigInteger.creatorForModulo(order) }
     override val a = coordinateCreator.fromBigInteger(parameters.curve.a.toBigInteger().toCurveInteger())

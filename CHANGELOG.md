@@ -195,6 +195,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * `Digest`, `HMAC`, `HKDF` and `PBKDF2` are no longer enums; their constants still compile. `Digest` is an
       interface with `WellKnownDigest` for the built-ins
     * `ECCurve` is an interface; `ShortWeierstrassCurve.Point` replaces `ECPoint`
+    * `ECCurve.cofactor` is a `BigInteger`, so that large cofactors (e.g. BLS12-381) fit
     * `SymmetricEncryptionAlgorithm`, `SymmetricKey` and `SealedBox` lose type parameters, and `KeyType` is removed,
       from [#401](https://github.com/a-sit-plus/signum/pull/401) (thanks to [@kyay10](https://github.com/kyay10))
     * Remove `CryptoException`; `UnsupportedCryptoException` extends `UnsupportedOperationException`,
