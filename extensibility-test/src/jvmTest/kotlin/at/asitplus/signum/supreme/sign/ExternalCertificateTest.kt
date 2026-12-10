@@ -246,6 +246,7 @@ private val brainpool = object : ShortWeierstrassCurve {
     override val scalarCreator by lazy { ModularBigInteger.creatorForModulo(order) }
     override val a = coordinateCreator.fromBigInteger(parameters.curve.a.toBigInteger().toSignumInteger())
     override val b = coordinateCreator.fromBigInteger(parameters.curve.b.toBigInteger().toSignumInteger())
+    override fun isInSubgroupAssumingOnCurve(x: ModularBigInteger, y: ModularBigInteger) = true // cofactor 1
     override val generator by lazy {
         val point = parameters.g.normalize()
         ShortWeierstrassCurve.Point.fromXY(this, point.affineXCoord.toBigInteger().toSignumInteger(), point.affineYCoord.toBigInteger().toSignumInteger())

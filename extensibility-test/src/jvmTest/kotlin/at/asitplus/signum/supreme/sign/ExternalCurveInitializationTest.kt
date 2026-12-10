@@ -201,6 +201,7 @@ private enum class ExternalCurve : ShortWeierstrassCurve {
     override val scalarCreator by lazy { ModularBigInteger.creatorForModulo(order) }
     override val a = coordinateCreator.fromBigInteger(parameters.curve.a.toBigInteger().toCurveInteger())
     override val b = coordinateCreator.fromBigInteger(parameters.curve.b.toBigInteger().toCurveInteger())
+    override fun isInSubgroupAssumingOnCurve(x: ModularBigInteger, y: ModularBigInteger) = true // cofactor 1
     override val generator by lazy {
         val point = parameters.g.normalize()
         ShortWeierstrassCurve.Point.fromXY(

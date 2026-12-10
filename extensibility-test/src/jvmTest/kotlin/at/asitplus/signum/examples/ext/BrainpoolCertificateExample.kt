@@ -73,7 +73,9 @@ import java.util.Date
         override val scalarCreator = ModularBigInteger.creatorForModulo(order)
         override val a = coordinateCreator.fromBigInteger(parameters.curve.a.toBigInteger().toSignum())
         override val b = coordinateCreator.fromBigInteger(parameters.curve.b.toBigInteger().toSignum())
-    /* (4)! */ override val generator by lazy {
+    /* (4)! */ override fun isInSubgroupAssumingOnCurve(x: ModularBigInteger, y: ModularBigInteger) =
+            parameters.curve.createPoint(x.residue.toJavaBigInteger(), y.residue.toJavaBigInteger()).isValid
+    /* (5)! */ override val generator by lazy {
             val g = parameters.g.normalize()
             ShortWeierstrassCurve.Point.fromXY(this, g.affineXCoord.toBigInteger().toSignum(), g.affineYCoord.toBigInteger().toSignum())
         }
@@ -186,6 +188,27 @@ val BrainpoolCertificateExample by matrixSuite(matrixConfig { execution = Execut
         "is refused, because ECDSA keys need a prime field" {
             shouldThrow<IllegalArgumentException> {
                 BouncyCastleCurve("sect571r1", ObjectIdentifier("1.3.132.0.39"), SECNamedCurves.getByName("sect571r1"))
+            }
+        }
+    }
+
+    "A Bouncy Castle curve with cofactor 4" - {
+        val curve = BouncyCastleCurve("secp112r2", ObjectIdentifier("1.3.132.0.7"), SECNamedCurves.getByName("secp112r2"))
+        val bc = curve.parameters.curve
+        /* the first point on the curve, by x coordinate, outside the prime-order subgroup */
+        val outsider = generateSequence(java.math.BigInteger.ONE) { it + java.math.BigInteger.ONE }.firstNotNullOf { x ->
+            val fx = bc.fromBigInteger(x)
+            fx.square().add(bc.a).multiply(fx).add(bc.b).sqrt()
+                ?.let { y -> bc.createPoint(x, y.toBigInteger()) }
+                ?.takeUnless { ECAlgorithms.referenceMultiply(it, curve.parameters.n).isInfinity }
+        }
+
+        "accepts its generator" {
+            curve.generator.curve shouldBeSameInstanceAs curve
+        }
+        "rejects points outside the prime-order subgroup" {
+            shouldThrow<IllegalArgumentException> {
+                ShortWeierstrassCurve.Point.fromUncompressed(curve, outsider.affineXCoord.encoded, outsider.affineYCoord.encoded)
             }
         }
     }
