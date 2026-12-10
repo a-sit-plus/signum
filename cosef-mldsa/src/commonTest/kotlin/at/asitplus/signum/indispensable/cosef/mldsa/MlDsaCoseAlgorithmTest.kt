@@ -22,7 +22,6 @@ import at.asitplus.signum.indispensable.sign.mldsa.MlDsaSignatureAlgorithm
 import at.asitplus.signum.indispensable.sourceFormat
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -75,14 +74,10 @@ val MlDsaCoseAlgorithmTest by matrixSuite {
             case.algorithm.coseValue shouldBe case.coseValue
         }
         "are the provider's stored values" {
-            case.algorithm shouldBeSameInstanceAs MlDsaCoseSignatureAlgorithms.knownCoseAlgorithms
-                .single { it.coseValue == case.coseValue }
+            case.algorithm shouldBeSameInstanceAs MlDsaCoseSignatureAlgorithms.decodeFromCose(case.coseValue)
         }
         "bind the parameter set's signature algorithm" {
             case.algorithm.algorithm shouldBe MlDsaSignatureAlgorithm[case.parameterSet]
-        }
-        "are part of the entries" {
-            CoseAlgorithm.Signature.entries.any { it === case.algorithm } shouldBe true
         }
         "decode from their identifier to the stored value" {
             decodeCoseAlgorithm(case.coseValue) shouldBeSameInstanceAs case.algorithm
@@ -148,8 +143,8 @@ val MlDsaCoseAlgorithmTest by matrixSuite {
     }
 
     "ML-DSA-44 (-48) is not supported" - {
-        "-48 is not part of the entries" {
-            CoseAlgorithm.Signature.entries.none { it.coseValue == -48 } shouldBe true
+        "-48 is not decoded by the provider" {
+            MlDsaCoseSignatureAlgorithms.decodeFromCose(-48).shouldBeNull()
         }
         "-48 does not decode as an algorithm" {
             shouldThrow<SerializationException> { decodeCoseAlgorithm(-48) }
@@ -160,8 +155,8 @@ val MlDsaCoseAlgorithmTest by matrixSuite {
     }
 
     "the provider" - {
-        "lists exactly ML-DSA-65 and ML-DSA-87" {
-            MlDsaCoseSignatureAlgorithms.knownCoseAlgorithms.map { it.coseValue } shouldContainExactly listOf(-49, -50)
+        "decodes no identifier other than ML-DSA-65 and ML-DSA-87" {
+            MlDsaCoseSignatureAlgorithms.decodeFromCose(-7).shouldBeNull()
         }
         "claims no algorithm other than ML-DSA" {
             MlDsaCoseSignatureAlgorithms.encodeToCose(EcdsaAlgorithm.withSHA256).shouldBeNull()

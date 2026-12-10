@@ -3,6 +3,7 @@ package at.asitplus.signum.indispensable.cosef
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.SpecializedPublicKey
+import at.asitplus.signum.indispensable.requireBuiltIn
 import at.asitplus.awesn1.Asn1Integer
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.indispensable.sign.RsaPublicKey
@@ -16,8 +17,8 @@ abstract class CoseKeyParams internal constructor() : SpecializedPublicKey {
 
     /**
      * The public key parameters of an EC2 key (RFC 9053 Section 7.1.1): [curve] (`crv`, label -1), [x] (label -2) and
-     * [y] (label -3). Every property is nullable, since a received key may lack any of them; a `crv` that is not in
-     * [CoseEllipticCurve.entries] decodes to a `null` [curve]. The private key `d` (label -4) is not modelled: decoding
+     * [y] (label -3). Every property is nullable, since a received key may lack any of them; an unknown integer `crv`
+     * decodes to a [CoseEllipticCurve.UNKNOWN] [curve], whose [CoseEllipticCurve.toEcCurve] throws. The private key `d` (label -4) is not modelled: decoding
      * drops it.
      */
     abstract class EcKeyParams<T> internal constructor() : CoseKeyParams() {
@@ -84,7 +85,7 @@ abstract class CoseKeyParams internal constructor() : SpecializedPublicKey {
 
         override fun toPublicKey(): PublicKey {
             return EcdsaPublicKey.fromUncompressed(
-                curve = curve?.toEcCurve() ?: throw IllegalArgumentException("Missing or invalid curve"),
+                curve = curve?.toEcCurve()?.requireBuiltIn() ?: throw IllegalArgumentException("Missing or invalid curve"),
                 x = x ?: throw IllegalArgumentException("Missing x-coordinate"),
                 y = y ?: throw IllegalArgumentException("Missing y-coordinate")
             )
@@ -120,7 +121,7 @@ abstract class CoseKeyParams internal constructor() : SpecializedPublicKey {
             val curve = curve ?: throw IllegalArgumentException("Cannot determine Curve - Missing Curve")
             val x = x ?: throw IllegalArgumentException("Cannot determine key - Missing x coordinate")
             val yFlag = y ?: throw IllegalArgumentException("Cannot determine key - Missing Indicator y")
-            return EcdsaPublicKey.fromCompressed(curve.toEcCurve(), x, yFlag)
+            return EcdsaPublicKey.fromCompressed(curve.toEcCurve().requireBuiltIn(), x, yFlag)
         }
     }
 
@@ -187,6 +188,40 @@ abstract class CoseKeyParams internal constructor() : SpecializedPublicKey {
         override fun hashCode(): Int {
             return k.contentHashCode()
         }
+    }
+
+    /**
+     * The public key parameters of an octet key pair ([CoseKeyType.OKP], RFC 9053 Section 7.2): [curve] (`crv`,
+     * label -1) and the public key [x] (label -2). Both are nullable, since a received key may lack either. The OKP
+     * curves (such as Ed25519, 6, and Ed448, 7) have no constants, because none of them is an
+     * [ECCurve][at.asitplus.signum.indispensable.ECCurve]: they decode to a [CoseEllipticCurve.UNKNOWN] that keeps
+     * their value. The private key `d` (label -4) is not modelled: decoding drops it.
+     *
+     * _Indispensable Cosef_ knows the wire format only, so [toPublicKey] throws: convert the whole key with
+     * [CoseKey.toPublicKey], which asks the registered [CosePublicKeyFormatProvider]s.
+     */
+    class OkpParams(
+        /** The curve (`crv`); `null` if it was absent or a text string. */
+        val curve: CoseEllipticCurve?,
+        x: ByteArray?,
+    ) : CoseKeyParams() {
+        private val xBytes = x?.copyOf()
+
+        /** The public key (copy); `null` if it was absent. */
+        val x: ByteArray? get() = xBytes?.copyOf()
+
+        /**
+         * @throws UnsupportedCryptoException always: OKP keys are converted by providers, so use [CoseKey.toPublicKey]
+         */
+        override fun toPublicKey(): PublicKey =
+            throw UnsupportedCryptoException("OKP key parameters are converted by providers; use CoseKey.toPublicKey()")
+
+        override fun equals(other: Any?): Boolean =
+            (this === other) || ((other is OkpParams) && (curve == other.curve) && xBytes.contentEquals(other.xBytes))
+
+        override fun hashCode(): Int = 31 * (curve?.hashCode() ?: 0) + (xBytes?.contentHashCode() ?: 0)
+
+        override fun toString(): String = "OkpParams(curve=$curve, x=${xBytes?.size} bytes)"
     }
 
     /**

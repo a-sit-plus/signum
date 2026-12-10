@@ -45,7 +45,7 @@ their representations. For JOSE, they map like this:
 
 | Semantic type | JOSE representation(s) | Retains its source? |
 |:--|:--|:--|
-| `PublicKey` | `JsonWebKey`: EC and RSA built in, AKP for [ML-DSA](#ml-dsa) and through providers; external curves are rejected | Yes: a decoded key retains its JWK, and `jsonWebKey` returns it unchanged |
+| `PublicKey` | `JsonWebKey`: EC and RSA built in, AKP for [ML-DSA](#ml-dsa) and through providers, OKP through providers; external curves are rejected | Yes: a decoded key retains its JWK, and `jsonWebKey` returns it unchanged |
 | `SymmetricKey` | `JsonWebKey` of type `oct` (`k`) | No |
 | `SignatureAlgorithm`, `MessageAuthenticationCode` | `JwsAlgorithm` identifiers such as `ES256` | No |
 | `Signature` | `JwsSignatureValue`, the bytes of a JWS signature (IEEE P1363 for ECDSA) | Yes: a decoded signature retains it, and `joseBytes` returns the received bytes |
@@ -88,9 +88,15 @@ internal, so a typed view can never drift away from the bytes it stands for.
 `JsonWebKey` is the serializable JWK model. `jsonWebKey` turns a _Signum_ public key into one, and `toPublicKey()`
 brings it back. EC keys on P-256, P-384 and P-521 and RSA keys are built in, ML-DSA keys arrive as AKP keys with
 [`josef-mldsa`](#ml-dsa), and any other key type needs a provider that claims it
-([Keys as JWK and COSE_Key](extensibility.md#keys-as-jwk-and-cose_key)). Keys on curves contributed by third-party
-providers have no JWK form: `crv` only knows the three built-in curves. Symmetric `oct` keys have
-[a conversion of their own](#symmetric-keys).
+([Keys as JWK and COSE_Key](extensibility.md#keys-as-jwk-and-cose_key)). OKP keys (Ed25519, Ed448 and the like,
+[RFC 8037](https://www.rfc-editor.org/rfc/rfc8037)) are such a key type: `JsonWebKey` reads and writes them as
+`JwkType.OKP`, with their `crv` as a `JwkCurve.UNKNOWN`, but _Signum_ has no EdDSA, so only a provider turns them
+into public keys ([Verify Ed448 JWTs with Bouncy Castle](examples.md#verify-ed448-jwts-with-bouncy-castle)). Keys on external curves have no JWK form:
+`crv` only knows the three built-in curves. Symmetric `oct` keys have [a conversion of their own](#symmetric-keys).
+
+A JWK's `curve` is the `crv` wire value, a `JwkCurve` (`P256`, `P384`, `P521`, or an `UNKNOWN` that keeps the name),
+not the curve itself. `toEcCurve()` gives you the `ECCurve`. **Compare `curve` with `JwkCurve.P256`, never with
+`ECCurve.SECP_256_R_1`:** that comparison compiles, and it is always false.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwk-from-key"
@@ -132,7 +138,8 @@ same key always has the same thumbprint.
    That is what you want as a `kid`.
 
 Which members count as required depends on the key type: `crv`, `kty`, `x` and `y` for EC keys, `e`, `kty` and `n`
-for RSA keys, `k` and `kty` for `oct` keys, and `alg`, `kty` and `pub` for AKP keys
+for RSA keys, `k` and `kty` for `oct` keys, `crv`, `kty` and `x` for OKP keys
+([RFC 8037 Section 2](https://www.rfc-editor.org/rfc/rfc8037#section-2)), and `alg`, `kty` and `pub` for AKP keys
 ([RFC 9964 Section 6](https://www.rfc-editor.org/rfc/rfc9964#section-6)). `toMinimalJsonWebKey()` shows you what goes
 into the hash.
 
@@ -153,6 +160,9 @@ Symmetric keys convert to `oct` JWKs, with the permitted key operations as trail
 
 1. The trailing arguments are written to `key_ops`. The key's JWE key-wrap algorithm (`A128KW` here) becomes the JWK's `alg`.
 
+Only AES key wrap and AES-GCM keys have a JWE key-wrap algorithm of their own. For any other key, pass the `alg` you
+want as the named `algorithm` argument; without it, `toJsonWebKey` throws an `UnsupportedCryptoException`.
+
 ## Algorithm Mapping
 
 `JwsAlgorithm` and `JweAlgorithm` name algorithms the JOSE way and map to and from _Signum_ algorithms.
@@ -165,7 +175,7 @@ identity, and since the types are open, a `when` over them needs an `else` branc
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-alg-mapping"
 ```
 
-1. `JwsAlgorithm.Signature` entries carry the Signum `SignatureAlgorithm` they stand for.
+1. `JwsAlgorithm.Signature` values carry the Signum `SignatureAlgorithm` they stand for.
 2. `JwsAlgorithmSerializer` writes and reads the bare identifier string, such as `"ES384"`.
 
 Not every _Signum_ algorithm has a JOSE name. `toJwsAlgorithm()` throws `UnsupportedCryptoException` for those, such as
@@ -396,8 +406,8 @@ distinction. This is what an unknown value turns into:
 |-------|--------------------------|--------------|
 | JWK `alg` | `JsonWebAlgorithm.UNKNOWN`, with its identifier | yes |
 | JWK `use`, `key_ops` | plain strings; duplicate `key_ops` merge | yes |
-| JWK `kty` | `null` | **no** |
-| JWK `crv` | `null` | **no** |
+| JWK `kty` | `JwkType.UNKNOWN`, with its name | yes |
+| JWK `crv` | `JwkCurve.UNKNOWN`, with its name | yes |
 | any other JWK member | dropped | **no** |
 | JWS header `alg` | a `SerializationException` | — |
 | JWE header `alg` | `JweAlgorithm.UNKNOWN`, with its identifier | yes |
@@ -411,19 +421,19 @@ Headers are fully covered: a received JWS keeps its protected header bytes, so a
 part of what you verify and what you forward. Keys and key sets are not, yet, and we are not proud of it. The rows
 marked **no** are known limitations, and the warning and the two sections below say what they mean for you.
 
-<div id="null-means-unknown" markdown>
+<div id="unknown-members" markdown>
 
-!!! warning "Current Limitation: A `null` Means Unknown or Absent"
-    A JWK with an unknown `kty` or `crv` decodes, but the value is lost: `type` or `curve` is `null`, as if the member
-    were absent. Encode the key again and you get a JWK without `kty`, which RFC 7517 Section 4.1 does not allow. An
-    unknown `enc` in a JWE header is lost the same way.
+!!! warning "Current Limitation: Unknown Members Are Lost"
+    A JWK with an unknown `kty` or `crv` keeps it: `type` is a `JwkType.UNKNOWN` and `curve` a `JwkCurve.UNKNOWN`,
+    and both are written back. Such a key converts to no public key, though: `toPublicKey()` throws an
+    `UnsupportedCryptoException`. An unknown `enc` in a JWE header is lost: `enc` is `null`, as if it were absent.
 
     Unknown members are lost, too. `joseCompliantSerializer` ignores unknown keys, so a JWK that came with members we
     do not model comes back without them. That complies with the RFC, but a key you decode and encode again is not
     the key you received.
 
-    **Don't re-encode what you could not read.** A `JsonWebKey` whose `type` is `null` cannot be written out as a
-    valid JWK. Skip it, or forward the JSON you received instead.
+    **Don't re-encode what you could not read.** Forward the JSON you received instead of a key or header you decoded
+    with unknown parts.
 
     This is a limitation of this release, listed with the others under [Current Limitations](extensibility.md#current-limitations).
 
@@ -434,7 +444,7 @@ marked **no** are known limitations, and the warning and the two sections below 
 RFC 7517 Section 5 asks implementations to skip keys with an unknown `kty`, keys that lack required members, and
 keys with unsupported values. `JsonWebKeySet` does not skip anything.
 
-* A key with an unknown `kty` stays in `keys`, with a `null` `type`. Filter those out before you pick a key.
+* A key with an unknown `kty` stays in `keys`, with a `JwkType.UNKNOWN` `type`. Filter those out before you pick a key.
 * A single malformed key, such as one with a member of the wrong JSON type, fails the whole set.
 
 ### Typed Decoding Accepts Every Critical Parameter

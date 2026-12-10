@@ -17,7 +17,6 @@ private val initialize by lazy {
     ServiceLoader.register<Asn1SignatureAlgorithmProvider>(IndispensableAsn1SignatureAlgorithmProvider)
     ServiceLoader.register<SignatureFormatProvider>(IndispensableSignatureFormats)
     ServiceLoader.register<Asn1PublicKeyFormatProvider>(IndispensableAsn1PublicKeyFormatsProvider)
-    ServiceLoader.register<ECCurveProvider>(IndispensableAsn1PublicKeyFormatsProvider)
     ServiceLoader.register<Asn1PrivateKeyFormatProvider>(IndispensableAsn1PrivateKeyFormatsProvider)
     ServiceLoader.register<AttributeTypeAndValueProvider>(AtvAsn1FallbackProvider)
     ServiceLoader.register<AttributeTypeAndValueProvider>(AtvOidFallbackProvider)

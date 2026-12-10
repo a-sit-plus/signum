@@ -218,7 +218,7 @@ internal object J509 {
     private fun certificate(node: JsonObject): TbsCertificate = read(node) {
         TbsCertificate(BigInteger.parseString(it.s("serial")), EcdsaAlgorithm.withSHA256, name(it.getValue("issuer")),
             Instant.fromEpochSeconds(it.s("from").toLong()), Instant.fromEpochSeconds(it.s("until").toLong()), name(it.getValue("subject")),
-            EcdsaPublicKey.fromAnsiX963Bytes(ECCurve.valueOf(it.s("curve")).requireBuiltIn(), it.s("publicKey").hexToByteArray()),
+            EcdsaPublicKey.fromAnsiX963Bytes(listOf(ECCurve.SECP_256_R_1, ECCurve.SECP_384_R_1, ECCurve.SECP_521_R_1).single { c -> c.name == it.s("curve") }.requireBuiltIn(), it.s("publicKey").hexToByteArray()),
             it.optional("issuerId")?.jsonPrimitive?.content?.hexToByteArray(), it.optional("subjectId")?.jsonPrimitive?.content?.hexToByteArray(),
             it.list("extensions").map { e -> extension(e.jsonObject) }, strict = false)
     }

@@ -34,7 +34,7 @@ interface ShortWeierstrassCurve : ECCurve {
      */
     sealed class Point private constructor(
         /** the curve on which this point lies */
-        override val curve: ShortWeierstrassCurve,
+        val curve: ShortWeierstrassCurve,
         /**
          * homogeneous X coordinate of point (X : Y : Z)
          * @see normalize
@@ -50,7 +50,7 @@ interface ShortWeierstrassCurve : ECCurve {
          * @see normalize
          */
         val homZ: ModularBigInteger
-    ) : ECPoint {
+    ) {
 
         class General private constructor(
             c: ShortWeierstrassCurve, hX: ModularBigInteger, hY: ModularBigInteger, hZ: ModularBigInteger
@@ -91,11 +91,11 @@ interface ShortWeierstrassCurve : ECCurve {
 
         override fun toString() =
             if (isPointAtInfinity)
-                "ECPoint[$curve]: Point at Infinity"
+                "Point[$curve]: Point at Infinity"
             else if (this is Normalized)
-                "ECPoint[$curve]: (${homX.toString(16)} : ${homY.toString(16)}) [normalized]"
+                "Point[$curve]: (${homX.toString(16)} : ${homY.toString(16)}) [normalized]"
             else
-                "ECPoint[$curve]: (${(homX/homZ).toString(16)} : ${(homY/homZ).toString(16)}) [with Z = ${homZ.toString(16)}]"
+                "Point[$curve]: (${(homX/homZ).toString(16)} : ${(homY/homZ).toString(16)}) [with Z = ${homZ.toString(16)}]"
 
         override fun equals(other: Any?): Boolean {
             if (other !is Point) return false

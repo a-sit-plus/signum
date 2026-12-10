@@ -66,8 +66,8 @@ import kotlinx.serialization.cbor.CborLabel
     /* (2)! */ val CURSORY_JWS = JwsAlgorithm.Signature("X-CURSORY", CursorySignatureScheme)
     /* (3)! */ val CURSORY_COSE = CoseAlgorithm.Signature(-65600, CursorySignatureScheme)
 
-    /* (4)! */ override val knownJwsAlgorithms: Iterable<JwsAlgorithm.Signature> get() = listOf(CURSORY_JWS)
-        override val knownCoseAlgorithms: Iterable<CoseAlgorithm.Signature> get() = listOf(CURSORY_COSE)
+    /* (4)! */ override fun decodeFromJws(identifier: String) = CURSORY_JWS.takeIf { it.identifier == identifier }
+        override fun decodeFromCose(value: Int) = CURSORY_COSE.takeIf { it.coseValue == value }
 
     /* (5)! */ override fun encodeToJws(value: SignatureAlgorithm) = CURSORY_JWS.takeIf { value == CursorySignatureScheme }
         override fun encodeToCose(value: SignatureAlgorithm) = CURSORY_COSE.takeIf { value == CursorySignatureScheme }

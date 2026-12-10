@@ -19,7 +19,7 @@ import java.security.KeyPairGenerator
 import java.security.spec.ECGenParameterSpec
 
 /**
- * COSE constants and `entries` must be non-null and consistent with the `indispensable` constants they reference,
+ * COSE constants (and the test-only lists of them, `BuiltInEntries.kt`) must be non-null and consistent with the `indispensable` constants they reference,
  * regardless of which class gets initialized first. Each scenario runs with fresh library globals (see
  * [isolatedScenario]), so its first statement decides the class-initialization order.
  */
@@ -91,7 +91,7 @@ internal object CoseEntriesInitializationScenarios {
         signature.coseBytes shouldBe ByteArray(64) { 1 }
     }
     @JvmStatic fun builtInProviderFirst() {
-        IndispensableCoseSignatureAlgorithms.knownCoseAlgorithms.forEach { (it as Any?) shouldNotBe null }
+        IndispensableCoseSignatureAlgorithms.decodeFromCose(-7) shouldBeSameInstanceAs CoseAlgorithm.Signature.ES256
         verify()
     }
     @JvmStatic fun coseKeyTypeFirst() {
@@ -117,7 +117,9 @@ internal object CoseEntriesInitializationScenarios {
             entries.forEach { it shouldNotBe null }
         }
         CoseAlgorithm.entries.size shouldBe 42
-        CoseAlgorithm.Signature.entries.toList() shouldBe IndispensableCoseSignatureAlgorithms.knownCoseAlgorithms.toList()
+        CoseAlgorithm.Signature.entries.forEach {
+            IndispensableCoseSignatureAlgorithms.decodeFromCose(it.coseValue) shouldBeSameInstanceAs it
+        }
         CoseKeyType.entries.size shouldBe 4
         CoseKeyOperation.entries.size shouldBe 10
         CoseEllipticCurve.entries.size shouldBe 3

@@ -1,6 +1,5 @@
 package at.asitplus.signum.indispensable.josef
 
-import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.awesn1.Asn1Integer
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
 import at.asitplus.signum.indispensable.sign.RsaPublicKey
@@ -14,7 +13,7 @@ import kotlin.random.Random
 val JsonWebKeyTest by matrixSuite {
 
     class Context {
-        val curve: ECCurve = ECCurve.SECP_256_R_1
+        val curve: JwkCurve = JwkCurve.P256
         val x: ByteArray = Random.nextBytes(32)
         val y: ByteArray = Random.nextBytes(32)
         val ecKey: JsonWebKey = JsonWebKey(type = JwkType.EC, curve = curve, x = x, y = y)

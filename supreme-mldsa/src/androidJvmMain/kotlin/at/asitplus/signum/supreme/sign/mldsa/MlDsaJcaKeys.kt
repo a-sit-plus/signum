@@ -33,17 +33,17 @@ import java.security.PrivateKey as JcaPrivateKey
  * An in-memory ML-DSA signer backed by a JCA private key, on the JVM and on Android.
  * Created by `Signer.Ephemeral { mlDsa { } }` and by `signerFor` with an [MlDsaPrivateKey.WithPublicKey].
  */
-class MlDsaJvmSigner internal constructor(
+open class MlDsaJvmSigner internal constructor(
     privateKey: JcaPrivateKey,
     provider: JCAProviderRef,
-    override val publicKey: MlDsaPublicKey,
+    final override val publicKey: MlDsaPublicKey,
 ) : SupremeEphemeralJvmSigner(privateKey, provider) {
     private val jcaPrivateKey = privateKey
-    override val signatureAlgorithm: MlDsaSignatureAlgorithm = publicKey.signatureAlgorithm
-    override fun parseFromJca(bytes: ByteArray): Signature = MlDsaSignature(bytes)
+    final override val signatureAlgorithm: MlDsaSignatureAlgorithm = publicKey.signatureAlgorithm
+    final override fun parseFromJca(bytes: ByteArray): Signature = MlDsaSignature(bytes)
 
     @SecretExposure
-    override suspend fun exportPrivateKey(): MlDsaPrivateKey.WithPublicKey = jcaPrivateKey.toMlDsaPrivateKey(publicKey)
+    final override suspend fun exportPrivateKey(): MlDsaPrivateKey.WithPublicKey = jcaPrivateKey.toMlDsaPrivateKey(publicKey)
 }
 
 /**

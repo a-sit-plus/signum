@@ -32,7 +32,7 @@ import kotlin.random.Random
 private val nonSignatureAlgorithms: List<CoseAlgorithm> = (CoseAlgorithm.MAC.entries + CoseAlgorithm.SymmetricEncryption.entries +
         CoseAlgorithm.Hash.entries + CoseAlgorithm.HPKE.entries).toList()
 
-private val builtInSignatureAlgorithms = IndispensableCoseSignatureAlgorithms.knownCoseAlgorithms.toList()
+private val builtInSignatureAlgorithms = CoseAlgorithm.Signature.entries.toList()
 
 private val CoseAlgorithm.Signature.label get() = "$this ($coseValue)"
 
@@ -89,8 +89,8 @@ val CoseSignatureProviderTest by matrixSuite {
             copy[0] = (copy[0] + 1).toByte()
             decoded.coseBytes shouldBe bytes
         }
-        "the built-in algorithm is part of the entries" {
-            CoseAlgorithm.Signature.entries.any { it === algorithm } shouldBe true
+        "the built-in provider decodes the identifier to the built-in algorithm" {
+            IndispensableCoseSignatureAlgorithms.decodeFromCose(algorithm.coseValue) shouldBeSameInstanceAs algorithm
         }
         "the identifier decodes to the built-in algorithm" {
             val cbor = coseCompliantSerializer.encodeToByteArray(Int.serializer(), algorithm.coseValue)
@@ -190,13 +190,12 @@ val CoseSignatureProviderTest by matrixSuite {
         }
     }
 
-    "entries list the non-providerized families first" {
-        val all = CoseAlgorithm.entries.toList()
-        val firstSignature = all.indexOfFirst { it is CoseAlgorithm.Signature }
-        all.drop(firstSignature).all { it is CoseAlgorithm.Signature } shouldBe true
-        CoseAlgorithm.Signature.entries.toList() shouldContainExactly builtInSignatureAlgorithms
-        CoseAlgorithm.DataIntegrity.entries.toList() shouldContainExactly
-                CoseAlgorithm.MAC.entries.toList() + builtInSignatureAlgorithms
+    data("the built-in provider declines a non-signature identifier", nonSignatureAlgorithms, nameFn = { "$it" }) test {
+        IndispensableCoseSignatureAlgorithms.decodeFromCose(it.coseValue).shouldBeNull()
+    }
+
+    "the built-in provider declines an unknown identifier" {
+        IndispensableCoseSignatureAlgorithms.decodeFromCose(-48).shouldBeNull()
     }
 
     "CoseSignatureValue" - {
@@ -252,30 +251,18 @@ val CoseSignatureProviderTest by matrixSuite {
         }
     }
 
-    "former enums" - {
-        "CoseKeyType values are named and enumerated in order" {
+    "key types, operations and curves" - {
+        "CoseKeyType constants carry their names and kty values" {
             CoseKeyType.entries.map { it.toString() } shouldContainExactly listOf("EC2", "RSA", "SYMMETRIC", "AKP")
             CoseKeyType.entries.map { it.value } shouldContainExactly listOf(2, 3, 4, 7)
         }
-        "CoseKeyOperation values are named and enumerated in order" {
+        "CoseKeyOperation constants carry their names and identifiers" {
             CoseKeyOperation.entries.map { it.identifier } shouldContainExactly (1..10).map { CoseIdentifier.Numeric(it) }
             CoseKeyOperation.entries.first().name shouldBe "SIGN"
         }
-        "CoseEllipticCurve values are named and enumerated in order" {
+        "CoseEllipticCurve constants carry their names and crv values" {
             CoseEllipticCurve.entries.map { it.name } shouldContainExactly listOf("P256", "P384", "P521")
             CoseEllipticCurve.entries.map { it.value } shouldContainExactly listOf(1, 2, 3)
-        }
-        "deprecated valueOf finds a value by name" {
-            @Suppress("DEPRECATION")
-            CoseKeyType.valueOf("RSA") shouldBeSameInstanceAs CoseKeyType.RSA
-            @Suppress("DEPRECATION")
-            CoseEllipticCurve.valueOf("P384") shouldBeSameInstanceAs CoseEllipticCurve.P384
-            @Suppress("DEPRECATION")
-            CoseKeyOperation.valueOf("MAC_VERIFY") shouldBeSameInstanceAs CoseKeyOperation.MAC_VERIFY
-        }
-        "deprecated values lists the entries" {
-            @Suppress("DEPRECATION")
-            CoseKeyType.values().toList() shouldContainExactly CoseKeyType.entries.toList()
         }
     }
 }

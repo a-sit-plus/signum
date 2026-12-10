@@ -1,10 +1,13 @@
 package at.asitplus.signum.indispensable.josef
 
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import kotlinx.serialization.SerializationException
 
@@ -19,14 +22,32 @@ private fun JsonWebKey.json() = joseCompliantSerializer.encodeToString(JsonWebKe
 val JoseUnknownValuesTest by matrixSuite {
 
     "an unknown kty" - {
-        val key = jwk("""{"kty":"OKP","crv":"Ed25519","x":"AQID"}""")
+        val key = jwk("""{"kty":"XYZ","x":"AQID"}""")
 
-        "decodes to a null type" { key.type shouldBe null }
-        "is not written back" { key.json() shouldNotContain "kty" }
+        "decodes to an UNKNOWN type with its text" { key.type shouldBe JwkType.UNKNOWN("XYZ") }
+        "is written back unchanged" { key.json() shouldContain """"kty":"XYZ"""" }
+        "has no public key" { shouldThrow<UnsupportedCryptoException> { key.toPublicKey() } }
     }
 
-    "an unknown crv is not written back" {
-        jwk("""{"kty":"EC","crv":"P-999","x":"AQID","y":"AQID"}""").json() shouldNotContain "crv"
+    "an unknown crv" - {
+        val key = jwk("""{"kty":"EC","crv":"P-999","x":"AQID","y":"AQID"}""")
+
+        "decodes to an UNKNOWN curve with its text" { key.curve shouldBe JwkCurve.UNKNOWN("P-999") }
+        "is written back unchanged" { key.json() shouldContain """"crv":"P-999"""" }
+        "maps to no curve" { shouldThrow<UnsupportedCryptoException> { key.curve!!.toEcCurve() } }
+        "has no public key" { shouldThrow<UnsupportedCryptoException> { key.toPublicKey() } }
+    }
+
+    "an UNKNOWN type" - {
+        "equals an UNKNOWN type with the same text" { JwkType.UNKNOWN("XYZ") shouldBe JwkType.UNKNOWN("XYZ") }
+        "differs from an UNKNOWN type with another text" { JwkType.UNKNOWN("XYZ") shouldNotBe JwkType.UNKNOWN("ABC") }
+        "differs from the known type with the same text" { JwkType.UNKNOWN("EC") shouldNotBe JwkType.EC }
+    }
+
+    "an UNKNOWN curve" - {
+        "equals an UNKNOWN curve with the same text" { JwkCurve.UNKNOWN("P-999") shouldBe JwkCurve.UNKNOWN("P-999") }
+        "differs from an UNKNOWN curve with another text" { JwkCurve.UNKNOWN("P-999") shouldNotBe JwkCurve.UNKNOWN("X") }
+        "differs from the known curve with the same text" { JwkCurve.UNKNOWN("P-256") shouldNotBe JwkCurve.P256 }
     }
 
     "an unknown JWK member is dropped" {
@@ -47,13 +68,13 @@ val JoseUnknownValuesTest by matrixSuite {
     }
 
     "a key set" - {
-        "keeps a key with an unknown kty, with a null type" {
+        "keeps a key with an unknown kty as an UNKNOWN type" {
             val set = joseCompliantSerializer.decodeFromString(
                 JsonWebKeySet.serializer(),
-                """{"keys":[{"kty":"OKP","crv":"Ed25519","x":"AQID"},{"kty":"oct","k":"AQID"}]}""",
+                """{"keys":[{"kty":"XYZ","x":"AQID"},{"kty":"oct","k":"AQID"}]}""",
             )
             set.keys shouldHaveSize 2
-            set.keys.map { it.type } shouldBe listOf(null, JwkType.SYM)
+            set.keys.map { it.type } shouldBe listOf(JwkType.UNKNOWN("XYZ"), JwkType.SYM)
         }
 
         "fails as a whole on one malformed key" {

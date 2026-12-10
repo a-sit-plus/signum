@@ -1,5 +1,6 @@
 package at.asitplus.signum
 
+import at.asitplus.signum.indispensable.test.entries
 import at.asitplus.signum.indispensable.SecretExposure
 import at.asitplus.signum.indispensable.symmetric.SymmetricEncryptionAlgorithm
 import at.asitplus.signum.indispensable.symmetric.encryptionKey

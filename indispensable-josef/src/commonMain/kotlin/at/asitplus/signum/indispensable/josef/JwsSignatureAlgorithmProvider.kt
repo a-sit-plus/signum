@@ -23,7 +23,8 @@ import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
  *
  * Register implementations with `ServiceLoader.register<JwsSignatureAlgorithmProvider>(…)` after calling
  * [Signum.installJosef]. Providers registered later are consulted first, in both directions:
- * - **Decoding** an identifier yields the value of the newest provider that lists it in [knownJwsAlgorithms].
+ * - **Decoding** an identifier yields the value of the newest provider that returns one from [decodeFromJws]. The
+ *   JWS MAC and JWE identifiers are decoded before any provider is asked, so providers cannot shadow them.
  * - **Encoding** a [SignatureAlgorithm] ([SignatureAlgorithm.toJwsAlgorithm]) yields the value of the newest
  *   provider that claims it in [encodeToJws].
  *
@@ -38,24 +39,25 @@ import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
  * ([RFC 7518 Section 3.4](https://www.rfc-editor.org/rfc/rfc7518#section-3.4)).
  */
 interface JwsSignatureAlgorithmProvider {
-    /**
-     * JWS signature algorithms of this provider. Contributes to [JwsAlgorithm.Signature.entries].
-     *
-     * Return the same instances on every access: JWS algorithms are compared by identity. A value listed here
-     * shadows an older value with the same identifier when decoding. Listing a value only makes its identifier
-     * decodable; signers emit it only if [encodeToJws] claims its algorithm.
-     */
-    val knownJwsAlgorithms: Iterable<JwsAlgorithm.Signature> get() = emptyList()
 
     /**
      * The JWS signature algorithm that signers of [value] emit; `null` if this provider does not claim [value].
      *
-     * Claim the algorithms whose signers should emit one of your identifiers, and return a value listed in
-     * [knownJwsAlgorithms], so that the emitted identifier decodes again. Decline an algorithm that you only add
+     * Claim the algorithms whose signers should emit one of your identifiers, and return a value that
+     * [decodeFromJws] returns for its identifier, so that the emitted identifier decodes again. Decline an algorithm that you only add
      * another identifier for, such as RFC 9864's `ESP256` for ECDSA with SHA-256 on P-256: claiming it changes the
      * `alg` that its signers emit, since the newest provider claiming an algorithm wins.
      */
     fun encodeToJws(value: SignatureAlgorithm): JwsAlgorithm.Signature? = null
+
+    /**
+     * The JWS signature algorithm with [identifier]; `null` if this provider does not own [identifier].
+     *
+     * Return the same instance every time, with [JwsAlgorithm.identifier] equal to [identifier]: signature algorithms
+     * are compared by identity. The counterpart of `decodeFromAsn1` for the JWS `alg` header parameter
+     * ([RFC 7515 Section 4.1.1](https://www.rfc-editor.org/rfc/rfc7515#section-4.1.1)).
+     */
+    fun decodeFromJws(identifier: String): JwsAlgorithm.Signature? = null
 
     /**
      * Parses a JWS signature value for [signatureAlgorithm]. Returns `null` if this provider does not handle
@@ -90,8 +92,30 @@ class JwsSignatureValue(bytes: ByteArray) {
  * signature values: IEEE P1363 for ECDSA on any curve, the raw signature for RSA.
  */
 object IndispensableJwsSignatureAlgorithms : JwsSignatureAlgorithmProvider {
-    override val knownJwsAlgorithms: Iterable<JwsAlgorithm.Signature>
-        get() = JwsAlgorithm.Signature.EC.entries + JwsAlgorithm.Signature.RSA.entries
+
+    /** Decodes `ES256`, `ES384`, `ES512`, `RS256`, `RS384`, `RS512`, `PS256`, `PS384`, `PS512` and `RS1`. */
+    override fun decodeFromJws(identifier: String): JwsAlgorithm.Signature? = when (identifier) {
+        "ES256" -> JwsAlgorithm.Signature.EC.ES256
+        "ES384" -> JwsAlgorithm.Signature.EC.ES384
+        "ES512" -> JwsAlgorithm.Signature.EC.ES512
+        "RS256" -> JwsAlgorithm.Signature.RSA.RS256
+        "RS384" -> JwsAlgorithm.Signature.RSA.RS384
+        "RS512" -> JwsAlgorithm.Signature.RSA.RS512
+        "PS256" -> JwsAlgorithm.Signature.RSA.PS256
+        "PS384" -> JwsAlgorithm.Signature.RSA.PS384
+        "PS512" -> JwsAlgorithm.Signature.RSA.PS512
+        "RS1" -> JwsAlgorithm.Signature.RSA.NON_JWS_SHA1_WITH_RSA
+        else -> null
+    }
+
+    /** The built-in values whose `algorithm` [encodeToJws] matches. */
+    private val builtIns: List<JwsAlgorithm.Signature>
+        get() = listOf(
+            JwsAlgorithm.Signature.EC.ES256, JwsAlgorithm.Signature.EC.ES384, JwsAlgorithm.Signature.EC.ES512,
+            JwsAlgorithm.Signature.RSA.RS256, JwsAlgorithm.Signature.RSA.RS384, JwsAlgorithm.Signature.RSA.RS512,
+            JwsAlgorithm.Signature.RSA.PS256, JwsAlgorithm.Signature.RSA.PS384, JwsAlgorithm.Signature.RSA.PS512,
+            JwsAlgorithm.Signature.RSA.NON_JWS_SHA1_WITH_RSA,
+        )
 
     /**
      * Claims ECDSA without a required curve as `ES256`, `ES384` or `ES512` by digest, since these identifiers fix the
@@ -105,7 +129,7 @@ object IndispensableJwsSignatureAlgorithms : JwsSignatureAlgorithmProvider {
             Digest.SHA384 -> JwsAlgorithm.Signature.EC.ES384
             Digest.SHA512 -> JwsAlgorithm.Signature.EC.ES512
             else -> null
-        } else knownJwsAlgorithms.firstOrNull { it.algorithm == value }
+        } else builtIns.firstOrNull { it.algorithm == value }
 
     override fun parseJwsSignature(signatureAlgorithm: SignatureAlgorithm, signature: JwsSignatureValue): Signature? =
         when (signatureAlgorithm) {

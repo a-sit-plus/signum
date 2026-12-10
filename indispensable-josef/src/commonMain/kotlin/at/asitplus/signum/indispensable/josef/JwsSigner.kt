@@ -15,8 +15,8 @@ import kotlinx.serialization.json.*
  * Signs JWS and retains the supplied typed payload, headers, and signer-produced signatures in the returned views.
  *
  * Copies [signers]; the header's algorithm, curve, and key ID must select exactly one signer. Exact IDs take precedence.
- * The header algorithm must be one of [JwsAlgorithm.Signature.entries] (by identity). Since only its identifier goes
- * on the wire, signers are matched against what decoding that identifier yields, which differs from the supplied
+ * The header algorithm must be a value that a registered [JwsSignatureAlgorithmProvider] decodes its identifier to
+ * (by identity, [JwsSignatureAlgorithmProvider.decodeFromJws]). Since only its identifier goes on the wire, signers are matched against what decoding that identifier yields, which differs from the supplied
  * value if a provider shadows its identifier. A signer is compatible with that decoded algorithm if its `algorithm` is
  * cryptographically equal to the signer's, an ECDSA key is on a curve both algorithms admit, and an RSA key meets the
  * algorithm's minimum size.
@@ -160,8 +160,8 @@ class JwsSigner(signers: List<Signer>) {
         val supplied = header.algorithm as? JwsAlgorithm.Signature
         // Only the identifier goes on the wire, so select for what decoding it yields (as JwsAlgorithmSerializer
         // does): a provider shadowing a built-in identifier redefines what a built-in constant in the header means.
-        val expected = supplied?.takeIf { s -> JwsAlgorithm.Signature.entries.any { it === s } }?.let { s ->
-            JwsAlgorithm.entries.firstOrNull { it.identifier == s.identifier } as? JwsAlgorithm.Signature
+        val expected = supplied?.takeIf(::isRegisteredJwsSignatureAlgorithm)?.let { s ->
+            decodeJwsSignatureAlgorithmOrNull(s.identifier)
         }
         val compatible = if (expected == null) emptyList() else signers.filter { it.isCompatibleWith(expected.algorithm) }
         val exact = if (header.keyId == null) emptyList() else compatible.filter { it.publicKey.jwkId == header.keyId }

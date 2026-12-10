@@ -3,10 +3,10 @@
 
 package at.asitplus.signum.indispensable.josef
 
-import at.asitplus.signum.Enumeration
 import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
+import at.asitplus.nonFatalOrThrow
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.encodeWith
 import at.asitplus.signum.indispensable.digest.Digest
@@ -21,7 +21,6 @@ import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
 import at.asitplus.signum.indispensable.sign.RsaAlgorithm
 import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
 import at.asitplus.signum.indispensable.sign.SpecializedSignatureAlgorithm
-import at.asitplus.signum.providerEntries
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -47,9 +46,11 @@ abstract class JwsAlgorithm internal constructor(override val identifier: String
     /**
      * A JWS signature algorithm: the [identifier] that goes on the wire and the [algorithm] it denotes.
      *
-     * Additional values are made known by a [JwsSignatureAlgorithmProvider] listing them in
-     * [JwsSignatureAlgorithmProvider.knownJwsAlgorithms]. Values are compared by identity: store each value once
+     * Additional values are made known by a [JwsSignatureAlgorithmProvider] that returns them from
+     * [JwsSignatureAlgorithmProvider.decodeFromJws]. Values are compared by identity: store each value once
      * (e.g. in its provider object) and hand out that instance.
+     *
+     * There is no list of all signature algorithms: registered providers can add any identifier.
      */
     @Serializable(with = JwsAlgorithmSerializer::class)
     open class Signature(identifier: String, override val algorithm: SignatureAlgorithm) :
@@ -73,16 +74,7 @@ abstract class JwsAlgorithm internal constructor(override val identifier: String
             val ecCurve: ECCurve
                 get() = this.algorithm.requiredCurve!!
 
-            companion object : Enumeration<EC> {
-                /** The built-in ECDSA algorithms. A static set: providers contribute to [Signature.entries] only. */
-                override val entries: Set<EC> by lazy {
-                    setOf(
-                        ES256,
-                        ES384,
-                        ES512,
-                    )
-                }
-            }
+            companion object
         }
 
         /** The built-in RSA algorithms of [RFC 7518 Section 3.3 and 3.5](https://www.rfc-editor.org/rfc/rfc7518#section-3.3), plus `RS1`. */
@@ -119,20 +111,7 @@ abstract class JwsAlgorithm internal constructor(override val identifier: String
                 )
             )
 
-            companion object : Enumeration<RSA> {
-                /** The built-in RSA algorithms. A static set: providers contribute to [Signature.entries] only. */
-                override val entries: Set<RSA> by lazy {
-                    setOf(
-                        PS256,
-                        PS384,
-                        PS512,
-                        RS256,
-                        RS384,
-                        RS512,
-                        NON_JWS_SHA1_WITH_RSA,
-                    )
-                }
-            }
+            companion object
 
         }
 
@@ -146,22 +125,7 @@ abstract class JwsAlgorithm internal constructor(override val identifier: String
 
         override fun toString() = "JwsAlgorithm.Signature(identifier=$identifier, algorithm=$algorithm)"
 
-        companion object : Enumeration<Signature> {
-            /**
-             * Currently known JWS signature algorithms, as contributed by registered
-             * [JwsSignatureAlgorithmProvider]s (newest provider first).
-             *
-             * Values whose identifier belongs to a family that is not provider-based (MAC and JWE algorithms) are
-             * excluded, so that decoding and [toJwsAlgorithm] agree. Computed on each access.
-             */
-            override val entries: Set<Signature>
-                get() {
-                    Signum.installJosef()
-                    val excluded = nonProviderizedJwaIdentifiers
-                    return providerEntries<JwsSignatureAlgorithmProvider, _> { knownJwsAlgorithms }
-                        .filterTo(LinkedHashSet()) { it.identifier !in excluded }
-                }
-
+        companion object {
             // Getters, not stored fields: on the JVM, touching a data object first initializes its superclasses,
             // which constructs this companion while the data objects are still null. A stored alias would capture
             // that null for the rest of the process.
@@ -197,40 +161,72 @@ abstract class JwsAlgorithm internal constructor(override val identifier: String
         @Serializable(with = JwsAlgorithmSerializer::class)
         data object UNOFFICIAL_HS1 : MAC("H1", HMAC.SHA1)
 
-        companion object : Enumeration<MAC> {
-            /** The built-in MAC algorithms. A static set: MAC algorithms are not provider-based. */
-            override val entries: Set<MAC> by lazy {
-                setOf(
-                    HS256,
-                    HS384,
-                    HS512,
-                    UNOFFICIAL_HS1,
-                )
+        companion object {
+            /** The MAC algorithm with [identifier], or `null`. */
+            internal fun decodeOrNull(identifier: String): MAC? = when (identifier) {
+                HS256.identifier -> HS256
+                HS384.identifier -> HS384
+                HS512.identifier -> HS512
+                UNOFFICIAL_HS1.identifier -> UNOFFICIAL_HS1
+                else -> null
             }
         }
     }
 
-    companion object : Enumeration<JwsAlgorithm> {
-        /**
-         * Currently known JWS algorithms: [MAC.entries] first (they cannot be shadowed), then [Signature.entries].
-         * Computed on each access.
-         */
-        override val entries: Set<JwsAlgorithm>
-            get() = LinkedHashSet<JwsAlgorithm>(MAC.entries).apply { addAll(Signature.entries) }
+    companion object
+}
+
+/**
+ * Whether [identifier] belongs to a JOSE algorithm family that is not provider-based (JWS MAC and JWE algorithms).
+ * These are decoded before any signature provider is asked, so signature providers cannot shadow them.
+ */
+internal fun isFixedJwaIdentifier(identifier: String): Boolean =
+    JwsAlgorithm.MAC.decodeOrNull(identifier) != null || JweAlgorithm.decodeOrNull(identifier) != null
+
+/**
+ * Decodes the JWS signature algorithm [identifier] through the registered [JwsSignatureAlgorithmProvider]s, newest
+ * first ([JwsSignatureAlgorithmProvider.decodeFromJws]).
+ *
+ * @throws UnsupportedCryptoException if [identifier] is a JWS MAC or JWE algorithm, or no provider decodes it
+ */
+@Throws(UnsupportedCryptoException::class)
+internal fun decodeJwsSignatureAlgorithm(identifier: String): JwsAlgorithm.Signature {
+    if (isFixedJwaIdentifier(identifier))
+        throw UnsupportedCryptoException("$identifier is a JWS MAC or JWE algorithm, not a JWS signature algorithm")
+    return jwsSignatureProviders.get(identifier) { id ->
+        decodeFromJws(id)?.also {
+            require(it.identifier == id) { "decodeFromJws($id) returned a value with identifier ${it.identifier}" }
+        }
     }
 }
 
-/**
- * Identifiers of the JOSE algorithm families that are not provider-based (JWS MAC and JWE algorithms). Signature
- * providers cannot claim them.
- */
-internal val nonProviderizedJwaIdentifiers: Set<String> by lazy {
-    (JwsAlgorithm.MAC.entries.map { it.identifier } + JweAlgorithm.entries.map { it.identifier }).toSet()
-}
+/** [decodeJwsSignatureAlgorithm], or `null` if no provider decodes [identifier]. */
+internal fun decodeJwsSignatureAlgorithmOrNull(identifier: String): JwsAlgorithm.Signature? =
+    try { decodeJwsSignatureAlgorithm(identifier) } catch (_: UnsupportedCryptoException) { null }
+
+/** Decodes a JWS `alg`: the fixed MAC algorithms first, then the signature providers. `null` if unknown. */
+internal fun decodeJwsAlgorithmOrNull(identifier: String): JwsAlgorithm? =
+    JwsAlgorithm.MAC.decodeOrNull(identifier) ?: decodeJwsSignatureAlgorithmOrNull(identifier)
 
 /**
- * Serializes a [JwsAlgorithm] as its identifier. Decoding searches [JwsAlgorithm.entries] and throws
- * [SerializationException] for an unknown identifier ([RFC 7515 Section 4.1.1](https://www.rfc-editor.org/rfc/rfc7515#section-4.1.1)).
+ * Whether some registered [JwsSignatureAlgorithmProvider] decodes the identifier of [value] to [value] itself: a
+ * genuine value, even if a newer provider shadows its identifier.
+ */
+internal fun isRegisteredJwsSignatureAlgorithm(value: JwsAlgorithm.Signature): Boolean =
+    !isFixedJwaIdentifier(value.identifier) && jwsSignatureProviders.any { provider ->
+        try {
+            provider.decodeFromJws(value.identifier) === value
+        } catch (failure: Throwable) {
+            val _ = failure.nonFatalOrThrow()
+            false
+        }
+    }
+
+/**
+ * Serializes a [JwsAlgorithm] as its identifier. Decoding yields the MAC algorithm with that identifier or, for any
+ * other identifier, the value of the newest [JwsSignatureAlgorithmProvider] that decodes it
+ * ([JwsSignatureAlgorithmProvider.decodeFromJws]). An identifier nobody decodes throws [SerializationException]
+ * ([RFC 7515 Section 4.1.1](https://www.rfc-editor.org/rfc/rfc7515#section-4.1.1)).
  */
 object JwsAlgorithmSerializer : KSerializer<JwsAlgorithm> {
 
@@ -242,7 +238,7 @@ object JwsAlgorithmSerializer : KSerializer<JwsAlgorithm> {
 
     override fun deserialize(decoder: Decoder): JwsAlgorithm {
         val decoded = decoder.decodeString()
-        return JwsAlgorithm.entries.firstOrNull { it.identifier == decoded }
+        return decodeJwsAlgorithmOrNull(decoded)
             ?: throw SerializationException("Unsupported JWS algorithm: $decoded")
     }
 }
@@ -257,8 +253,8 @@ object JwsAlgorithmSerializer : KSerializer<JwsAlgorithm> {
  * ([RFC 7518 Section 3.4](https://www.rfc-editor.org/rfc/rfc7518#section-3.4)), and any other algorithm as the
  * built-in value whose `algorithm` equals it.
  *
- * The value returned is what decoding the claimed identifier yields (the first match in
- * [JwsAlgorithm.Signature.entries]), since only the identifier goes on the wire. A provider registered later can
+ * The value returned is what decoding the claimed identifier yields (the newest provider's
+ * [JwsSignatureAlgorithmProvider.decodeFromJws]), since only the identifier goes on the wire. A provider registered later can
  * therefore shadow a built-in identifier such as `ES256` for decoding and encoding alike.
  *
  * Note that a curveless SHA-256 ECDSA algorithm maps to `ES256` regardless of the key's curve; signer selection
@@ -274,7 +270,7 @@ fun SignatureAlgorithm.toJwsAlgorithm(): JwsAlgorithm.Signature {
     val identifier = encodeWith<JwsSignatureAlgorithmProvider, JwsAlgorithm.Signature, SignatureAlgorithm> {
         encodeToJws(it)
     }.identifier
-    val value = JwsAlgorithm.Signature.entries.firstOrNull { it.identifier == identifier }
+    val value = decodeJwsSignatureAlgorithmOrNull(identifier)
         ?: throw UnsupportedCryptoException("JWS algorithm $identifier, claimed for $this, is not a known JWS signature algorithm")
     if (!value.algorithm.equalsCryptographically(this))
         throw UnsupportedCryptoException("JWS algorithm $identifier denotes ${value.algorithm}, not $this")
@@ -286,9 +282,13 @@ fun SignatureAlgorithm.toJwsAlgorithm(): JwsAlgorithm.Signature {
     return value
 }
 
-/** Finds the matching JWS algorithm for this HMAC. Throws [UnsupportedCryptoException] if there is none. */
+/**
+ * The JWS MAC algorithm of this HMAC ([RFC 7518 Section 3.2](https://www.rfc-editor.org/rfc/rfc7518#section-3.2)).
+ *
+ * @throws UnsupportedCryptoException if its digest has no JWS identifier
+ */
 @Throws(Throwable::class)
-fun MessageAuthenticationCode.toJwsAlgorithm(): JwsAlgorithm =
+fun HMAC.toJwsAlgorithm(): JwsAlgorithm.MAC =
     when (this) {
         HMAC.SHA1 -> UNOFFICIAL_HS1
         HMAC.SHA256 -> JwsAlgorithm.MAC.HS256
@@ -297,10 +297,17 @@ fun MessageAuthenticationCode.toJwsAlgorithm(): JwsAlgorithm =
         else -> throw UnsupportedCryptoException("$this has no JWS equivalent")
     }
 
-/** Tries to find a matching JWS algorithm.*/
+/**
+ * The JWS MAC algorithm of [SpecializedMessageAuthenticationCode.algorithm]. See [HMAC.toJwsAlgorithm].
+ *
+ * @throws UnsupportedCryptoException if it is not an HMAC with a JWS identifier
+ */
 @Throws(Throwable::class)
-fun SpecializedMessageAuthenticationCode.toJwsAlgorithm() =
-    this.algorithm.toJwsAlgorithm()
+fun SpecializedMessageAuthenticationCode.toJwsAlgorithm(): JwsAlgorithm.MAC =
+    when (val mac = this.algorithm) {
+        is HMAC -> mac.toJwsAlgorithm()
+        else -> throw UnsupportedCryptoException("$mac has no JWS equivalent")
+    }
 
 /** Tries to find a matching JWS algorithm. See [SignatureAlgorithm.toJwsAlgorithm]. */
 @Throws(Throwable::class)

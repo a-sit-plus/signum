@@ -2,8 +2,6 @@ name: Publish Indispensable
 on: workflow_dispatch
 permissions:
   contents: read
-  pages: write
-  id-token: write
 jobs:
   publish:
     runs-on: macos-latest
@@ -40,4 +38,6 @@ jobs:
           ORG_GRADLE_PROJECT_sonatypePassword: ${{ secrets.PUBLISH_SONATYPE_PASSWORD }}
   deploy-docs:
     needs: publish
+    permissions:
+      contents: write
     uses: ./.github/workflows/publish-pages-only.yml

@@ -9,7 +9,6 @@ import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.decodeFrom
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.encodeWith
-import at.asitplus.signum.indispensable.isBuiltIn
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.indispensable.sign.RsaPublicKey
 import com.ionspin.kotlin.bignum.integer.Sign
@@ -44,21 +43,21 @@ interface CosePublicKeyFormatProvider {
 /**
  * Built-in [CosePublicKeyFormatProvider] for EC2 keys on the curves P-256, P-384 and P-521 and for RSA keys
  * ([RFC 9053 Section 7](https://www.rfc-editor.org/rfc/rfc9053#section-7), [RFC 8230](https://www.rfc-editor.org/rfc/rfc8230)).
- * Declines everything else, including AKP keys and EC keys on other curves. An EC key that prefers the compressed
- * representation is encoded with a boolean `y`.
+ * Declines everything else, including OKP and AKP keys and EC keys on other curves. An EC key that prefers the
+ * compressed representation is encoded with a boolean `y`.
  */
 object IndispensableCoseKeyFormats : CosePublicKeyFormatProvider {
     override fun encodeToCose(value: PublicKey): CoseKey? = when (value) {
-        is EcdsaPublicKey -> if (!value.curve.isBuiltIn) null else CoseKey(
+        is EcdsaPublicKey -> CoseEllipticCurve.ofBuiltIn(value.curve)?.let { curve -> CoseKey(
             type = CoseKeyType.EC2,
             keyParams = if (value.preferCompressedRepresentation)
                 CoseKeyParams.EcYBoolParams(
-                    curve = value.curve.toCoseCurve(),
+                    curve = curve,
                     x = value.xBytes,
                     y = value.yCompressed == Sign.POSITIVE
                 )
-            else CoseKeyParams.EcYByteArrayParams(curve = value.curve.toCoseCurve(), x = value.xBytes, y = value.yBytes),
-        )
+            else CoseKeyParams.EcYByteArrayParams(curve = curve, x = value.xBytes, y = value.yBytes),
+        ) }
 
         is RsaPublicKey -> CoseKey(
             type = CoseKeyType.RSA,
@@ -69,8 +68,9 @@ object IndispensableCoseKeyFormats : CosePublicKeyFormatProvider {
     }
 
     override fun decodeFromCose(key: CoseKey): PublicKey? = when (val params = key.keyParams) {
-        is CoseKeyParams.EcYByteArrayParams, is CoseKeyParams.EcYBoolParams, is CoseKeyParams.RsaParams ->
-            params.toPublicKey()
+        // An EC2 key on an unknown curve is declined, so that a newer provider can still decode it.
+        is CoseKeyParams.EcKeyParams<*> -> if (params.curve is CoseEllipticCurve.UNKNOWN) null else params.toPublicKey()
+        is CoseKeyParams.RsaParams -> params.toPublicKey()
 
         else -> null
     }

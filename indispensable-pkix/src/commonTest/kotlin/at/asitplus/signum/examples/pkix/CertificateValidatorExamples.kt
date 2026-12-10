@@ -1,5 +1,6 @@
 package at.asitplus.signum.examples.pkix
 
+import at.asitplus.catchingUnwrapped
 import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.ec
@@ -117,7 +118,7 @@ val CertificateValidatorExamples by matrixSuite(matrixConfig { execution = Execu
             }
 
         /* (9)! */ val processed = run(accepted)
-        /* (10)! */ val failure = runCatching { run(rejected) }.exceptionOrNull()
+        /* (10)! */ val failure = catchingUnwrapped { run(rejected) }.exceptionOrNull()
             // --8<-- [end:pkix-validator-custom]
             processed.keys.toSet() shouldBe accepted.toSet()
             failure.shouldBeInstanceOf<CertificateException>()

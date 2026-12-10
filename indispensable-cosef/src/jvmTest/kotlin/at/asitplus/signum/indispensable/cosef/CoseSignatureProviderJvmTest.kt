@@ -37,6 +37,7 @@ import at.asitplus.signum.test.isolatedScenario
 import at.asitplus.testballoon.matrix.ExecutionMode
 import at.asitplus.testballoon.matrix.matrixConfig
 import at.asitplus.testballoon.matrix.matrixSuite
+import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -52,17 +53,17 @@ internal data class SignatureHeader(
     @CborLabel(1) override val algorithm: CoseAlgorithm? = null,
 ) : CoseHeader
 
-/** Lists [values] as COSE signature algorithms and parses nothing itself. */
+/** Decodes the identifiers of [values] to them and parses nothing itself. */
 internal class ListingProvider(private val values: List<CoseAlgorithm.Signature>) : CoseSignatureAlgorithmProvider {
     constructor(vararg values: CoseAlgorithm.Signature) : this(values.toList())
 
-    override val knownCoseAlgorithms: Iterable<CoseAlgorithm.Signature> get() = values
+    override fun decodeFromCose(value: Int): CoseAlgorithm.Signature? = values.firstOrNull { it.coseValue == value }
     override fun parseCoseSignature(signatureAlgorithm: SignatureAlgorithm, signature: CoseSignatureValue): Signature? = null
 }
 
 /**
- * Lists [listed] and claims what [claim] returns; parses nothing itself. The vararg form lists values and claims each
- * value's algorithm, like a provider whose signers should emit them.
+ * Decodes the identifiers of [listed] to them and claims what [claim] returns; parses nothing itself. The vararg form
+ * decodes values and claims each value's algorithm, like a provider whose signers should emit them.
  */
 internal class ClaimingProvider(
     private val listed: List<CoseAlgorithm.Signature>,
@@ -71,7 +72,7 @@ internal class ClaimingProvider(
     constructor(vararg values: CoseAlgorithm.Signature) :
             this(values.toList(), { a -> values.firstOrNull { it.algorithm == a } })
 
-    override val knownCoseAlgorithms: Iterable<CoseAlgorithm.Signature> get() = listed
+    override fun decodeFromCose(value: Int): CoseAlgorithm.Signature? = listed.firstOrNull { it.coseValue == value }
     override fun encodeToCose(value: SignatureAlgorithm): CoseAlgorithm.Signature? = claim(value)
     override fun parseCoseSignature(signatureAlgorithm: SignatureAlgorithm, signature: CoseSignatureValue): Signature? = null
 }
@@ -170,6 +171,7 @@ private val selectionCases = listOf(
  */
 private val unmappableSignerAlgorithms = listOf<Pair<String, SignatureAlgorithm>>(
     "curveless ECDSA with SHA-1" to EcdsaAlgorithm(Digest.SHA1),
+    "P-256-bound ECDSA with SHA-1" to EcdsaAlgorithm(Digest.SHA1, ECCurve.SECP_256_R_1),
     "ECDSA without digest" to EcdsaAlgorithm(null),
     "non-default RSA-PSS" to RsaAlgorithm(RsaAlgorithm.Parameters.PssPadded(Digest.SHA256, saltLength = 0u)),
 )
@@ -323,7 +325,7 @@ val CoseSignatureProviderIsolationTest by matrixSuite(matrixConfig { execution =
         "wins in decoding" { scenario("shadowEs256WinsDecoding") }
         "wins in toCoseAlgorithm" { scenario("shadowEs256WinsMapping") }
         "survives an encoding round trip" { scenario("shadowEs256RoundTrips") }
-        "leaves the built-in constant in the entries" { scenario("shadowEs256KeepsConstantInEntries") }
+        "leaves the built-in constant registered" { scenario("shadowEs256KeepsConstantRegistered") }
         "leaves the built-in constant usable for signing, decoding to the shadow" {
             scenario("shadowEs256ConstantStillSigns")
         }
@@ -332,7 +334,7 @@ val CoseSignatureProviderIsolationTest by matrixSuite(matrixConfig { execution =
     "an ES256 shadow of -7 registered before the first COSE lookup is shadowed by the built-ins" - {
         "in decoding" { scenario("shadowBeforeFirstTouchDecoding") }
         "in toCoseAlgorithm" { scenario("shadowBeforeFirstTouchMapping") }
-        "but stays in the entries" { scenario("shadowBeforeFirstTouchInEntries") }
+        "but stays registered" { scenario("shadowBeforeFirstTouchRegistered") }
     }
     "an RS256 shadow of -257" - {
         "is returned by toCoseAlgorithm" { scenario("shadowRs256Mapping") }
@@ -344,8 +346,7 @@ val CoseSignatureProviderIsolationTest by matrixSuite(matrixConfig { execution =
     "signature values claiming identifiers of families that are not provider-based" - {
         listOf("-16", "5").asData(nameFn = { "identifier $it" }) - { identifier ->
             "decode to their own family" { scenario("reservedDecodesToFamily", identifier) }
-            "are excluded from the signature entries" { scenario("reservedExcludedFromSignatureEntries", identifier) }
-            "are excluded from the data integrity entries" { scenario("reservedExcludedFromDataIntegrity", identifier) }
+            "are not registered signature algorithms" { scenario("reservedNotRegistered", identifier) }
             "are unreachable by toCoseAlgorithm" { scenario("reservedUnmapped", identifier) }
             "are unreachable by toCoseAlgorithm even when claimed" { scenario("reservedClaimUnmapped", identifier) }
         }
@@ -367,8 +368,8 @@ val CoseSignatureProviderIsolationTest by matrixSuite(matrixConfig { execution =
         }
         "of two providers claiming an algorithm, the newer one wins" { scenario("newestClaimWins") }
         "a provider failing to claim lets an older one claim" { scenario("failingClaimFallsThrough") }
-        "an algorithm that is only listed has no COSE algorithm" { scenario("listedOnlyIsNotEmitted") }
-        "a claim of an identifier that no provider lists is rejected" { scenario("unlistedClaimRejected") }
+        "an algorithm that is only decoded has no COSE algorithm" { scenario("decodedOnlyIsNotEmitted") }
+        "a claim of an identifier that no provider decodes is rejected" { scenario("undecodedClaimRejected") }
         "a claim whose identifier decodes to another algorithm fails rather than falling through" {
             scenario("incompatibleClaimRejected")
         }
@@ -382,6 +383,11 @@ val CoseSignatureProviderIsolationTest by matrixSuite(matrixConfig { execution =
         "is returned for a curveless SHA-256 signer" { scenario("externalShadowMapping") }
         "selects a signer whose key is on the shadow curve" { scenario("externalShadowSelectsSigner") }
         "is kept in the header when signing with it" { scenario("externalShadowSignsWithShadow") }
+    }
+    // A fully-specified identifier: the provider claims the curve-bound algorithm, and no provider claims it curveless.
+    "a provider claiming only P-256-bound ECDSA with SHA-1 under its own identifier" - {
+        "lets a CoseSigner accept a signer of that algorithm" { scenario("boundOnlyClaimAcceptsSigner") }
+        "selects that signer for its identifier" { scenario("boundOnlyClaimSelectsSigner") }
     }
 }
 
@@ -414,9 +420,9 @@ internal object CoseSignatureProviderScenarios {
         roundTrip(shadow) shouldBeSameInstanceAs shadow
     }
 
-    @JvmStatic fun shadowEs256KeepsConstantInEntries() {
+    @JvmStatic fun shadowEs256KeepsConstantRegistered() {
         val _ = es256Shadow()
-        CoseAlgorithm.Signature.entries.any { it === CoseAlgorithm.Signature.ES256 } shouldBe true
+        isRegisteredCoseSignatureAlgorithm(CoseAlgorithm.Signature.ES256) shouldBe true
     }
 
     @JvmStatic fun shadowEs256ConstantStillSigns(): Unit = runBlocking {
@@ -450,9 +456,9 @@ internal object CoseSignatureProviderScenarios {
         EcdsaAlgorithm.withSHA256.toCoseAlgorithm() shouldBeSameInstanceAs CoseAlgorithm.Signature.ES256
     }
 
-    @JvmStatic fun shadowBeforeFirstTouchInEntries() {
+    @JvmStatic fun shadowBeforeFirstTouchRegistered() {
         val shadow = shadowBeforeFirstTouch()
-        CoseAlgorithm.Signature.entries.any { it === shadow } shouldBe true
+        isRegisteredCoseSignatureAlgorithm(shadow) shouldBe true
     }
 
     private fun rs256Shadow(): CoseAlgorithm.Signature {
@@ -510,14 +516,9 @@ internal object CoseSignatureProviderScenarios {
         decodeAlgorithm(claim.coseValue) shouldBeSameInstanceAs expected
     }
 
-    @JvmStatic fun reservedExcludedFromSignatureEntries(identifier: String) {
+    @JvmStatic fun reservedNotRegistered(identifier: String) {
         val claim = reservedClaim(identifier)
-        CoseAlgorithm.Signature.entries.any { it === claim } shouldBe false
-    }
-
-    @JvmStatic fun reservedExcludedFromDataIntegrity(identifier: String) {
-        val claim = reservedClaim(identifier)
-        CoseAlgorithm.DataIntegrity.entries.any { it === claim } shouldBe false
+        isRegisteredCoseSignatureAlgorithm(claim) shouldBe false
     }
 
     @JvmStatic fun reservedUnmapped(identifier: String) {
@@ -547,6 +548,29 @@ internal object CoseSignatureProviderScenarios {
 
     /** ECDSA with SHA-1 and no required curve: no built-in identifier. */
     private val ecdsaSha1 get() = EcdsaAlgorithm(Digest.SHA1)
+
+    /** P-256-bound ECDSA with SHA-1: no built-in identifier, neither curve-bound nor curveless. */
+    private val boundEcdsaSha1 get() = EcdsaAlgorithm(Digest.SHA1, ECCurve.SECP_256_R_1)
+
+    private fun claimBoundOnly(): CoseAlgorithm.Signature {
+        Signum.installSupreme()
+        return claim(CoseAlgorithm.Signature(-65013, boundEcdsaSha1)).single()
+    }
+
+    private val boundSha1Signer
+        get() = runBlocking {
+            RebadgedSigner(Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1; digest = Digest.SHA1 } }, boundEcdsaSha1)
+        }
+
+    @JvmStatic fun boundOnlyClaimAcceptsSigner() {
+        val _ = claimBoundOnly()
+        shouldNotThrowAny { CoseSigner(boundSha1Signer) }
+    }
+
+    @JvmStatic fun boundOnlyClaimSelectsSigner(): Unit = runBlocking {
+        val claimed = claimBoundOnly()
+        CoseSigner(boundSha1Signer).sign1(SignatureHeader(claimed), byteArrayOf(1)).header.algorithm shouldBeSameInstanceAs claimed
+    }
 
     private fun curvelessClaim() = CoseAlgorithm.Signature(-65010, EcdsaAlgorithm.withSHA256)
 
@@ -583,14 +607,14 @@ internal object CoseSignatureProviderScenarios {
         ecdsaSha1.toCoseAlgorithm() shouldBeSameInstanceAs older
     }
 
-    @JvmStatic fun listedOnlyIsNotEmitted() {
+    @JvmStatic fun decodedOnlyIsNotEmitted() {
         val _ = register(CoseAlgorithm.Signature(-65011, ecdsaSha1))
         shouldThrow<UnsupportedCryptoException> { ecdsaSha1.toCoseAlgorithm() }
     }
 
-    @JvmStatic fun unlistedClaimRejected() {
-        val unlisted = CoseAlgorithm.Signature(-65011, ecdsaSha1)
-        claimDirectly { a -> unlisted.takeIf { a == ecdsaSha1 } }
+    @JvmStatic fun undecodedClaimRejected() {
+        val undecoded = CoseAlgorithm.Signature(-65011, ecdsaSha1)
+        claimDirectly { a -> undecoded.takeIf { a == ecdsaSha1 } }
         shouldThrow<UnsupportedCryptoException> { ecdsaSha1.toCoseAlgorithm() }
     }
 

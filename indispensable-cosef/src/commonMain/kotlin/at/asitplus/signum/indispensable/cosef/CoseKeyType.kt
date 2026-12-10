@@ -1,31 +1,47 @@
 package at.asitplus.signum.indispensable.cosef
 
-import at.asitplus.signum.Enumeration
-
+import at.asitplus.signum.indispensable.cosef.io.decodeIntOrText
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
-import at.asitplus.signum.indispensable.cosef.io.decodeIntOrText
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 /**
  * COSE key type (`kty`), see the [COSE Key Types registry](https://www.iana.org/assignments/cose/cose.xhtml#key-type)
- * and RFC 9053 Section 7. Values are compared by identity; [entries] lists all of them.
+ * and RFC 9053 Section 7. The known key types are compared by identity. A [CoseKey] keeps an integer `kty` that is
+ * none of them as an [UNKNOWN] key type with its [value].
  */
 @Serializable(with = CoseKeyTypeSerializer::class)
-class CoseKeyType private constructor(
-    /** The name of this key type, as in [toString]: the name of its constant (such as `EC2`). */
+open class CoseKeyType private constructor(
+    /** The name of this key type, as in [toString]: the name of its constant (such as `EC2`), or `UNKNOWN`. */
     val name: String,
     /** The COSE `kty` value. */
     val value: Int,
 ) {
     override fun toString(): String = name
 
-    companion object : Enumeration<CoseKeyType> {
+    /**
+     * A key type that is none of the known ones, with the integer `kty` [value] it was received with. Equal to another
+     * [UNKNOWN] with the same [value], and to nothing else.
+     */
+    class UNKNOWN(value: Int) : CoseKeyType("UNKNOWN", value) {
+        override fun equals(other: Any?) = (other is UNKNOWN) && (value == other.value)
+        override fun hashCode() = value
+        override fun toString() = "Unknown COSE key type (kty=$value)"
+    }
+
+    companion object {
+        /**
+         * Octet key pairs (RFC 9053 Section 7.2): keys on curves such as Ed25519 and Ed448, whose public key is
+         * [CoseKeyParams.OkpParams.x]. _Indispensable Cosef_ knows the wire format only; registered
+         * [CosePublicKeyFormatProvider]s convert the key.
+         */
+        val OKP = CoseKeyType("OKP", 1)
+
         /** Elliptic curve keys with x and y coordinate (RFC 9053 Section 7.1.1). */
         val EC2 = CoseKeyType("EC2", 2)
 
@@ -41,26 +57,23 @@ class CoseKeyType private constructor(
          */
         val AKP = CoseKeyType("AKP", 7)
 
-        override val entries: Set<CoseKeyType> by lazy { linkedSetOf(EC2, RSA, SYMMETRIC, AKP) }
-
-        @Deprecated("CoseKeyType is no longer an enum", ReplaceWith("entries.toTypedArray()"))
-        fun values(): Array<CoseKeyType> = entries.toTypedArray()
-
-        @Deprecated(
-            "CoseKeyType is no longer an enum",
-            ReplaceWith(
-                "entries.firstOrNull { it.name == name } ?: throw IllegalArgumentException(\"No CoseKeyType named \$name\")"
-            )
-        )
-        fun valueOf(name: String): CoseKeyType =
-            entries.firstOrNull { it.name == name } ?: throw IllegalArgumentException("No CoseKeyType named $name")
+        /** The known key type with `kty` [value], or `null`. */
+        internal fun decodeOrNull(value: Int): CoseKeyType? = when (value) {
+            OKP.value -> OKP
+            EC2.value -> EC2
+            RSA.value -> RSA
+            SYMMETRIC.value -> SYMMETRIC
+            AKP.value -> AKP
+            else -> null
+        }
     }
 }
 
 /**
- * Serializes a [CoseKeyType] as its integer `kty` value. Decoding throws a [SerializationException] for a value that
- * is not in [CoseKeyType.entries], and for a text string. A [CoseKey] decodes its own `kty` and turns such a value into
- * a `null` [CoseKey.type] instead.
+ * Serializes a [CoseKeyType] as its integer `kty` value. Decoding throws a [SerializationException] for a value other
+ * than [CoseKeyType.OKP], [CoseKeyType.EC2], [CoseKeyType.RSA], [CoseKeyType.SYMMETRIC] and [CoseKeyType.AKP], and
+ * for a text string. A [CoseKey] decodes its own `kty` and keeps such an integer as a [CoseKeyType.UNKNOWN] instead.
+ * An [UNKNOWN][CoseKeyType.UNKNOWN] key type encodes to its value.
  */
 object CoseKeyTypeSerializer : KSerializer<CoseKeyType> {
 
@@ -72,7 +85,9 @@ object CoseKeyTypeSerializer : KSerializer<CoseKeyType> {
     }
 
     override fun deserialize(decoder: Decoder): CoseKeyType = decoder.decodeIntOrText(
-        { decoded -> CoseKeyType.entries.firstOrNull { it.value == decoded } ?: throw SerializationException("Unknown COSE key type $decoded") },
+        { decoded ->
+            CoseKeyType.decodeOrNull(decoded) ?: throw SerializationException("Unknown COSE key type $decoded")
+        },
         { throw SerializationException("Unknown COSE key type \"$it\"") },
     )
 }

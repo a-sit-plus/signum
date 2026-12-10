@@ -72,9 +72,6 @@ val ExternalCertificateTest by matrixSuite {
     "External ML-DSA-87 provider round-trips through a persisted JKS and built-ins still dispatch" {
         isolatedScenario(ExternalCertificateScenarios::class.java, "mlDsaJksRoundTrip")
     }
-    "Registered providers contribute to the known signature algorithms and curves" {
-        isolatedScenario(ExternalCertificateScenarios::class.java, "providerEntries")
-    }
 }
 
 internal object ExternalCertificateScenarios {
@@ -173,22 +170,6 @@ internal object ExternalCertificateScenarios {
         }
     }
 
-    @JvmStatic
-    fun providerEntries() {
-        installProviders()
-        // The registry is global per process, so only check containment.
-        SignatureAlgorithm.entries.contains(MlDsa87) shouldBe true
-        EcdsaAlgorithm.entries.contains(EcdsaAlgorithm(Digest.SHA256, brainpool)) shouldBe true
-        ECCurve.entries.contains(brainpool) shouldBe true
-        (ECCurve.withOid(brainpool.oid) === brainpool) shouldBe true
-        (ECCurve.valueOf(BRAINPOOL_NAME) === brainpool) shouldBe true
-        ECCurve.entries.containsAll(builtInCurves) shouldBe true
-        SignatureAlgorithm.entries.containsAll(EcdsaAlgorithm.entries) shouldBe true
-        EcdsaAlgorithm.entries.containsAll(
-            listOf(EcdsaAlgorithm.withSHA256, EcdsaAlgorithm.withSHA384, EcdsaAlgorithm.withSHA512)
-        ) shouldBe true
-    }
-
     private fun installProviders() {
         Signum.installSupreme()
         Signum.installPkix()
@@ -197,7 +178,6 @@ internal object ExternalCertificateScenarios {
         ServiceLoader.register<Asn1PublicKeyFormatProvider>(CertificateAddon)
         ServiceLoader.register<Asn1SignatureAlgorithmProvider>(CertificateAddon)
         ServiceLoader.register<SignatureFormatProvider>(CertificateAddon)
-        ServiceLoader.register<ECCurveProvider>(CertificateAddon)
     }
 
     private fun verifyTypedBrainpoolPrivateKey(jcaKey: ECPrivateKey, publicKey: EcdsaPublicKey) {
@@ -390,12 +370,7 @@ private class ExternalMlDsaJksVerifier(
 
 private object CertificateAddon : InMemoryKeysProvider, SignatureVerifierProvider,
     Asn1PublicKeyFormatProvider, Asn1SignatureAlgorithmProvider, SignatureFormatProvider, JcaMappingProvider,
-    JavaKeyStoreOperationsProvider, ECCurveProvider {
-
-    override val curves: Iterable<ECCurve> get() = listOf(brainpool)
-
-    override val knownAlgorithms: Iterable<SignatureAlgorithm>
-        get() = listOf(MlDsa87, EcdsaAlgorithm(Digest.SHA256, brainpool))
+    JavaKeyStoreOperationsProvider {
 
     override suspend fun createKeyPair(config: JKSSigningKeyConfiguration): Pair<SignatureAlgorithm, java.security.KeyPair>? =
         config.mlDsa87.v?.let { MlDsa87 to KeyPairGenerator.getInstance(ML_DSA_87, bc).generateKeyPair() }

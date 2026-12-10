@@ -10,22 +10,17 @@ import at.asitplus.awesn1.prime256v1
 import at.asitplus.io.UVarInt
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
-import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.Asn1PublicKeyFormatProvider
 import at.asitplus.signum.indispensable.ECCurve
-import at.asitplus.signum.indispensable.ECCurveProvider
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.ShortWeierstrassCurve
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
-import at.asitplus.signum.indispensable.cosef.CoseEllipticCurve
-import at.asitplus.signum.indispensable.cosef.toCoseCurve
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.installIndispensable
 import at.asitplus.signum.indispensable.isBuiltIn
 import at.asitplus.signum.indispensable.josef.JwsAlgorithm
-import at.asitplus.signum.indispensable.josef.io.JwkCurveSerializer
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.test.isolatedScenario
@@ -33,13 +28,10 @@ import at.asitplus.testballoon.matrix.matrixSuite
 import com.ionspin.kotlin.bignum.integer.BigInteger
 import com.ionspin.kotlin.bignum.integer.Sign
 import com.ionspin.kotlin.bignum.modular.ModularBigInteger
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import org.bouncycastle.asn1.teletrust.TeleTrusTNamedCurves
 import org.bouncycastle.asn1.teletrust.TeleTrusTObjectIdentifiers
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier
@@ -55,16 +47,10 @@ import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo as BcSubjectPublicKeyInfo
 
 val ExternalCurveInitializationTest by matrixSuite {
     for (scenario in listOf(
-        "installFirst", "entriesFirst", "builtInConstantFirst", "externalSpkiFirst", "builtInSpkiFirst",
-        "externalOrderFirst", "oidLookupFirst", "registerBeforeInstall", "shadowBeforeInstall", "shadowAfterInstall",
-        "externalEnumFirst", "storedAliasFirst", "getterAliasFirst",
+        "installFirst", "builtInConstantFirst", "externalSpkiFirst", "builtInSpkiFirst", "externalOrderFirst",
+        "registerBeforeInstall", "externalEnumFirst", "storedAliasFirst", "getterAliasFirst",
     )) {
         test(scenario) { runCurveScenario(scenario) }
-    }
-    for (enumFirst in listOf(false, true)) {
-        test("concurrent SPKI parsing and installation (external enum first: $enumFirst)") {
-            repeat(50) { runCurveScenario("concurrentInitialization", enumFirst.toString(), attempt = it + 1) }
-        }
     }
 }
 
@@ -86,16 +72,6 @@ private fun runCurveScenario(scenario: String, vararg arguments: String, attempt
 internal object ExternalCurveInitializationScenarios {
     @JvmStatic fun installFirst() {
         Signum.installExternalCurves()
-        ECCurve.entries.size shouldBe 4
-        verifyCurveState()
-    }
-
-    @JvmStatic fun entriesFirst() {
-        val initialEntries = ECCurve.entries
-        initialEntries.size shouldBe 3
-        initialEntries.all { it.isBuiltIn } shouldBe true
-        Signum.installExternalCurves()
-        ECCurve.entries shouldBe initialEntries + ExternalCurve.BRAINPOOL_P256R1
         verifyCurveState()
     }
 
@@ -125,45 +101,9 @@ internal object ExternalCurveInitializationScenarios {
         verifyCurveState()
     }
 
-    @JvmStatic fun oidLookupFirst() {
-        Signum.installExternalCurves()
-        ECCurve.withOid(brainpoolOid) shouldBeSameInstanceAs ExternalCurve.BRAINPOOL_P256R1
-        verifyCurveState()
-    }
-
     @JvmStatic fun registerBeforeInstall() {
-        ServiceLoader.register<ECCurveProvider>(ExternalCurveAddon)
-        ServiceLoader.load<ECCurveProvider>().single() shouldBeSameInstanceAs ExternalCurveAddon
-        ECCurve.entries.size shouldBe 4
         ServiceLoader.register<Asn1PublicKeyFormatProvider>(ExternalCurveAddon)
         verifyCurveState()
-    }
-
-    @JvmStatic fun shadowBeforeInstall() {
-        ServiceLoader.register<ECCurveProvider>(ExternalCurveAddon)
-        ServiceLoader.register<ECCurveProvider>(ShadowCurveProvider)
-        ServiceLoader.load<ECCurveProvider>().first() shouldBeSameInstanceAs ShadowCurveProvider
-        val entries = ECCurve.entries
-        entries.size shouldBe 5
-        entries.any { it === ShadowP256 } shouldBe true
-        ECCurve.valueOf("SECP_256_R_1") shouldBeSameInstanceAs ECCurve.SECP_256_R_1
-        ServiceLoader.register<Asn1PublicKeyFormatProvider>(ExternalCurveAddon)
-        verifyCurveState()
-    }
-
-    @JvmStatic fun shadowAfterInstall() {
-        Signum.installExternalCurves()
-        ServiceLoader.register<ECCurveProvider>(ShadowCurveProvider)
-        ECCurve.valueOf("SECP_256_R_1") shouldBeSameInstanceAs ShadowP256
-        val builtIn: ECCurve = ECCurve.SECP_256_R_1
-        (builtIn !== ShadowP256) shouldBe true
-        ShadowP256.isBuiltIn shouldBe false
-
-        val _ = shouldThrow<SerializationException> { Json.encodeToString(JwkCurveSerializer, ShadowP256) }
-        Json.encodeToString(JwkCurveSerializer, builtIn) shouldBe "\"P-256\""
-        val _ = shouldThrow<UnsupportedCryptoException> { ShadowP256.toCoseCurve() }
-        builtIn.toCoseCurve() shouldBe CoseEllipticCurve.P256
-        verifyCurveState(expectedP256Lookup = ShadowP256)
     }
 
     @JvmStatic fun externalEnumFirst() {
@@ -187,29 +127,8 @@ internal object ExternalCurveInitializationScenarios {
         verifyCurveState(external)
     }
 
-    @JvmStatic fun concurrentInitialization(enumFirst: String) {
-        val start = CountDownLatch(2)
-        val spki = jcaSpki("secp256r1")
-        val parsing = startDaemonTask("parse P-256") {
-            start.countDown()
-            start.await()
-            // Exercise BuiltInECCurve initialization without racing public-key provider iteration against registration.
-            EcdsaPublicKey.fromAsn1(spki).curve
-        }
-        val installing = startDaemonTask("install external curves") {
-            start.countDown()
-            start.await()
-            if (enumFirst.toBooleanStrict()) ExternalCurve.BRAINPOOL_P256R1.order shouldNotBe BigInteger.ZERO
-            Signum.installExternalCurves()
-            ECCurve.SECP_256_R_1
-        }
-        parsing.get() shouldBeSameInstanceAs installing.get()
-        verifyCurveState()
-    }
-
     private fun verifyCurveState(
         external: ShortWeierstrassCurve = ExternalCurve.BRAINPOOL_P256R1,
-        expectedP256Lookup: ECCurve? = null,
     ) {
         val p256 = ECCurve.SECP_256_R_1
         val p384 = ECCurve.SECP_384_R_1
@@ -219,28 +138,18 @@ internal object ExternalCurveInitializationScenarios {
             curve.isBuiltIn shouldBe true
             parseJcaSpki(jcaName).curve shouldBeSameInstanceAs curve
         }
-        val entries: Set<ECCurve?> = ECCurve.entries
-        entries.all { it != null } shouldBe true
-        entries.containsAll(listOf(p256, p384, p521, external)) shouldBe true
-        ECCurve.withOid(external.oid) shouldBeSameInstanceAs external
-        ECCurve.valueOf(external.name) shouldBeSameInstanceAs external
-        ECCurve.withOid(KnownOIDs.prime256v1) shouldBeSameInstanceAs (expectedP256Lookup ?: p256)
         external.isBuiltIn shouldBe false
         parseExternalSpki().curve shouldBeSameInstanceAs external
         val key: PublicKey = EcdsaPublicKey(external.generator, preferCompressedRepresentation = false)
         key.asn1.toDer() shouldBe externalSpki()
         EcdsaAlgorithm(Digest.SHA256, external).matchesRequiredCurve(external) shouldBe true
 
-        val jwsEntries: Set<JwsAlgorithm?> = JwsAlgorithm.entries
-        val coseEntries: Set<CoseAlgorithm?> = CoseAlgorithm.entries
-        jwsEntries.all { it != null } shouldBe true
-        coseEntries.all { it != null } shouldBe true
         for ((algorithm, curve) in listOf(
             JwsAlgorithm.Signature.EC.ES256 to p256,
             JwsAlgorithm.Signature.EC.ES384 to p384,
             JwsAlgorithm.Signature.EC.ES512 to p521,
         )) {
-            jwsEntries.contains(algorithm) shouldBe true
+            (algorithm as Any?) shouldNotBe null
             algorithm.algorithm.requiredCurve shouldBeSameInstanceAs curve
         }
         for ((algorithm, curve) in listOf(
@@ -248,7 +157,7 @@ internal object ExternalCurveInitializationScenarios {
             CoseAlgorithm.Signature.ESP384 to p384,
             CoseAlgorithm.Signature.ESP512 to p521,
         )) {
-            coseEntries.contains(algorithm) shouldBe true
+            (algorithm as Any?) shouldNotBe null
             algorithm.algorithm.shouldBeInstanceOf<EcdsaAlgorithm>().requiredCurve shouldBeSameInstanceAs curve
         }
     }
@@ -308,19 +217,7 @@ private object ExternalCurveGetters {
     val BP256: ShortWeierstrassCurve get() = ExternalCurve.BRAINPOOL_P256R1
 }
 
-private object ShadowP256 : ECCurve {
-    override val name = "SECP_256_R_1"
-    override val oid get() = KnownOIDs.prime256v1
-    override val order get() = ECCurve.SECP_256_R_1.order
-    override val cofactor get() = ECCurve.SECP_256_R_1.cofactor
-}
-
-private object ShadowCurveProvider : ECCurveProvider {
-    override val curves get() = listOf(ShadowP256)
-}
-
-private object ExternalCurveAddon : ECCurveProvider, Asn1PublicKeyFormatProvider {
-    override val curves get() = ExternalCurve.entries
+private object ExternalCurveAddon : Asn1PublicKeyFormatProvider {
     private val identifier get() = X509AlgorithmIdentifier(KnownOIDs.ecPublicKey, brainpoolOid.encodeToTlv())
 
     override fun encodeToAsn1(value: PublicKey): SubjectPublicKeyInfo? =
@@ -338,6 +235,5 @@ private object ExternalCurveAddon : ECCurveProvider, Asn1PublicKeyFormatProvider
 
 private fun Signum.installExternalCurves() {
     installIndispensable()
-    ServiceLoader.register<ECCurveProvider>(ExternalCurveAddon)
     ServiceLoader.register<Asn1PublicKeyFormatProvider>(ExternalCurveAddon)
 }

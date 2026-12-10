@@ -30,6 +30,7 @@ interface Digest : WithSourceRepresentation {
 
     companion object {
         init { Signum.installIndispensable() }
+
         val SHA1 inline get() = WellKnownDigest.SHA1
         val SHA256 inline get() = WellKnownDigest.SHA256
         val SHA384 inline get() = WellKnownDigest.SHA384

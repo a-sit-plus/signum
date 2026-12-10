@@ -8,7 +8,6 @@ import at.asitplus.signum.dsl.VerifierConfiguration
 import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.ecmath.double
 import at.asitplus.signum.indispensable.ECCurve
-import at.asitplus.signum.indispensable.ECPoint
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.ShortWeierstrassCurve
 import at.asitplus.signum.indispensable.digest.Digest
@@ -46,20 +45,6 @@ val ExternalCurveSelectionTest by matrixSuite {
     Signum.installSupreme()
     ServiceLoader.register<SignatureVerifierProvider>(ExternalCurveVerifierProvider)
     val builtInPrivateKey = EcdsaPrivateKey.WithPublicKey(1.toBigInteger(), builtInCurve)
-
-    "a curve provider can define its own point representation" {
-        val model = object : ECCurve {
-            override val name = "Custom model"
-            override val oid = ObjectIdentifier("1.3.6.1.4.1.55555.4")
-            override val order = builtInCurve.order
-            override val cofactor = 1
-        }
-        val point: ECPoint = object : ECPoint {
-            override val curve = model
-        }
-        point.curve shouldBe model
-        shouldThrow<UnsupportedCryptoException> { Signer.Ephemeral { ec { curve = model } } }
-    }
 
     "same-size custom EC keys can select an external verifier" {
         val publicKey = EcdsaPublicKey.fromUncompressed(

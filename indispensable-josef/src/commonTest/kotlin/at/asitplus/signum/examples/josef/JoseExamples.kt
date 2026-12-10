@@ -107,7 +107,7 @@ val JoseExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequent
         "is an EC JWK on the key's curve with 48-byte coordinates" {
             val jwk = es384PublicKey().jsonWebKey
             jwk.type shouldBe JwkType.EC
-            jwk.curve shouldBe ECCurve.SECP_384_R_1
+            jwk.curve shouldBe JwkCurve.P384
             jwk.x?.size shouldBe 48
             jwk.y?.size shouldBe 48
         }
@@ -206,8 +206,9 @@ val JoseExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequent
             keyWrap shouldBe JweAlgorithm.A128KW
         }
         "gives ES384 the identifier ES384" { JwsAlgorithm.Signature.ES384.identifier shouldBe "ES384" }
-        "lists ES384 among the known JWS algorithms" {
-            (JwsAlgorithm.Signature.ES384 in JwsAlgorithm.entries) shouldBe true
+        "decodes ES384 to the built-in constant" {
+            joseCompliantSerializer.decodeFromString(JwsAlgorithmSerializer, "\"ES384\"") shouldBe
+                JwsAlgorithm.Signature.ES384
         }
     }
 

@@ -31,20 +31,22 @@ import kotlinx.serialization.encoding.encodeStructure
  * A COSE key (`COSE_Key`, [RFC 9052 Section 7](https://www.rfc-editor.org/rfc/rfc9052.html#section-7)) holding a
  * public or a symmetric key: the key type [type] (`kty`), the common parameters [keyId] (`kid`), [algorithm] (`alg`),
  * [operations] (`key_ops`) and [baseIv] (`Base IV`), and the parameters of the key type in [keyParams]
- * ([RFC 9053 Section 7](https://www.rfc-editor.org/rfc/rfc9053.html#section-7) for EC2 and symmetric keys,
+ * ([RFC 9053 Section 7](https://www.rfc-editor.org/rfc/rfc9053.html#section-7) for OKP, EC2 and symmetric keys,
  * [RFC 8230 Section 4](https://www.rfc-editor.org/rfc/rfc8230.html#section-4) for RSA keys, RFC 9964 Section 3 for
  * AKP keys).
  *
- * The key type parameters reuse the same labels across key types (label -1 is `crv` of an EC2 key, `n` of an RSA key
- * and `k` of a symmetric key), and the `y` coordinate of an EC2 key is a byte string or, for a compressed point, a
+ * The key type parameters reuse the same labels across key types (label -1 is `crv` of an OKP or EC2 key, `n` of an
+ * RSA key and `k` of a symmetric key), and the `y` coordinate of an EC2 key is a byte string or, for a compressed point, a
  * sign bit. [CoseKeySerializer] tells them apart by the key type and by the type of the value. Decode a key with
  * [coseCompliantSerializer]; any other format refuses.
  *
  * Unknown values are not all kept (known limitations, the same as those of _Indispensable Josef_'s `JsonWebKey`):
- * * an unknown or text `kty` decodes to a `null` [type], and the key type parameters are then dropped;
- * * an unknown or text `crv` decodes to a `null` [CoseKeyParams.EcKeyParams.curve];
- * * labels this class does not model are dropped, and so are the private key parameters (EC2 `d`, the RSA private
- *   key parameters, AKP `priv`): a [CoseKey] holds public and symmetric keys only;
+ * * an unknown integer `kty` decodes to a [CoseKeyType.UNKNOWN] and a text `kty` to a `null` [type]; the key type
+ *   parameters are then dropped;
+ * * an unknown integer `crv` decodes to a [CoseEllipticCurve.UNKNOWN] and a text `crv` to a `null`
+ *   [CoseKeyParams.EcKeyParams.curve];
+ * * labels this class does not model are dropped, and so are the private key parameters (OKP and EC2 `d`, the RSA
+ *   private key parameters, AKP `priv`): a [CoseKey] holds public and symmetric keys only;
  * * duplicate [operations] merge.
  *
  * An unknown `alg` keeps its identifier as a [CoseAlgorithm.UNKNOWN], and an unknown `key_ops` value as a
@@ -54,7 +56,7 @@ import kotlinx.serialization.encoding.encodeStructure
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable(with = CoseKeySerializer::class)
 data class CoseKey(
-    /** The key type (`kty`, label 1); `null` if it was absent, or a value not in [CoseKeyType.entries]. */
+    /** The key type (`kty`, label 1); `null` if it was absent or a text string, [CoseKeyType.UNKNOWN] if unknown. */
     val type: CoseKeyType?,
     /** The key ID (`kid`, label 2). */
     val keyId: ByteArray? = null,
@@ -133,7 +135,8 @@ data class CoseKey(
 
     /**
      * A copy of this key with the required parameters only, as the COSE Key Thumbprint hashes them
-     * ([RFC 9679 Section 4](https://www.rfc-editor.org/rfc/rfc9679#section-4)): `kty` and the key parameters, plus
+     * ([RFC 9679 Section 4](https://www.rfc-editor.org/rfc/rfc9679#section-4)): `kty` and the public key parameters
+     * (for an OKP key `crv` and `x`, RFC 9679 Section 4.1), plus
      * `alg` for AKP keys ([RFC 9964 Section 6](https://www.rfc-editor.org/rfc/rfc9964#section-6)). An EC2 key with a
      * compressed point is decompressed, as RFC 9679 Section 4.2 requires.
      *
@@ -141,6 +144,18 @@ data class CoseKey(
      */
     @Throws(Throwable::class)
     fun toMinimalCoseKey(): CoseKey = when (type) {
+        CoseKeyType.OKP -> {
+            val params = keyParams as? CoseKeyParams.OkpParams
+                ?: throw IllegalArgumentException("An OKP key requires OKP key parameters")
+            CoseKey(
+                type = CoseKeyType.OKP,
+                keyParams = CoseKeyParams.OkpParams(
+                    curve = requireNotNull(params.curve) { "An OKP key requires crv" },
+                    x = requireNotNull(params.x) { "An OKP key requires x" },
+                )
+            )
+        }
+
         CoseKeyType.EC2 -> {
             val params = keyParams as? CoseKeyParams.EcKeyParams<*>
                 ?: throw IllegalArgumentException("An EC2 key requires EC key parameters")
@@ -231,7 +246,7 @@ data class CoseKey(
             x: ByteArray,
             y: ByteArray,
         ): CoseKey =
-            EcdsaPublicKey.fromUncompressed(curve.toEcCurve(), x, y).coseKey
+            EcdsaPublicKey.fromUncompressed(curve.toEcCurve().requireBuiltIn(), x, y).coseKey
 
         /**
          * A symmetric COSE key for the MAC [algorithm], holding [keyBytes] as `k`, with [keyId] as `kid` and the
@@ -251,7 +266,7 @@ data class CoseKey(
         ) = CoseKey(
             CoseKeyType.SYMMETRIC,
             keyId = keyId,
-            algorithm = algorithm.toCoseAlgorithm(),
+            algorithm = algorithm.builtInCoseMacAlgorithm(),
             keyParams = CoseKeyParams.SymmKeyParams(keyBytes),
             operations = includedOps.toSet().ifEmpty { null },
         )
@@ -286,21 +301,28 @@ data class CoseKey(
 
 
 /**
- * Creates a CoseKey matching, if the key's [SymmetricKey.algorithm] has a COSE mapping.
+ * A symmetric COSE key holding the bytes of this key as `k`, with [baseIv] as `Base IV`, [keyId] as `kid`, the
+ * operations [includedOps] as `key_ops` (none if empty) and [algorithm] as `alg`.
+ *
+ * [algorithm] defaults to the COSE algorithm of a built-in AES-GCM or ChaCha20-Poly1305 key (RFC 9053 Section 4);
+ * pass it explicitly for any other key.
+ *
+ * @throws UnsupportedCryptoException if [algorithm] is not given and the key's algorithm has no built-in COSE mapping
+ * @throws IllegalArgumentException if the key has a dedicated MAC key
  */
 @Throws(Throwable::class)
 fun SymmetricKey<*>.toCoseKey(
     baseIv: ByteArray? = null,
     keyId: ByteArray? = this.coseKid,
-    vararg includedOps: CoseKeyOperation
+    vararg includedOps: CoseKeyOperation,
+    algorithm: CoseAlgorithm.SymmetricEncryption = this.algorithm.builtInCoseAlgorithm(),
 ): CoseKey {
-    val alg = algorithm.toCoseAlgorithm()
     require(!hasDedicatedMacKey()) //we don't support anything else
 
     return CoseKey(
         CoseKeyType.SYMMETRIC,
         keyId = keyId,
-        algorithm = alg,
+        algorithm = algorithm,
         operations = includedOps.toSet().ifEmpty { null },
         baseIv = baseIv,
         keyParams = @OptIn(SecretExposure::class) CoseKeyParams.SymmKeyParams(secretKey)
@@ -390,6 +412,9 @@ object CoseKeySerializer : KSerializer<CoseKey> {
                 if (value.algorithm == null) throw SerializationException("An AKP key requires alg (RFC 9964 Section 3)")
             }
 
+            is CoseKeyParams.OkpParams -> if (value.type !== CoseKeyType.OKP)
+                throw SerializationException("OKP key parameters require kty OKP, not ${value.type}")
+
             is CoseKeyParams.EcYByteArrayParams, is CoseKeyParams.EcYBoolParams, is CoseKeyParams.RsaParams,
             is CoseKeyParams.SymmKeyParams, null -> {}
 
@@ -411,6 +436,11 @@ object CoseKeySerializer : KSerializer<CoseKey> {
             entry(CoseKeyLabels.KEY_OPS, SetSerializer(CoseKeyOperationSerializer), value.operations)
             entry(CoseKeyLabels.BASE_IV, bytes, value.baseIv)
             when (val params = value.keyParams) {
+                is CoseKeyParams.OkpParams -> {
+                    entry(-1, CoseEllipticCurveSerializer, params.curve)
+                    entry(-2, bytes, params.x)
+                }
+
                 is CoseKeyParams.EcYByteArrayParams -> {
                     entry(-1, CoseEllipticCurveSerializer, params.curve)
                     entry(-2, bytes, params.x)
@@ -459,7 +489,10 @@ internal fun coseKeyFromRaw(raw: CborView): CoseKey {
     val type = labels[CoseKeyLabels.KTY]?.let { kty ->
         when (kty.type) {
             CborRaw.Type.UNSIGNED_INT, CborRaw.Type.NEGATIVE_INT ->
-                kty.long().let { value -> CoseKeyType.entries.firstOrNull { it.value.toLong() == value } }
+                kty.long().let { value ->
+                    if ((value < Int.MIN_VALUE) || (value > Int.MAX_VALUE)) null
+                    else CoseKeyType.decodeOrNull(value.toInt()) ?: CoseKeyType.UNKNOWN(value.toInt())
+                }
 
             CborRaw.Type.TEXT_STRING -> null
             else -> throw SerializationException("COSE_Key kty is an int / tstr, not ${kty.type}")
@@ -467,7 +500,10 @@ internal fun coseKeyFromRaw(raw: CborView): CoseKey {
     }
     val algorithm = labels[CoseKeyLabels.ALG]?.let { alg ->
         val identifier = alg.identifier("alg")
-        CoseAlgorithm.entries.firstOrNull { it.identifier == identifier } ?: CoseAlgorithm.UNKNOWN(identifier)
+        when (identifier) {
+            is CoseIdentifier.Numeric -> decodeCoseAlgorithmOrNull(identifier.value)
+            else -> null
+        } ?: CoseAlgorithm.UNKNOWN(identifier)
     }
     val operations = labels[CoseKeyLabels.KEY_OPS]?.let { ops ->
         if (ops.type != CborRaw.Type.ARRAY) throw SerializationException("COSE_Key key_ops is an array, not ${ops.type}")
@@ -478,16 +514,20 @@ internal fun coseKeyFromRaw(raw: CborView): CoseKey {
     fun curve(label: Long) = labels[label]?.let { crv ->
         when (crv.type) {
             CborRaw.Type.UNSIGNED_INT, CborRaw.Type.NEGATIVE_INT ->
-                crv.long().let { value -> CoseEllipticCurve.entries.firstOrNull { it.value.toLong() == value } }
+                crv.long().let { value ->
+                    if ((value < Int.MIN_VALUE) || (value > Int.MAX_VALUE)) null else CoseEllipticCurve.of(value.toInt())
+                }
 
             CborRaw.Type.TEXT_STRING -> null
             else -> throw SerializationException("COSE_Key crv is an int / tstr, not ${crv.type}")
         }
     }
 
-    // Read only the public parameters of the key type: EC2 d (-4), the RSA private parameters (-3 to -12) and AKP priv
-    // (-2) are dropped, as are the parameters of a key whose type is unknown.
+    // Read only the public parameters of the key type: OKP and EC2 d (-4), the RSA private parameters (-3 to -12) and
+    // AKP priv (-2) are dropped, as are the parameters of a key whose type is unknown.
     val params: CoseKeyParams? = when (type) {
+        CoseKeyType.OKP -> CoseKeyParams.OkpParams(curve(-1), bytes(-2))
+
         CoseKeyType.EC2 -> {
             // y is a byte string, or the sign bit of a compressed point (RFC 9053 Section 7.1.1)
             val y = labels[-3L]

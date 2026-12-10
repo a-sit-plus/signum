@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.cosef.mldsa
 
+import io.kotest.matchers.shouldNotBe
 import at.asitplus.signum.Signum
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
@@ -69,7 +70,7 @@ internal object MlDsaCoseInstallationScenarios {
 
     @JvmStatic fun gettersDoNotInstall() {
         val getters = listOf(CoseAlgorithm.Signature.ML_DSA_65, CoseAlgorithm.Signature.ML_DSA_87)
-        CoseAlgorithm.Signature.entries.none { entry -> getters.any { it === entry } } shouldBe true
+        getters.forEach { (it as Any?) shouldNotBe null }
         shouldThrow<SerializationException> { decodeCoseAlgorithm(-49) }
     }
 

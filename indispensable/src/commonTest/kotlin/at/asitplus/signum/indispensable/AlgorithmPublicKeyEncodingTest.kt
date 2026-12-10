@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable
 
+import at.asitplus.signum.indispensable.test.entries
 import at.asitplus.awesn1.Asn1Integer
 import at.asitplus.awesn1.Asn1Null
 import at.asitplus.awesn1.ObjectIdentifier

@@ -3,7 +3,6 @@ package at.asitplus.signum.indispensable.josef
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.symmetric.SpecializedSymmetricEncryptionAlgorithm
 import at.asitplus.signum.indispensable.symmetric.SymmetricEncryptionAlgorithm
-import at.asitplus.signum.Enumeration
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -24,24 +23,15 @@ abstract class JweAlgorithm internal constructor(override val identifier: String
     object ECDH_ES : JweAlgorithm("ECDH-ES")
 
     abstract class HPKE internal constructor(
-        identifier: String, val kem_id: Int, val kdf_id: Int, val aead_id: Int)
-        : JweAlgorithm(identifier)
-    {
-        companion object : Enumeration<HPKE> {
-            override val entries: Set<HPKE> by lazy {
-                setOf(HPKE_0, HPKE_1, HPKE_2, HPKE_3, HPKE_4, HPKE_5, HPKE_6, HPKE_7)
-            }
-        }
+        identifier: String, val kem_id: Int, val kdf_id: Int, val aead_id: Int
+    ) : JweAlgorithm(identifier) {
+        companion object
     }
+
     abstract class HPKE_KE internal constructor(
-        identifier: String, val kem_id: Int, val kdf_id: Int, val aead_id: Int)
-        : JweAlgorithm(identifier)
-    {
-        companion object : Enumeration<HPKE_KE> {
-            override val entries: Set<HPKE_KE> by lazy {
-                setOf(HPKE_0_KE, HPKE_1_KE, HPKE_2_KE, HPKE_3_KE, HPKE_4_KE, HPKE_5_KE, HPKE_6_KE, HPKE_7_KE)
-            }
-        }
+        identifier: String, val kem_id: Int, val kdf_id: Int, val aead_id: Int
+    ) : JweAlgorithm(identifier) {
+        companion object
     }
 
     /** Integrated Encryption with HPKE using DHKEM(P-256, HKDF-SHA256) KEM, HKDF-SHA256 KDF and AES-128-GCM AEAD */
@@ -75,7 +65,7 @@ abstract class JweAlgorithm internal constructor(override val identifier: String
     data object HPKE_1_KE : HPKE_KE("HPKE-1-KE", 0x11, 0x2, 0x2)
 
     /** Key Encryption with HPKE using DHKEM(P-521, HKDF-SHA512) KEM, HKDF-SHA512 KDF, and AES-256-GCM AEAD */
-    data object HPKE_2_KE : HPKE_KE("HPKE-2-KE" ,0x12, 0x3, 0x2)
+    data object HPKE_2_KE : HPKE_KE("HPKE-2-KE", 0x12, 0x3, 0x2)
 
     /** Key Encryption with HPKE using DHKEM(X25519, HKDF-SHA256) KEM, HKDF-SHA256 KDF, and AES-128-GCM AEAD */
     data object HPKE_3_KE : HPKE_KE("HPKE-3-KE", 0x20, 0x1, 0x1)
@@ -92,14 +82,12 @@ abstract class JweAlgorithm internal constructor(override val identifier: String
     /** Key Encryption with HPKE using DHKEM(P-256, HKDF-SHA256) KEM, HKDF-SHA256 KDF, and AES-256-GCM AEAD */
     data object HPKE_7_KE : HPKE_KE("HPKE-7-KE", 0x10, 0x1, 0x2)
 
-    abstract class Symmetric internal constructor(identifier: String, override val algorithm: SymmetricEncryptionAlgorithm<*,*>)
-        : JweAlgorithm(identifier), SpecializedSymmetricEncryptionAlgorithm {
+    abstract class Symmetric internal constructor(
+        identifier: String,
+        override val algorithm: SymmetricEncryptionAlgorithm<*, *>
+    ) : JweAlgorithm(identifier), SpecializedSymmetricEncryptionAlgorithm {
 
-        companion object : Enumeration<Symmetric> {
-            override val entries: Set<Symmetric> by lazy {
-                setOf(A128KW, A192KW, A256KW, A128GCMKW, A192GCMKW, A256GCMKW)
-            }
-        }
+        companion object
     }
 
     @Serializable(with = JweAlgorithmSerializer::class)
@@ -138,48 +126,75 @@ abstract class JweAlgorithm internal constructor(override val identifier: String
 
     override fun toString() = "${this::class.simpleName}(identifier='$identifier')"
 
-    companion object : Enumeration<JweAlgorithm> {
-        /** The built-in JWE algorithms. A static set: JWE algorithms are not provider-based. */
-        override val entries: Set<JweAlgorithm> by lazy {
-            setOf(
-                ECDH_ES,
-                A128KW,
-                A192KW,
-                A256KW,
-                A128GCMKW,
-                A192GCMKW,
-                A256GCMKW,
-                RSA_OAEP_256,
-                RSA_OAEP_384,
-                RSA_OAEP_512,
-            ) + HPKE.entries + HPKE_KE.entries
+    companion object {
+        /** The known algorithm with [identifier], or `null`. */
+        internal fun decodeOrNull(identifier: String): JweAlgorithm? = when (identifier) {
+            ECDH_ES.identifier -> ECDH_ES
+            A128KW.identifier -> A128KW
+            A192KW.identifier -> A192KW
+            A256KW.identifier -> A256KW
+            A128GCMKW.identifier -> A128GCMKW
+            A192GCMKW.identifier -> A192GCMKW
+            A256GCMKW.identifier -> A256GCMKW
+            RSA_OAEP_256.identifier -> RSA_OAEP_256
+            RSA_OAEP_384.identifier -> RSA_OAEP_384
+            RSA_OAEP_512.identifier -> RSA_OAEP_512
+            HPKE_0.identifier -> HPKE_0
+            HPKE_1.identifier -> HPKE_1
+            HPKE_2.identifier -> HPKE_2
+            HPKE_3.identifier -> HPKE_3
+            HPKE_4.identifier -> HPKE_4
+            HPKE_5.identifier -> HPKE_5
+            HPKE_6.identifier -> HPKE_6
+            HPKE_7.identifier -> HPKE_7
+            HPKE_0_KE.identifier -> HPKE_0_KE
+            HPKE_1_KE.identifier -> HPKE_1_KE
+            HPKE_2_KE.identifier -> HPKE_2_KE
+            HPKE_3_KE.identifier -> HPKE_3_KE
+            HPKE_4_KE.identifier -> HPKE_4_KE
+            HPKE_5_KE.identifier -> HPKE_5_KE
+            HPKE_6_KE.identifier -> HPKE_6_KE
+            HPKE_7_KE.identifier -> HPKE_7_KE
+            else -> null
         }
     }
 
 }
 
 /**
- * Tries to map this algorithm to a matching [JsonWebAlgorithm] for key wrapping.
- * Mappings exist for the following algorithms (as others are not direct mappings of symmetric algorithms):
- * * [SymmetricEncryptionAlgorithm.AES.GCM]
- * * [SymmetricEncryptionAlgorithm.AES.WRAP]
- *
- *
- * @throws UnsupportedCryptoException if no mapping exists
+ * The JWE key wrapping algorithm `A128KW`, `A192KW` or `A256KW` of this AES key wrap
+ * ([RFC 7518 Section 4.4](https://www.rfc-editor.org/rfc/rfc7518#section-4.4)).
  */
-@Throws(Throwable::class)
-fun SymmetricEncryptionAlgorithm<*, *>.toJweKwAlgorithm(): JweAlgorithm.Symmetric =
-    when {
-        this === SymmetricEncryptionAlgorithm.AES_128.WRAP.RFC3394 -> JweAlgorithm.A128KW
-        this === SymmetricEncryptionAlgorithm.AES_192.WRAP.RFC3394 -> JweAlgorithm.A192KW
-        this === SymmetricEncryptionAlgorithm.AES_256.WRAP.RFC3394 -> JweAlgorithm.A256KW
-
-        this === SymmetricEncryptionAlgorithm.AES_128.GCM -> JweAlgorithm.A128GCMKW
-        this === SymmetricEncryptionAlgorithm.AES_192.GCM -> JweAlgorithm.A192GCMKW
-        this === SymmetricEncryptionAlgorithm.AES_256.GCM -> JweAlgorithm.A256GCMKW
-
-        else -> throw UnsupportedCryptoException("$this is not a a supported key wrapping algorithm for JWE")
+fun SymmetricEncryptionAlgorithm.AES.WRAP.RFC3394.toJweKwAlgorithm(): JweAlgorithm.Symmetric =
+    when (keySize.bits) {
+        128u -> JweAlgorithm.A128KW
+        192u -> JweAlgorithm.A192KW
+        256u -> JweAlgorithm.A256KW
+        else -> throw UnsupportedCryptoException("$this has no JWE key wrapping algorithm")
     }
+
+/**
+ * The JWE key wrapping algorithm `A128GCMKW`, `A192GCMKW` or `A256GCMKW` of this AES-GCM
+ * ([RFC 7518 Section 4.7](https://www.rfc-editor.org/rfc/rfc7518#section-4.7)).
+ */
+fun SymmetricEncryptionAlgorithm.AES.GCM.toJweKwAlgorithm(): JweAlgorithm.Symmetric =
+    when (keySize.bits) {
+        128u -> JweAlgorithm.A128GCMKW
+        192u -> JweAlgorithm.A192GCMKW
+        256u -> JweAlgorithm.A256GCMKW
+        else -> throw UnsupportedCryptoException("$this has no JWE key wrapping algorithm")
+    }
+
+/**
+ * The JWE key wrapping algorithm of a built-in AES key wrap or AES-GCM algorithm.
+ *
+ * @throws UnsupportedCryptoException for any other algorithm
+ */
+internal fun SymmetricEncryptionAlgorithm<*, *>.builtInJweKwAlgorithm(): JweAlgorithm.Symmetric = when (this) {
+    is SymmetricEncryptionAlgorithm.AES.WRAP.RFC3394 -> toJweKwAlgorithm()
+    is SymmetricEncryptionAlgorithm.AES.GCM -> toJweKwAlgorithm()
+    else -> throw UnsupportedCryptoException("$this is not a supported key wrapping algorithm for JWE")
+}
 
 object JweAlgorithmSerializer : KSerializer<JweAlgorithm> {
 
@@ -191,7 +206,7 @@ object JweAlgorithmSerializer : KSerializer<JweAlgorithm> {
 
     override fun deserialize(decoder: Decoder): JweAlgorithm {
         val decoded = decoder.decodeString()
-        return JweAlgorithm.entries.firstOrNull { it.identifier == decoded } ?: JweAlgorithm.UNKNOWN(decoded)
+        return JweAlgorithm.decodeOrNull(decoded) ?: JweAlgorithm.UNKNOWN(decoded)
     }
 
 }

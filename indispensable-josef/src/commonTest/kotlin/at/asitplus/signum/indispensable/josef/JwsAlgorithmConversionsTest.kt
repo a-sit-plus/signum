@@ -3,7 +3,6 @@ package at.asitplus.signum.indispensable.josef
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.mac.HMAC
-import at.asitplus.signum.indispensable.mac.MessageAuthenticationCode
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
 import at.asitplus.signum.indispensable.sign.RsaAlgorithm
 import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
@@ -37,15 +36,6 @@ private val jwsTable = listOf(
 )
 
 val JwsAlgorithmConversionsTest by matrixSuite {
-    "entries are exactly the table" {
-        val all = jwsTable.map { it.constant }
-        JwsAlgorithm.entries shouldBe all.toSet()
-        JwsAlgorithm.Signature.entries shouldBe all.filterIsInstance<JwsAlgorithm.Signature>().toSet()
-        JwsAlgorithm.Signature.EC.entries shouldBe all.filterIsInstance<JwsAlgorithm.Signature.EC>().toSet()
-        JwsAlgorithm.Signature.RSA.entries shouldBe all.filterIsInstance<JwsAlgorithm.Signature.RSA>().toSet()
-        JwsAlgorithm.MAC.entries shouldBe all.filterIsInstance<JwsAlgorithm.MAC>().toSet()
-    }
-
     data(jwsTable, nameFn = { it.identifier }) test { row ->
         row.constant.identifier shouldBe row.identifier
 
@@ -63,7 +53,7 @@ val JwsAlgorithmConversionsTest by matrixSuite {
             }
             is JwsAlgorithm.MAC -> {
                 constant.algorithm shouldBe row.algorithm
-                (row.algorithm as MessageAuthenticationCode).toJwsAlgorithm() shouldBe constant
+                (row.algorithm as HMAC).toJwsAlgorithm() shouldBe constant
             }
         }
     }

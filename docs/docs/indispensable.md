@@ -66,7 +66,7 @@ See [_Indispensable PKIX_](indispensable-pkix.md) for the typed extensions and n
 | `Digest`, `MessageAuthenticationCode` | X.509 algorithm identifier wire model, TLV, DER | yes |
 | `Certificate`, `TbsCertificate`, `CertificationRequest`, `TbsCertificationRequest` | X.509 and PKCS#10 wire models, TLV, DER (PEM for `Certificate` and `CertificationRequest`) | yes |
 | `CertificateExtension`, `CsrAttribute`, `GeneralName`, `AttributeTypeAndValue`, `RelativeDistinguishedName`, `Name` | awesn1 wire models, TLV, DER | yes |
-| `ECCurve`, `ECPoint`, KDF and symmetric encryption definitions | none | no |
+| `ECCurve`, `ShortWeierstrassCurve.Point`, KDF and symmetric encryption definitions | none | no |
 
 ASN.1 is the representation _Signum_ ships with: awesn1 wire models, TLV elements and DER, plus PEM for types whose
 wire model has a PEM label ([ASN.1 Engine Addons](#asn1-engine-addons) has the accessors).
@@ -139,11 +139,11 @@ The data classes live in `at.asitplus.signum.indispensable`. The essentials:
     * Private keys encode to PKCS#8 by default
     * RSA keys also encode to PKCS#1 (`.asn1.pkcs1`)
     * EC keys also encode to SEC1 (`.asn1.sec1`)
-* `Digest` enumerates the supported digests
-* `ECCurve` describes the domain parameters shared by named elliptic curves. `ECCurve.entries` contains the built-in NIST curves (P-256, P-384, P-521) plus those contributed by providers.
-* `ECPoint` associates a point representation with its curve. `ShortWeierstrassCurve.Point` models the homogeneous points used by Signum's ECDSA keys and EC arithmetic.
+* `Digest` identifies a digest; `WellKnownDigest` holds the built-in ones
+* `ECCurve` describes the domain parameters shared by named elliptic curves. The NIST curves P-256, P-384 and P-521 are built in (`ECCurve.SECP_256_R_1` and its siblings); an external curve is a type of its own ([Curves](extensibility.md#curves)).
+* `ShortWeierstrassCurve.Point` is a point on a short Weierstrass curve, in homogeneous coordinates. _Signum_'s ECDSA keys and EC arithmetic use it.
 * `Signature` is a signature, together with what it takes to interpret its bytes
-* `SignatureAlgorithm` enumerates the supported signature algorithms
+* `SignatureAlgorithm` identifies a signature algorithm
     * `X509SignatureAlgorithm` enumerates the X.509 signature algorithms and maps to and from `SignatureAlgorithm`
 * `Attestation` carries attestation statements
     * `AndroidKeystoreAttestation` holds the certificate chain from Google's root certificate down to the attested key

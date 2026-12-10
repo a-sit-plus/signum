@@ -65,7 +65,7 @@ yourself: it does not come along transitively.
     [cursory signature scheme](examples.md#bring-your-own-signature-scheme) walks through a complete one.
     COSE signature algorithms come from providers, so a third-party scheme brings its own
     `CoseSignatureAlgorithmProvider` ([JOSE and COSE](extensibility.md#jose-and-cose)). The other COSE algorithms are a
-    fixed set **in this release**, and the COSE mapping rejects curves contributed by third-party providers
+    fixed set **in this release**, and the COSE mapping rejects external curves
     ([Current Limitations](extensibility.md#current-limitations)).
 
 ## Semantic Types and Representations
@@ -96,10 +96,16 @@ protected-header and payload bytes, and re-encoding a message must not drop any 
 A `CoseKey` is the COSE representation of a public key or a symmetric key. `coseKey` turns a `PublicKey` into one,
 and `toPublicKey()` brings it back. EC2 keys on P-256, P-384 and P-521 and RSA keys are built in, ML-DSA keys arrive
 as AKP keys with [`cosef-mldsa`](#ml-dsa), and any other key type needs a provider that claims it
-([Keys as JWK and COSE_Key](extensibility.md#keys-as-jwk-and-cose_key)). Serialization absolutely has to go
+([Keys as JWK and COSE_Key](extensibility.md#keys-as-jwk-and-cose_key)). OKP keys (Ed25519, Ed448 and the like,
+RFC 9053 Section 7.2) are such a key type: `CoseKey` reads and writes them as `CoseKeyType.OKP` with
+`CoseKeyParams.OkpParams`, their `crv` as a `CoseEllipticCurve.UNKNOWN`, but only a provider turns them into public
+keys. Serialization absolutely has to go
 through `coseCompliantSerializer`, due to
 [current limitations of kotlinx.serialization](#kxs-limitations). A `CoseKey` holds public and symmetric keys only, and
 decoding keeps what it can name and drops the rest ([Unknown Values](#unknown-values)).
+
+The `curve` of EC2 key parameters is the `crv` wire value, a `CoseEllipticCurve` (`P256`, `P384`, `P521`, or an
+`UNKNOWN` that keeps the integer), not the curve itself. `toEcCurve()` gives you the `ECCurve`.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/cosef/CoseExamples.kt:cose-key-from-key"
@@ -140,8 +146,9 @@ metadata, which makes it a good `kid` itself:
 2. The URI form of [RFC 9679 Section 5.7](https://www.rfc-editor.org/rfc/rfc9679#section-5.7): `urn:ietf:params:oauth:ckt:sha-256:` followed by the unpadded base64url encoding of the digest.
 3. A COSE `kid` is a byte string, so the thumbprint goes in as it is.
 
-The required parameters are `kty`, `crv`, `x` and `y` for EC2 keys, `kty`, `n` and `e` for RSA keys, `kty` and `k`
-for symmetric keys, and `kty`, `alg` and `pub` for AKP keys
+The required parameters are `kty`, `crv` and `x` for OKP keys, `kty`, `crv`, `x` and `y` for EC2 keys, `kty`, `n`
+and `e` for RSA keys, `kty` and `k` for symmetric keys
+([RFC 9679 Section 4](https://www.rfc-editor.org/rfc/rfc9679#section-4)), and `kty`, `alg` and `pub` for AKP keys
 ([RFC 9964 Section 6](https://www.rfc-editor.org/rfc/rfc9964#section-6)). `toMinimalCoseKey()` shows you what goes
 into the hash. A compressed EC2 point is decompressed first, as
 [RFC 9679 Section 4.2](https://www.rfc-editor.org/rfc/rfc9679#section-4.2) demands, so both forms of a key share one
@@ -155,6 +162,10 @@ Symmetric keys, say for HMAC, are COSE_Keys too:
 ```
 
 1. The key operations are optional and tell a recipient what the key may be used for.
+
+Encryption keys convert with `toCoseKey()`, which names the COSE algorithm of AES-GCM and ChaCha20-Poly1305 keys as
+`alg`. For any other `SymmetricKey`, pass the `alg` you want as the named `algorithm` argument; without it,
+`toCoseKey()` throws an `UnsupportedCryptoException`.
 
 `operations` is a set, so a key operation listed twice counts once. COSE allows text strings next to the registered
 integers, and a value we do not know survives decoding as a `CoseKeyOperation.UNKNOWN` with its `identifier`.
@@ -197,7 +208,7 @@ ECDSA and RSA algorithms, ML-DSA through [`cosef-mldsa`](#ml-dsa), and whatever 
 ([Current Limitations](extensibility.md#current-limitations)).
 Algorithms are compared by identity, and since `CoseAlgorithm` and its families are open, a `when` over them needs an
 `else` branch. `CoseKeyType`, `CoseEllipticCurve` and `CoseKeyOperation` are classes with companion constants and
-`entries`, no longer enums.
+an `UNKNOWN` subclass, no longer enums.
 
 Not every _Signum_ algorithm has a COSE identifier. `toCoseAlgorithm()` throws `UnsupportedCryptoException` for those,
 such as RSA-PSS with non-default parameters. In the other direction, an unknown identifier in a header `alg` throws a
@@ -581,8 +592,9 @@ turns into:
 |-------|--------------------------|--------------|
 | COSE_Key `alg` | `CoseAlgorithm.UNKNOWN`, with its identifier | yes |
 | COSE_Key `key_ops` | `CoseKeyOperation.UNKNOWN`, with its identifier; duplicates merge | yes |
-| COSE_Key `kty` | `null`, and the key parameters are dropped | **no** |
-| COSE_Key `crv` | `null` | **no** |
+| COSE_Key `kty` | `CoseKeyType.UNKNOWN`, with its integer; the key parameters are dropped | yes, without the key parameters |
+| COSE_Key `crv` | `CoseEllipticCurve.UNKNOWN`, with its integer | yes |
+| COSE_Key text `kty` or `crv` | `null`, and for `kty` the key parameters are dropped | **no** |
 | any other COSE_Key label, private key parameters included | dropped | **no** |
 | header `alg` | a `SerializationException` | — |
 | other header parameters | left out of the typed header | yes, in the received bytes |
@@ -600,22 +612,23 @@ such as an ML-DSA key decoded before `Signum.installCosefMlDsa()`, keeps its `UN
 and `toPublicKey()` throws an `UnsupportedCryptoException` for it. Register your providers at startup
 ([ML-DSA](#ml-dsa)), or decode the key again.
 
-<div id="null-means-unknown" markdown>
+<div id="unknown-members" markdown>
 
-!!! warning "Current Limitation: A `null` Means Unknown or Absent"
-    A COSE_Key with an unknown `kty` or `crv` decodes, but the value is lost: `type` or the `curve` of the key
-    parameters is `null`, as if the parameter were absent. Without a key type, nobody can tell
-    whether label -1 is a curve, a modulus or a secret, so `keyParams` is `null` as well. Encode such a key again and
-    you get a COSE_Key without `kty`, which [RFC 9052 Section 7.1](https://www.rfc-editor.org/rfc/rfc9052.html#section-7.1)
-    does not allow.
+!!! warning "Current Limitation: Unknown Labels Are Lost"
+    A COSE_Key with an unknown integer `kty` or `crv` keeps it as a `CoseKeyType.UNKNOWN` or
+    `CoseEllipticCurve.UNKNOWN`, and both are written back. Without a known key type, nobody can tell whether label -1
+    is a curve, a modulus or a secret, so `keyParams` is `null` for an unknown `kty`, and the key parameters are not
+    written back. A text `kty` or `crv` is lost: it decodes to `null`, as if the parameter were absent, and a key
+    without `kty` encodes without one, which
+    [RFC 9052 Section 7.1](https://www.rfc-editor.org/rfc/rfc9052.html#section-7.1) does not allow.
 
     Unknown labels are lost, too. `CoseKey` reads only the labels it models, so a COSE_Key that came with other
     parameters comes back without them. This includes the private key parameters (EC2 `d`, the RSA private
     parameters, AKP `priv`): like a `JsonWebKey`, a `CoseKey` holds public and symmetric keys only. That
     complies with the RFC, but a key you decode and encode again is not the key you received.
 
-    **Don't re-encode what you could not read.** A `CoseKey` whose `type` is `null` cannot be written out as a valid
-    COSE_Key. Skip it, or keep the item you received as a `CborRaw` and forward that instead.
+    **Don't re-encode what you could not read.** A `CoseKey` with an unknown or missing `type` cannot be written out as
+    the COSE_Key you received. Skip it, or keep the item you received as a `CborRaw` and forward that instead.
 
     This is a limitation of this release, listed with the others under [Current Limitations](extensibility.md#current-limitations).
 
@@ -630,7 +643,7 @@ fails decoding with a `SerializationException`.
 on its own, and a key that is malformed or not understood ignored, while the others carry on. `CoseKeySet` ignores
 nothing.
 
-* A key with an unknown `kty` stays in `keys`, with a `null` `type`. Filter those out before you pick a key.
+* A key with an unknown `kty` stays in `keys`, with a `CoseKeyType.UNKNOWN` `type`. Filter those out before you pick a key.
 * A single malformed key, such as one with a parameter of the wrong CBOR type, fails the whole set.
 * RFC 9052 Section 7 requires at least one key, but an empty COSE_KeySet decodes without complaint, as an empty
   `JsonWebKeySet` does in _Indispensable Josef_.

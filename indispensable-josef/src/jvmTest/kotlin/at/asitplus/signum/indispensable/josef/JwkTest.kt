@@ -2,7 +2,6 @@ package at.asitplus.signum.indispensable.josef
 import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
 import at.asitplus.awesn1.nextPositiveBigInteger
 import at.asitplus.signum.indispensable.PublicKey
-import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.io.Base64Strict
 import at.asitplus.signum.indispensable.iosEncoded
@@ -18,7 +17,6 @@ import at.asitplus.signum.indispensable.toPublicKey
 import at.asitplus.testballoon.matrix.*
 import com.ionspin.kotlin.bignum.integer.BigInteger
 import com.ionspin.kotlin.bignum.integer.Sign
-import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
@@ -58,7 +56,7 @@ val JwkTest  by matrixSuite {
 
     "Serialize and deserialize EC" {
         val jwk = JsonWebKey(
-            curve = ECCurve.SECP_256_R_1,
+            curve = JwkCurve.P256,
             type = JwkType.EC,
             x = Random.nextBytes(32),
             y = Random.nextBytes(32),
@@ -93,7 +91,7 @@ val JwkTest  by matrixSuite {
         val parsed = joseCompliantSerializer.decodeFromString<JsonWebKey>(input)
 
         parsed.algorithm shouldBe JweAlgorithm.ECDH_ES
-        parsed.curve.shouldBeNull()
+        parsed.curve shouldBe JwkCurve.UNKNOWN("BP-256")
         parsed.keyId shouldBe "9d1db5b5-0a76-11f0-858d-026b3e565740"
         parsed.type shouldBe JwkType.EC
         parsed.publicKeyUse shouldBe "enc"
@@ -102,7 +100,7 @@ val JwkTest  by matrixSuite {
     "Serialize and deserialize Algos" - {
         data(JsonWebAlgorithm.entries) test { jwa ->
             val jwk = JsonWebKey(
-                curve = ECCurve.SECP_256_R_1,
+                curve = JwkCurve.P256,
                 type = JwkType.EC,
                 algorithm = jwa,
                 x = Random.nextBytes(32),

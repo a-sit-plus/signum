@@ -177,9 +177,6 @@ object MlDsaAsn1Provider :
     Asn1SignatureAlgorithmProvider,
     SignatureFormatProvider {
 
-    override val knownAlgorithms: Iterable<SignatureAlgorithm>
-        get() = listOf(MlDsaSignatureAlgorithm.ML_DSA_65, MlDsaSignatureAlgorithm.ML_DSA_87)
-
     override fun encodeToAsn1(value: PublicKey): SubjectPublicKeyInfo? =
         (value as? MlDsaPublicKey)?.toSubjectPublicKeyInfo()
 

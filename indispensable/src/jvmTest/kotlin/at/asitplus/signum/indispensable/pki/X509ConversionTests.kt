@@ -1,4 +1,5 @@
 package at.asitplus.signum.indispensable.pki
+import at.asitplus.signum.indispensable.test.entries
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm

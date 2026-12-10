@@ -12,7 +12,6 @@ import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
 import at.asitplus.signum.indispensable.io.ByteArrayBase64UrlSerializer
 import at.asitplus.signum.indispensable.io.CertificateChainBase64Serializer
-import at.asitplus.signum.indispensable.josef.io.JwkCurveSerializer
 import at.asitplus.signum.indispensable.josef.io.JwsCertificateSerializer
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import at.asitplus.signum.internals.sha256
@@ -31,10 +30,11 @@ import kotlinx.serialization.json.Json
  * Note that the members are ordered lexicographically, as required for JWK Thumbprint calculation,
  * see [RFC7638 s3](https://www.rfc-editor.org/rfc/rfc7638.html#section-3)
  *
- * Unknown values are not all kept (known limitations, see "Unknown Values" in the manual): an unknown [type] or
- * [curve] decodes to `null`, members this class does not model are dropped by [joseCompliantSerializer], and duplicate
- * [keyOperations] merge. A key decoded and encoded again therefore need not be the JWK that was received, and a key
- * whose [type] is `null` encodes without the required `kty`.
+ * An unknown [type] or [curve] decodes to [JwkType.UNKNOWN] or [JwkCurve.UNKNOWN] and encodes back unchanged. Other
+ * unknown values are not all kept (known limitations, see "Unknown Values" in the manual): members this class does not
+ * model are dropped by [joseCompliantSerializer], and duplicate [keyOperations] merge. A key decoded and encoded again
+ * therefore need not be the JWK that was received, and a key constructed with a `null` [type] encodes without the
+ * required `kty`.
  */
 @Serializable
 data class JsonWebKey(
@@ -50,11 +50,12 @@ data class JsonWebKey(
     val algorithm: JsonWebAlgorithm? = null,
 
     /**
-     * Set for EC keys only
+     * The `crv` of an EC key ([RFC 7518 Section 6.2.1.1](https://www.rfc-editor.org/rfc/rfc7518#section-6.2.1.1)),
+     * which [JwkCurve.toEcCurve] maps to its [ECCurve], or of an OKP key
+     * ([RFC 8037 Section 2](https://www.rfc-editor.org/rfc/rfc8037#section-2)), which is a [JwkCurve.UNKNOWN].
      */
     @SerialName("crv")
-    @Serializable(with = JwkCurveSerializer::class)
-    val curve: ECCurve? = null,
+    val curve: JwkCurve? = null,
 
     /**
      * Set for RSA keys only
@@ -131,7 +132,8 @@ data class JsonWebKey(
     val publicKeyUse: String? = null,
 
     /**
-     * Set for EC keys only
+     * The x coordinate of an EC key, or the public key of an OKP key
+     * ([RFC 8037 Section 2](https://www.rfc-editor.org/rfc/rfc8037#section-2)).
      */
     @SerialName("x")
     @Serializable(with = ByteArrayBase64UrlSerializer::class)
@@ -209,7 +211,7 @@ data class JsonWebKey(
      * by the base64url-encoded digest. It hashes the required members only ([toMinimalJsonWebKey]).
      *
      * Throws [IllegalArgumentException] for a key type without a defined set of required members (an unknown or
-     * missing `kty`), and for an AKP key without `alg` or `pub`.
+     * missing `kty`), for an OKP key without `crv` or `x`, and for an AKP key without `alg` or `pub`.
      */
     val jwkThumbprint: String by lazy {
         val thumbprint = Json.encodeToString(toMinimalJsonWebKey())
@@ -326,9 +328,11 @@ data class JsonWebKey(
 
     /**
      * @return a copy of this key with the minimal required members as listed in
-     * [RFC7638 3.2](https://www.rfc-editor.org/rfc/rfc7638.html#section-3.2), and for AKP keys in
-     * [RFC 9964 Section 6](https://www.rfc-editor.org/rfc/rfc9964#section-6) (`alg`, `kty`, `pub`)
-     * @throws IllegalArgumentException for an unknown key type, or an AKP key without `alg` or `pub`
+     * [RFC7638 3.2](https://www.rfc-editor.org/rfc/rfc7638.html#section-3.2), for OKP keys in
+     * [RFC 8037 Section 2](https://www.rfc-editor.org/rfc/rfc8037#section-2) (`crv`, `kty`, `x`), and for AKP
+     * keys in [RFC 9964 Section 6](https://www.rfc-editor.org/rfc/rfc9964#section-6) (`alg`, `kty`, `pub`)
+     * @throws IllegalArgumentException for an unknown key type, an OKP key without `crv` or `x`, or an AKP key without
+     * `alg` or `pub`
      */
     @Throws(Throwable::class)
     fun toMinimalJsonWebKey(): JsonWebKey =
@@ -336,6 +340,11 @@ data class JsonWebKey(
             JwkType.EC -> JsonWebKey(type = JwkType.EC, curve = curve, x = x, y = y)
             JwkType.RSA -> JsonWebKey(type = JwkType.RSA, n = n, e = e)
             JwkType.SYM -> JsonWebKey(type = JwkType.SYM, k = k)
+            JwkType.OKP -> JsonWebKey(
+                type = JwkType.OKP,
+                curve = requireNotNull(curve) { "An OKP key requires crv" },
+                x = requireNotNull(x) { "An OKP key requires x" },
+            )
             JwkType.AKP -> JsonWebKey(
                 algorithm = requireNotNull(algorithm) { "An AKP key requires alg" },
                 type = JwkType.AKP,
@@ -362,10 +371,14 @@ data class JsonWebKey(
         fun fromDid(input: String): JsonWebKey =
             PublicKey.fromDid(input).jsonWebKey.copy(keyId = input)
 
-        /** The JWK of the EC public key with the coordinates [x] and [y] on the built-in [curve]. */
+        /**
+         * The JWK of the EC public key with the coordinates [x] and [y] on [curve].
+         *
+         * @throws UnsupportedCryptoException for a [JwkCurve.UNKNOWN] curve
+         */
         @Throws(Throwable::class)
-        fun fromCoordinates(curve: ECCurve, x: ByteArray, y: ByteArray): JsonWebKey =
-            EcdsaPublicKey.fromUncompressed(curve.requireBuiltIn(), x, y).jsonWebKey
+        fun fromCoordinates(curve: JwkCurve, x: ByteArray, y: ByteArray): JsonWebKey =
+            EcdsaPublicKey.fromUncompressed(curve.toEcCurve().requireBuiltIn(), x, y).jsonWebKey
     }
 
     /**
@@ -388,17 +401,27 @@ data class JsonWebKey(
 }
 
 /**
- * Converts this symmetric key to a [JsonWebKey] with the allowed key operations in [includedOps].
- * @throws UnsupportedCryptoException if the algorithm has no supported JWE key wrapping identifier.
+ * Converts this symmetric key to a [JsonWebKey] with the `kid` [keyId] and the `key_ops` [includedOps]; with no
+ * [includedOps], the key has no `key_ops`.
+ *
+ * [algorithm] is the key's `alg`, passed by name. It defaults to the JWE key wrapping algorithm of a built-in AES key
+ * wrap or AES-GCM key (`A128KW`…`A256KW`, `A128GCMKW`…`A256GCMKW`).
+ *
+ * @throws UnsupportedCryptoException if no [algorithm] is passed and the key's algorithm has no built-in JWE key
+ * wrapping identifier
  */
 @Throws(Throwable::class)
-fun SymmetricKey<*>.toJsonWebKey(keyId: String? = this.jwkId, vararg includedOps: String): JsonWebKey =
+fun SymmetricKey<*>.toJsonWebKey(
+    keyId: String? = this.jwkId,
+    vararg includedOps: String,
+    algorithm: JweAlgorithm.Symmetric = this.algorithm.builtInJweKwAlgorithm(),
+): JsonWebKey =
     JsonWebKey(
         k = jsonWebKeyBytes,
         type = JwkType.SYM,
         keyId = keyId,
-        algorithm = algorithm.toJweKwAlgorithm(),
-        keyOperations = includedOps.toSet()
+        algorithm = algorithm,
+        keyOperations = includedOps.toSet().ifEmpty { null },
     )
 
 /**
@@ -421,13 +444,6 @@ val SymmetricKey<*>.jsonWebKeyBytes
     ReplaceWith("jsonWebKey.copy(keyId = keyId)", "at.asitplus.signum.indispensable.josef.jsonWebKey")
 )
 fun PublicKey.toJsonWebKey(keyId: String? = this.jwkId): JsonWebKey = jsonWebKey.copy(keyId = keyId)
-
-/**
- * Converts a [at.asitplus.signum.indispensable.symmetric.SymmetricKey] to a [JsonWebKey]
- */
-@Throws(Throwable::class)
-fun SymmetricKey<*>.toJsonWebKey(keyId: String? = this.jwkId): JsonWebKey =
-    JsonWebKey(type = JwkType.SYM, algorithm = algorithm.toJweKwAlgorithm(), keyId = keyId, k = jsonWebKeyBytes)
 
 
 private const val JWK_ID = "jwkIdentifier"

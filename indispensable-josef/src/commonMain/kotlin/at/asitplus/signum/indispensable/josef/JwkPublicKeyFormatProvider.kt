@@ -46,20 +46,21 @@ interface JwkPublicKeyFormatProvider {
  * Built-in [JwkPublicKeyFormatProvider] for EC keys on the built-in curves
  * ([RFC 7518 Section 6.2](https://www.rfc-editor.org/rfc/rfc7518#section-6.2)) and RSA keys
  * ([RFC 7518 Section 6.3](https://www.rfc-editor.org/rfc/rfc7518#section-6.3)). Declines everything else, including
- * AKP keys and EC keys on other curves.
+ * OKP and AKP keys and EC keys on other curves (including a [JwkCurve.UNKNOWN] `crv`).
  */
 object IndispensableJwkFormats : JwkPublicKeyFormatProvider {
     override fun encodeToJwk(value: PublicKey): JsonWebKey? = when (value) {
-        is EcdsaPublicKey -> if (!value.curve.isBuiltIn) null else
-            JsonWebKey(type = JwkType.EC, curve = value.curve, x = value.xBytes, y = value.yBytes)
+        is EcdsaPublicKey -> JwkCurve.ofBuiltIn(value.curve)?.let { curve ->
+            JsonWebKey(type = JwkType.EC, curve = curve, x = value.xBytes, y = value.yBytes)
+        }
 
         is RsaPublicKey -> JsonWebKey(type = JwkType.RSA, n = value.n.magnitude, e = value.e.magnitude)
         else -> null
     }
 
     override fun decodeFromJwk(jwk: JsonWebKey): PublicKey? = when (jwk.type) {
-        JwkType.EC -> EcdsaPublicKey.fromUncompressed(
-            curve = (jwk.curve ?: throw IllegalArgumentException("Missing or invalid curve")).requireBuiltIn(),
+        JwkType.EC -> if (jwk.curve is JwkCurve.UNKNOWN) null else EcdsaPublicKey.fromUncompressed(
+            curve = (jwk.curve ?: throw IllegalArgumentException("Missing curve")).toEcCurve().requireBuiltIn(),
             x = jwk.x ?: throw IllegalArgumentException("Missing x-coordinate"),
             y = jwk.y ?: throw IllegalArgumentException("Missing y-coordinate"),
         )

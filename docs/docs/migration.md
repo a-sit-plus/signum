@@ -242,7 +242,7 @@ in `at.asitplus.signum.indispensable.sign`. Here are the most common renames sid
     | `SignatureAlgorithm.RSA(digest, padding)` | `RsaAlgorithm(padding, digest)` with an `RsaAlgorithm.Padding`, or `RsaAlgorithm` with `RsaAlgorithm.Parameters.Pkcs1Padded` / `.PssPadded` | Breaks. The deprecated alias `SignatureAlgorithm.RSA` remains, but the constructor takes the padding first, as an `RsaAlgorithm.Padding` |
     | `SignatureAlgorithm.RSAwithSHA…` | `RsaAlgorithm.withSHA…and…Padding` | Deprecated alias |
     | `RSAPadding` for signatures | `RsaAlgorithm.Padding` | Breaks |
-    | `SignatureAlgorithm.entries` | Provider-backed `Set<SignatureAlgorithm>` | Compiles, now a `Set` |
+    | `SignatureAlgorithm.entries`, `SignatureAlgorithm.ECDSA.entries`, `SignatureAlgorithm.RSA.entries` | Removed: providers can add algorithms at any time, so there is no list of all of them. Decode identifiers (`SignatureAlgorithm.fromAsn1`) or use the constants | Breaks |
     | `SignatureAlgorithm.preHashedSignatureFormat` extension in Supreme | `SignatureAlgorithm.preHashedSignatureFormat` member | Breaks at the import only. Remove the old import |
     | `X509SignatureAlgorithm` and its helper types | `SignatureAlgorithm` with `.asn1` and `SignatureAlgorithm.fromAsn1(…)` | Breaks |
     | `DataIntegrityAlgorithm` and `SpecializedDataIntegrityAlgorithm` | `SignatureAlgorithm` or `MessageAuthenticationCode` | Breaks |
@@ -278,12 +278,13 @@ in `at.asitplus.signum.indispensable.sign`. Here are the most common renames sid
     | Supreme `keyAgreement(…)` | `keyAgreement(…)` in `…indispensable.agree`, returning `ByteArray` directly | Breaks. Update the import |
     | `KeyAgreementPrivateValue.ECDH.Ephemeral(…)` returning `KmmResult` | Suspending factory returning the ECDH value directly, still in `…supreme.agree` | Breaks. Import `KeyAgreementPrivateValue` from `…indispensable.agree`, remove `getOrThrow()` and call it from a coroutine |
     | `ECCurve` enum | Open `ECCurve` and `ShortWeierstrassCurve` interfaces | Compiles. Constants such as `ECCurve.SECP_256_R_1` remain. `modulus`, `a`, `b`, `generator` and `coordinateLength` are members of `ShortWeierstrassCurve` only, which is what the constants and `EcdsaPublicKey.curve` return |
-    | `ECCurve.entries` / `values()` / `valueOf()` / `ordinal` / `name` | Provider-backed `Set` of entries. `valueOf(name)` and `name` remain | `values()` and `ordinal` break |
-    | `ECCurve.of(bits)` | Removed. Search `ECCurve.entries` by `scalarLength` | Breaks |
-    | `ECCurve.jwkName` | JOSE `JwkCurveSerializer` for built-in curve names | Breaks |
-    | `ECPoint` sealed class and its nested point classes | `ShortWeierstrassCurve.Point`. `ECPoint` is now a marker interface | Breaks |
+    | `ECCurve.entries` / `values()` / `valueOf()` / `ordinal` | Removed. Use the constants `ECCurve.SECP_256_R_1`, `SECP_384_R_1` and `SECP_521_R_1`. `name` remains | Breaks |
+    | `ECCurve.withOid(oid)` | Removed: _Signum_ has no public curve lookup. Decode the key instead (`PublicKey.fromAsn1`), which yields its curve | Breaks |
+    | `ECCurve.of(bits)` | Removed. Pick the constant with the `scalarLength` you need | Breaks |
+    | `ECCurve.jwkName` | `JwkCurve` in _Indispensable Josef_, the JWK `crv` value (`JwkCurve.P256` and its siblings) | Breaks |
+    | `ECPoint` sealed class and its nested point classes | `ShortWeierstrassCurve.Point`. `ECPoint` itself is removed | Breaks |
     | `ECPoint` arithmetic receivers | Same operations on `ShortWeierstrassCurve.Point` | Breaks |
-    | `AsymmetricEncryptionAlgorithm` and encryption `RSAPadding` | Same names. Provider-defined algorithms can implement `AsymmetricEncryptionAlgorithm`, and encryption `RSAPadding.entries` returns a `Set` | Compiles |
+    | `AsymmetricEncryptionAlgorithm` and encryption `RSAPadding` | Same names. Provider-defined algorithms can implement `AsymmetricEncryptionAlgorithm`, and encryption `RSAPadding.entries`, a closed set, returns a `Set` | Compiles |
     | Attestation certificate chains and public keys using the old types | `Certificate` and `PublicKey`. The iOS client data uses a custom versioned serializer | Breaks |
     | `CryptoException` | `UnsupportedCryptoException` and `CryptoOperationFailed`, with standard exception superclasses | Breaks |
     | `KnownOIDs` in the old ASN.1 module | `at.asitplus.awesn1.KnownOIDs` | Breaks. Update the import |
@@ -323,7 +324,7 @@ boundaries below, so a search-and-replace on the imports gets you most of the wa
     | `at.asitplus.signum.indispensable.asn1` | `at.asitplus.awesn1` | ASN.1 values, OIDs, tags, bit sets and identifiers |
     | `…indispensable.asn1.encoding` | `at.asitplus.awesn1.encoding` | `Asn1.Sequence` builder, `Asn1Element.parse`, and ASN.1 encoding helpers |
     | `…indispensable.asn1` OID properties | `at.asitplus.awesn1` | OID extension properties such as `rsaEncryption` |
-    | `at.asitplus.signum` in `indispensable-asn1` | `at.asitplus.signum` in _Indispensable_ | `Enumerable` was removed. `Enumeration<out T>` keeps its package, no longer requires an `Enumerable` type argument, and its `entries` is a `Set` |
+    | `at.asitplus.signum` in `indispensable-asn1` | `at.asitplus.signum` in _Indispensable_ | `Enumerable` and `Enumeration` were removed, see [Algorithms, Curves and Known Values](#algorithms-curves-and-known-values) |
     | None | `at.asitplus.awesn1.crypto[.pki]` | The new awesn1 wire models, such as `SubjectPublicKeyInfo`, `Pkcs8PrivateKeyInfo`, `X509Certificate`, `X509AlgorithmIdentifier` and `X500Name` |
 
 ## Keys, Signers and Verifiers
@@ -617,14 +618,25 @@ and `Signer.trySetupUninterruptedSigning` already were.
 * Asymmetric `Encryptor.encrypt` (`Decryptor.decrypt` already was).
 * The HPKE KDF, KEM, AEAD, context, setup, seal, open and export operations. Key serialization stays synchronous. Custom HPKE implementations must also add `suspend` to the affected methods.
 
-## Algorithms, Curves and Entries
+## Algorithms, Curves and Known Values
 
-Enums cannot grow, but providers keep adding algorithms and curves. So `Enumerable` is gone, and
-`Enumeration<out T>.entries` is a `Set` of the values known right now, including those contributed by registered
-providers. It is not exhaustive, and it may grow at runtime. `entries` is a `Set` for `SignatureAlgorithm`, `EcdsaAlgorithm`, `RsaAlgorithm`, `ECCurve`, `WellKnownDigest`, `RSAPadding`, `JwsAlgorithm`, `JweAlgorithm`, `CoseAlgorithm`, `SymmetricEncryptionAlgorithm` and `BlockCipher.ModeOfOperation`.
+Enums cannot grow, but providers keep adding algorithms. A list of every known value would be a snapshot that a
+provider registered a moment later makes wrong, so open types have no `entries` anymore. `Enumerable` and
+`Enumeration` are gone. Decode the identifier you received, map the algorithm you have, or compare against the
+constants you care about.
+
+* **Breaks:** `entries`, `values()`, `valueOf()` and `ordinal` on `SignatureAlgorithm`, `SignatureAlgorithm.ECDSA`
+  (now `EcdsaAlgorithm`), `SignatureAlgorithm.RSA` (now `RsaAlgorithm`), `Digest`, `ECCurve`, `MessageAuthenticationCode`,
+  `HMAC`, `HKDF`, `PBKDF2`, `DataIntegrityAlgorithm`, `X509SignatureAlgorithm`, `SymmetricEncryptionAlgorithm` and
+  `BlockCipher.ModeOfOperation`, and on all JOSE and COSE identifier types (`JwsAlgorithm`, `JweAlgorithm`,
+  `JsonWebAlgorithm`, `JweEncryption`, `JwkType`, `CoseAlgorithm`, `CoseKeyType`, `CoseEllipticCurve`,
+  `CoseKeyOperation`, each with its families). The JOSE and COSE identifier types are classes with constants on their
+  companions.
+* **Compiles:** the closed sets keep `entries`, as a `Set`: `WellKnownDigest.entries` and encryption
+  `RSAPadding.entries`.
 
 * **Digests:** `Digest` is an interface, and the built-in digests are the sealed `WellKnownDigest` types. An exhaustive `when` works over a `WellKnownDigest`, but not over a `Digest`.
-* **Curves:** `ECCurve` is an open interface, so `when` over a curve needs an `else` branch, or identity checks (`===`) against the built-in constants. Curve entries can include provider-defined curves. `values()`, `ordinal` and `of(bits)` are gone.
+* **Curves:** `ECCurve` is an open interface, so `when` over a curve needs an `else` branch, or identity checks (`===`) against the built-in constants. There is no curve lookup: `withOid`, `valueOf`, `values()`, `ordinal` and `of(bits)` are gone.
 * **Signature algorithms:** use `EcdsaAlgorithm` and `RsaAlgorithm` with type or identity checks. `EcdsaAlgorithm` equality compares the required curve by identity; `SignatureAlgorithm.equalsCryptographically` ignores format-specific metadata such as the required curve, which X.509 cannot express.
 * **MACs and KDFs:** `HMAC`, `HKDF` and `PBKDF2` are classes, and `MessageAuthenticationCode` and `KDF` are open interfaces. Their former enum iteration APIs were removed.
 * **Block-cipher modes:** `BlockCipher.ModeOfOperation` is an interface with `friendlyName` and `acronym`. Enum-only members such as `values()`, `valueOf()`, `ordinal` and `name` are gone.
@@ -837,7 +849,7 @@ Every feature made the move, and most kept their names. The changes you are most
   `1`s.
 * `Asn1Real.Zero` is `PositiveZero`, next to the new `NegativeZero` and `NaN`.
 * 22 generated OID constants carry new names, and two of the old names now stand for a different OID.
-* `Enumerable` is gone, and `Enumeration<out T>` moved into _Indispensable_.
+* `Enumerable` and `Enumeration` are gone.
 
 ??? abstract "Where each `indispensable-asn1` and `indispensable-oids` feature lives in awesn1"
     The table maps each public feature of `indispensable-asn1` and `indispensable-oids` 3.26.0 to its home in awesn1
@@ -861,7 +873,7 @@ Every feature made the move, and most kept their names. The changes you are most
     | PEM | `core` (`PemBlock`), `kxs` (typed PEM) | [PEM armor](https://a-sit-plus.github.io/awesn1/core/#pem-armor) | `renamed`: `PemEncodable`, `PemDecodable` and `encodeToPEM()` give way to `WithPemLabel`, `PemDeserializable` and `encodeToPem(…)` |
     | `KnownOIDs` and `describeAll()` | `core` (`KnownOIDs`), `oids` (`describeAll()`) | [Working with known OIDs](https://a-sit-plus.github.io/awesn1/addons/#working-with-known-oids) | `same` |
     | Generated OID constants (2,759 values) | `oids` | [Working with known OIDs](https://a-sit-plus.github.io/awesn1/addons/#working-with-known-oids) | `renamed`: 22 of them, see below |
-    | `Enumerable` / `Enumeration<T>` | none (not ASN.1) | none | `moved to Signum`: the `Enumerable` marker is removed; `Enumeration<out T>` now lives in _Indispensable_ (`at.asitplus.signum`) and returns a `Set` (see the [changelog](CHANGELOG.md)) |
+    | `Enumerable` / `Enumeration<T>` | none (not ASN.1) | none | `removed`: see [Algorithms, Curves and Known Values](#algorithms-curves-and-known-values) |
 
 !!! warning "Two OID constants changed their meaning"
     `KnownOIDs.Camerfirma_EV_policy` and `KnownOIDs.digiCertEVCert` still compile, but they name a different OID than
@@ -1243,11 +1255,14 @@ In short:
     | `JsonWebKey.fromIosEncoded(…)` | Removed. Use `PublicKey.jsonWebKey`. |
     | `JsonWebKey.jwkThumbprint` returned `urn:ietf:params:oauth:jwk-thumbprint:sha256:…`, and for a JWK without a complete set of required members it hashed the whole JWK. | It returns `urn:ietf:params:oauth:jwk-thumbprint:sha-256:…`, with the hash name RFC 9278 requires. The digest after the last colon is unchanged. For a JWK without a complete set of required members, it throws `IllegalArgumentException`. |
     | `JsonWebKey.toMinimalJsonWebKey()` returned a `KmmResult`. | It returns the JWK and throws `IllegalArgumentException` for key types without required members. |
-    | `JsonWebKey.curve` used the serializer of `ECCurve`. | `JsonWebKey.curve` uses `JwkCurveSerializer`, which knows P-256, P-384 and P-521 only. Encoding a JWK on any other curve throws. |
+    | `JsonWebKey.curve` was an `ECCurve?`. | **Breaks.** It is a `JwkCurve?`, the `crv` wire value: `JwkCurve.P256`, `P384`, `P521`, or `JwkCurve.UNKNOWN` with the name of any other curve. `toEcCurve()` returns the `ECCurve` and throws `UnsupportedCryptoException` for `UNKNOWN`. **`jwk.curve == ECCurve.SECP_256_R_1` still compiles and is now always `false`:** compare with `JwkCurve.P256`. `JsonWebKey.fromCoordinates` takes a `JwkCurve`. Keys on other curves have no JWK form. |
+    | An unknown `kty` or `crv` decoded to `null`. | `kty` decodes to `JwkType.UNKNOWN` and `crv` to `JwkCurve.UNKNOWN`, both keeping the name and written back. Code that checks `type == null` or `curve == null` to detect unknown values must check for `UNKNOWN` instead. |
+    | `MessageAuthenticationCode.toJwsAlgorithm()` and `SymmetricEncryptionAlgorithm.toJweKwAlgorithm()` | **Breaks.** They are defined on the concrete types now: `HMAC.toJwsAlgorithm()`, `SymmetricEncryptionAlgorithm.AES.WRAP.RFC3394.toJweKwAlgorithm()` and `SymmetricEncryptionAlgorithm.AES.GCM.toJweKwAlgorithm()`. |
+    | `SymmetricKey.toJsonWebKey(keyId)` and `toJsonWebKey(keyId, vararg includedOps)` | One function, `toJsonWebKey(keyId, vararg includedOps, algorithm)`. **Compiles** for AES key wrap and AES-GCM keys; for any other key, pass the `alg` as the named `algorithm` argument, or it throws `UnsupportedCryptoException`. |
     | `ES256`, `ES384` and `ES512` mapped to ECDSA without a curve. | `ES256`, `ES384` and `ES512` map to `EcdsaAlgorithm`s bound to P-256, P-384 and P-521, as RFC 7518 requires. Compare algorithms with `equalsCryptographically`. |
-    | JOSE algorithms implemented `Enumerable`, and `entries` was a `Collection`. | `Enumerable` is gone, and `entries` is a `Set`. `JwsAlgorithm.entries`, `JwsAlgorithm.Signature.entries` and `JsonWebAlgorithm.entries` are computed on each access from the registered providers, MAC and JWE algorithms first. |
+    | JOSE algorithms implemented `Enumerable`, and had `entries`. | **Breaks.** `Enumerable` and all `entries` are gone, since providers add JWS signature algorithms. Decode an identifier with `JwsAlgorithmSerializer`, or use the constants. |
     | `JwsAlgorithm`, `JwsAlgorithm.Signature`, `.EC`, `.RSA`, `.MAC` and `JweAlgorithm` were sealed, so `when` over them could be exhaustive. | They are open, since JWS signature algorithms come from providers (see [JOSE and COSE](extensibility.md#jose-and-cose)). Add an `else` branch to `when`. Values are compared by identity. |
-    | `JweEncryption` and `JwkType` were enums. | They are classes. Their companions hold the same constants, and each value keeps its `name`. `values()` and `valueOf()` are deprecated in favour of `entries`; `ordinal`, `Comparable`, `EnumSet`/`EnumMap` and exhaustive `when` are gone. |
+    | `JweEncryption` and `JwkType` were enums. | **Breaks** where you use enum API. They are classes. Their companions hold the same constants, and each value keeps its `name`. `entries`, `values()`, `valueOf()`, `ordinal`, `Comparable`, `EnumSet`/`EnumMap` and exhaustive `when` are gone. |
     | `JweAlgorithm`s were equal if their identifiers were, so `JweAlgorithm.UNKNOWN("A128KW")` equalled `JweAlgorithm.A128KW`. `JsonWebAlgorithm.UNKNOWN` compared by identity. | Known algorithms compare by identity. `JweAlgorithm.UNKNOWN` and `JsonWebAlgorithm.UNKNOWN` only equal another `UNKNOWN` of their kind with the same identifier. |
     | `SignatureAlgorithm.toJwsAlgorithm()` returned a `KmmResult<JwsAlgorithm>`. | It returns `JwsAlgorithm.Signature` and throws `UnsupportedCryptoException` for algorithms without a JWS identifier. |
     | `JwsAlgorithmSerializer` threw `NoSuchElementException` for unknown identifiers. | It throws `SerializationException`. |
@@ -1468,20 +1483,21 @@ decoding.
     | `CoseKey.toCryptoPublicKey()` failed with an `IllegalArgumentException` for missing parameters and for symmetric COSE_Keys. | `CoseKey.toPublicKey()` throws `UnsupportedCryptoException` (an `UnsupportedOperationException`) when no provider converts the COSE_Key. The provider's complaint is in the message. |
     | `CoseKey.fromIosEncoded(…)` | Removed. Use `PublicKey.coseKey`. |
     | `CoseKey.operations` was an `Array<CoseKeyOperation>?`. | **Breaks.** It is a `Set<CoseKeyOperation>?`, so duplicates merge. Pass `setOf(…)` instead of `arrayOf(…)`, and compare with `==` instead of `contentEquals`. See [What a COSE_Key Holds](#what-a-cose_key-holds). |
-    | `CoseKey.type` was a `CoseKeyType`. | **Breaks** where you use it as non-null. It is a `CoseKeyType?`, `null` for a `kty` we do not know. Such a key has no `keyParams` and cannot be encoded as a valid COSE_Key. |
+    | `CoseKey.type` was a `CoseKeyType`. | **Breaks** where you use it as non-null. It is a `CoseKeyType?`: `CoseKeyType.UNKNOWN` with the integer for a `kty` we do not know, `null` for a missing or text `kty`. Such a key has no `keyParams`. |
     | `d` of `CoseKeyParams.EcKeyParams`, `EcYByteArrayParams`, `EcYBoolParams` and `RsaParams` held the private key. | **Breaks.** Removed without a replacement: a `CoseKey` holds public and symmetric keys only, and decoding drops private key parameters. Keep private keys out of COSE_Keys. |
     | `CoseAlgorithm.coseValue` was the integer identifier of every algorithm. | `CoseAlgorithm.identifier` is a `CoseIdentifier` (`int / tstr`). `coseValue` on a plain `CoseAlgorithm` is **Deprecated** and throws `UnsupportedCryptoException` for a text identifier. On the known families (`CoseAlgorithm.Signature`, `MAC`, `SymmetricEncryption`, `Hash`, `HPKE`, `HPKE_KE`), `coseValue` **compiles** unchanged. The `value` alias, already deprecated in 3.x, now points to `identifier`. |
     | `CoseKeyOperation.value` | **Deprecated.** Use `identifier`, a `CoseIdentifier`. `value` throws `UnsupportedCryptoException` for a text identifier. |
     | `CoseKey` decoded with any `Cbor`. | Decoding needs `coseCompliantSerializer`. A plain `Cbor` throws a `SerializationException` at runtime, also for a `CoseKey` inside your own classes. Encoding works with any `Cbor`. |
-    | Decoding a COSE_Key failed for an unknown `kty`, `alg`, `key_ops` value or label, and for a text `crv`. It failed for the Base IV (label 5), and with a `ClassCastException` for an `alg` of another family, such as a MAC algorithm on an EC2 key. A duplicate label overwrote the earlier one. | Unknown values decode: `alg` and `key_ops` values as `CoseAlgorithm.UNKNOWN` and `CoseKeyOperation.UNKNOWN`, `kty` and `crv` as `null`. Unknown labels and private key parameters are dropped, an `alg` of another family is kept, and the Base IV decodes. Duplicate and tagged labels fail, and so does every malformed key, always with a `SerializationException`. See [Unknown Values](indispensable-cosef.md#unknown-values). |
+    | Decoding a COSE_Key failed for an unknown `kty`, `alg`, `key_ops` value or label, and for a text `crv`. It failed for the Base IV (label 5), and with a `ClassCastException` for an `alg` of another family, such as a MAC algorithm on an EC2 key. A duplicate label overwrote the earlier one. | Unknown values decode: `alg` and `key_ops` values as `CoseAlgorithm.UNKNOWN` and `CoseKeyOperation.UNKNOWN`, integer `kty` and `crv` values as `CoseKeyType.UNKNOWN` and `CoseEllipticCurve.UNKNOWN`, and text `kty` and `crv` values as `null`. Unknown labels and private key parameters are dropped, an `alg` of another family is kept, and the Base IV decodes. Duplicate and tagged labels fail, and so does every malformed key, always with a `SerializationException`. See [Unknown Values](indispensable-cosef.md#unknown-values). |
     | `CoseKeyTypeSerializer` threw `IllegalArgumentException` for an unknown key type. | It throws `SerializationException`. |
     | `CoseKey.toSymmetricKey()` failed with an `IllegalArgumentException` for a key without a symmetric encryption `alg`. | It throws `UnsupportedCryptoException` for a missing or unknown `alg` and for one that is no symmetric encryption algorithm, including the MAC algorithm of a key from `CoseKey.forMacKey`. |
     | `CoseKey.fromDid(…)` created a COSE_Key without `kid`. | It sets the DID as `kid`, as `JsonWebKey.fromDid(…)` does. |
-    | `toCoseAlgorithm()` returned a `KmmResult` and was also defined for `DataIntegrityAlgorithm`s. | `toCoseAlgorithm()` returns the `CoseAlgorithm` directly. The `DataIntegrityAlgorithm` variants were removed, and the new `Digest.toCoseAlgorithm()` returns a `CoseAlgorithm.Hash`. |
-    | `CoseAlgorithm` implemented `Enumerable`. | `Enumerable` is gone, and `entries` is a `Set`. `CoseAlgorithm.entries`, `DataIntegrity.entries` and `Signature.entries` are computed on each access from the registered providers, the algorithms that are not provider-based first. |
+    | `toCoseAlgorithm()` returned a `KmmResult` and was also defined for `DataIntegrityAlgorithm`s, `MessageAuthenticationCode`s and every `SymmetricEncryptionAlgorithm`. | **Breaks.** `toCoseAlgorithm()` returns the `CoseAlgorithm` directly, and only on the types that have a COSE identifier: `SignatureAlgorithm`, `HMAC`, `MessageAuthenticationCode.Truncated` (`HMAC 256/64`), `SymmetricEncryptionAlgorithm.AES.GCM`, `SymmetricEncryptionAlgorithm.ChaCha20Poly1305` and, new, `WellKnownDigest` (returning a `CoseAlgorithm.Hash`). The `DataIntegrityAlgorithm` variants were removed. |
+    | `SymmetricKey.toCoseKey(…)` mapped the key's algorithm. | **Compiles** for AES-GCM and ChaCha20-Poly1305 keys. For any other key, pass the `alg` as the named `algorithm` argument, or it throws `UnsupportedCryptoException`. |
+    | `CoseAlgorithm` implemented `Enumerable`. | **Breaks.** `Enumerable` and all `entries` are gone, since providers add COSE signature algorithms. Decode an identifier with `CoseAlgorithmSerializer`, or use the constants. |
     | `CoseAlgorithm` and its families (`DataIntegrity`, `Signature`, `MAC`, `SymmetricEncryption`, `HPKE`, …) and `CoseKeyParams` were sealed, so `when` over them could be exhaustive. | They are open, since COSE signature algorithms come from providers (see [JOSE and COSE](extensibility.md#jose-and-cose)). Add an `else` branch to `when`. Values are compared by identity. |
-    | `CoseKeyType`, `CoseEllipticCurve` and `CoseKeyOperation` were enums. | They are classes. Their companions hold the same constants, and each value keeps its `name`. `values()` and `valueOf()` are deprecated in favour of `entries`; `ordinal`, `Comparable`, `EnumSet`/`EnumMap` and exhaustive `when` are gone. |
-    | `ECCurve.toCoseCurve()` covered every curve. | `ECCurve.toCoseCurve()` throws an `UnsupportedCryptoException` for curves without a COSE mapping, such as third-party curves. |
+    | `CoseKeyType`, `CoseEllipticCurve` and `CoseKeyOperation` were enums. | **Breaks** where you use enum API. They are classes. Their companions hold the same constants, and each value keeps its `name`. `entries`, `values()`, `valueOf()`, `ordinal`, `Comparable`, `EnumSet`/`EnumMap` and exhaustive `when` are gone. |
+    | `ECCurve.toCoseCurve()` | **Breaks.** Removed. `PublicKey.coseKey` sets the curve; `CoseEllipticCurve.toEcCurve()` goes the other way and returns an `ECCurve` (it returned a `ShortWeierstrassCurve`). `keyLengthBits`, `coordinateLengthBytes` and `signatureLengthBytes` are gone: use the `ECCurve`. |
     | `SpecializedCryptoPublicKey.toCryptoPublicKey()` and `SpecializedSymmetricKey.toSymmetricKey()`, implemented by `CoseKey` and `JsonWebKey`, returned `KmmResult`s. | `SpecializedPublicKey.toPublicKey()` and `SpecializedSymmetricKey.toSymmetricKey()` return the key and throw on invalid, missing or unsupported parameters. Cryptographic equality of a key that cannot be converted is `false`. |
     | ECDSA signatures were decoded independently of the curve. | The curve-specific ESP algorithms check the signature length against their curve. The generic ES algorithms do not, so verify with the curve of the key you trust. |
     | Typed payloads were decoded as they were or, failing that, unwrapped from a byte string. An empty payload decoded to `null`. | Typed payloads are unwrapped only from a byte string tagged with 24, and are otherwise decoded as they are. Trailing bytes are rejected. `null` only means a detached payload (`nil`): an empty `ByteArray` payload stays empty, and an empty typed payload fails to decode. |
@@ -1711,10 +1727,10 @@ meets four changes, and the compiler points out every one of them:
 
     * **Only `coseCompliantSerializer` decodes a `CoseKey`.** A plain `Cbor` throws a `SerializationException` naming
       `coseCompliantSerializer`, also for a `CoseKey` inside your own classes. 3.x decoded with any `Cbor`. Encoding still works with any.
-    * **Unknown values decode.** An unknown `kty` becomes a `null` `type`, an unknown `alg` a `CoseAlgorithm.UNKNOWN`,
-      and an unknown `key_ops` value a `CoseKeyOperation.UNKNOWN`, where 3.x failed. A text `crv` becomes a `null`
-      curve, as an unknown integer already did. If you relied on decoding to reject such keys, check `type`, the curve
-      and `algorithm` yourself.
+    * **Unknown values decode.** An unknown integer `kty` becomes a `CoseKeyType.UNKNOWN`, an unknown `alg` a
+      `CoseAlgorithm.UNKNOWN`, and an unknown `key_ops` value a `CoseKeyOperation.UNKNOWN`, where 3.x failed. An
+      unknown integer `crv` becomes a `CoseEllipticCurve.UNKNOWN`, where 3.x decoded `null`, and a text `kty` or `crv`
+      becomes `null`. If you relied on decoding to reject such keys, check `type`, the curve and `algorithm` yourself.
     * **Unknown labels and private key parameters are dropped**, where 3.x rejected unknown labels and kept `d`. A key
       you decode and encode again can differ from the one you received.
     * **Malformed keys fail with a `SerializationException`.** That includes a label that appears twice, where 3.x

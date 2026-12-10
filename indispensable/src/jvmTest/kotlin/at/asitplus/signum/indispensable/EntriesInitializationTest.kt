@@ -1,7 +1,5 @@
 package at.asitplus.signum.indispensable
 
-import at.asitplus.awesn1.KnownOIDs
-import at.asitplus.awesn1.secp384r1
 import at.asitplus.signum.HazardousMaterials
 import at.asitplus.signum.indispensable.asymmetric.RSAPadding
 import at.asitplus.signum.indispensable.digest.Digest
@@ -25,8 +23,8 @@ import java.security.KeyPairGenerator
 import java.security.spec.ECGenParameterSpec
 
 /**
- * Companion constants and `entries` of every type touched by the `Enumeration`/`entries` refactor must be non-null,
- * complete and identity-consistent regardless of which class gets initialized first. Each scenario runs with fresh
+ * Companion constants of the open algorithm and curve types, and the `entries` of the closed built-in sets, must be
+ * non-null, complete and identity-consistent regardless of which class gets initialized first. Each scenario runs with fresh
  * library globals (see [isolatedScenario]), so its first statement decides the class-initialization order.
  *
  * Same pattern as [CurveConstantInitializationTest]: a JVM class-initialization cycle silently yields `null` for a
@@ -43,33 +41,25 @@ internal object EntriesInitializationScenarios {
 
     val all = listOf(
         // curves
-        "curveEntriesFirst", "curveWithOidFirst", "curveIsBuiltInOnParsedKeyFirst", "curveIosLengthFirst",
+        "curveConstantFirst", "curveIsBuiltInOnParsedKeyFirst", "curveIosLengthFirst",
         // signature algorithms
-        "signatureEntriesFirst", "ecdsaPresetFirst", "rsaPresetFirst", "ecdsaEntriesFirst", "rsaEntriesFirst",
-        "signatureDecodeFirst", "ecdsaWithRequiredCurveFirst",
+        "ecdsaPresetFirst", "rsaPresetFirst", "signatureDecodeFirst", "ecdsaWithRequiredCurveFirst",
         // digests
         "digestAliasFirst", "wellKnownDigestEntriesFirst", "wellKnownDigestConstantFirst", "digestDecodeFirst",
         "digestSubclassFirst",
         // RSA padding
         "rsaPaddingEntriesFirst", "rsaPaddingConstantFirst", "rsaPaddingFromStringFirst",
         // symmetric
-        "symmetricEntriesFirst", "aesDefinitionEntriesFirst", "aesConcreteAlgorithmFirst", "aesViewFirst",
-        "aesCbcEntriesFirst", "aesHmacEntriesFirst", "aesWrapEntriesFirst", "chaChaFirst",
-        "freshAesDefinitionFirst", "aesBlockSizeFirst",
-        "modeConstantFirst", "modeEntriesFirst", "modeOfConcreteAlgorithmFirst",
+        "aesDefinitionFirst", "aesConcreteAlgorithmFirst", "aesCbcFirst", "aesHmacFirst", "aesWrapFirst",
+        "chaChaFirst", "freshAesDefinitionFirst", "aesBlockSizeFirst",
+        "modeConstantFirst", "modeOfConcreteAlgorithmFirst",
     )
 
     // ---------- curves ----------
 
-    @JvmStatic fun curveEntriesFirst() {
-        ECCurve.entries.size shouldBe 3
+    @JvmStatic fun curveConstantFirst() {
+        (ECCurve.SECP_384_R_1 as Any?) shouldNotBe null
         verifyCurves()
-    }
-
-    @JvmStatic fun curveWithOidFirst() {
-        val curve = ECCurve.withOid(KnownOIDs.secp384r1)
-        verifyCurves()
-        curve shouldBeSameInstanceAs ECCurve.SECP_384_R_1
     }
 
     @JvmStatic fun curveIsBuiltInOnParsedKeyFirst() {
@@ -88,18 +78,14 @@ internal object EntriesInitializationScenarios {
     private fun verifyCurves() {
         val constants = listOf<Any?>(ECCurve.SECP_256_R_1, ECCurve.SECP_384_R_1, ECCurve.SECP_521_R_1)
         constants.forEach { it shouldNotBe null }
-        ECCurve.entries.forEach { (it as Any?) shouldNotBe null }
-        ECCurve.entries.toList<Any?>() shouldContainExactly constants
+        constants.toSet().size shouldBe 3
         ECCurve.SECP_256_R_1.nativeDigest shouldBe Digest.SHA256
     }
 
     // ---------- signature algorithms ----------
 
-    @JvmStatic fun signatureEntriesFirst() { SignatureAlgorithm.entries.size shouldBe 9; verifySignatures() }
     @JvmStatic fun ecdsaPresetFirst() { (EcdsaAlgorithm.withSHA256 as Any?) shouldNotBe null; verifySignatures() }
     @JvmStatic fun rsaPresetFirst() { (RsaAlgorithm.withSHA256andPSSPadding as Any?) shouldNotBe null; verifySignatures() }
-    @JvmStatic fun ecdsaEntriesFirst() { EcdsaAlgorithm.entries.size shouldBe 3; verifySignatures() }
-    @JvmStatic fun rsaEntriesFirst() { RsaAlgorithm.entries.size shouldBe 6; verifySignatures() }
 
     @JvmStatic fun signatureDecodeFirst() {
         // DER AlgorithmIdentifier { ecdsa-with-SHA256 }
@@ -124,10 +110,7 @@ internal object EntriesInitializationScenarios {
             RsaAlgorithm.withSHA384andPSSPadding, RsaAlgorithm.withSHA512andPSSPadding,
         )
         (ecdsa + rsa).forEach { it shouldNotBe null }
-        SignatureAlgorithm.entries.forEach { (it as Any?) shouldNotBe null }
-        SignatureAlgorithm.entries.toList<Any?>() shouldContainExactly ecdsa + rsa
-        EcdsaAlgorithm.entries.toList<Any?>() shouldContainExactly ecdsa
-        RsaAlgorithm.entries.toList<Any?>() shouldContainExactly rsa
+        (ecdsa + rsa).toSet().size shouldBe 9
         EcdsaAlgorithm.withSHA256.digest shouldBe Digest.SHA256
         verifyDigests()
     }
@@ -169,24 +152,21 @@ internal object EntriesInitializationScenarios {
 
     // ---------- symmetric ----------
 
-    @JvmStatic fun symmetricEntriesFirst() { SymmetricEncryptionAlgorithm.entries.size shouldBe 28; verifySymmetric() }
-    @JvmStatic fun aesDefinitionEntriesFirst() { SymmetricEncryptionAlgorithm.AES_192.entries.size shouldBe 9; verifySymmetric() }
+    @JvmStatic fun aesDefinitionFirst() { (SymmetricEncryptionAlgorithm.AES_192 as Any?) shouldNotBe null; verifySymmetric() }
     @JvmStatic fun aesConcreteAlgorithmFirst() { (SymmetricEncryptionAlgorithm.AES_256.GCM as Any?) shouldNotBe null; verifySymmetric() }
-    @JvmStatic fun aesViewFirst() { SymmetricEncryptionAlgorithm.AES.entries.size shouldBe 27; verifySymmetric() }
-    @JvmStatic fun aesCbcEntriesFirst() { SymmetricEncryptionAlgorithm.AES_128.CBC.entries.size shouldBe 5; verifySymmetric() }
-    @JvmStatic fun aesHmacEntriesFirst() { SymmetricEncryptionAlgorithm.AES_128.CBC.HMAC.entries.size shouldBe 4; verifySymmetric() }
-    @JvmStatic fun aesWrapEntriesFirst() { SymmetricEncryptionAlgorithm.AES_256.WRAP.entries.size shouldBe 1; verifySymmetric() }
+    @JvmStatic fun aesCbcFirst() { (SymmetricEncryptionAlgorithm.AES_128.CBC.PLAIN as Any?) shouldNotBe null; verifySymmetric() }
+    @JvmStatic fun aesHmacFirst() { (SymmetricEncryptionAlgorithm.AES_128.CBC.HMAC.SHA_1 as Any?) shouldNotBe null; verifySymmetric() }
+    @JvmStatic fun aesWrapFirst() { (SymmetricEncryptionAlgorithm.AES_256.WRAP.RFC3394 as Any?) shouldNotBe null; verifySymmetric() }
     @JvmStatic fun chaChaFirst() { (SymmetricEncryptionAlgorithm.ChaCha20Poly1305 as Any?) shouldNotBe null; verifySymmetric() }
     @JvmStatic fun freshAesDefinitionFirst() {
         // Constructing an AES algorithm initializes `AES` before the companion that holds the global constants.
         val fresh = SymmetricEncryptionAlgorithm.Companion.AESDefinition(128.bit)
         fresh.GCM.authenticationTagSize shouldBe 128.bit
         verifySymmetric()
-        fresh.entries.none { it in SymmetricEncryptionAlgorithm.AES_128.entries } shouldBe true
+        aes(fresh).none { fresh -> aes(SymmetricEncryptionAlgorithm.AES_128).any { it === fresh } } shouldBe true
     }
     @JvmStatic fun aesBlockSizeFirst() { SymmetricEncryptionAlgorithm.AES.blockSize shouldBe 128.bit; verifySymmetric() }
     @JvmStatic fun modeConstantFirst() { (BlockCipher.ModeOfOperation.CBC as Any?) shouldNotBe null; verifySymmetric() }
-    @JvmStatic fun modeEntriesFirst() { BlockCipher.ModeOfOperation.entries.size shouldBe 3; verifySymmetric() }
     @JvmStatic fun modeOfConcreteAlgorithmFirst() {
         SymmetricEncryptionAlgorithm.AES_128.ECB.mode shouldBeSameInstanceAs BlockCipher.ModeOfOperation.ECB
         verifySymmetric()
@@ -204,16 +184,7 @@ internal object EntriesInitializationScenarios {
         val allAes = defs.flatMap(::aes)
         val all = listOf<Any?>(SymmetricEncryptionAlgorithm.ChaCha20Poly1305) + allAes
         all.forEach { it shouldNotBe null }
-        SymmetricEncryptionAlgorithm.entries.toList<Any?>() shouldContainExactly all
-        SymmetricEncryptionAlgorithm.AES.entries.toList<Any?>() shouldContainExactly allAes
-        for (def in defs) {
-            def.entries.toList<Any?>() shouldContainExactly aes(def)
-            def.WRAP.entries.toList<Any?>() shouldContainExactly listOf(def.WRAP.RFC3394)
-            def.CBC.entries.toList<Any?>() shouldContainExactly listOf(def.CBC.PLAIN, def.CBC.HMAC.SHA_256,
-                def.CBC.HMAC.SHA_384, def.CBC.HMAC.SHA_512, def.CBC.HMAC.SHA_1)
-            def.CBC.HMAC.entries.toList<Any?>() shouldContainExactly listOf(def.CBC.HMAC.SHA_256,
-                def.CBC.HMAC.SHA_384, def.CBC.HMAC.SHA_512, def.CBC.HMAC.SHA_1)
-        }
+        all.toSet().size shouldBe 28
         for (def in defs) {
             aes(def).forEach { (it as SymmetricEncryptionAlgorithm.AES<*, *>).blockSize shouldBe 128.bit }
             def.GCM.authenticationTagSize shouldBe 128.bit
@@ -221,7 +192,7 @@ internal object EntriesInitializationScenarios {
         }
         val modes = listOf<Any?>(BlockCipher.ModeOfOperation.GCM, BlockCipher.ModeOfOperation.CBC, BlockCipher.ModeOfOperation.ECB)
         modes.forEach { it shouldNotBe null }
-        BlockCipher.ModeOfOperation.entries.toSet<Any?>() shouldBe modes.toSet()
+        allAes.map { (it as BlockCipher<*, *>).mode }.toSet<Any?>() shouldBe modes.toSet()
     }
 
     private fun parseP256Key(): EcdsaPublicKey {

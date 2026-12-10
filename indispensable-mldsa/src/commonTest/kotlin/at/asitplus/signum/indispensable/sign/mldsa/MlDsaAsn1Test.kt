@@ -19,7 +19,6 @@ import at.asitplus.signum.indispensable.installIndispensableMlDsa
 import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotContain
@@ -44,10 +43,6 @@ private fun MlDsaParameterSet.other() = MlDsaParameterSet.entries.first { it != 
 
 val MlDsaAsn1Test by matrixSuite {
     Signum.installIndispensableMlDsa()
-
-    "SignatureAlgorithm.entries contains the ML-DSA presets" {
-        SignatureAlgorithm.entries shouldContainAll listOf(MlDsaSignatureAlgorithm.ML_DSA_65, MlDsaSignatureAlgorithm.ML_DSA_87)
-    }
 
     data("public keys", MlDsaParameterSet.entries, nameFn = { it.jcaName }) - { set ->
         property(
