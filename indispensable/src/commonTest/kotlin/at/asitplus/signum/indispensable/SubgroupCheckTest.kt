@@ -9,21 +9,30 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 
 /**
- * secp112r2 (SEC 2 v1, Section 2.2.2), a real short-Weierstrass curve with cofactor 4.
- * It is insecure and only serves to test subgroup checks. The OID is a private test arc.
+ * BLS12-381 G1 (`y² = x³ + 4`), a short-Weierstrass curve with cofactor h ≈ 2¹²⁶.
+ * Parameters from https://std.neuromancer.sk/bls/BLS12-381.
  */
-private object Secp112r2 : ShortWeierstrassCurve {
-    override val name = "secp112r2"
+private object Bls12381G1 : ShortWeierstrassCurve {
+    override val name = "BLS12-381 G1"
+
+    /** Made-up OID from a private test arc: BLS12-381 has no standardized OID. */
     override val oid = ObjectIdentifier("1.3.6.1.4.1.55555.20.1")
-    override val modulus = BigInteger.parseString("db7c2abf62e35e668076bead208b", 16)
-    override val order = BigInteger.parseString("36df0aafd8b8d7597ca10520d04b", 16)
-    override val cofactor = 4
+
+    override val modulus = BigInteger.parseString(
+        "1a0111ea397fe69a4b1ba7b6434bacd764774b84f38512bf6730d2a0f6b0f6241eabfffeb153ffffb9feffffffffaaab", 16
+    )
+    override val order = BigInteger.parseString("73eda753299d7d483339d80809a1d80553bda402fffe5bfeffffffff00000001", 16)
+    override val cofactor = BigInteger.parseString("396c8c005555e1568c00aaab0000aaab", 16)
     override val coordinateCreator = ModularBigInteger.creatorForModulo(modulus)
     override val scalarCreator = ModularBigInteger.creatorForModulo(order)
-    override val a = coordinateCreator.parseString("6127c24c05f38a0aaaf65c0ef02c", 16)
-    override val b = coordinateCreator.parseString("51def1815db5ed74fcc34c85d709", 16)
-    val gx = coordinateCreator.parseString("4ba30ab5e892b4e1649dd0928643", 16)
-    val gy = coordinateCreator.parseString("adcd46f5882e3747def36e956e97", 16)
+    override val a = coordinateCreator.ZERO
+    override val b = coordinateCreator.fromInt(4)
+    val gx = coordinateCreator.parseString(
+        "17f1d3a73197d7942695638c4fa9ac0fc3688c4f9774b905a14e3a3f171bac586c55e83ff97a1aeffb3af00adb22c6bb", 16
+    )
+    val gy = coordinateCreator.parseString(
+        "08b3f481e3aaa0f1a09e30ed741d8ae4fcf5e095d5d00af600db18cb2c04b3edd03cc744a2888ae40caa232946c5e7e1", 16
+    )
     override val generator by lazy { ShortWeierstrassCurve.Point.fromXY(this, gx, gy) }
 
     /** `order · (x, y) == O`, in affine arithmetic, since Signum's arithmetic supports the built-in curves only. */
@@ -55,14 +64,8 @@ private object Secp112r2 : ShortWeierstrassCurve {
         return result
     }
 
-    /** The first point on the curve (by x coordinate) that lies outside the prime-order subgroup. */
-    val outsider: Affine by lazy {
-        generateSequence(coordinateCreator.ONE) { it + 1 }.firstNotNullOf { x ->
-            val rhs = x * x * x + a * x + b
-            val y = rhs.pow((modulus + 1) / 4) // p ≡ 3 (mod 4)
-            Affine(x, y).takeIf { y * y == rhs && !isInSubgroupAssumingOnCurve(x, y) }
-        }
-    }
+    /** `(0, 2)` lies on `y² = x³ + 4` and has order 3, so it lies outside the prime-order subgroup. */
+    val outsider = Affine(coordinateCreator.ZERO, coordinateCreator.fromInt(2))
 }
 
 val SubgroupCheckTest by matrixSuite {
@@ -95,20 +98,23 @@ val SubgroupCheckTest by matrixSuite {
         }
     }
 
-    "curve with cofactor 4" - {
-        val curve = Secp112r2
+    "BLS12-381 G1" - {
+        val curve = Bls12381G1
         val outsider = curve.outsider
 
+        "cofactor does not fit an Int" {
+            (curve.cofactor > BigInteger.fromInt(Int.MAX_VALUE)) shouldBe true
+        }
         "generator coordinates construct a point" {
             curve.generator.x shouldBe curve.gx
         }
-        "points outside the subgroup fail the subgroup check" {
+        "a point of order 3 fails the subgroup check" {
             curve.isInSubgroupAssumingOnCurve(outsider.x, outsider.y) shouldBe false
         }
-        "points outside the subgroup are rejected by fromXY" {
+        "a point of order 3 is rejected by fromXY" {
             shouldThrow<IllegalArgumentException> { ShortWeierstrassCurve.Point.fromXY(curve, outsider.x, outsider.y) }
         }
-        "points outside the subgroup are rejected by fromUncompressed" {
+        "a point of order 3 is rejected by fromUncompressed" {
             shouldThrow<IllegalArgumentException> {
                 ShortWeierstrassCurve.Point.fromUncompressed(curve, outsider.x.toByteArray(), outsider.y.toByteArray())
             }

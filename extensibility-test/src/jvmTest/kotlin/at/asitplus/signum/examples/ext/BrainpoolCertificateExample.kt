@@ -44,7 +44,9 @@ import org.bouncycastle.asn1.sec.SECNamedCurves
 import org.bouncycastle.asn1.teletrust.TeleTrusTNamedCurves
 import org.bouncycastle.asn1.x500.X500Name
 import org.bouncycastle.asn1.x9.X9ECParameters
+import org.bouncycastle.asn1.x9.X9ECPoint
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder
+import org.bouncycastle.crypto.bls.BLS12_381G1
 import org.bouncycastle.crypto.params.ECDomainParameters
 import org.bouncycastle.crypto.params.ECPublicKeyParameters
 import org.bouncycastle.crypto.signers.ECDSASigner
@@ -68,7 +70,7 @@ import java.util.Date
 
         override val modulus = parameters.curve.field.characteristic.toSignum()
         override val order = parameters.n.toSignum()
-        override val cofactor = parameters.h.intValueExact()
+        override val cofactor = parameters.h.toSignum()
         override val coordinateCreator = ModularBigInteger.creatorForModulo(modulus)
         override val scalarCreator = ModularBigInteger.creatorForModulo(order)
         override val a = coordinateCreator.fromBigInteger(parameters.curve.a.toBigInteger().toSignum())
@@ -192,23 +194,20 @@ val BrainpoolCertificateExample by matrixSuite(matrixConfig { execution = Execut
         }
     }
 
-    "A Bouncy Castle curve with cofactor 4" - {
-        val curve = BouncyCastleCurve("secp112r2", ObjectIdentifier("1.3.132.0.7"), SECNamedCurves.getByName("secp112r2"))
-        val bc = curve.parameters.curve
-        /* the first point on the curve, by x coordinate, outside the prime-order subgroup */
-        val outsider = generateSequence(java.math.BigInteger.ONE) { it + java.math.BigInteger.ONE }.firstNotNullOf { x ->
-            val fx = bc.fromBigInteger(x)
-            fx.square().add(bc.a).multiply(fx).add(bc.b).sqrt()
-                ?.let { y -> bc.createPoint(x, y.toBigInteger()) }
-                ?.takeUnless { ECAlgorithms.referenceMultiply(it, curve.parameters.n).isInfinity }
-        }
+    "A Bouncy Castle BLS12-381 G1 curve" - {
+        val bc = BLS12_381G1.createCurve()
+        val curve = BouncyCastleCurve(
+            "BLS12-381 G1",
+            ObjectIdentifier("1.3.6.1.4.1.55555.20.2"), // made up from a private test arc: BLS12-381 has no standardized OID
+            X9ECParameters(bc, X9ECPoint(BLS12_381G1.getGenerator(bc), false), BLS12_381G1.ORDER, BLS12_381G1.COFACTOR),
+        )
 
         "accepts its generator" {
             curve.generator.curve shouldBeSameInstanceAs curve
         }
-        "rejects points outside the prime-order subgroup" {
+        "rejects a point of order 3, which lies on the curve but outside the prime-order subgroup" {
             shouldThrow<IllegalArgumentException> {
-                ShortWeierstrassCurve.Point.fromUncompressed(curve, outsider.affineXCoord.encoded, outsider.affineYCoord.encoded)
+                ShortWeierstrassCurve.Point.fromXY(curve, BigInteger.ZERO, BigInteger.TWO)
             }
         }
     }

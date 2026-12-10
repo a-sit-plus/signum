@@ -241,7 +241,7 @@ private val brainpool = object : ShortWeierstrassCurve {
 
     override val modulus = parameters.curve.field.characteristic.toSignumInteger()
     override val order = parameters.n.toSignumInteger()
-    override val cofactor = parameters.h.intValueExact()
+    override val cofactor = parameters.h.toSignumInteger()
     override val coordinateCreator = ModularBigInteger.creatorForModulo(modulus)
     override val scalarCreator by lazy { ModularBigInteger.creatorForModulo(order) }
     override val a = coordinateCreator.fromBigInteger(parameters.curve.a.toBigInteger().toSignumInteger())
