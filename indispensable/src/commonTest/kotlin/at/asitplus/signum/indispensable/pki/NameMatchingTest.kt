@@ -1,16 +1,23 @@
 package at.asitplus.signum.indispensable.pki
 
 import at.asitplus.awesn1.Asn1Element
+import at.asitplus.awesn1.Asn1Exception
 import at.asitplus.awesn1.Asn1Primitive
 import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
+import at.asitplus.awesn1.crypto.pki.X500RelativeDistinguishedName
+import at.asitplus.awesn1.serialization.DER
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.testballoon.matrix.matrixSuite
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import kotlinx.serialization.decodeFromByteArray
 
 private const val CN = "2.5.4.3"
 private const val UNKNOWN = "1.2.3.4"
+private const val L_A = "3008" + "0603550407" + "0c0161" // SEQUENCE { OID 2.5.4.7 (localityName), UTF8String "a" }
+private const val L_B = "3008" + "0603550407" + "0c0162" // SEQUENCE { OID 2.5.4.7 (localityName), UTF8String "b" }
 
 private class Value(val description: String, val oid: String, val tag: Asn1Element.Tag, val content: ByteArray) {
     val rdn get() = RelativeDistinguishedName(AttributeTypeAndValue.fromAsn1(X500AttributeTypeAndValue(ObjectIdentifier(oid), Asn1Primitive(tag, content))))
@@ -88,5 +95,15 @@ val NameMatchingTest by matrixSuite {
     "names parsed from strings match the same name in DER" {
         val parsed = Name.fromString("CN=  Alice   Smith ,O=ACME")
         Name(listOf(printable("acme", "2.5.4.10").rdn, utf8("alice smith").rdn)) shouldBe parsed
+    }
+
+    "RDNs that repeat an attribute type are rejected" - {
+        data("string", listOf("L=a+L=b", "L=a+L=a", "L=a+L=A"), nameFn = { "parsed from $it" }) test { rdn ->
+            shouldThrow<Asn1Exception> { RelativeDistinguishedName.fromString(rdn) }
+        }
+        data("der", listOf("L=a+L=b" to "3114$L_A$L_B", "L=a+L=a" to "3114$L_A$L_A"), nameFn = { "decoded from ${it.first}" }) test { (_, hex) ->
+            val awesn1 = DER.decodeFromByteArray<X500RelativeDistinguishedName>(hex.hexToByteArray())
+            shouldThrow<Asn1Exception> { RelativeDistinguishedName.fromAsn1(awesn1) }
+        }
     }
 }

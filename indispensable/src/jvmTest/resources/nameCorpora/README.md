@@ -1,8 +1,8 @@
 # Name-Matching Corpora
 
 `corpora.tar.gz` holds unmodified files from two third-party repositories, used by the JVM tests in
-`at.asitplus.signum.indispensable.pki.nameprep` to compare distinguished-name parsing and matching across Signum,
-Bouncy Castle, the JCA and a strict RFC 4518 reference.
+`at.asitplus.signum.indispensable.pki.nameprep` to test Signum's distinguished-name parsing and matching against an
+RFC 4518 oracle (ICU4J's `RFC4518_LDAP_CI` profile).
 
 | Directory in the tarball | Source | Commit | Licence |
 |---|---|---|---|

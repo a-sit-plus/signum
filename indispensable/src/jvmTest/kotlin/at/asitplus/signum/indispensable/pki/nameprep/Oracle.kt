@@ -11,15 +11,67 @@ import at.asitplus.awesn1.BERTags
 import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.awesn1.TagClass
 import at.asitplus.awesn1.encoding.parse
+import at.asitplus.catchingUnwrapped
+import com.ibm.icu.lang.UCharacter
+import com.ibm.icu.lang.UCharacterCategory
+import com.ibm.icu.text.StringPrep
+import com.ibm.icu.text.StringPrepParseException
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 
-/**
- * ASN.1 string types that can appear in a DirectoryString or in other naming attributes.
+/*
+ * The oracle for Signum's name matching: RFC 5280 Section 7.1, with the string preparation of RFC 4518, strictly at
+ * Unicode 3.2.
  *
- * awesn1 parses and encodes the structure; transcoding the content (RFC 4518 step 1) is done here, strictly, because
- * it is part of the semantics under test: invalid content must make the comparison Undefined, where awesn1's string
- * decoding substitutes U+FFFD.
+ * Steps 2 to 4 of RFC 4518 (map, normalize, prohibit) are ICU4J's StringPrep with its RFC4518_LDAP_CI profile, used
+ * as a black box. Only what ICU does not implement is written here: transcoding the ASN.1 string types (step 1),
+ * insignificant space handling (step 6, checked against the RFC's own text in OracleTest), and the structure of a
+ * Name.
+ */
+internal object Rfc4518Oracle {
+    private val icu: StringPrep = StringPrep.getInstance(StringPrep.RFC4518_LDAP_CI)
+
+    /**
+     * Steps 2 to 4, by ICU, for stored values (unassigned code points are prohibited). `null` where RFC 4518 makes the
+     * value Undefined. ICU passes U+FFFD through, which Section 2.4 prohibits.
+     */
+    fun mapNormalizeProhibit(value: String): List<Int>? = try {
+        icu.prepare(value, StringPrep.DEFAULT).codePointList().takeIf { 0xFFFD !in it }
+    } catch (_: StringPrepParseException) {
+        null
+    }
+
+    /** All six steps of `caseIgnoreMatch` preparation. Step 1 has happened: [value] is Unicode. Step 5 (bidi) is a no-op. */
+    fun prepare(value: String): String? = mapNormalizeProhibit(value)?.let(::insignificantSpaces)?.codePointString()
+
+    /** Section 2.6.1. A SPACE followed by a combining mark is not a space. All-space input becomes two spaces. */
+    fun insignificantSpaces(cps: List<Int>): List<Int> {
+        fun isSpaceAt(i: Int) = cps[i] == 0x20 && (i + 1 == cps.size || !isCombiningMark(cps[i + 1]))
+        if (cps.indices.all(::isSpaceAt)) return listOf(0x20, 0x20)
+        val first = cps.indices.first { !isSpaceAt(it) }
+        val last = cps.indices.last { !isSpaceAt(it) }
+        return buildList {
+            add(0x20)
+            var i = first
+            while (i <= last) {
+                if (isSpaceAt(i)) {
+                    while (isSpaceAt(i)) i++
+                    add(0x20); add(0x20)
+                } else add(cps[i++])
+            }
+            add(0x20)
+        }
+    }
+
+    private fun isCombiningMark(cp: Int) = UCharacter.getType(cp).let {
+        it == UCharacterCategory.NON_SPACING_MARK.toInt() || it == UCharacterCategory.COMBINING_SPACING_MARK.toInt() ||
+            it == UCharacterCategory.ENCLOSING_MARK.toInt()
+    }
+}
+
+/**
+ * ASN.1 string types that can appear in a DirectoryString or in other naming attributes. Transcoding (RFC 4518
+ * step 1) is strict: invalid content makes the value Undefined.
  */
 internal enum class StringType(val tag: UByte) {
     NUMERIC(BERTags.NUMERIC_STRING), PRINTABLE(BERTags.PRINTABLE_STRING), TELETEX(BERTags.T61_STRING), IA5(BERTags.IA5_STRING),
@@ -84,42 +136,44 @@ private fun strictUtf8(content: ByteArray): String? = try {
 
 internal object Oids {
     const val DOMAIN_COMPONENT = "0.9.2342.19200300.100.1.25"
-    const val TELEPHONE_NUMBER = "2.5.4.20"
-    const val X121_ADDRESS = "2.5.4.24"
-    const val INTERNATIONAL_ISDN_NUMBER = "2.5.4.25"
 
+    /** Attribute types that are no DirectoryString: RFC 4518 gives them their own matching rules (Sections 2.6.2, 2.6.3). */
+    val NOT_DIRECTORY_STRINGS = setOf("2.5.4.20", "2.5.4.24", "2.5.4.25")
 }
 
-/** One attribute as the reference understands it. */
-internal data class ReferenceAttribute(val oid: String, val type: StringType?, val text: String?, val value: Asn1Element)
+/** One attribute as the oracle understands it. */
+internal data class OracleAttribute(val oid: String, val type: StringType?, val text: String?, val value: Asn1Element)
 
 /**
- * The reference parse of a DER `Name`: a strict structural read plus RFC 5280 Section 7.1 matching.
- * Structure: `SEQUENCE OF SET SIZE (1..MAX) OF SEQUENCE { OID, ANY }`.
+ * A DER `Name` as the oracle reads it: `SEQUENCE OF SET SIZE (1..MAX) OF SEQUENCE { OID, ANY }`, matched as RFC 5280
+ * Section 7.1 prescribes. Equal exactly when the names match.
  */
-internal class ReferenceName(val rdns: List<List<ReferenceAttribute>>) {
+internal class OracleName(val rdns: List<List<OracleAttribute>>) {
 
     /**
-     * The matching key. Two names match (RFC 5280 Section 7.1) exactly when their keys are equal.
-     * An attribute whose value cannot be transcoded or prepared (RFC 4518: Undefined) falls back to its exact DER
-     * encoding, so that the relation stays reflexive.
+     * The matching key: each RDN a multiset of prepared attributes, in RDN order. An attribute whose value RFC 4518
+     * makes Undefined falls back to its exact DER encoding, so that the relation stays reflexive.
      */
-    val key: List<List<String>> by lazy { rdns.map { rdn -> rdn.map(::attributeKey).sorted() } }
+    private val key: List<List<String>> by lazy { rdns.map { rdn -> rdn.map(::attributeKey).sorted() } }
 
-    /** Why some attribute had to be compared by its exact DER encoding (RFC 4518: Undefined). Empty if none did. */
-    val undefinedCauses: Set<String> by lazy {
-        rdns.flatten().mapNotNull { a ->
-            when {
-                a.type == null -> "non-string value"
-                a.text == null -> "invalid ${a.type.name.lowercase()} content"
-                attributeKey(a).contains("=raw:") -> if (a.oid == Oids.DOMAIN_COMPONENT) "non-ASCII domainComponent" else "prohibited code point"
-                else -> null
-            }
-        }.toSet()
+    /**
+     * Why Signum, by a documented decision, may legitimately differ from this oracle on this name, or `null` if it may
+     * not. Tests compare Signum with the oracle only on names without a deviation.
+     */
+    val deviation: String? by lazy {
+        val attributes = rdns.flatten()
+        when {
+            rdns.any { rdn -> rdn.map { it.oid }.toSet().size != rdn.size } -> "repeated attribute type (D10)"
+            attributes.any { it.type == StringType.TELETEX } -> "TeletexString (D7)"
+            attributes.any { it.oid == Oids.DOMAIN_COMPONENT || it.oid in Oids.NOT_DIRECTORY_STRINGS } -> "own matching rule (D9)"
+            attributes.any { attributeKey(it).contains("=raw:") } -> "Undefined value (D5, D8)"
+            else -> null
+        }
     }
 
-    override fun equals(other: Any?) = other is ReferenceName && key == other.key
+    override fun equals(other: Any?) = other is OracleName && key == other.key
     override fun hashCode() = key.hashCode()
+    override fun toString() = describe()
 
     /** DER, except that [sortSets] `false` keeps each RDN's attributes in their given order. */
     fun encode(sortSets: Boolean = true): ByteArray = Asn1Sequence(rdns.map { rdn ->
@@ -127,11 +181,20 @@ internal class ReferenceName(val rdns: List<List<ReferenceAttribute>>) {
         if (sortSets) Asn1Set(atvs) else Asn1CustomStructure(atvs, BERTags.SET)
     }).derEncoded
 
+    /** Every attribute, with string values written out and other characters as `<XXXX>`, for failure messages. */
+    fun describe(): String = rdns.joinToString(",") { rdn ->
+        rdn.joinToString("+") { a ->
+            val value = a.text?.codePointList()?.joinToString("") { cp -> if (cp in 0x21..0x7E) cp.toChar().toString() else "<%04X>".format(cp) }
+                ?: a.value.derEncoded.toHexString()
+            "${a.oid.removePrefix("2.5.4.")}=${a.type?.name?.lowercase() ?: "raw"}:$value"
+        }
+    }
+
     companion object {
-        fun parse(der: ByteArray): ReferenceName {
+        fun parse(der: ByteArray): OracleName {
             val name = Asn1Element.parse(der)
             if (name.tag != Asn1Element.Tag.SEQUENCE) throw Asn1Exception("Name is not a SEQUENCE")
-            return ReferenceName((name as Asn1Structure).children.map { set ->
+            return OracleName((name as Asn1Structure).children.map { set ->
                 if (set.tag != Asn1Element.Tag.SET) throw Asn1Exception("RDN is not a SET")
                 val atvs = (set as Asn1Structure).children
                 if (atvs.isEmpty()) throw Asn1Exception("empty RDN")
@@ -140,7 +203,7 @@ internal class ReferenceName(val rdns: List<List<ReferenceAttribute>>) {
                     val parts = (atv as Asn1Structure).children
                     if (parts.size != 2 || parts[0].tag != Asn1Element.Tag.OID) throw Asn1Exception("ATV is not { OID, value }")
                     val type = StringType.of(parts[1])
-                    ReferenceAttribute(
+                    OracleAttribute(
                         ObjectIdentifier.decodeFromTlv(parts[0].asPrimitive()).toString(),
                         type,
                         type?.decode(parts[1].asPrimitive().content),
@@ -150,25 +213,24 @@ internal class ReferenceName(val rdns: List<List<ReferenceAttribute>>) {
             })
         }
 
-        fun matchingRule(oid: String) = when (oid) {
-            Oids.TELEPHONE_NUMBER -> MatchingRule.TELEPHONE_NUMBER
-            Oids.X121_ADDRESS, Oids.INTERNATIONAL_ISDN_NUMBER -> MatchingRule.NUMERIC_STRING
-            else -> MatchingRule.CASE_IGNORE
-        }
+        /** The oracle's reading of [der], or `null` if it is no valid `Name`. */
+        fun parseOrNull(der: ByteArray): OracleName? = catchingUnwrapped { parse(der) }.getOrNull()
 
-        fun attributeKey(attribute: ReferenceAttribute): String {
+        private fun attributeKey(attribute: OracleAttribute): String {
             val text = attribute.text
             val prepared = when {
                 text == null -> null
                 // RFC 5280 Section 7.3: domainComponent is compared case-insensitively, as DNS names are (7.2).
-                // It is an IA5String; we accept any string type that carries ASCII, since a DNS label is ASCII anyway.
-                attribute.oid == Oids.DOMAIN_COMPONENT ->
-                    text.takeIf { t -> t.all { it.code < 0x80 } }?.lowercase(java.util.Locale.ROOT)
-                else -> Rfc4518.prepare(text, matchingRule(attribute.oid))
+                attribute.oid == Oids.DOMAIN_COMPONENT -> text.takeIf { t -> t.all { it.code < 0x80 } }?.lowercase(java.util.Locale.ROOT)
+                else -> Rfc4518Oracle.prepare(text)
             }
             return if (prepared != null) "${attribute.oid}=p:$prepared"
             else "${attribute.oid}=raw:${attribute.value.derEncoded.toHexString()}"
         }
-
     }
 }
+
+internal fun String.codePointList(): List<Int> = codePoints().toArray().toList()
+internal fun List<Int>.codePointString(): String = buildString { this@codePointString.forEach { appendCodePoint(it) } }
+internal fun List<Int>.hex() = joinToString(" ") { it.toString(16).uppercase().padStart(4, '0') }
+internal fun ByteArray.hex() = toHexString()

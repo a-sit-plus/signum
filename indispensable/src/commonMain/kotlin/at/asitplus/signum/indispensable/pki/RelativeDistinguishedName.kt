@@ -15,7 +15,14 @@ import at.asitplus.signum.indispensable.realSourceRepresentation
 import at.asitplus.signum.internals.hexToByteArray
 
 /**
- * X.500 Name (used in X.509 Certificates)
+ * An RFC 5280 `RelativeDistinguishedName`: one component of a [Name]. It holds one attribute or, rarely, several
+ * (`CN=Alice+O=ACME`), in no particular order.
+ *
+ * Deliberate deviation from RFC 5280: an RDN holds at most one attribute of each type. RFC 5280 Section 4.1.2.4
+ * defines an RDN as `SET SIZE (1..MAX) OF AttributeTypeAndValue` and lets a type repeat, so `L=a+L=b`, and even
+ * `L=a+L=a`, are valid there. Creating, parsing or decoding such an RDN throws an [Asn1Exception] instead, and so does
+ * decoding a certificate or CSR whose names contain one. CAs practically never issue them, and they are ambiguous:
+ * under RFC 5280, `L=a+L=a` does not match `L=a`, which a set of attributes cannot express.
  */
 class RelativeDistinguishedName(
     val attrsAndValues: Set<AttributeTypeAndValue>,
@@ -70,7 +77,16 @@ class RelativeDistinguishedName(
         /** Parse a single RDN string (e.g., "CN=John Doe+O=Company"). */
         fun fromString(rdnStr: String): RelativeDistinguishedName {
             val atvs = rdnStr.splitRespectingEscapeAndQuotes('+').map { AttributeTypeAndValue.fromString(it.trimUnescapedWhitespace()) }
-            return RelativeDistinguishedName(atvs.toSet())
+            return ofDistinctTypes(atvs)
+        }
+
+        /**
+         * Creates an RDN from parsed or decoded [attributes]. Checks for a repeated attribute type before identical
+         * attributes collapse into the set, so that `L=a+L=a` is rejected like `L=a+L=b`.
+         */
+        internal fun ofDistinctTypes(attributes: List<AttributeTypeAndValue>): RelativeDistinguishedName {
+            if (!attributes.allDistinctByOids()) throw Asn1Exception("RelativeDistinguishedName repeats an attribute type")
+            return RelativeDistinguishedName(attributes.toSet())
         }
 
         internal fun String.splitRespectingEscapeAndQuotes(vararg delimiters: Char): List<String> {
@@ -124,10 +140,14 @@ private data class UndefinedValue(val oid: ObjectIdentifier, val text: String)
 @OptIn(SignumInternals::class)
 private fun AttributeTypeAndValue.matchableText(): String? = when (this) {
     is TextAttributeTypeAndValue -> text
-    else -> (realSourceRepresentation as? X500AttributeTypeAndValue)?.value?.directoryStringText()
+    is AttributeTypeAndValue.Unknown -> (realSourceRepresentation as? X500AttributeTypeAndValue)?.value?.directoryStringText()
+    else -> null
 }
 
-/** What [RelativeDistinguishedName.equals] compares an attribute by. Attributes without text compare as themselves. */
+/**
+ * What [RelativeDistinguishedName.equals] compares an attribute by. Attributes without text, including typed attributes
+ * of other providers, compare as themselves, by their own `equals`.
+ */
 private fun matchKey(attribute: AttributeTypeAndValue): Any {
     val text = attribute.matchableText() ?: return attribute
     return LdapStringPrep.prepare(text)?.let { PreparedValue(attribute.oid, it) } ?: UndefinedValue(attribute.oid, text)
@@ -193,7 +213,8 @@ interface AttributeTypeAndValue : Identifiable, WithSourceRepresentation {
                     AttributeTypeAndValueProvider.Key(key.uppercase())
                 }
 
-            val v = value.trim()
+            // Only SPACE separates in RFC 4514: a value that starts with another space character and then '#' is a string.
+            val v = value.trim(' ')
             // RFC 4514 §2.4 uses hex-encoded BER. The built-in fallback accepts DER.
             val resolvedValue =
                 if (v.firstOrNull() == '#') {
@@ -253,11 +274,14 @@ private fun String.isEscapedAt(index: Int): Boolean {
     return backslashes % 2 == 1
 }
 
-/** Trims whitespace that is not escaped: `"CN=a\\ "` keeps its escaped trailing space. */
+/**
+ * Trims the SPACEs (U+0020) that are not escaped: `"CN=a\\ "` keeps its escaped trailing space. Other space
+ * characters, such as TAB or NO-BREAK SPACE, are part of the value in RFC 4514.
+ */
 internal fun String.trimUnescapedWhitespace(): String {
-    val start = indexOfFirst { !it.isWhitespace() }.takeIf { it >= 0 } ?: return ""
+    val start = indexOfFirst { it != ' ' }.takeIf { it >= 0 } ?: return ""
     var end = length
-    while (end > start && this[end - 1].isWhitespace() && !isEscapedAt(end - 1)) end--
+    while (end > start && this[end - 1] == ' ' && !isEscapedAt(end - 1)) end--
     return substring(start, end)
 }
 
@@ -301,7 +325,7 @@ private fun unescapeRfc4514(value: String): String {
     }
     flush()
     // Leading and trailing spaces are insignificant (RFC 4518 Section 2.6.1), escaped or not; toRfc2253String() trims them too.
-    return out.toString().trim()
+    return out.toString().trim(' ')
 }
 
 /**
