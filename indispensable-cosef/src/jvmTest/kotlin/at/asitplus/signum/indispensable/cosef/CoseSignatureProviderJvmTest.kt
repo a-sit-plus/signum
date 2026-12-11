@@ -10,7 +10,7 @@ import at.asitplus.signum.dsl.VerifierConfiguration
 import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.dsl.rsa
 import at.asitplus.signum.indispensable.ECCurve
-import at.asitplus.signum.indispensable.ShortWeierstrassCurve
+import at.asitplus.signum.indispensable.PrimeFieldWeierstrassCurve
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
@@ -669,8 +669,8 @@ internal object CoseSignatureProviderScenarios {
         EcdsaAlgorithm.withSHA256.toCoseAlgorithm() shouldBeSameInstanceAs CoseAlgorithm.Signature.ES256
     }
 
-    private val shadowCurve: ShortWeierstrassCurve by lazy {
-        object : ShortWeierstrassCurve by ECCurve.SECP_256_R_1 {
+    private val shadowCurve: PrimeFieldWeierstrassCurve by lazy {
+        object : PrimeFieldWeierstrassCurve by ECCurve.SECP_256_R_1 {
             override val oid = ObjectIdentifier("1.3.6.1.4.1.55555.7")
         }
     }

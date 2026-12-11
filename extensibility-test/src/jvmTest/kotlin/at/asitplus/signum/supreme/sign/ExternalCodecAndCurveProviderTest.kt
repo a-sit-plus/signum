@@ -19,7 +19,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 
-private val codecExtCurve = object : ShortWeierstrassCurve by ECCurve.SECP_256_R_1 {
+private val codecExtCurve = object : PrimeFieldWeierstrassCurve by ECCurve.SECP_256_R_1 {
     override val oid = ObjectIdentifier("1.3.6.1.4.1.55555.31")
 }
 

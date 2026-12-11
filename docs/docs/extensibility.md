@@ -716,8 +716,8 @@ The ML-DSA bridges `josef-mldsa` and `cosef-mldsa` are built this way, for algor
 
 ## Curves
 
-`ECCurve` holds named curve parameters. For an external curve over a prime field, implement `ShortWeierstrassCurve`:
-`EcdsaPublicKey` holds a `ShortWeierstrassCurve.Point`, and _Signum_'s EC arithmetic works on prime fields only, so
+`ECCurve` holds named curve parameters. For an external curve over a prime field, implement `PrimeFieldWeierstrassCurve`:
+`EcdsaPublicKey` holds a `PrimeFieldWeierstrassCurve.Point`, and _Signum_'s EC arithmetic works on prime fields only, so
 ECDSA over binary fields is not supported. External curves can bring their own key formats and sign through the
 existing providers.
 To construct an `EcdsaPrivateKey.WithPublicKey` on an external curve, register an `EcdsaPublicKeyDerivationProvider`;
@@ -737,14 +737,14 @@ parsers and the JOSE and COSE curve mappings always use the built-in instances.
 _Signum_'s built-in EC arithmetic and _Supreme_'s built-in operations support P-256, P-384 and P-521. JOSE and COSE
 map only those to a JWK or COSE_Key `crv`. Curves are not kotlinx-serializable.
 
-A `ShortWeierstrassCurve` also decides which points belong to it. An `ECCurve` describes domain parameters: a curve
-with a prime-order subgroup of order `order`, and every `ShortWeierstrassCurve.Point` lies in that subgroup.
+A `PrimeFieldWeierstrassCurve` also decides which points belong to it. An `ECCurve` describes domain parameters: a curve
+with a prime-order subgroup of order `order`, and every `PrimeFieldWeierstrassCurve.Point` lies in that subgroup.
 Constructing a point checks the curve equation, then asks your curve's `isInSubgroupAssumingOnCurve`. For a cofactor
 of 1, return `true`. For a larger cofactor, your curve provides the check itself, with its own arithmetic. This
 rejects points of small order, which prevents small-subgroup attacks, e.g. in ECDH.
 
 On the JVM, expose aliases of curve enum constants through getters, for example
-`val BP256: ShortWeierstrassCurve get() = FoobarCurve.BRAINPOOL_P256R1`. A stored alias works as long as class
+`val BP256: PrimeFieldWeierstrassCurve get() = FoobarCurve.BRAINPOOL_P256R1`. A stored alias works as long as class
 initialization is acyclic. If an initialization cycle reads the enum constant before it is assigned, a stored alias
 captures `null`, permanently. Read the getter only once the enum is initialized.
 

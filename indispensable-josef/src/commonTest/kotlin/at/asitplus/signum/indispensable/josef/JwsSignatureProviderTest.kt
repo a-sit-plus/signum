@@ -4,7 +4,7 @@ import at.asitplus.awesn1.Asn1Integer
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.PublicKey
-import at.asitplus.signum.indispensable.ShortWeierstrassCurve
+import at.asitplus.signum.indispensable.PrimeFieldWeierstrassCurve
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.digest.Digest
@@ -49,10 +49,10 @@ internal class FixedSigner(
     override suspend fun sign(data: SignatureInput): SignatureResult<*> = SignatureResult.Success(signature)
 }
 
-internal fun ecKey(curve: ShortWeierstrassCurve) = EcdsaPrivateKey.WithPublicKey(1.toBigInteger(), curve).publicKey
+internal fun ecKey(curve: PrimeFieldWeierstrassCurve) = EcdsaPrivateKey.WithPublicKey(1.toBigInteger(), curve).publicKey
 
 /** A key with the given curve's built-in coordinates, but on [curve] (which may be an external curve). */
-internal fun ecKeyOn(curve: ShortWeierstrassCurve, coordinatesFrom: ShortWeierstrassCurve) =
+internal fun ecKeyOn(curve: PrimeFieldWeierstrassCurve, coordinatesFrom: PrimeFieldWeierstrassCurve) =
     ecKey(coordinatesFrom).let { EcdsaPublicKey.fromUncompressed(curve, it.xBytes, it.yBytes) }
 
 internal fun rsaKey(bits: Int) = RsaPublicKey(

@@ -255,16 +255,16 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * Compile with Kotlin's return value checker (`-Xreturn-value-checker=full`) instead of relying on `KmmResult`: Signum's API is marked must-use, and functions whose result may be ignored, such as `SignatureVerifier.verify` and `CertificationRequest.verify`, carry `@IgnorableReturnValue`. Enable `-Xreturn-value-checker=check` in your build to get warnings for ignored results
 * Change `Base64Strict` and `Base64UrlStrict` to no longer be lenient during de-/encoding: decoding rejects whitespace (**breaking**)
 * Extend provider contracts for custom curves, ECDH and signature verification. Allow external symmetric and asymmetric encryption algorithm types with their own operations.
-    * Every `ShortWeierstrassCurve.Point` lies in the curve's prime-order subgroup: the point factories check the curve
+    * Every `PrimeFieldWeierstrassCurve.Point` lies in the curve's prime-order subgroup: the point factories check the curve
       equation and then the curve's subgroup check. Custom curves implement the new
-      `ShortWeierstrassCurve.isInSubgroupAssumingOnCurve`; for cofactor 1, it returns `true`
+      `PrimeFieldWeierstrassCurve.isInSubgroupAssumingOnCurve`; for cofactor 1, it returns `true`
 * Reshape the core data types (**breaking**; deprecated typealiases remain where noted):
     * `CryptoPublicKey`, `CryptoPrivateKey` and `CryptoSignature` become the interfaces `PublicKey`, `PrivateKey` and `Signature`, with `EcdsaPublicKey`/`RsaPublicKey`, `EcdsaPrivateKey`/`RsaPrivateKey` and `EcdsaSignature`/`RsaSignature` in `at.asitplus.signum.indispensable.sign` (deprecated typealiases remain). `Signature` is no longer kotlinx-serializable (`CryptoSignatureSerializer` is removed)
     * `SignatureAlgorithm` moves to `at.asitplus.signum.indispensable.sign`, `Digest` to `…indispensable.digest`, and `HMAC` and `MessageAuthenticationCode` to `…indispensable.mac`, without aliases
     * `SignatureAlgorithm.ECDSA`/`.RSA` become `EcdsaAlgorithm`/`RsaAlgorithm` in `at.asitplus.signum.indispensable.sign` (deprecated typealiases and `ECDSAwithSHA*`/`RSAwithSHA*` constants remain); `RSAPadding` (signatures) becomes `RsaAlgorithm.Padding`
     * Remove `X509SignatureAlgorithm`, `X509SignatureAlgorithmDescription` and `DataIntegrityAlgorithm`. Use `SignatureAlgorithm` directly, with `.asn1` and `SignatureAlgorithm.fromAsn1(…)`
     * `Digest`, `HMAC`, `HKDF` and `PBKDF2` are no longer enums; `Digest` is an interface with `WellKnownDigest` for the built-ins, and `MessageAuthenticationCode` and `KDF` are open interfaces. Constants such as `Digest.SHA256`, `HMAC.SHA256` and `HKDF.SHA256` still compile, but `values()`, `ordinal` and exhaustive `when` are gone
-    * `ECCurve` is an interface (built-ins via `ECCurve.SECP_256_R_1` etc.). The point API of the sealed class `ECPoint` moves to `ShortWeierstrassCurve.Point`, and `ECPoint` is removed
+    * `ECCurve` is an interface (built-ins via `ECCurve.SECP_256_R_1` etc.). The point API of the sealed class `ECPoint` moves to `PrimeFieldWeierstrassCurve.Point`, and `ECPoint` is removed
     * `ECCurve.cofactor` is a `BigInteger` instead of an `Int`, so that large cofactors (e.g. of BLS12-381) fit
     * `RFC9380.map_to_curve_simple_swu` returns `RFC9380.AffineCoordinates` instead of a point, since its output need not lie in the prime-order subgroup
     * `SymmetricEncryptionAlgorithm<A, I, K>` becomes `SymmetricEncryptionAlgorithm<A, I>`, and `SymmetricKey` and `SealedBox` take the algorithm type as their only type parameter; `KeyType` has been removed, from [#401](https://github.com/a-sit-plus/signum/pull/401) (thanks to [@kyay10](https://github.com/kyay10))

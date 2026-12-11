@@ -9,7 +9,7 @@ import at.asitplus.io.UVarInt.Companion.varint
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.Signum
 import at.asitplus.signum.indispensable.*
-import at.asitplus.signum.indispensable.ShortWeierstrassCurve.Point
+import at.asitplus.signum.indispensable.PrimeFieldWeierstrassCurve.Point
 import at.asitplus.signum.indispensable.agree.KeyAgreementPublicValue
 import at.asitplus.signum.indispensable.misc.ANSIECPrefix
 import com.ionspin.kotlin.bignum.integer.BigInteger
@@ -154,22 +154,22 @@ class EcdsaPublicKey(
 
         /** Decodes key from big-endian X and sign of Y */
         @Suppress("NOTHING_TO_INLINE")
-        inline fun fromCompressed(curve: ShortWeierstrassCurve, x: ByteArray, sign: Sign) =
+        inline fun fromCompressed(curve: PrimeFieldWeierstrassCurve, x: ByteArray, sign: Sign) =
             Point.fromCompressed(curve, x, sign).asPublicKey(true)
 
         /** Decodes key from big-endian X and sign of Y */
         @Suppress("NOTHING_TO_INLINE")
-        inline fun fromCompressed(curve: ShortWeierstrassCurve, x: ByteArray, usePositiveY: Boolean) =
+        inline fun fromCompressed(curve: PrimeFieldWeierstrassCurve, x: ByteArray, usePositiveY: Boolean) =
             Point.fromCompressed(curve, x, usePositiveY).asPublicKey(true)
 
         /** Decodes key from big-endian X and big-endian Y */
         @Suppress("NOTHING_TO_INLINE")
-        inline fun fromUncompressed(curve: ShortWeierstrassCurve, x: ByteArray, y: ByteArray) =
+        inline fun fromUncompressed(curve: PrimeFieldWeierstrassCurve, x: ByteArray, y: ByteArray) =
             Point.fromUncompressed(curve, x, y).asPublicKey(false)
 
         /** Decodes a key from its ANSI X9.63 representation */
         @Throws(Throwable::class)
-        fun fromAnsiX963Bytes(curve: ShortWeierstrassCurve, src: ByteArray): EcdsaPublicKey {
+        fun fromAnsiX963Bytes(curve: PrimeFieldWeierstrassCurve, src: ByteArray): EcdsaPublicKey {
             val numBytes = curve.coordinateLength.bytes.toInt()
 
             val prefix = catchingUnwrapped { ANSIECPrefix.fromPrefixByte(src[0]) }

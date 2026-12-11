@@ -66,7 +66,7 @@ See [_Indispensable PKIX_](indispensable-pkix.md) for the typed extensions and n
 | `Digest`, `MessageAuthenticationCode` | X.509 algorithm identifier wire model, TLV, DER | yes |
 | `Certificate`, `TbsCertificate`, `CertificationRequest`, `TbsCertificationRequest` | X.509 and PKCS#10 wire models, TLV, DER (PEM for `Certificate` and `CertificationRequest`) | yes |
 | `CertificateExtension`, `CsrAttribute`, `GeneralName`, `AttributeTypeAndValue`, `RelativeDistinguishedName`, `Name` | awesn1 wire models, TLV, DER | yes |
-| `ECCurve`, `ShortWeierstrassCurve.Point`, KDF and symmetric encryption definitions | none | no |
+| `ECCurve`, `PrimeFieldWeierstrassCurve.Point`, KDF and symmetric encryption definitions | none | no |
 
 ASN.1 is the representation _Signum_ ships with: awesn1 wire models, TLV elements and DER, plus PEM for types whose
 wire model has a PEM label ([ASN.1 Engine Addons](#asn1-engine-addons) has the accessors).
@@ -141,7 +141,7 @@ The data classes live in `at.asitplus.signum.indispensable`. The essentials:
     * EC keys also encode to SEC1 (`.asn1.sec1`)
 * `Digest` identifies a digest; `WellKnownDigest` holds the built-in ones
 * `ECCurve` describes the domain parameters shared by named elliptic curves. The NIST curves P-256, P-384 and P-521 are built in (`ECCurve.SECP_256_R_1` and its siblings); an external curve is a type of its own ([Curves](extensibility.md#curves)).
-* `ShortWeierstrassCurve.Point` is a point on a short Weierstrass curve, in homogeneous coordinates. _Signum_'s ECDSA keys and EC arithmetic use it.
+* `PrimeFieldWeierstrassCurve.Point` is a point on a Weierstrass curve over a prime field, in homogeneous coordinates. _Signum_'s ECDSA keys and EC arithmetic use it.
 * `Signature` is a signature, together with what it takes to interpret its bytes
 * `SignatureAlgorithm` identifies a signature algorithm
     * `X509SignatureAlgorithm` enumerates the X.509 signature algorithms and maps to and from `SignatureAlgorithm`

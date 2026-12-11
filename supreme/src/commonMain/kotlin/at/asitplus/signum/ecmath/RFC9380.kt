@@ -2,8 +2,8 @@ package at.asitplus.signum.ecmath
 
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.ECCurve
-import at.asitplus.signum.indispensable.ShortWeierstrassCurve
-import at.asitplus.signum.indispensable.ShortWeierstrassCurve.Point
+import at.asitplus.signum.indispensable.PrimeFieldWeierstrassCurve
+import at.asitplus.signum.indispensable.PrimeFieldWeierstrassCurve.Point
 import at.asitplus.signum.indispensable.digest.digest
 import at.asitplus.signum.indispensable.nativeDigest
 import at.asitplus.signum.indispensable.isBuiltIn
@@ -26,7 +26,7 @@ private typealias ClearCofactorFn = (RFC9380.AffineCoordinates) -> Point
 private typealias ExpandMessageFn = suspend (msg: Sequence<ByteArray>, domain: ByteArray, lenInBytes: Int) -> Buffer
 
 /** RFC 9380 8.2ff */
-private inline val ShortWeierstrassCurve.Z get(): ModularBigInteger {
+private inline val PrimeFieldWeierstrassCurve.Z get(): ModularBigInteger {
     requireBuiltIn()
     val z = when (this) {
         ECCurve.SECP_256_R_1 -> -10
@@ -42,9 +42,9 @@ private inline fun ModularBigInteger.sqrt() =
     pow(modulus.plus(1).div(4))
 
 @Suppress("NOTHING_TO_INLINE")
-private inline val ShortWeierstrassCurve.c1 get() = this.modulus.minus(3).div(4)
+private inline val PrimeFieldWeierstrassCurve.c1 get() = this.modulus.minus(3).div(4)
 @Suppress("NOTHING_TO_INLINE")
-private inline val ShortWeierstrassCurve.c2 get() = (-Z).sqrt()
+private inline val PrimeFieldWeierstrassCurve.c2 get() = (-Z).sqrt()
 
 /** log2(modulus) * (3/2), this matches RFC9380 NIST curve suites, and also matches RFC9497 */
 @Suppress("NOTHING_TO_INLINE")
@@ -65,7 +65,7 @@ fun ECCurve.randomScalar(L: Int = this.L) = CryptoRand.Default.nextBytes(ByteArr
     .let { BigInteger.fromByteArray(it, Sign.POSITIVE).toModularBigInteger(this.order) }
 
 /** clear_cofactor as multiplication by the curve's cofactor (h_eff = h, RFC 9380 Section 7). */
-private fun clearCofactorTrivial(curve: ShortWeierstrassCurve): ClearCofactorFn {
+private fun clearCofactorTrivial(curve: PrimeFieldWeierstrassCurve): ClearCofactorFn {
     // Cofactor 1 only for built-ins: then every point on the curve is a valid Point, and multiplying by 1 is a no-op.
     require(curve.cofactor == BigInteger.ONE) { "Trivial cofactor clearing requires cofactor 1, but $curve has ${curve.cofactor}" }
     return { c -> Point.fromXY(curve, c.x, c.y) }
@@ -135,14 +135,14 @@ private inline fun hashToFieldRFC9380ForPrimeField
     }
 
 private inline fun hashToFieldRFC9380ForPrimeField
-            (crossinline em: ExpandMessageFn, curve: ShortWeierstrassCurve, domain: ByteArray): HashToFieldFn =
+            (crossinline em: ExpandMessageFn, curve: PrimeFieldWeierstrassCurve, domain: ByteArray): HashToFieldFn =
     hashToFieldRFC9380ForPrimeField(em, curve.modulus, curve.L, domain)
 
 @Suppress("NOTHING_TO_INLINE")
 private inline fun sgn0ForPrimeFields(a: ModularBigInteger): Int = a.toBigInteger().mod(BigInteger.TWO).intValue()
 /** RFC9380: appendix F.2.1.2. (sqrt_ratio_3mod4); only works for p mod 4 = 3 */
 @Suppress("NOTHING_TO_INLINE")
-private inline fun ShortWeierstrassCurve.sqrtRatio3mod4(u: ModularBigInteger, v: ModularBigInteger): Pair<Boolean, ModularBigInteger> {
+private inline fun PrimeFieldWeierstrassCurve.sqrtRatio3mod4(u: ModularBigInteger, v: ModularBigInteger): Pair<Boolean, ModularBigInteger> {
     var tv1: ModularBigInteger; var tv2: ModularBigInteger; var tv3: ModularBigInteger;
     var y1: ModularBigInteger;  val y2: ModularBigInteger; val y: ModularBigInteger
     tv1 = v*v
@@ -160,7 +160,7 @@ private inline fun ShortWeierstrassCurve.sqrtRatio3mod4(u: ModularBigInteger, v:
 
 /** this only works for weierstrass curves with A != 0, B != 0; taken from RFC9380 appendix F.2  */
 @Suppress("NOTHING_TO_INLINE")
-private inline fun mapToCurveSimplifiedSWUWeierstrassABNonZero(curve: ShortWeierstrassCurve)
+private inline fun mapToCurveSimplifiedSWUWeierstrassABNonZero(curve: PrimeFieldWeierstrassCurve)
         : MapToCurveFn
 {
     val Z = curve.Z
@@ -233,7 +233,7 @@ private inline fun <T> CMOV(a: T, b: T, c: Boolean) = if (c) b else a
  */
 object RFC9380 {
     /**
-     * Affine coordinates of a point on a [ShortWeierstrassCurve] (over its prime field), as returned by
+     * Affine coordinates of a point on a [PrimeFieldWeierstrassCurve] (over its prime field), as returned by
      * [map_to_curve_simple_swu]. Unlike a [Point], the point need not lie in the prime-order subgroup;
      * the suites map it there with clear_cofactor.
      */
@@ -266,7 +266,7 @@ object RFC9380 {
     /** the hash_to_field construction as specified in RFC9380;
      *   Usage: `hash_to_field(params)(input)`
      *
-     *  Note that this produces an element of the underlying field (mod [ShortWeierstrassCurve.modulus]).<br/>
+     *  Note that this produces an element of the underlying field (mod [PrimeFieldWeierstrassCurve.modulus]).<br/>
      *   It does **not** produce a random scalar multiplier (mod [ECCurve.order]).
      *
      *  @see ECCurve.hashToScalar */

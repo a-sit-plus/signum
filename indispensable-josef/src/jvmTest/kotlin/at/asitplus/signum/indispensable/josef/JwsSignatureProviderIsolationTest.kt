@@ -7,7 +7,7 @@ import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.ECCurve
-import at.asitplus.signum.indispensable.ShortWeierstrassCurve
+import at.asitplus.signum.indispensable.PrimeFieldWeierstrassCurve
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.SignatureFormatProvider
 import at.asitplus.signum.indispensable.digest.Digest
@@ -100,13 +100,13 @@ val JwsSignatureProviderIsolationTest by matrixSuite(matrixConfig { execution = 
 }
 
 /** An external curve with P-256's parameters, but a distinct identity. */
-private object ShadowP256 : ShortWeierstrassCurve by ECCurve.SECP_256_R_1 {
+private object ShadowP256 : PrimeFieldWeierstrassCurve by ECCurve.SECP_256_R_1 {
     override val name = "SHADOW_P_256"
     override val oid = ObjectIdentifier("1.3.6.1.4.1.55555.9.1")
 }
 
 /** A stand-in for secp256k1: distinct identity, P-256's parameters. */
-private object FakeK1 : ShortWeierstrassCurve by ECCurve.SECP_256_R_1 {
+private object FakeK1 : PrimeFieldWeierstrassCurve by ECCurve.SECP_256_R_1 {
     override val name = "FAKE_K1"
     override val oid = ObjectIdentifier("1.3.6.1.4.1.55555.9.2")
 }

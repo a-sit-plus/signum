@@ -2,8 +2,8 @@ package at.asitplus.signum.ecmath
 
 import at.asitplus.signum.builtInCurves
 import at.asitplus.signum.indispensable.ECCurve
-import at.asitplus.signum.indispensable.ShortWeierstrassCurve
-import at.asitplus.signum.indispensable.ShortWeierstrassCurve.Point
+import at.asitplus.signum.indispensable.PrimeFieldWeierstrassCurve
+import at.asitplus.signum.indispensable.PrimeFieldWeierstrassCurve.Point
 import com.ionspin.kotlin.bignum.integer.BigInteger
 import com.ionspin.kotlin.bignum.integer.Quadruple
 import com.ionspin.kotlin.bignum.integer.Sign
@@ -22,10 +22,10 @@ import de.infix.testBalloon.framework.core.TestConfig
 import kotlin.time.Duration.Companion.minutes
 import de.infix.testBalloon.framework.core.testScope
 
-private fun ShortWeierstrassCurve.randomScalar(): ModularBigInteger =
+private fun PrimeFieldWeierstrassCurve.randomScalar(): ModularBigInteger =
     scalarCreator.fromBigInteger(BigInteger.fromByteArray(Random.nextBytes(scalarLength.bytes.toInt()), Sign.POSITIVE))
 
-private fun ShortWeierstrassCurve.randomPoint(): Point =
+private fun PrimeFieldWeierstrassCurve.randomPoint(): Point =
     generateSequence { runCatching {
         Point.fromCompressed(
             this, Random.nextBytes(coordinateLength.bytes.toInt()), Random.nextBoolean())

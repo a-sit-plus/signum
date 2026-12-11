@@ -234,7 +234,7 @@ private val mlDsaIdentifier = X509AlgorithmIdentifier(ObjectIdentifier(NISTObjec
 
 private fun java.math.BigInteger.toSignumInteger() = BigInteger.fromByteArray(toByteArray(), Sign.POSITIVE)
 
-private val brainpool = object : ShortWeierstrassCurve {
+private val brainpool = object : PrimeFieldWeierstrassCurve {
     override val name = BRAINPOOL_NAME
     override val oid = ObjectIdentifier(TeleTrusTNamedCurves.getOID(name).id)
     private val parameters = brainpoolParameters
@@ -249,7 +249,7 @@ private val brainpool = object : ShortWeierstrassCurve {
     override fun isInSubgroupAssumingOnCurve(x: ModularBigInteger, y: ModularBigInteger) = true // cofactor 1
     override val generator by lazy {
         val point = parameters.g.normalize()
-        ShortWeierstrassCurve.Point.fromXY(this, point.affineXCoord.toBigInteger().toSignumInteger(), point.affineYCoord.toBigInteger().toSignumInteger())
+        PrimeFieldWeierstrassCurve.Point.fromXY(this, point.affineXCoord.toBigInteger().toSignumInteger(), point.affineYCoord.toBigInteger().toSignumInteger())
     }
     override fun toString() = name
 }
@@ -257,15 +257,15 @@ private val brainpoolIdentifier = X509AlgorithmIdentifier(EcdsaPublicKey.oid, br
 
 private fun ECKey.isBrainpool() = (params as? ECNamedCurveSpec)?.name == BRAINPOOL_NAME
 
-private fun deriveBrainpoolPoint(privateKey: java.math.BigInteger): ShortWeierstrassCurve.Point.Normalized {
+private fun deriveBrainpoolPoint(privateKey: java.math.BigInteger): PrimeFieldWeierstrassCurve.Point.Normalized {
     val point = brainpoolParameters.g.multiply(privateKey).normalize()
-    return ShortWeierstrassCurve.Point.fromXY(
+    return PrimeFieldWeierstrassCurve.Point.fromXY(
         brainpool, point.affineXCoord.toBigInteger().toSignumInteger(), point.affineYCoord.toBigInteger().toSignumInteger(),
     )
 }
 
 private object BrainpoolPrivateKeyProvider : JcaMappingProvider, EcdsaPublicKeyDerivationProvider {
-    override fun derivePublicPoint(curve: ShortWeierstrassCurve, privateKey: BigInteger) =
+    override fun derivePublicPoint(curve: PrimeFieldWeierstrassCurve, privateKey: BigInteger) =
         if (curve === brainpool) deriveBrainpoolPoint(privateKey.toJavaBigInteger()) else null
 
     override fun jcaPrivateKeyToPrivateKey(privateKey: JcaPrivateKey): EcdsaPrivateKey.WithPublicKey? {

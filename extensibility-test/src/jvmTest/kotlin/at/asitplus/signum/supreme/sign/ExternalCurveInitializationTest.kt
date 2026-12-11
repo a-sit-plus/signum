@@ -13,7 +13,7 @@ import at.asitplus.signum.Signum
 import at.asitplus.signum.indispensable.Asn1PublicKeyFormatProvider
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.PublicKey
-import at.asitplus.signum.indispensable.ShortWeierstrassCurve
+import at.asitplus.signum.indispensable.PrimeFieldWeierstrassCurve
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
 import at.asitplus.signum.indispensable.digest.Digest
@@ -128,7 +128,7 @@ internal object ExternalCurveInitializationScenarios {
     }
 
     private fun verifyCurveState(
-        external: ShortWeierstrassCurve = ExternalCurve.BRAINPOOL_P256R1,
+        external: PrimeFieldWeierstrassCurve = ExternalCurve.BRAINPOOL_P256R1,
     ) {
         val p256 = ECCurve.SECP_256_R_1
         val p384 = ECCurve.SECP_384_R_1
@@ -189,7 +189,7 @@ private val brainpoolOid get() = ObjectIdentifier(TeleTrusTObjectIdentifiers.bra
 
 private fun java.math.BigInteger.toCurveInteger() = BigInteger.fromByteArray(toByteArray(), Sign.POSITIVE)
 
-private enum class ExternalCurve : ShortWeierstrassCurve {
+private enum class ExternalCurve : PrimeFieldWeierstrassCurve {
     BRAINPOOL_P256R1;
 
     private val parameters = TeleTrusTNamedCurves.getByOID(TeleTrusTObjectIdentifiers.brainpoolP256r1)
@@ -204,18 +204,18 @@ private enum class ExternalCurve : ShortWeierstrassCurve {
     override fun isInSubgroupAssumingOnCurve(x: ModularBigInteger, y: ModularBigInteger) = true // cofactor 1
     override val generator by lazy {
         val point = parameters.g.normalize()
-        ShortWeierstrassCurve.Point.fromXY(
+        PrimeFieldWeierstrassCurve.Point.fromXY(
             this, point.affineXCoord.toBigInteger().toCurveInteger(), point.affineYCoord.toBigInteger().toCurveInteger(),
         )
     }
 }
 
 private object ExternalCurves {
-    val BP256: ShortWeierstrassCurve = ExternalCurve.BRAINPOOL_P256R1
+    val BP256: PrimeFieldWeierstrassCurve = ExternalCurve.BRAINPOOL_P256R1
 }
 
 private object ExternalCurveGetters {
-    val BP256: ShortWeierstrassCurve get() = ExternalCurve.BRAINPOOL_P256R1
+    val BP256: PrimeFieldWeierstrassCurve get() = ExternalCurve.BRAINPOOL_P256R1
 }
 
 private object ExternalCurveAddon : Asn1PublicKeyFormatProvider {

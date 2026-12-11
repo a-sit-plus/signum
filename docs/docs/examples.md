@@ -1016,13 +1016,13 @@ is the curve, a key format that knows it, and an operation provider that verifie
 ### A Curve from Bouncy Castle
 
 Bouncy Castle knows the named curves, so one class wraps the parameters of any prime-field curve into a
-`ShortWeierstrassCurve`:
+`PrimeFieldWeierstrassCurve`:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/ext/BrainpoolCertificateExample.kt:ext-bc-curve"
 ```
 
-1. A `ShortWeierstrassCurve` whose parameters come from Bouncy Castle. One class serves any named prime curve Bouncy Castle knows.
+1. A `PrimeFieldWeierstrassCurve` whose parameters come from Bouncy Castle. One class serves any named prime curve Bouncy Castle knows.
 2. The curve keeps Bouncy Castle's parameters, so that the verifier can hand them back to it.
 3. Bouncy Castle also has curves over binary fields, which are not short Weierstrass curves. _Signum_'s ECDSA keys need a prime field, so the class refuses the others.
 4. Every point must lie in the curve's prime-order subgroup. _Signum_ has already checked that the point lies on the curve; Bouncy Castle's `isValid` covers the rest, and for curves with a cofactor it multiplies the point by the subgroup order.

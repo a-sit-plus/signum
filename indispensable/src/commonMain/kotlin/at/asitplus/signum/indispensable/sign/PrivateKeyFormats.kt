@@ -111,10 +111,10 @@ class RsaPrivateKey(
 /** Derives the public point for ECDSA private keys on external short-Weierstrass curves. */
 interface EcdsaPublicKeyDerivationProvider {
     /** Returns the public point on [curve], or null when this provider does not support the curve. */
-    fun derivePublicPoint(curve: ShortWeierstrassCurve, privateKey: BigInteger): ShortWeierstrassCurve.Point.Normalized?
+    fun derivePublicPoint(curve: PrimeFieldWeierstrassCurve, privateKey: BigInteger): PrimeFieldWeierstrassCurve.Point.Normalized?
 }
 
-private fun deriveEcdsaPublicPoint(curve: ShortWeierstrassCurve, privateKey: BigInteger): ShortWeierstrassCurve.Point {
+private fun deriveEcdsaPublicPoint(curve: PrimeFieldWeierstrassCurve, privateKey: BigInteger): PrimeFieldWeierstrassCurve.Point {
     if (curve.isBuiltIn) return privateKey * curve.generator
     require(privateKey > BigInteger.ZERO && privateKey < curve.order) { "EC private scalar is out of range" }
     return ServiceLoader.load<EcdsaPublicKeyDerivationProvider>().get(curve) {
@@ -154,13 +154,13 @@ sealed class EcdsaPrivateKey private constructor(
 
         constructor(
             privateKey: BigInteger,
-            curve: ShortWeierstrassCurve,
+            curve: PrimeFieldWeierstrassCurve,
         ) : this(
             privateKey,
             deriveEcdsaPublicPoint(curve, privateKey).asPublicKey(preferCompressed = curve.isBuiltIn),
         )
 
-        val curve: ShortWeierstrassCurve get() = publicKey.curve
+        val curve: PrimeFieldWeierstrassCurve get() = publicKey.curve
 
         override val privateKeyBytes: ByteArray
             get() = privateKey.toByteArray().ensureSize(curve.scalarLength.bytes)
@@ -177,7 +177,7 @@ sealed class EcdsaPrivateKey private constructor(
     ) : EcdsaPrivateKey(privateKey) {
 
         fun withCurve(
-            curve: ShortWeierstrassCurve,
+            curve: PrimeFieldWeierstrassCurve,
         ): WithPublicKey {
             require(curve.scalarLength.bytes.toInt() == curveOrderLengthInBytes) {
                 "Encoded private key was padded to $curveOrderLengthInBytes bytes, but curve $curve needs padding to ${curve.scalarLength.bytes.toInt()} bytes"
