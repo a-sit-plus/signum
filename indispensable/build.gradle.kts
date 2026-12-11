@@ -6,157 +6,107 @@ plugins {
     id("at.asitplus.signum.buildlogic")
 }
 
-abstract class CaseFoldingSources : ValueSource<File, CaseFoldingSources.Parameters> {
-    interface Parameters : ValueSourceParameters {
-        val dataFile: RegularFileProperty
-        val sourceDirectory: DirectoryProperty
-    }
-
-    override fun obtain(): File {
-        val directory = parameters.sourceDirectory.get().asFile
-        val output = directory.resolve("at/asitplus/signum/indispensable/pki/CaseFoldingMap.kt")
-        val source = buildString {
-            appendLine("// Generated from Unicode 17.0.0 CaseFolding.txt. See Unicode.LICENSE.txt.")
-            appendLine("package at.asitplus.signum.indispensable.pki")
-            appendLine()
-            appendLine("internal object CaseFoldingMap {")
-            appendLine("    private val mappings = mapOf(")
-            for (line in parameters.dataFile.get().asFile.readLines()) {
-                val fields = line.substringBefore('#').split(';').map(String::trim)
-                val status = fields.getOrNull(1)
-                if (status != "C" && status != "F") continue
-                val replacement = fields[2].split(' ').joinToString("") { hex ->
-                    Character.toChars(hex.toInt(16)).joinToString("") { char ->
-                        "\\u" + char.code.toString(16).padStart(4, '0')
-                    }
-                }
-                appendLine("        0x${fields[0]} to \"$replacement\",")
-            }
-            appendLine("    )")
-            appendLine()
-            appendLine("    operator fun get(codePoint: Int): String? = mappings[codePoint]")
-            appendLine("}")
-        }
-        output.parentFile.mkdirs()
-        val temporaryFile = Files.createTempFile(output.parentFile.toPath(), output.name, ".tmp")
-        try {
-            Files.writeString(temporaryFile, source)
-            Files.move(
-                temporaryFile,
-                output.toPath(),
-                StandardCopyOption.ATOMIC_MOVE,
-                StandardCopyOption.REPLACE_EXISTING
-            )
-        } finally {
-            Files.deleteIfExists(temporaryFile)
-        }
-        return directory
-    }
-}
-
 /**
- * Generates the normalization and character-property tables of RFC 4518 string preparation (`UnicodeTables.kt`)
- * from UnicodeData.txt and CompositionExclusions.txt. The tables are compact strings, parsed lazily at runtime:
- * a JVM method or string constant could not hold them as Kotlin literals.
+ * Generates the Unicode tables of RFC 4518 string preparation (`UnicodeTables.kt`) from the Unicode Character Database
+ * files in `unicode/`. Every table is a list of records: ';'-separated, each a ' '-separated list of hex numbers. They
+ * are strings, parsed lazily at runtime, because a JVM method or string constant could not hold them as literals.
  */
 abstract class UnicodeTableSources : ValueSource<File, UnicodeTableSources.Parameters> {
     interface Parameters : ValueSourceParameters {
-        val unicodeData: RegularFileProperty
-        val compositionExclusions: RegularFileProperty
+        val unicodeDirectory: DirectoryProperty
         val sourceDirectory: DirectoryProperty
     }
 
-    private class Entry(val category: String, val combiningClass: Int, val compatibility: Boolean, val decomposition: List<Int>?)
+    private class Entry(val category: String, val combiningClass: Int, val canonical: List<Int>?)
 
     override fun obtain(): File {
+        val ucd = parameters.unicodeDirectory.get().asFile
+        fun lines(file: String) = ucd.resolve(file).readLines().map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
+        fun codePoints(field: String) = field.trim().split(' ').filter { it.isNotEmpty() }.map { it.toInt(16) }
+        fun range(field: String) = field.trim().split("..").map { it.toInt(16) }.let { it.first()..it.last() }
+
         val entries = HashMap<Int, Entry>()
-        val categoryRanges = mutableListOf<Triple<Int, Int, String>>()
+        val categoryRanges = mutableListOf<Pair<IntRange, String>>()
         var rangeStart = -1
-        for (line in parameters.unicodeData.get().asFile.readLines()) {
-            if (line.isBlank()) continue
+        for (line in lines("UnicodeData.txt")) {
             val fields = line.split(';')
             val cp = fields[0].toInt(16)
             when {
                 fields[1].endsWith(", First>") -> rangeStart = cp
-                fields[1].endsWith(", Last>") -> categoryRanges += Triple(rangeStart, cp, fields[2])
-                else -> {
-                    val mapping = fields[5]
-                    entries[cp] = Entry(
-                        category = fields[2],
-                        combiningClass = fields[3].toInt(),
-                        compatibility = mapping.startsWith("<"),
-                        decomposition = mapping.substringAfter("> ").takeIf { mapping.isNotEmpty() }?.split(' ')?.map { it.toInt(16) },
-                    )
-                }
+                fields[1].endsWith(", Last>") -> categoryRanges += (rangeStart..cp) to fields[2]
+                else -> entries[cp] = Entry(fields[2], fields[3].toInt(), fields[5].takeUnless { it.isEmpty() || it.startsWith("<") }?.let(::codePoints))
             }
         }
-        val excluded = parameters.compositionExclusions.get().asFile.readLines()
-            .map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }.map { it.toInt(16) }.toSet()
+        val excluded = lines("CompositionExclusions.txt").map { it.toInt(16) }.toSet()
+
+        // NFKC_Casefold (UAX #44): the mapping of each code point. An empty mapping removes the code point.
+        val casefold = sortedMapOf<Int, List<Int>>()
+        val casefoldRemoved = mutableListOf<Int>()
+        for (line in lines("DerivedNormalizationProps.txt")) {
+            val fields = line.split(';')
+            if (fields.size < 3 || fields[1].trim() != "NFKC_CF") continue
+            val mapping = codePoints(fields[2])
+            for (cp in range(fields[0])) if (mapping.isEmpty()) casefoldRemoved += cp else casefold[cp] = mapping
+        }
 
         fun combiningClass(cp: Int) = entries[cp]?.combiningClass ?: 0
-        fun decompose(cp: Int, out: MutableList<Int>) {
-            val decomposition = entries[cp]?.decomposition
-            if (decomposition == null) out += cp else decomposition.forEach { decompose(it, out) }
-        }
-        fun hex(cp: Int) = cp.toString(16)
-        fun ranges(codePoints: Collection<Int>): List<String> {
-            val sorted = codePoints.sorted()
-            val result = mutableListOf<String>()
-            var i = 0
-            while (i < sorted.size) {
-                var j = i
-                while (j + 1 < sorted.size && sorted[j + 1] == sorted[j] + 1) j++
-                result += if (i == j) hex(sorted[i]) else "${hex(sorted[i])}-${hex(sorted[j])}"
-                i = j + 1
+        fun decompose(cp: Int): List<Int> = entries[cp]?.canonical?.flatMap(::decompose) ?: listOf(cp)
+        fun ranges(codePoints: Iterable<Int>): List<List<Int>> {
+            val result = mutableListOf<MutableList<Int>>()
+            for (cp in codePoints.sorted()) {
+                val last = result.lastOrNull()
+                if (last != null && last.last() + 1 == cp) { if (last.size == 1) last += cp else last[1] = cp } else result += mutableListOf(cp)
             }
             return result
         }
-        fun rangesWhere(predicate: (String) -> Boolean): List<String> =
-            ranges(entries.filterValues { predicate(it.category) }.keys) +
-                categoryRanges.filter { predicate(it.third) }.map { "${hex(it.first)}-${hex(it.second)}" }
+        fun rangesWhere(predicate: (String) -> Boolean): List<List<Int>> =
+            (ranges(entries.filterValues { predicate(it.category) }.keys) +
+                categoryRanges.filter { predicate(it.second) }.map { listOf(it.first.first, it.first.last) }).sortedBy { it.first() }
 
-        // Full compatibility decompositions (NFKD of a single code point, before canonical ordering).
-        val decompositions = entries.filterValues { it.decomposition != null }.keys.sorted().map { cp ->
-            "${hex(cp)}:" + buildList { decompose(cp, this) }.joinToString(" ", transform = ::hex)
-        }
-        // Primary composites: canonical pairs, minus the full composition exclusions (the exclusions file,
-        // singletons, and decompositions of or into non-starters).
-        val compositions = entries.filter { (cp, e) ->
-            !e.compatibility && e.decomposition?.size == 2 && cp !in excluded &&
-                e.combiningClass == 0 && combiningClass(e.decomposition[0]) == 0
-        }.keys.sorted().map { cp -> entries.getValue(cp).decomposition!!.joinToString(" ", transform = ::hex) + " " + hex(cp) }
-        val combiningClasses = entries.filterValues { it.combiningClass != 0 }.keys.sorted()
-            .map { "${hex(it)}:${entries.getValue(it).combiningClass}" }
-
-        fun table(name: String, doc: String, items: List<String>) = buildString {
-            appendLine("    /** $doc */")
-            appendLine("    val $name: Array<String> = arrayOf(")
-            val chunk = StringBuilder()
-            for (item in items) {
-                if (chunk.length + item.length > 16_000) { appendLine("        \"$chunk\","); chunk.clear() }
-                chunk.append(item).append(';')
-            }
-            if (chunk.isNotEmpty()) appendLine("        \"$chunk\",")
-            appendLine("    )")
-        }
+        val tables = linkedMapOf(
+            "casefold" to ("`cp m1 m2 …`: the NFKC_Casefold mapping, where it is not the identity and not empty." to
+                casefold.map { (cp, mapping) -> listOf(cp) + mapping }),
+            "casefoldRemoved" to ("`first [last]`: ranges that NFKC_Casefold maps to nothing." to ranges(casefoldRemoved)),
+            "decompositions" to ("`cp d1 d2 …`: full canonical decomposition (Hangul syllables excluded)." to
+                entries.filterValues { it.canonical != null }.keys.sorted().map { listOf(it) + decompose(it) }),
+            // Primary composites: canonical pairs, minus the full composition exclusions (the exclusions file,
+            // singletons, and decompositions of or into non-starters).
+            "compositions" to ("`first second composite`: primary composites." to
+                entries.filter { (cp, e) -> e.canonical?.size == 2 && cp !in excluded && e.combiningClass == 0 && combiningClass(e.canonical[0]) == 0 }
+                    .keys.sorted().map { entries.getValue(it).canonical!! + it }),
+            "combiningClasses" to ("`cp class`: every non-zero canonical combining class." to
+                entries.filterValues { it.combiningClass != 0 }.keys.sorted().map { listOf(it, combiningClass(it)) }),
+            "assigned" to ("`first [last]`: assigned code points (any general category but Cn)." to rangesWhere { true }),
+            "privateUse" to ("`first [last]`: private-use code points (Co)." to rangesWhere { it == "Co" }),
+            "combiningMarks" to ("`first [last]`: combining marks (Mn, Mc, Me)." to rangesWhere { it == "Mn" || it == "Mc" || it == "Me" }),
+        )
 
         val source = buildString {
-            appendLine("// Generated from Unicode 17.0.0 UnicodeData.txt and CompositionExclusions.txt. See Unicode.LICENSE.txt.")
+            appendLine("// Generated from the Unicode 17.0.0 files UnicodeData.txt, CompositionExclusions.txt and")
+            appendLine("// DerivedNormalizationProps.txt by indispensable/build.gradle.kts. See Unicode.LICENSE.txt.")
             appendLine("package at.asitplus.signum.indispensable.pki")
             appendLine()
-            appendLine("/** Character data for RFC 4518 string preparation. Entries are ';'-separated, code points in hex. */")
+            appendLine("/** Unicode character data for RFC 4518 string preparation, as records (see [records]). */")
             appendLine("internal object UnicodeTables {")
-            append(table("decompositions", "`cp:d1 d2 …`: full compatibility decomposition (Hangul syllables excluded).", decompositions))
-            append(table("compositions", "`first second composite`: primary composites.", compositions))
-            append(table("combiningClasses", "`cp:class` for every code point with a non-zero canonical combining class.", combiningClasses))
-            append(table("assigned", "Ranges of assigned code points (any general category but Cn).", rangesWhere { true }))
-            append(table("privateUse", "Ranges of private-use code points (Co).", rangesWhere { it == "Co" }))
-            append(table("combiningMarks", "Ranges of combining marks (Mn, Mc, Me).", rangesWhere { it == "Mn" || it == "Mc" || it == "Me" }))
+            for ((name, table) in tables) {
+                val (doc, records) = table
+                appendLine("    /** $doc */")
+                appendLine("    val $name: Array<String> = arrayOf(")
+                val chunk = StringBuilder()
+                for (record in records) {
+                    val text = record.joinToString(" ") { it.toString(16) }
+                    if (chunk.length + text.length > 16_000) { appendLine("        \"$chunk\","); chunk.clear() }
+                    chunk.append(text).append(';')
+                }
+                if (chunk.isNotEmpty()) appendLine("        \"$chunk\",")
+                appendLine("    )")
+            }
             appendLine("}")
         }
         val directory = parameters.sourceDirectory.get().asFile
         val output = directory.resolve("at/asitplus/signum/indispensable/pki/UnicodeTables.kt")
         output.parentFile.mkdirs()
+        directory.resolve("at/asitplus/signum/indispensable/pki/CaseFoldingMap.kt").delete()
         val temporaryFile = Files.createTempFile(output.parentFile.toPath(), output.name, ".tmp")
         try {
             Files.writeString(temporaryFile, source)
@@ -168,15 +118,10 @@ abstract class UnicodeTableSources : ValueSource<File, UnicodeTableSources.Param
     }
 }
 
-// Evaluate during configuration and when Gradle checks a cached configuration.
+// Evaluated during configuration and when Gradle checks a cached configuration.
 // The Unicode data files live outside the resources, so that they are not packaged into the artifacts.
-val caseFoldingSources = providers.of(CaseFoldingSources::class) {
-    parameters.dataFile.set(layout.projectDirectory.file("unicode/CaseFolding.txt"))
-    parameters.sourceDirectory.set(layout.projectDirectory.dir("gen/commonMain"))
-}.get()
 val unicodeTableSources = providers.of(UnicodeTableSources::class) {
-    parameters.unicodeData.set(layout.projectDirectory.file("unicode/UnicodeData.txt"))
-    parameters.compositionExclusions.set(layout.projectDirectory.file("unicode/CompositionExclusions.txt"))
+    parameters.unicodeDirectory.set(layout.projectDirectory.dir("unicode"))
     parameters.sourceDirectory.set(layout.projectDirectory.dir("gen/commonMain"))
 }.get()
 
@@ -196,9 +141,7 @@ kotlin {
 
     sourceSets {
         commonMain {
-            // Both generators write into gen/commonMain.
-            kotlin.srcDir(caseFoldingSources)
-            check(unicodeTableSources == caseFoldingSources)
+            kotlin.srcDir(unicodeTableSources)
         }
 
         commonMain.dependencies {
@@ -242,61 +185,3 @@ exportXCFramework(
     libs.awesn1.oids,
     libs.bignum
 )
-
-// Name-matching spike: third-party fuzz corpora and name vectors, vendored as src/jvmTest/resources/nameCorpora/corpora.tar.gz
-// (pinned commits; both repositories are Apache-2.0, see the README next to it). The tests read only the tarball.
-// To refresh it, change a commit below and run ./gradlew :indispensable:refreshNameCorpora (maintainers only: needs sh,
-// git and network access; never part of a normal build).
-val nameCorporaDir = layout.buildDirectory.dir("nameCorpora")
-val nameCorpora = mapOf(
-    "boringssl" to Triple(
-        "https://github.com/google/boringssl.git",
-        "df4897da95e3951167c49fc6969b263fe42baad0",
-        listOf(
-            "fuzz/cert_corpus",
-            "fuzz/verify_name_match_fuzzer_corpus",
-            "fuzz/verify_name_match_normalizename_fuzzer_corpus",
-            "fuzz/verify_name_match_verifynameinsubtree_fuzzer_corpus",
-            "pki/testdata/verify_name_match_unittest/names",
-            "LICENSE",
-        )
-    ),
-    "openssl-fuzz-corpora" to Triple(
-        "https://github.com/openssl/fuzz-corpora.git",
-        "9f780c2b4b8e96cdcf17792f3d6ade354cccb04a",
-        listOf("x509", "LICENSE.txt")
-    ),
-)
-val fetchNameCorpora by tasks.registering(Exec::class) {
-    group = "verification"
-    description = "Fetches the pinned name-matching corpora into build/nameCorpora (needs sh and git)."
-    val target = nameCorporaDir.get().asFile
-    outputs.dir(target)
-    val script = nameCorpora.entries.joinToString("\n") { (name, spec) ->
-        val (url, sha, paths) = spec
-        """
-        set -e
-        d="${target.absolutePath}/$name"
-        rm -rf "${'$'}d" && mkdir -p "${'$'}d" && cd "${'$'}d"
-        git init -q
-        git remote add origin $url
-        git sparse-checkout set --no-cone ${paths.joinToString(" ") { "/$it" }}
-        git fetch -q --depth 1 --filter=blob:none origin $sha
-        git checkout -q FETCH_HEAD
-        rm -rf .git
-        """.trimIndent()
-    }
-    commandLine("sh", "-c", script)
-}
-val refreshNameCorpora by tasks.registering(Tar::class) {
-    group = "verification"
-    description = "Re-fetches the pinned name-matching corpora and vendors them as a tarball into the jvmTest resources."
-    dependsOn(fetchNameCorpora)
-    from(nameCorporaDir)
-    destinationDirectory = layout.projectDirectory.dir("src/jvmTest/resources/nameCorpora")
-    // One gzip stream compresses the ~1100 small inputs about four times better than per-entry zip deflate.
-    archiveFileName = "corpora.tar.gz"
-    compression = Compression.GZIP
-    isPreserveFileTimestamps = false
-    isReproducibleFileOrder = true
-}

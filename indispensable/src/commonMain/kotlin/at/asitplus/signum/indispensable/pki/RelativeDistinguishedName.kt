@@ -50,10 +50,11 @@ class RelativeDistinguishedName(
      * without well-defined text (TeletexString, invalid encodings, non-string values) and values that RFC 4518 makes
      * Undefined (private-use or unassigned code points) match only identical values.
      *
-     * Deliberate deviation from RFC 4518: the tables are those of Unicode 17.0.0, not Unicode 3.2. This changes the
-     * result for 46 characters assigned in Unicode 3.2 (five CJK compatibility ideographs that Unicode Corrigendum #4
-     * corrected, and 41 capital letters whose lower-case forms were encoded later), and gives text with characters
-     * added since then case-insensitive matching instead of an exact comparison.
+     * Deliberate deviations from RFC 4518: the tables are those of Unicode 17.0.0, not Unicode 3.2, and case folding
+     * and NFKC are Unicode's `NFKC_Casefold`. This changes the result for 52 characters assigned in Unicode 3.2: five
+     * CJK compatibility ideographs that Unicode Corrigendum #4 corrected, 41 capital letters whose lower-case forms
+     * were encoded later, and six invisible default-ignorable characters that are now ignored. Text with characters
+     * added since Unicode 3.2 gets case-insensitive matching instead of an exact comparison.
      */
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

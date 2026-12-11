@@ -278,8 +278,9 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       invisible characters, insignificant spaces) for every attribute type with a text value, whatever its string
       type. Before, only attribute types with a known provider were case-folded, and every space counted
       (**breaking**: names that differed only in this way are equal now). The tables are those of Unicode 17.0.0
-      instead of Unicode 3.2, a deliberate deviation from RFC 4518 that the KDoc of `RelativeDistinguishedName.equals`
-      explains
+      instead of Unicode 3.2, and case folding with NFKC is Unicode's `NFKC_Casefold`, which also ignores
+      default-ignorable characters such as the Hangul fillers: deliberate deviations from RFC 4518 that the KDoc of
+      `RelativeDistinguishedName.equals` explains
     * Reject an RDN that repeats an attribute type also when the attributes are identical (`L=a+L=a`), whether parsed
       or decoded. Before, identical attributes merged into one, and the RDN decoded as `L=a`. Repeating a type is
       valid under RFC 5280; rejecting it is a deliberate deviation, explained in the KDoc of
