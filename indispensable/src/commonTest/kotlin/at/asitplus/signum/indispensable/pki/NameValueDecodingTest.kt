@@ -66,7 +66,7 @@ private fun commonName(text: String) = Name(listOf(RelativeDistinguishedName(
 
 /** The text of a name's single attribute after a round trip through its RFC 4514 string form. */
 private fun Name.textAfterStringRoundTrip(): String =
-    Name.fromString(toRfc4514String()).relativeDistinguishedNames.single().attrsAndValues.single()
+    Name.fromString(toString()).relativeDistinguishedNames.single().attrsAndValues.single()
         .shouldBeInstanceOf<TextAttributeTypeAndValue>().text
 
 /** Characters the string form treats specially, space characters, controls and non-ASCII text. */
@@ -152,7 +152,7 @@ val NameValueDecodingTest by matrixSuite {
             }
             "round-trip through their hexstring" {
                 val attribute = AttributeTypeAndValue.fromAsn1(case.source)
-                AttributeTypeAndValue.fromString(attribute.toRfc4514String()) shouldBe attribute
+                AttributeTypeAndValue.fromString(RelativeDistinguishedName(attribute).toString()) shouldBe attribute
             }
         }
 
@@ -163,7 +163,7 @@ val NameValueDecodingTest by matrixSuite {
         }
 
         "TeletexString is written as a hexstring" {
-            AttributeTypeAndValue.fromAsn1(opaqueValues.first().source).toRfc4514String() shouldBe "CN=#1403414243"
+            RelativeDistinguishedName(AttributeTypeAndValue.fromAsn1(opaqueValues.first().source)).toString() shouldBe "CN=#1403414243"
         }
     }
 

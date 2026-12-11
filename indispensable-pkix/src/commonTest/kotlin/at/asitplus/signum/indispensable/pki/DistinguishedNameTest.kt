@@ -246,10 +246,10 @@ val DistinguishedNameTest by matrixSuite {
 
     "AttributeTypeAndValue RFC 4514 string escaping"  {
         CommonName((" Doe, John+Ops "))
-            .toRfc4514String() shouldBe """CN=Doe\, John\+Ops"""
+            .toString() shouldBe """CN=Doe\, John\+Ops"""
         CommonName(("#123"))
-            .toRfc4514String() shouldBe """CN=\#123"""
+            .toString() shouldBe """CN=\#123"""
         CommonName(("\\#not-hex"))
-            .toRfc4514String() shouldBe """CN=\\#not-hex"""
+            .toString() shouldBe """CN=\\#not-hex"""
     }
 }

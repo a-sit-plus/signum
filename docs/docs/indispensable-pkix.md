@@ -108,14 +108,15 @@ Creating an extension is a constructor call. The `critical` flag has a sensible 
 
 ### Distinguished Names
 
-`Name.fromString` parses RFC 4514 strings, and `toRfc4514String()` writes them. The parser also reads the legacy forms
+`Name.fromString` parses RFC 4514 strings, and `toString()` writes them. The parser also reads the legacy forms
 of RFC 2253 and RFC 1779, such as quoted values and the `OID.` prefix. In between, every attribute is typed:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-dn-rfc4514"
 ```
 1. Parses an RFC 4514 string into a `Name` of typed attributes.
-2. Writes the name back as an RFC 4514 string. Parsing it again gives back every value.
+2. `toString()` writes the name as an RFC 4514 string. Parsing it again gives back every value. Equal names can
+   have different strings (`CN=Alice` and `CN=alice`), so compare names, not strings.
 3. `Name.commonNames` collects the values of all `CommonName` attributes.
 4. The last RDN of the string holds the country, a typed `Country` attribute.
 
@@ -125,9 +126,10 @@ So `CN=Alice  Smith` equals `cn=alice smith`, a PrintableString equals a UTF8Str
 hyphens, zero-width spaces and fullwidth forms make no difference. The same rule applies to every attribute type with
 a text value, and `hashCode` agrees with it.
 
-We deviate from RFC 4518 in one place, on purpose. It is defined over Unicode 3.2, and we use the Unicode 17 tables.
-That changes the result for 46 characters that existed in 2002, and it lets names with newer characters match
-case-insensitively instead of exactly. Values without well-defined text, such as TeletexString or invalid encodings,
+We deviate from RFC 4518 in one place, on purpose. It is defined over Unicode 3.2, and we use the Unicode 17 tables
+with Unicode's `NFKC_Casefold`, which also ignores invisible fillers such as U+3164 HANGUL FILLER. That changes the
+result for 52 characters that existed in 2002, and it lets names with newer characters match case-insensitively
+instead of exactly. Values without well-defined text, such as TeletexString or invalid encodings,
 match only identical values.
 
 The second deviation is structural. RFC 5280 lets an RDN repeat an attribute type (`L=a+L=b`, even `L=a+L=a`), and we

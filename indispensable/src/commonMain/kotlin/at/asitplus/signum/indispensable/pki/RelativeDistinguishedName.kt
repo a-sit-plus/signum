@@ -68,7 +68,14 @@ class RelativeDistinguishedName(
     /** The multiset of prepared attributes that [equals] compares. */
     private val matchKeys: Map<Any, Int> by lazy { attrsAndValues.groupingBy(::matchKey).eachCount() }
 
-    override fun toString() = "RelativeDistinguishedName(attrsAndValues=${attrsAndValues.joinToString()})"
+    /**
+     * The string representation of RFC 4514 Section 2.2, for example `CN=Alice+UID=alice`: the attributes as
+     * `type=value`, sorted by OID and joined by `+`. Types and values are written exactly as [Name.toString]
+     * describes, including `#` and hex for values without well-defined text. [fromString] parses the result back
+     * into an equal RDN. Equal RDNs can have different strings (`CN=Alice` equals `CN=alice`), so compare them with
+     * [equals].
+     */
+    override fun toString(): String = attrsAndValues.sortedBy { it.oid }.joinToString("+") { it.rfc4514String() }
 
     companion object {
         /** Creates a single-attribute RDN from its ASN.1 representation. */
@@ -241,18 +248,28 @@ open class TextAttributeTypeAndValue(
     override val sourceRepresentation = SourceRepresentationStorage()
     override fun equals(other: Any?): Boolean = other is TextAttributeTypeAndValue && oid == other.oid && text == other.text
     override fun hashCode(): Int = 31 * oid.hashCode() + text.hashCode()
-    override fun toString(): String = "AttributeTypeAndValue(${toRfc4514String()})"
+
+    /**
+     * The string representation of RFC 4514 Section 2.3, `type=value`, for example `CN=Alice`. Type and value are
+     * written exactly as [Name.toString] describes. [AttributeTypeAndValue.fromString] parses the result back into an
+     * equal attribute.
+     *
+     * Final, so that every text attribute prints the same way. An attribute without well-defined text
+     * ([AttributeTypeAndValue.Unknown]) has the `toString()` of all unknown values; its RFC 4514 form, with `#` and
+     * hex, appears in [RelativeDistinguishedName.toString] and [Name.toString].
+     */
+    final override fun toString(): String = rfc4514String()
 }
 
 /**
  * Writes this attribute as `type=value` in RFC 4514 form (Section 2.3), with the type's short name where a provider
  * knows one, the dotted OID otherwise. A text value is escaped as Section 2.4 prescribes and keeps every character;
- * a value without well-defined text is written as `#` and its hex-encoded DER.
+ * a value without well-defined text is written as `#` and its hex-encoded DER. See [Name.toString].
  */
-fun AttributeTypeAndValue.toRfc4514String(): String {
+internal fun AttributeTypeAndValue.rfc4514String(): String {
     // Look up by OID so text providers can also re-emit opaque attributes.
     val (keyString, valueString) = ServiceLoader.load<AttributeTypeAndValueProvider>()
-        .get(oid) { encodeATV(this@toRfc4514String) }
+        .get(oid) { encodeATV(this@rfc4514String) }
     return buildString {
         // append key
         when (keyString) {
@@ -330,7 +347,7 @@ private fun unescapeRfc4514(value: String): String {
         }
     }
     flush()
-    // Leading and trailing spaces are insignificant (RFC 4518 Section 2.6.1), escaped or not; toRfc4514String() trims them too.
+    // Leading and trailing spaces are insignificant (RFC 4518 Section 2.6.1), escaped or not; toString() trims them too.
     return out.toString().trim(' ')
 }
 

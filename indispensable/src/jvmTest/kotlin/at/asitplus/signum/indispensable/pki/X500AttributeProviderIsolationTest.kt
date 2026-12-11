@@ -63,7 +63,7 @@ internal object X500AttributeProviderScenarios {
             .shouldBeInstanceOf<Nickname>()
         attribute.text shouldBe "alice"
         attribute.sourceFormat shouldBe "<no source>"
-        name.toRfc4514String() shouldBe "NICK=alice"
+        name.toString() shouldBe "NICK=alice"
     }
 
     @JvmStatic
@@ -101,13 +101,13 @@ internal object X500AttributeProviderScenarios {
                 .also {
                     it.text shouldBe "ALICE"
                     it.sourceFormat shouldBe "X500AttributeTypeAndValue"
-                    it.toRfc4514String() shouldBe "CN=ALICE"
+                    it.toString() shouldBe "CN=ALICE"
                 }
         }
         val opaqueDn = "1.2.3.4=#040101"
         AttributeTypeAndValue.fromString(opaqueDn).shouldBeInstanceOf<AttributeTypeAndValue.Unknown>()
             .sourceFormat shouldBe "X500AttributeTypeAndValue"
-        Name.fromString(opaqueDn).toRfc4514String() shouldBe opaqueDn
+        Name.fromString(opaqueDn).toString() shouldBe opaqueDn
         Signum.setDer(DER {})
         fromModel.asn1.toRepresentation() shouldBeSameInstanceAs source
         fromHex.forEach { it.asn1.toRepresentation() shouldBe source }
@@ -129,7 +129,7 @@ internal object X500AttributeProviderScenarios {
 
             override fun encodeATV(atv: AttributeTypeAndValue): Pair<AttributeTypeAndValueProvider.Key, AttributeTypeAndValueProvider.Value>? = null
         })
-        AttributeTypeAndValue.fromString(dn).toRfc4514String() shouldBe "CN=A"
+        AttributeTypeAndValue.fromString(dn).toString() shouldBe "CN=A"
     }
 
     @JvmStatic
@@ -158,6 +158,6 @@ internal object X500AttributeProviderScenarios {
         })
 
         val attribute = AttributeTypeAndValue.Unknown(Nickname.oid, "Alice", UnsupportedCryptoException("No semantic interpretation"))
-        attribute.toRfc4514String() shouldBe "NICK=Alice"
+        RelativeDistinguishedName(attribute).toString() shouldBe "NICK=Alice"
     }
 }

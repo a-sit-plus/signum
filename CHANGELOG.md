@@ -272,6 +272,9 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * `X509Certificate` becomes `Certificate`, `Pkcs10CertificationRequest` becomes `CertificationRequest`, `Pkcs10CertificationRequestAttribute` becomes `CsrAttribute` and `X509CertificateExtension` becomes `CertificateExtension`
     * `TbsCertificate` takes a `BigInteger` serial number, a `SignatureAlgorithm`, `Name`s instead of lists of `RelativeDistinguishedName`s, `Instant` validity and a `PublicKey`; `TbsCertificationRequest` takes a `Name` and a `PublicKey`, and has a convenience constructor for requested extensions
     * Add `Name.commonNames` to read the common names of a distinguished name
+    * `toString()` of `Name`, `RelativeDistinguishedName` and text attributes (`TextAttributeTypeAndValue`) returns the
+      RFC 4514 string that `fromString` parses, instead of a debug form. Compare names with `equals`, not by these
+      strings
     * Add `Certificate.findExtension<T>()` to look up a typed extension
     * Match distinguished names as RFC 5280 Section 7.1 prescribes: `RelativeDistinguishedName` and `Name` equality
       and hash codes use the `caseIgnoreMatch` string preparation of RFC 4518 (full case folding, NFKC, removal of
@@ -289,7 +292,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Distinguished name strings: resolve hex-pair escapes (`\C3\A4` is `ä`, as UTF-8 per RFC 4514 Section 2.4) instead
       of keeping them as literal text, and accept the legacy `OID.` prefix on dotted attribute types (`OID.2.5.4.3=…`).
       Trim only SPACE around values: other space characters belong to the value, so `CN=\u00A0#41` is the text
-      `\u00A0#41`, not a hexstring. `toRfc4514String()` writes every character of a value back, so that parsing the
+      `\u00A0#41`, not a hexstring. `Name.toString()` writes every character of a value back, so that parsing the
       string gives the same text: it keeps runs of spaces and other space characters, and writes control characters
       such as TAB as hex pairs, instead of turning all whitespace into single spaces
     * X.500 attribute values without well-defined text stay opaque and compare by their exact encoding: TeletexString,

@@ -13,7 +13,7 @@ import io.kotest.matchers.shouldBe
 val NameParsingTest by matrixSuite {
 
     fun assertCanonical(input: String, expected: String) {
-        Name.fromString(input).toRfc4514String() shouldBe expected
+        Name.fromString(input).toString() shouldBe expected
     }
 
     // Unlike BC, the string form keeps inner runs of spaces: it writes the value back as it is. Equality ignores them.

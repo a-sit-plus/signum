@@ -81,9 +81,9 @@ val NameMatchingCorpusTest by matrixSuite {
             }
             names.mapNotNull { der ->
                 val name = signumOrNull(der) ?: return@mapNotNull null
-                val string = name.toRfc4514String()
+                val string = name.toString()
                 val reparsed = catchingUnwrapped { Name.fromString(string) }.getOrElse { return@mapNotNull "$string: ${it.message}" }
-                "$string -> ${reparsed.toRfc4514String()}".takeUnless { reparsed.attributesExactly() == name.attributesExactly() }
+                "$string -> ${reparsed.toString()}".takeUnless { reparsed.attributesExactly() == name.attributesExactly() }
             }.take(20).shouldBeEmpty()
         }
     }

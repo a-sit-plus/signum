@@ -19,17 +19,17 @@ val RelativeDistinguishedNameParsingTest by matrixSuite {
     "Opaque attributes normalize DN spelling and round-trip DER" {
         val name = Name.fromString(" 1.2.3.4 = #0401AB ")
         val canonicalDn = "1.2.3.4=#0401ab"
-        name.toRfc4514String() shouldBe canonicalDn
+        name.toString() shouldBe canonicalDn
         val der = name.asn1.toDer()
         val decoded = Name.fromAsn1(der)
         decoded.asn1.toDer() shouldBe der
-        decoded.toRfc4514String() shouldBe canonicalDn
+        decoded.toString() shouldBe canonicalDn
         (name == Name.fromString("1.2.3.5=#0401AB")) shouldBe false
     }
 
     "Name should accept empty attribute values" {
         listOf("CN=", "CN=   ").forEach {
-            Name.fromString(it).toRfc4514String() shouldBe "CN="
+            Name.fromString(it).toString() shouldBe "CN="
         }
     }
 
@@ -102,7 +102,7 @@ val RelativeDistinguishedNameParsingTest by matrixSuite {
             ObjectIdentifier("2.5.4.10"),
             ObjectIdentifier("2.5.4.3"),
         )
-        name.toRfc4514String() shouldBe "CN=Foo\\, Bar,O=Acme,C=DE"
+        name.toString() shouldBe "CN=Foo\\, Bar,O=Acme,C=DE"
     }
 
     "Name should reject empty RDN segments" {
@@ -137,7 +137,7 @@ val RelativeDistinguishedNameParsingTest by matrixSuite {
     }
 
     "parsed value accessor holds the raw, unescaped, case-preserved content" {
-        // toRfc4514String would re-escape this; the stored value must not.
+        // toString() would re-escape this; the stored value must not.
         val atv = AttributeTypeAndValue.fromString("2.5.4.3", """Foo\, Bar""")
                 as AttributeTypeAndValue
         Asn1String.decodeFromTlv(atv.asn1.toRepresentation().value.asPrimitive()).value shouldBe "Foo, Bar"
@@ -151,7 +151,7 @@ val RelativeDistinguishedNameParsingTest by matrixSuite {
     }
 
     "hexstring form populates value with the exact DER element and preserves the string type" {
-        // "#13025553" == PrintableString "US" (tag 0x13, len 2). toRfc4514String would obscure the tag.
+        // "#13025553" == PrintableString "US" (tag 0x13, len 2). toString() would obscure the tag.
         val atv = AttributeTypeAndValue.fromString("2.5.4.6", "#13025553")
                 as AttributeTypeAndValue
         val decoded = Asn1String.decodeFromTlv(atv.asn1.toRepresentation().value.asPrimitive())
@@ -225,7 +225,7 @@ val RelativeDistinguishedNameParsingTest by matrixSuite {
     bcExamples.forEachIndexed { index, dn ->
         "Bouncy Castle example #$index should round-trip through Name" {
             val name = Name.fromString(dn)
-            Name.fromString(name.toRfc4514String()) shouldBe name
+            Name.fromString(name.toString()) shouldBe name
         }
     }
 
@@ -239,7 +239,7 @@ val RelativeDistinguishedNameParsingTest by matrixSuite {
             val dn = "CN=$input,O=\\ Test,C=GB"
             val name = Name.fromString(dn)
             name.relativeDistinguishedNames.size shouldBe 3
-            Name.fromString(name.toRfc4514String()) shouldBe name
+            Name.fromString(name.toString()) shouldBe name
         }
     }
 }

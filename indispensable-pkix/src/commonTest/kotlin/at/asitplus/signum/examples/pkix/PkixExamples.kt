@@ -21,7 +21,6 @@ import at.asitplus.signum.indispensable.pki.extn.UsageBit
 import at.asitplus.signum.indispensable.pki.findExtension
 import at.asitplus.signum.indispensable.pki.installPkix
 import at.asitplus.signum.indispensable.pki.leaf
-import at.asitplus.signum.indispensable.pki.toRfc4514String
 import at.asitplus.signum.indispensable.pki.x500.DNSName
 import at.asitplus.signum.indispensable.pki.x500.DirectoryName
 import at.asitplus.signum.indispensable.pki.x500.IPAddressName
@@ -98,11 +97,11 @@ val PkixExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequent
             // --8<-- [start:pkix-dn-rfc4514]
         /* (1)! */ val name = Name.fromString("CN=Example Issuing CA,O=Example PKI,C=AT")
 
-        /* (2)! */ val rfc4514 = name.toRfc4514String()
+        /* (2)! */ val string = name.toString()
         /* (3)! */ val commonName = name.commonNames.single().text
         /* (4)! */ val country = name.relativeDistinguishedNames.first().attrsAndValues.single()
             // --8<-- [end:pkix-dn-rfc4514]
-            rfc4514 shouldBe "CN=Example Issuing CA,O=Example PKI,C=AT"
+            string shouldBe "CN=Example Issuing CA,O=Example PKI,C=AT"
             commonName shouldBe "Example Issuing CA"
             country.shouldBeInstanceOf<Country>().text shouldBe "AT"
         }
