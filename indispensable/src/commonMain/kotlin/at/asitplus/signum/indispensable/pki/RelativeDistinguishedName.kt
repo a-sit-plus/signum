@@ -59,7 +59,7 @@ class RelativeDistinguishedName(
 
         /** Parse a single RDN string (e.g., "CN=John Doe+O=Company"). */
         fun fromString(rdnStr: String): RelativeDistinguishedName {
-            val atvs = rdnStr.splitRespectingEscapeAndQuotes('+').map(AttributeTypeAndValue::fromString)
+            val atvs = rdnStr.splitRespectingEscapeAndQuotes('+').map { AttributeTypeAndValue.fromString(it.trimUnescapedWhitespace()) }
             return RelativeDistinguishedName(atvs.toSet())
         }
 
@@ -152,16 +152,12 @@ interface AttributeTypeAndValue : Identifiable, WithSourceRepresentation {
     companion object {
         init { Signum.installIndispensable() }
 
-        private fun String.splitFirstUnescaped(delimiter: Char): List<String> {
-            val regex = Regex("(?<!\\\\)${Regex.escape(delimiter.toString())}")
-            return this.split(regex, limit = 2)
-        }
-
         /** Constructs an attribute from a string like `CN=Alice`. */
         fun fromString(str: String) = catchingUnwrappedAs(a = ::UnsupportedCryptoException) {
-            val parts = str.splitFirstUnescaped( '=')
-            if (parts.size != 2) throw Asn1Exception("Invalid ATV string: $str")
-            fromString(parts[0], parts[1])
+            // An attribute type never contains '=', so the first one separates type and value.
+            val separator = str.indexOf('=')
+            if (separator < 0) throw Asn1Exception("Invalid ATV string: $str")
+            fromString(str.substring(0, separator), str.substring(separator + 1))
         }.getOrThrow()
 
         /** Constructs an attribute from a type-value pair. */
@@ -171,14 +167,15 @@ interface AttributeTypeAndValue : Identifiable, WithSourceRepresentation {
             // oid=#hexstring
             // alias=kotlinstring
             // alias=#hexstring
-            val key = type.trim()
+            // Legacy forms (RFC 1779, RFC 2253 Section 4) prefix a dotted OID with "OID." in any case.
+            val key = type.trim().let { if (it.length > 4 && it.startsWith("OID.", ignoreCase = true) && it[4].isDigit()) it.substring(4) else it }
             val oid =
                 if (key.firstOrNull()?.isDigit() == true) {
                     // digit: dot-notation OID
                     AttributeTypeAndValueProvider.Key(ObjectIdentifier(key))
                 } else {
                     // not digit: string alias
-                    AttributeTypeAndValueProvider.Key(key.trim().uppercase())
+                    AttributeTypeAndValueProvider.Key(key.uppercase())
                 }
 
             val v = value.trim()
@@ -189,7 +186,7 @@ interface AttributeTypeAndValue : Identifiable, WithSourceRepresentation {
                     require(v.length % 2 == 1)
                     AttributeTypeAndValueProvider.Value(v.hexToByteArray(startIndex = 1))
                 } else {
-                    AttributeTypeAndValueProvider.Value(unescapeRfc2253(v))
+                    AttributeTypeAndValueProvider.Value(unescapeRfc4514(value))
                 }
 
             ServiceLoader.load<AttributeTypeAndValueProvider>().get(type) {
@@ -233,19 +230,63 @@ fun AttributeTypeAndValue.toRfc2253String(): String {
     }
 }
 
-/** Unquote (legacy RFC 1779) and unescape an RFC 2253/4514 attribute value string into its raw text. */
-private fun unescapeRfc2253(value: String): String {
-    var s = value
-    if (s.length >= 2 && s.first() == '"' && s.last() == '"') s = s.substring(1, s.length - 1)
-    val sb = StringBuilder()
+/** Whether the character at [index] is escaped, that is, preceded by an odd number of backslashes. */
+private fun String.isEscapedAt(index: Int): Boolean {
+    var backslashes = 0
+    var i = index - 1
+    while (i >= 0 && this[i] == '\\') { backslashes++; i-- }
+    return backslashes % 2 == 1
+}
+
+/** Trims whitespace that is not escaped: `"CN=a\\ "` keeps its escaped trailing space. */
+internal fun String.trimUnescapedWhitespace(): String {
+    val start = indexOfFirst { !it.isWhitespace() }.takeIf { it >= 0 } ?: return ""
+    var end = length
+    while (end > start && this[end - 1].isWhitespace() && !isEscapedAt(end - 1)) end--
+    return substring(start, end)
+}
+
+private fun Char.hexValue(): Int = when (this) {
+    in '0'..'9' -> this - '0'
+    in 'a'..'f' -> this - 'a' + 10
+    in 'A'..'F' -> this - 'A' + 10
+    else -> -1
+}
+
+/**
+ * Turns an RFC 4514 attribute value string into its raw text: removes legacy RFC 1779 quotes, resolves escapes and
+ * trims the result. A backslash followed by two hex digits is
+ * a byte of the value's UTF-8 encoding (RFC 4514 Section 2.4); consecutive pairs form one multi-byte character, and
+ * an invalid UTF-8 sequence throws. A backslash followed by any other character is that character.
+ */
+private fun unescapeRfc4514(value: String): String {
+    var s = value.trimUnescapedWhitespace()
+    val quoted = s.length >= 2 && s.first() == '"' && s.last() == '"' && !s.isEscapedAt(s.length - 1)
+    if (quoted) s = s.substring(1, s.length - 1)
+    val out = StringBuilder(s.length)
+    val pendingBytes = ArrayList<Byte>()
+    fun flush() {
+        if (pendingBytes.isEmpty()) return
+        out.append(pendingBytes.toByteArray().decodeToString(throwOnInvalidSequence = true))
+        pendingBytes.clear()
+    }
     var i = 0
     while (i < s.length) {
         val c = s[i]
-        if (c != '\\') { sb.append(c); i++; continue }
+        if (c != '\\') { flush(); out.append(c); i++; continue }
         if (i + 1 >= s.length) break // dangling trailing backslash: drop
-        sb.append(s[i + 1]); i += 2
+        val high = s[i + 1].hexValue()
+        val low = if (i + 2 < s.length) s[i + 2].hexValue() else -1
+        if (high >= 0 && low >= 0) {
+            pendingBytes += ((high shl 4) or low).toByte()
+            i += 3
+        } else {
+            flush(); out.append(s[i + 1]); i += 2
+        }
     }
-    return sb.toString().trim()
+    flush()
+    // Leading and trailing spaces are insignificant (RFC 4518 Section 2.6.1), escaped or not; toRfc2253String() trims them too.
+    return out.toString().trim()
 }
 
 /**

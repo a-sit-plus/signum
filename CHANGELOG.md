@@ -273,6 +273,13 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * `TbsCertificate` takes a `BigInteger` serial number, a `SignatureAlgorithm`, `Name`s instead of lists of `RelativeDistinguishedName`s, `Instant` validity and a `PublicKey`; `TbsCertificationRequest` takes a `Name` and a `PublicKey`, and has a convenience constructor for requested extensions
     * Add `Name.commonNames` to read the common names of a distinguished name
     * Add `Certificate.findExtension<T>()` to look up a typed extension
+    * Distinguished name strings: resolve hex-pair escapes (`\C3\A4` is `ä`, as UTF-8 per RFC 4514 Section 2.4) instead
+      of keeping them as literal text, and accept the legacy `OID.` prefix on dotted attribute types (`OID.2.5.4.3=…`)
+    * X.500 attribute values without well-defined text stay opaque and compare by their exact encoding: TeletexString,
+      GeneralString, GraphicString, VideotexString and invalid content (malformed UTF-8, BMPString or UniversalString,
+      bytes above 0x7F in an ASCII string type). Previously their lossy decoding made different values compare equal.
+      Such values decode as `AttributeTypeAndValue.Unknown` and are written as `#` hexstrings (**breaking** for
+      TeletexString values, which decoded as text before)
     * `Certificate.toJcaCertificate()` returns the JCA certificate directly, and `toKmpCertificate()` is defined on `java.security.cert.Certificate`
     * Remove `X509Certificate.decodeFromByteArray` (use `Certificate.fromAsn1`), `rawTbsCertificate`, `rawSignatureAlgorithm`, `rawSignature`, `decodedSignature` and `decodedPublicKey`. `TbsCertificate.extensions` is non-null (empty if absent), and `issuerUniqueID` and `subjectUniqueID` are `ByteArray`s. Decoding rejects certificates whose outer signature algorithm differs from the TBS certificate's
     * Remove `SubjectAltNameImplicitTags`, `Asn1BitStringSerializer` and `ListSerializerTemplate`

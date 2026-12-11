@@ -45,7 +45,7 @@ class Name(
 
             val rdns = value.splitRespectingEscapeAndQuotes(',', ';').map { rdn ->
                 require(rdn.isNotBlank()) { "X500Name contains an empty RDN" }
-                RelativeDistinguishedName.fromString(rdn.trim())
+                RelativeDistinguishedName.fromString(rdn.trimUnescapedWhitespace())
             }
 
             // RFC 4514 writes the most-specific RDN first, while ASN.1 RDNSequence stores it last.

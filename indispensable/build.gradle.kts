@@ -96,6 +96,7 @@ kotlin {
 
         jvmTest.dependencies {
             gradle.startParameter.taskNames.firstOrNull { it.contains("publish") } ?:implementation(project(":internals-test"))
+            implementation(libs.icu4j)
         }
 
         androidJvmMain {
@@ -117,3 +118,64 @@ exportXCFramework(
     libs.awesn1.oids,
     libs.bignum
 )
+
+// Name-matching spike: third-party fuzz corpora and name vectors, vendored as src/jvmTest/resources/nameCorpora/corpora.tar.gz
+// (pinned commits; both repositories are Apache-2.0, see the README next to it). The tests read only the tarball.
+// To refresh it, change a commit below and run ./gradlew :indispensable:refreshNameCorpora (maintainers only: needs sh,
+// git and network access; never part of a normal build).
+val nameCorporaDir = layout.buildDirectory.dir("nameCorpora")
+val nameCorpora = mapOf(
+    "boringssl" to Triple(
+        "https://github.com/google/boringssl.git",
+        "df4897da95e3951167c49fc6969b263fe42baad0",
+        listOf(
+            "fuzz/cert_corpus",
+            "fuzz/verify_name_match_fuzzer_corpus",
+            "fuzz/verify_name_match_normalizename_fuzzer_corpus",
+            "fuzz/verify_name_match_verifynameinsubtree_fuzzer_corpus",
+            "pki/testdata/verify_name_match_unittest/names",
+            "LICENSE",
+        )
+    ),
+    "openssl-fuzz-corpora" to Triple(
+        "https://github.com/openssl/fuzz-corpora.git",
+        "9f780c2b4b8e96cdcf17792f3d6ade354cccb04a",
+        listOf("x509", "LICENSE.txt")
+    ),
+)
+val fetchNameCorpora by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Fetches the pinned name-matching corpora into build/nameCorpora (needs sh and git)."
+    val target = nameCorporaDir.get().asFile
+    outputs.dir(target)
+    val script = nameCorpora.entries.joinToString("\n") { (name, spec) ->
+        val (url, sha, paths) = spec
+        """
+        set -e
+        d="${target.absolutePath}/$name"
+        rm -rf "${'$'}d" && mkdir -p "${'$'}d" && cd "${'$'}d"
+        git init -q
+        git remote add origin $url
+        git sparse-checkout set --no-cone ${paths.joinToString(" ") { "/$it" }}
+        git fetch -q --depth 1 --filter=blob:none origin $sha
+        git checkout -q FETCH_HEAD
+        rm -rf .git
+        """.trimIndent()
+    }
+    commandLine("sh", "-c", script)
+}
+val refreshNameCorpora by tasks.registering(Tar::class) {
+    group = "verification"
+    description = "Re-fetches the pinned name-matching corpora and vendors them as a tarball into the jvmTest resources."
+    dependsOn(fetchNameCorpora)
+    from(nameCorporaDir)
+    destinationDirectory = layout.projectDirectory.dir("src/jvmTest/resources/nameCorpora")
+    // One gzip stream compresses the ~1100 small inputs about four times better than per-entry zip deflate.
+    archiveFileName = "corpora.tar.gz"
+    compression = Compression.GZIP
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
+}
+tasks.withType<Test>().configureEach {
+    systemProperty("signum.nameReport", layout.buildDirectory.dir("reports/nameMatching").get().asFile.absolutePath)
+}
