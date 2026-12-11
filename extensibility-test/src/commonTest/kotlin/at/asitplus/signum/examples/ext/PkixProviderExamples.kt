@@ -162,7 +162,7 @@ val PkixProviderExamples by matrixSuite(matrixConfig { execution = ExecutionMode
                 .contains(BadgeNumber("A-123")) shouldBe true
         }
         "encodes to its string alias" {
-            Name.fromString("CN=Alice,BADGE=A-123").toRfc2253String() shouldBe "CN=Alice,BADGE=A-123"
+            Name.fromString("CN=Alice,BADGE=A-123").toString() shouldBe "CN=Alice,BADGE=A-123"
         }
     }
 

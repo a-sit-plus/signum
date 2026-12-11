@@ -1019,7 +1019,7 @@ and `AttributeTypeAndValueAsn1Provider` for the ASN.1 form:
 2. It survives the DER round trip.
 
 `AttributeTypeAndValue.oidForName` normalizes input names to upper case, and `nameForOid` resolves a canonical name
-for RFC 2253 output. `decoderFor` returns a constructor for a supported OID, or `null`. The constructor runs inside
+for RFC 4514 output. `decoderFor` returns a constructor for a supported OID, or `null`. The constructor runs inside
 provider dispatch, so a deliberate decline lets lower-priority providers try the same input. The ASN.1 text adapter
 uses the same service, so each provider can decline an OID before its payload is read.
 

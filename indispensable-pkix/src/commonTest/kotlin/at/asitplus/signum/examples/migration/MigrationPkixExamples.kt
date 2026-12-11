@@ -118,7 +118,7 @@ val MigrationPkixExamples by matrixSuite(matrixConfig { execution = ExecutionMod
             // --8<-- [end:migration-names]
             commonName.text shouldBe "Example Issuing CA"
         }
-        "equals the name parsed from its RFC 2253 string" {
+        "equals the name parsed from its RFC 4514 string" {
             issuingCaName() shouldBe Name.fromString("CN=Example Issuing CA,O=Example PKI,C=AT")
         }
     }

@@ -74,7 +74,7 @@ val AlternativeNamesTest by matrixSuite {
         decoded.generalNames.tags() shouldBe listOf(
             X509GeneralName.Tags.dnsName, X509GeneralName.Tags.registeredID, X509GeneralName.Tags.directoryName,
         ).map { it.tagValue }
-        (decoded.generalNames[2] as DirectoryName).name.toRfc2253String() shouldBe "CN=Directory"
+        (decoded.generalNames[2] as DirectoryName).name.toString() shouldBe "CN=Directory"
         decoded.let { it.asn1.toDer() } shouldBe encoded
     }
 

@@ -14,11 +14,13 @@ testballoon = "1.2.0"
 serialization = "1.13.0"
 cidre = "0.4.0"
 urikmp = "0.0.21"
-awesn1 = "0.10.1"
+awesn1 = "0.11.0"
 modulator = "0.1.0"
 # test-only: remote-provider harness in extensibility-test
 ktor = "3.6.1"
 kmmresult = "2.0.0"
+# test-only: RFC 4518 (LDAP StringPrep) oracle for name matching
+icu4j = "79.1"
 
 [libraries]
 bignum = { group = "com.ionspin.kotlin", name = "bignum", version.ref = "bignum" }
@@ -33,6 +35,7 @@ awesn1-oids = {module = "at.asitplus.awesn1:oids", version.ref= "awesn1"}
 awesn1-io = {module = "at.asitplus.awesn1:kxs-io", version.ref= "awesn1"}
 cidre = { module = "at.asitplus:cidre", version.ref = "cidre"}
 urikmp = {module = "com.eygraber:uri-kmp", version.ref = "urikmp"}
+icu4j = { module = "com.ibm.icu:icu4j", version.ref = "icu4j" }
 
 #for build logic conventions plugin, as it needs the artefact, not the plugin ID
 agp = { module = "com.android.tools.build:gradle", version.ref = "agp" }

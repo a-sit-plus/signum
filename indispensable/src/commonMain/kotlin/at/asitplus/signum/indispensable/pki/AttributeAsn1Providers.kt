@@ -1,6 +1,8 @@
 package at.asitplus.signum.indispensable.pki
 
 import at.asitplus.awesn1.Asn1Element
+import at.asitplus.awesn1.Asn1Exception
+import at.asitplus.catchingUnwrapped
 import at.asitplus.awesn1.Asn1String
 import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.awesn1.crypto.pki.Pkcs10CsrAttribute
@@ -38,7 +40,8 @@ internal fun decodeAsn1Attribute(source: X500AttributeTypeAndValue): AttributeTy
 
 /**
  * [AttributeTypeAndValueAsn1Provider] for text-valued attributes. Returns `null` for OIDs it does not handle; a
- * handled OID with an unreadable string throws.
+ * handled OID whose value has no well-defined text (see [directoryStringText]) throws, so that the attribute stays
+ * opaque and compares by its exact encoding.
  */
 @OptIn(SignumInternals::class)
 object AttributeAsn1Provider : AttributeTypeAndValueAsn1Provider {
@@ -47,7 +50,9 @@ object AttributeAsn1Provider : AttributeTypeAndValueAsn1Provider {
 
     fun decodeFromAsn1(oid: ObjectIdentifier, value: Asn1Element): AttributeTypeAndValue? {
         if (encoderFor(oid) == null) return null
-        return TextAttributeTypeAndValue(oid, Asn1String.decodeFromTlv(value.asPrimitive()).value)
+        val text = value.directoryStringText()
+            ?: throw Asn1Exception("The value of $oid has no well-defined text (${value.tag}); it is kept opaque")
+        return TextAttributeTypeAndValue(oid, text)
     }
 
     override fun encodeToAsn1(value: AttributeTypeAndValue): X500AttributeTypeAndValue? {
@@ -79,6 +84,27 @@ object AttributeAsn1Provider : AttributeTypeAndValueAsn1Provider {
         AttributeTypeAndValue.OID.generationQualifier,
         AttributeTypeAndValue.OID.userId -> { text -> Asn1String.UTF8(text) }
 
+        else -> null
+    }
+}
+
+/**
+ * The Unicode text of a character string value, or `null` if it has none that is well-defined.
+ *
+ * Text comes from the string types that carry Unicode (or a subset of it), and only if it decodes without loss:
+ * UTF8String, BMPString and UniversalString when awesn1 finds their encoding valid (well-formed UTF-8, UCS-2 and
+ * UCS-4 without surrogates), and PrintableString, IA5String, VisibleString and NumericString when they hold ASCII.
+ * Their narrower character sets are not enforced, since real certificates break them.
+ * Everything else has no well-defined text: TeletexString (whose T.61 semantics no implementation agrees on),
+ * GeneralString, GraphicString, VideotexString, non-string values, and invalid content. Such values are compared by
+ * their exact encoding, so that two different encodings can never compare equal through a lossy decoding.
+ */
+internal fun Asn1Element.directoryStringText(): String? {
+    val string = catchingUnwrapped { Asn1String.decodeFromTlv(asPrimitive()) }.getOrNull() ?: return null
+    return when (string) {
+        is Asn1String.UTF8, is Asn1String.BMP, is Asn1String.Universal -> string.takeIf { it.isValid == true }?.value
+        is Asn1String.Printable, is Asn1String.IA5, is Asn1String.Visible, is Asn1String.Numeric ->
+            string.takeIf { it.rawValue.all { byte -> byte >= 0 } }?.value
         else -> null
     }
 }

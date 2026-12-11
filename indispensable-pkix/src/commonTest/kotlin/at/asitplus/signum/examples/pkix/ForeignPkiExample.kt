@@ -18,7 +18,6 @@ import at.asitplus.signum.indispensable.pki.extn.SubjectKeyIdentifier
 import at.asitplus.signum.indispensable.pki.extn.UsageBit
 import at.asitplus.signum.indispensable.pki.findExtension
 import at.asitplus.signum.indispensable.pki.installPkix
-import at.asitplus.signum.indispensable.pki.toRfc2253String
 import at.asitplus.testballoon.matrix.ExecutionMode
 import at.asitplus.testballoon.matrix.matrixConfig
 import at.asitplus.testballoon.matrix.matrixSuite
@@ -60,7 +59,7 @@ val ForeignPkiExample by matrixSuite(matrixConfig { execution = ExecutionMode.Se
             val rootKeyId = root.findExtension<SubjectKeyIdentifier>()
 
         /* (3)! */ val subjectCommonName = leaf.tbsCertificate.subjectName.commonNames.single().text
-        /* (4)! */ val issuerName = leaf.tbsCertificate.issuerName.toRfc2253String()
+        /* (4)! */ val issuerName = leaf.tbsCertificate.issuerName.toString()
             // --8<-- [end:pkix-foreign-typed]
             keyUsage?.keyUsage shouldBe setOf(UsageBit.DIGITAL_SIGNATURE, UsageBit.DECIPHER_ONLY)
             authorityKey?.keyIdentifier?.toList() shouldBe listOf<Byte>(1, 2, 3, 4)
