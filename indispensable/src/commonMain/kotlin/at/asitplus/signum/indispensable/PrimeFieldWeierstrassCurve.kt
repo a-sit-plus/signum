@@ -137,6 +137,7 @@ interface PrimeFieldWeierstrassCurve : ECCurve {
          * @see tryNormalize */
         fun normalize(): Normalized {
             if (this is Normalized) return this
+            if (homZ == curve.coordinateCreator.ONE) return Normalized.unsafeFromXY(curve, homX, homY)
             if (this.isPointAtInfinity) throw IllegalStateException("Cannot normalize point at infinity")
             val zInv = homZ.inverse()
             return Normalized.unsafeFromXY(curve, homX * zInv, homY * zInv)

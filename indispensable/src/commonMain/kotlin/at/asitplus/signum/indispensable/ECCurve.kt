@@ -5,6 +5,8 @@ package at.asitplus.signum.indispensable
 import at.asitplus.awesn1.*
 import at.asitplus.signum.Signum
 import at.asitplus.signum.UnsupportedCryptoException
+import at.asitplus.signum.ecmath.PrimeFieldWeierstrassArithmetic
+import at.asitplus.signum.ecmath.RcbWeierstrassArithmetic
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.misc.BitLength
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
@@ -225,6 +227,15 @@ internal enum class BuiltInECCurve(
             SECP_521_R_1 -> true
         }
 
+    /** All built-in curves have `a = −3` and prime order, as [RcbWeierstrassArithmetic.AMinus3] requires. */
+    val builtInArithmetic: PrimeFieldWeierstrassArithmetic
+        get() =
+            when (this) {
+                SECP_256_R_1 -> RcbWeierstrassArithmetic.AMinus3
+                SECP_384_R_1 -> RcbWeierstrassArithmetic.AMinus3
+                SECP_521_R_1 -> RcbWeierstrassArithmetic.AMinus3
+            }
+
 }
 
 /** Whether the curve is one of Signum's built-in NIST presets. */
@@ -234,6 +245,15 @@ val ECCurve.isBuiltIn: Boolean
 @IgnorableReturnValue
 fun ECCurve.requireBuiltIn(): PrimeFieldWeierstrassCurve =
     this as? BuiltInECCurve ?: throw UnsupportedCryptoException("Unsupported built-in EC curve $name")
+
+/**
+ * The group arithmetic of this curve.
+ * @throws UnsupportedCryptoException for curves other than the built-in ones
+ */
+@PublishedApi
+internal val PrimeFieldWeierstrassCurve.arithmetic: PrimeFieldWeierstrassArithmetic
+    get() = (this as? BuiltInECCurve)?.builtInArithmetic
+        ?: throw UnsupportedCryptoException("No EC arithmetic for curve $name")
 
 /** A digest with output length near the built-in curve's coordinate length. */
 val ECCurve.nativeDigest get() = when {
