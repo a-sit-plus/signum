@@ -2,7 +2,6 @@ package at.asitplus.signum.indispensable.pki
 
 import at.asitplus.awesn1.Asn1Element
 import at.asitplus.awesn1.Asn1Exception
-import at.asitplus.awesn1.Asn1Primitive
 import at.asitplus.catchingUnwrapped
 import at.asitplus.awesn1.Asn1String
 import at.asitplus.awesn1.ObjectIdentifier
@@ -89,61 +88,23 @@ object AttributeAsn1Provider : AttributeTypeAndValueAsn1Provider {
     }
 }
 
-private inline fun ByteArray.asciiIf(allowed: (Char) -> Boolean): String? {
-    val chars = CharArray(size)
-    for (i in indices) {
-        val c = (this[i].toInt() and 0xFF).toChar()
-        if (!allowed(c)) return null
-        chars[i] = c
-    }
-    return chars.concatToString()
-}
-
 /**
  * The Unicode text of a character string value, or `null` if it has none that is well-defined.
  *
  * Text comes from the string types that carry Unicode (or a subset of it), and only if it decodes without loss:
- * PrintableString, IA5String, VisibleString and NumericString hold ASCII (their narrower character sets are not
- * enforced, since real certificates break them), UTF8String is well-formed UTF-8, BMPString is UCS-2 without
- * surrogates, and UniversalString is UCS-4 without surrogates.
+ * UTF8String, BMPString and UniversalString when awesn1 finds their encoding valid (well-formed UTF-8, UCS-2 and
+ * UCS-4 without surrogates), and PrintableString, IA5String, VisibleString and NumericString when they hold ASCII.
+ * Their narrower character sets are not enforced, since real certificates break them.
  * Everything else has no well-defined text: TeletexString (whose T.61 semantics no implementation agrees on),
  * GeneralString, GraphicString, VideotexString, non-string values, and invalid content. Such values are compared by
  * their exact encoding, so that two different encodings can never compare equal through a lossy decoding.
  */
 internal fun Asn1Element.directoryStringText(): String? {
-    val content = (this as? Asn1Primitive)?.content ?: return null
-    return when (tag) {
-        Asn1Element.Tag.STRING_UTF8 -> catchingUnwrapped { content.decodeToString(throwOnInvalidSequence = true) }.getOrNull()
-        // Real certificates put characters like '*', '@' and '_' into PrintableString. ASCII decodes without loss, so
-        // the character set of the four ASCII types is not enforced; bytes above 0x7F have no defined meaning there.
-        Asn1Element.Tag.STRING_PRINTABLE,
-        Asn1Element.Tag.STRING_IA5,
-        Asn1Element.Tag.STRING_VISIBLE,
-        Asn1Element.Tag.STRING_NUMERIC -> content.asciiIf { it.code < 0x80 }
-        Asn1Element.Tag.STRING_BMP -> {
-            if (content.size % 2 != 0) return null
-            val chars = CharArray(content.size / 2) { i ->
-                (((content[2 * i].toInt() and 0xFF) shl 8) or (content[2 * i + 1].toInt() and 0xFF)).toChar()
-            }
-            if (chars.any { it.isSurrogate() }) null else chars.concatToString()
-        }
-        Asn1Element.Tag.STRING_UNIVERSAL -> {
-            if (content.size % 4 != 0) return null
-            buildString {
-                for (i in content.indices step 4) {
-                    val cp = (0 until 4).fold(0L) { acc, k -> (acc shl 8) or (content[i + k].toLong() and 0xFF) }
-                    when {
-                        cp > 0x10FFFF || cp in 0xD800..0xDFFF -> return null
-                        cp >= 0x10000 -> {
-                            val v = (cp - 0x10000).toInt()
-                            append((0xD800 + (v shr 10)).toChar())
-                            append((0xDC00 + (v and 0x3FF)).toChar())
-                        }
-                        else -> append(cp.toInt().toChar())
-                    }
-                }
-            }
-        }
+    val string = catchingUnwrapped { Asn1String.decodeFromTlv(asPrimitive()) }.getOrNull() ?: return null
+    return when (string) {
+        is Asn1String.UTF8, is Asn1String.BMP, is Asn1String.Universal -> string.takeIf { it.isValid == true }?.value
+        is Asn1String.Printable, is Asn1String.IA5, is Asn1String.Visible, is Asn1String.Numeric ->
+            string.takeIf { it.rawValue.all { byte -> byte >= 0 } }?.value
         else -> null
     }
 }
