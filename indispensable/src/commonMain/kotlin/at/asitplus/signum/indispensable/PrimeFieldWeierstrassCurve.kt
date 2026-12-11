@@ -18,7 +18,7 @@ import kotlin.jvm.JvmSynthetic
  * coordinate length and be smaller than the field modulus; anything else is rejected rather than reduced, so that one
  * point has one accepted encoding and oversized input never reaches bignum arithmetic.
  */
-private fun boundedCoordinate(curve: ShortWeierstrassCurve, coordinate: ByteArray, name: String): BigInteger {
+private fun boundedCoordinate(curve: PrimeFieldWeierstrassCurve, coordinate: ByteArray, name: String): BigInteger {
     val coordinateBytes = curve.coordinateLength.bytes.toInt()
     require(coordinate.size <= 2 * coordinateBytes) {
         "EC $name coordinate is ${coordinate.size} bytes long, expected at most $coordinateBytes bytes"
@@ -36,7 +36,7 @@ private fun boundedCoordinate(curve: ShortWeierstrassCurve, coordinate: ByteArra
  * Domain parameters for a short-Weierstrass curve `E: y² = x³ + ax + b` over the prime field with p = [modulus],
  * with a [generator] of prime order [order].
  */
-interface ShortWeierstrassCurve : ECCurve {
+interface PrimeFieldWeierstrassCurve : ECCurve {
     val modulus: BigInteger
     val a: ModularBigInteger
     val b: ModularBigInteger
@@ -46,7 +46,7 @@ interface ShortWeierstrassCurve : ECCurve {
     val scalarCreator: BigNumber.Creator<ModularBigInteger>
 
     val IDENTITY: Point
-        get() = with(coordinateCreator) { Point.General.unsafeFromXYZ(this@ShortWeierstrassCurve, ZERO, ONE, ZERO) }
+        get() = with(coordinateCreator) { Point.General.unsafeFromXYZ(this@PrimeFieldWeierstrassCurve, ZERO, ONE, ZERO) }
     val coordinateLength: BitLength get() = BitLength.of(modulus)
 
     /**
@@ -64,7 +64,7 @@ interface ShortWeierstrassCurve : ECCurve {
      */
     sealed class Point private constructor(
         /** the curve on which this point lies */
-        val curve: ShortWeierstrassCurve,
+        val curve: PrimeFieldWeierstrassCurve,
         /**
          * homogeneous X coordinate of point (X : Y : Z)
          * @see normalize
@@ -83,24 +83,24 @@ interface ShortWeierstrassCurve : ECCurve {
     ) {
 
         class General private constructor(
-            c: ShortWeierstrassCurve, hX: ModularBigInteger, hY: ModularBigInteger, hZ: ModularBigInteger
+            c: PrimeFieldWeierstrassCurve, hX: ModularBigInteger, hY: ModularBigInteger, hZ: ModularBigInteger
         ) : Point(c, hX, hY, hZ) {
             companion object {
                 /**
                  * Constructs a point without any validation. The caller must guarantee that (x : y : z) lies on [c]
                  * and in its prime-order subgroup (or is the point at infinity, z = 0), with coordinates modulo
-                 * [ShortWeierstrassCurve.modulus].
+                 * [PrimeFieldWeierstrassCurve.modulus].
                  */
                 @PublishedApi
                 @JvmSynthetic
-                internal fun unsafeFromXYZ(c: ShortWeierstrassCurve, x: ModularBigInteger, y: ModularBigInteger, z: ModularBigInteger) =
+                internal fun unsafeFromXYZ(c: PrimeFieldWeierstrassCurve, x: ModularBigInteger, y: ModularBigInteger, z: ModularBigInteger) =
                     General(c, x, y, z)
             }
         }
 
         /** normalized elliptic curve point (Z = 1). cannot be the point at infinity. */
         class Normalized private constructor(
-            curve: ShortWeierstrassCurve,
+            curve: PrimeFieldWeierstrassCurve,
             x: ModularBigInteger,
             y: ModularBigInteger
         ) : Point(curve, x, y, curve.coordinateCreator.ONE) {
@@ -119,11 +119,11 @@ interface ShortWeierstrassCurve : ECCurve {
             companion object {
                 /**
                  * Constructs a normalized point without any validation. The caller must guarantee that (x, y) lies on
-                 * [curve] and in its prime-order subgroup, with coordinates modulo [ShortWeierstrassCurve.modulus].
+                 * [curve] and in its prime-order subgroup, with coordinates modulo [PrimeFieldWeierstrassCurve.modulus].
                  */
                 @PublishedApi
                 @JvmSynthetic
-                internal fun unsafeFromXY(curve: ShortWeierstrassCurve, x: ModularBigInteger, y: ModularBigInteger) =
+                internal fun unsafeFromXY(curve: PrimeFieldWeierstrassCurve, x: ModularBigInteger, y: ModularBigInteger) =
                     Normalized(curve, x, y)
             }
         }
@@ -167,7 +167,7 @@ interface ShortWeierstrassCurve : ECCurve {
         inline fun tryNormalize() = if (!this.isPointAtInfinity) normalize() else null
 
         companion object {
-            private fun requireInSubgroup(curve: ShortWeierstrassCurve, x: ModularBigInteger, y: ModularBigInteger) {
+            private fun requireInSubgroup(curve: PrimeFieldWeierstrassCurve, x: ModularBigInteger, y: ModularBigInteger) {
                 require(x.modulus == curve.modulus && y.modulus == curve.modulus)
                     { "Point coordinates are not elements of the field of $curve" }
                 require((x.pow(3) + (curve.a * x) + curve.b) == y.pow(2))
@@ -176,7 +176,7 @@ interface ShortWeierstrassCurve : ECCurve {
                     { "Point (x=${x.toString(16)}, y=${y.toString(16)}) is not in the prime-order subgroup of $curve" }
             }
 
-            fun fromXY(curve: ShortWeierstrassCurve, x: ModularBigInteger, y: ModularBigInteger): Normalized {
+            fun fromXY(curve: PrimeFieldWeierstrassCurve, x: ModularBigInteger, y: ModularBigInteger): Normalized {
                 requireInSubgroup(curve, x, y)
                 return Normalized.unsafeFromXY(curve, x, y)
             }
@@ -187,7 +187,7 @@ interface ShortWeierstrassCurve : ECCurve {
              * which reject out-of-range coordinates instead of reducing them.
              * @throws IllegalArgumentException if the point is not on [curve] or not in its prime-order subgroup
              */
-            fun fromXY(curve: ShortWeierstrassCurve, x: BigInteger, y: BigInteger): Normalized {
+            fun fromXY(curve: PrimeFieldWeierstrassCurve, x: BigInteger, y: BigInteger): Normalized {
                 val x = curve.coordinateCreator.fromBigInteger(x)
                 val y = curve.coordinateCreator.fromBigInteger(y)
                 requireInSubgroup(curve, x, y)
@@ -201,7 +201,7 @@ interface ShortWeierstrassCurve : ECCurve {
              * @throws IllegalArgumentException if a coordinate is too long or out of range, or the point is not on [curve]
              *   or not in its prime-order subgroup
              */
-            fun fromUncompressed(curve: ShortWeierstrassCurve, x: ByteArray, y: ByteArray): Normalized {
+            fun fromUncompressed(curve: PrimeFieldWeierstrassCurve, x: ByteArray, y: ByteArray): Normalized {
                 val x = boundedCoordinate(curve, x, "x")
                 val y = boundedCoordinate(curve, y, "y")
                 return fromXY(curve, x, y)
@@ -214,14 +214,14 @@ interface ShortWeierstrassCurve : ECCurve {
              * @throws IllegalArgumentException if [x] is too long or out of range, no point on [curve] has it, or that
              *   point is not in its prime-order subgroup
              */
-            fun fromCompressed(curve: ShortWeierstrassCurve, x: ByteArray, root: Sign): Normalized {
+            fun fromCompressed(curve: PrimeFieldWeierstrassCurve, x: ByteArray, root: Sign): Normalized {
                 val x = curve.coordinateCreator.fromBigInteger(boundedCoordinate(curve, x, "x"))
                 val y = decompressY(curve, x, root)
                 requireInSubgroup(curve, x, y)
                 return Normalized.unsafeFromXY(curve, x, y)
             }
 
-            fun fromCompressed(curve: ShortWeierstrassCurve, x: ByteArray, usePositiveY: Boolean) =
+            fun fromCompressed(curve: PrimeFieldWeierstrassCurve, x: ByteArray, usePositiveY: Boolean) =
                 fromCompressed(curve, x, if (usePositiveY) Sign.POSITIVE else Sign.NEGATIVE)
         }
     }

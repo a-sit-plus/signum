@@ -10,7 +10,7 @@ import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.VerifierConfiguration
 import at.asitplus.signum.indispensable.Asn1PublicKeyFormatProvider
 import at.asitplus.signum.indispensable.PublicKey
-import at.asitplus.signum.indispensable.ShortWeierstrassCurve
+import at.asitplus.signum.indispensable.PrimeFieldWeierstrassCurve
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.digest.Digest
@@ -63,7 +63,7 @@ import java.util.Date
         override val name: String,
         override val oid: ObjectIdentifier,
     /* (2)! */ val parameters: X9ECParameters,
-    ) : ShortWeierstrassCurve {
+    ) : PrimeFieldWeierstrassCurve {
     /* (3)! */ init {
             require(ECAlgorithms.isFpCurve(parameters.curve)) { "$name is not a curve over a prime field" }
         }
@@ -79,7 +79,7 @@ import java.util.Date
             parameters.curve.createPoint(x.residue.toJavaBigInteger(), y.residue.toJavaBigInteger()).isValid
     /* (5)! */ override val generator by lazy {
             val g = parameters.g.normalize()
-            ShortWeierstrassCurve.Point.fromXY(this, g.affineXCoord.toBigInteger().toSignum(), g.affineYCoord.toBigInteger().toSignum())
+            PrimeFieldWeierstrassCurve.Point.fromXY(this, g.affineXCoord.toBigInteger().toSignum(), g.affineYCoord.toBigInteger().toSignum())
         }
 
         override fun toString() = name
@@ -207,7 +207,7 @@ val BrainpoolCertificateExample by matrixSuite(matrixConfig { execution = Execut
         }
         "rejects a point of order 3, which lies on the curve but outside the prime-order subgroup" {
             shouldThrow<IllegalArgumentException> {
-                ShortWeierstrassCurve.Point.fromXY(curve, BigInteger.ZERO, BigInteger.TWO)
+                PrimeFieldWeierstrassCurve.Point.fromXY(curve, BigInteger.ZERO, BigInteger.TWO)
             }
         }
     }

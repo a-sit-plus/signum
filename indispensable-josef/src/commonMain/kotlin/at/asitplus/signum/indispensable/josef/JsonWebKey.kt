@@ -2,7 +2,7 @@
 
 package at.asitplus.signum.indispensable.josef
 
-import at.asitplus.signum.indispensable.ShortWeierstrassCurve
+import at.asitplus.signum.indispensable.PrimeFieldWeierstrassCurve
 import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.ECCurve
@@ -346,7 +346,7 @@ data class JsonWebKey(
         when (type) {
             JwkType.EC -> {
                 val curve = requireNotNull(curve) { "An EC key requires crv" }
-                val length = catchingUnwrapped { (curve.toEcCurve() as? ShortWeierstrassCurve)?.coordinateLength?.bytes?.toInt() }
+                val length = catchingUnwrapped { (curve.toEcCurve() as? PrimeFieldWeierstrassCurve)?.coordinateLength?.bytes?.toInt() }
                     .getOrNull()
                 JsonWebKey(
                     type = JwkType.EC,

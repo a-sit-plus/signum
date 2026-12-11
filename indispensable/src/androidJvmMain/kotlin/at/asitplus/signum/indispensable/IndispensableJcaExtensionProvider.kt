@@ -53,7 +53,7 @@ private fun sigGetInstance(alg: String, provider: JCAProviderRef): JCASignature 
 
 /** This provides semantics-aware operations for types supported by Indispensable */
 object IndispensableJcaExtensionProvider : JcaMappingProvider {
-    override fun curveForJcaName(name: String): ShortWeierstrassCurve? =
+    override fun curveForJcaName(name: String): PrimeFieldWeierstrassCurve? =
         BuiltInECCurve.entries.find { jcaNameForCurve(it) == name }
 
     override fun jcaNameForCurve(curve: ECCurve): String? = when {

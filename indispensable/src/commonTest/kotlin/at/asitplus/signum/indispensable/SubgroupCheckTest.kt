@@ -12,7 +12,7 @@ import io.kotest.matchers.shouldBe
  * BLS12-381 G1 (`y² = x³ + 4`), a short-Weierstrass curve with cofactor h ≈ 2¹²⁶.
  * Parameters from https://std.neuromancer.sk/bls/BLS12-381.
  */
-private object Bls12381G1 : ShortWeierstrassCurve {
+private object Bls12381G1 : PrimeFieldWeierstrassCurve {
     override val name = "BLS12-381 G1"
 
     /** Made-up OID from a private test arc: BLS12-381 has no standardized OID. */
@@ -33,7 +33,7 @@ private object Bls12381G1 : ShortWeierstrassCurve {
     val gy = coordinateCreator.parseString(
         "08b3f481e3aaa0f1a09e30ed741d8ae4fcf5e095d5d00af600db18cb2c04b3edd03cc744a2888ae40caa232946c5e7e1", 16
     )
-    override val generator by lazy { ShortWeierstrassCurve.Point.fromXY(this, gx, gy) }
+    override val generator by lazy { PrimeFieldWeierstrassCurve.Point.fromXY(this, gx, gy) }
 
     /** `order · (x, y) == O`, in affine arithmetic, since Signum's arithmetic supports the built-in curves only. */
     override fun isInSubgroupAssumingOnCurve(x: ModularBigInteger, y: ModularBigInteger) =
@@ -79,11 +79,11 @@ val SubgroupCheckTest by matrixSuite {
         val offCurveY = g.y + 1
 
         "generator coordinates construct a point" {
-            shouldNotThrowAny { ShortWeierstrassCurve.Point.fromXY(curve, g.x, g.y) }
+            shouldNotThrowAny { PrimeFieldWeierstrassCurve.Point.fromXY(curve, g.x, g.y) }
         }
         "points off the curve are rejected by fromXY, although the subgroup check alone accepts them" {
             curve.isInSubgroupAssumingOnCurve(g.x, offCurveY) shouldBe true
-            shouldThrow<IllegalArgumentException> { ShortWeierstrassCurve.Point.fromXY(curve, g.x, offCurveY) }
+            shouldThrow<IllegalArgumentException> { PrimeFieldWeierstrassCurve.Point.fromXY(curve, g.x, offCurveY) }
         }
     }
 
@@ -94,7 +94,7 @@ val SubgroupCheckTest by matrixSuite {
         val y = foreign.fromBigInteger(curve.generator.y.toBigInteger())
 
         "are rejected by fromXY" {
-            shouldThrow<IllegalArgumentException> { ShortWeierstrassCurve.Point.fromXY(curve, x, y) }
+            shouldThrow<IllegalArgumentException> { PrimeFieldWeierstrassCurve.Point.fromXY(curve, x, y) }
         }
     }
 
@@ -112,11 +112,11 @@ val SubgroupCheckTest by matrixSuite {
             curve.isInSubgroupAssumingOnCurve(outsider.x, outsider.y) shouldBe false
         }
         "a point of order 3 is rejected by fromXY" {
-            shouldThrow<IllegalArgumentException> { ShortWeierstrassCurve.Point.fromXY(curve, outsider.x, outsider.y) }
+            shouldThrow<IllegalArgumentException> { PrimeFieldWeierstrassCurve.Point.fromXY(curve, outsider.x, outsider.y) }
         }
         "a point of order 3 is rejected by fromUncompressed" {
             shouldThrow<IllegalArgumentException> {
-                ShortWeierstrassCurve.Point.fromUncompressed(curve, outsider.x.toByteArray(), outsider.y.toByteArray())
+                PrimeFieldWeierstrassCurve.Point.fromUncompressed(curve, outsider.x.toByteArray(), outsider.y.toByteArray())
             }
         }
     }

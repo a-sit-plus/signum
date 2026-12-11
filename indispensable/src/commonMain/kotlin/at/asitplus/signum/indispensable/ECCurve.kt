@@ -35,9 +35,9 @@ interface ECCurve : Identifiable {
         // Getters, not stored fields: on the JVM, initializing BuiltInECCurve first initializes its superinterface
         // ECCurve (it has default methods), which constructs this companion while BuiltInECCurve's constants are
         // still null. A stored field would capture that null for the rest of the process.
-        val SECP_256_R_1: ShortWeierstrassCurve get() = BuiltInECCurve.SECP_256_R_1
-        val SECP_384_R_1: ShortWeierstrassCurve get() = BuiltInECCurve.SECP_384_R_1
-        val SECP_521_R_1: ShortWeierstrassCurve get() = BuiltInECCurve.SECP_521_R_1
+        val SECP_256_R_1: PrimeFieldWeierstrassCurve get() = BuiltInECCurve.SECP_256_R_1
+        val SECP_384_R_1: PrimeFieldWeierstrassCurve get() = BuiltInECCurve.SECP_384_R_1
+        val SECP_521_R_1: PrimeFieldWeierstrassCurve get() = BuiltInECCurve.SECP_521_R_1
 
         init {
             Signum.installIndispensable()
@@ -47,7 +47,7 @@ interface ECCurve : Identifiable {
 
 internal enum class BuiltInECCurve(
     override val oid: ObjectIdentifier,
-) : ShortWeierstrassCurve {
+) : PrimeFieldWeierstrassCurve {
     /** NIST curve [secp256r1](https://neuromancer.sk/std/nist/P-256) */
     SECP_256_R_1(KnownOIDs.prime256v1),
 
@@ -57,7 +57,7 @@ internal enum class BuiltInECCurve(
     /** NIST curve [secp521r1](https://neuromancer.sk/std/nist/P-521) */
     SECP_521_R_1(KnownOIDs.secp521r1);
 
-    override val IDENTITY: ShortWeierstrassCurve.Point by lazy { super.IDENTITY }
+    override val IDENTITY: PrimeFieldWeierstrassCurve.Point by lazy { super.IDENTITY }
 
     /** the number of bits/bytes needed to store scalar multipliers (such as private keys) in unsigned form */
     override val scalarLength get() = BitLength.of(order)
@@ -161,7 +161,7 @@ internal enum class BuiltInECCurve(
      * G: Generator of cyclic curve subgroup
      * See https://www.secg.org/sec2-v2.pdf
      */
-    override val generator: ShortWeierstrassCurve.Point.Normalized by lazy {
+    override val generator: PrimeFieldWeierstrassCurve.Point.Normalized by lazy {
         when (this) {
             SECP_256_R_1 ->
                 "04 6B17D1F2 E12C4247 F8BCE6E5 63A440F2 77037D81 2DEB33A0" +
@@ -232,7 +232,7 @@ val ECCurve.isBuiltIn: Boolean
     get() = this is BuiltInECCurve
 
 @IgnorableReturnValue
-fun ECCurve.requireBuiltIn(): ShortWeierstrassCurve =
+fun ECCurve.requireBuiltIn(): PrimeFieldWeierstrassCurve =
     this as? BuiltInECCurve ?: throw UnsupportedCryptoException("Unsupported built-in EC curve $name")
 
 /** A digest with output length near the built-in curve's coordinate length. */
@@ -271,7 +271,7 @@ val ECCurve.iosEncodedPrivateKeyLength: Int
  * Returns the curve associated with a public key exported from iOS based on the length of the key material
  * This is handy, because Apple does not encode curve identifiers, but implies them based on the length of the key
  */
-fun ECCurve.Companion.fromIosEncodedPublicKeyLength(length: Int): ShortWeierstrassCurve? =
+fun ECCurve.Companion.fromIosEncodedPublicKeyLength(length: Int): PrimeFieldWeierstrassCurve? =
     /** apple does not encode the curve identifier, but it is implied as one of the ios supported curves */
     BuiltInECCurve.entries.find { curve -> curve.iosEncodedPublicKeyLength == length }
 
@@ -279,6 +279,6 @@ fun ECCurve.Companion.fromIosEncodedPublicKeyLength(length: Int): ShortWeierstra
  * Returns the curve associated with a public key exported from iOS based on the length of the key material
  * This is handy, because Apple does not encode curve identifiers, but implies them based on the length of the key
  */
-fun ECCurve.Companion.fromIosEncodedPrivateKeyLength(length: Int): ShortWeierstrassCurve? =
+fun ECCurve.Companion.fromIosEncodedPrivateKeyLength(length: Int): PrimeFieldWeierstrassCurve? =
     /** apple does not encode the curve identifier, but it is implied as one of the ios supported curves */
     BuiltInECCurve.entries.find { curve -> curve.iosEncodedPrivateKeyLength == length }

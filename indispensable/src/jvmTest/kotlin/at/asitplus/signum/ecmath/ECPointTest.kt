@@ -2,7 +2,7 @@ package at.asitplus.signum.indispensable.ecmath
 
 import at.asitplus.signum.builtInCurves
 import at.asitplus.signum.indispensable.ECCurve
-import at.asitplus.signum.indispensable.ShortWeierstrassCurve.Point
+import at.asitplus.signum.indispensable.PrimeFieldWeierstrassCurve.Point
 import com.ionspin.kotlin.bignum.integer.Sign
 import com.ionspin.kotlin.bignum.modular.ModularBigInteger
 import io.kotest.assertions.throwables.shouldNotThrowAny

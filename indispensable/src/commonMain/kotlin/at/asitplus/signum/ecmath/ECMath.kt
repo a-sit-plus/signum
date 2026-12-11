@@ -1,6 +1,6 @@
 package at.asitplus.signum.ecmath
 
-import at.asitplus.signum.indispensable.ShortWeierstrassCurve.Point
+import at.asitplus.signum.indispensable.PrimeFieldWeierstrassCurve.Point
 import at.asitplus.signum.indispensable.requireBuiltIn
 import com.ionspin.kotlin.bignum.integer.BigInteger
 import com.ionspin.kotlin.bignum.modular.ModularBigInteger
