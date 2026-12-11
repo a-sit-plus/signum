@@ -16,7 +16,7 @@ abstract class CaseFoldingSources : ValueSource<File, CaseFoldingSources.Paramet
         val directory = parameters.sourceDirectory.get().asFile
         val output = directory.resolve("at/asitplus/signum/indispensable/pki/CaseFoldingMap.kt")
         val source = buildString {
-            appendLine("// Generated from Unicode 17.0.0 CaseFolding.txt. See CaseFolding.LICENSE.txt.")
+            appendLine("// Generated from Unicode 17.0.0 CaseFolding.txt. See Unicode.LICENSE.txt.")
             appendLine("package at.asitplus.signum.indispensable.pki")
             appendLine()
             appendLine("internal object CaseFoldingMap {")
@@ -54,9 +54,129 @@ abstract class CaseFoldingSources : ValueSource<File, CaseFoldingSources.Paramet
     }
 }
 
+/**
+ * Generates the normalization and character-property tables of RFC 4518 string preparation (`UnicodeTables.kt`)
+ * from UnicodeData.txt and CompositionExclusions.txt. The tables are compact strings, parsed lazily at runtime:
+ * a JVM method or string constant could not hold them as Kotlin literals.
+ */
+abstract class UnicodeTableSources : ValueSource<File, UnicodeTableSources.Parameters> {
+    interface Parameters : ValueSourceParameters {
+        val unicodeData: RegularFileProperty
+        val compositionExclusions: RegularFileProperty
+        val sourceDirectory: DirectoryProperty
+    }
+
+    private class Entry(val category: String, val combiningClass: Int, val compatibility: Boolean, val decomposition: List<Int>?)
+
+    override fun obtain(): File {
+        val entries = HashMap<Int, Entry>()
+        val categoryRanges = mutableListOf<Triple<Int, Int, String>>()
+        var rangeStart = -1
+        for (line in parameters.unicodeData.get().asFile.readLines()) {
+            if (line.isBlank()) continue
+            val fields = line.split(';')
+            val cp = fields[0].toInt(16)
+            when {
+                fields[1].endsWith(", First>") -> rangeStart = cp
+                fields[1].endsWith(", Last>") -> categoryRanges += Triple(rangeStart, cp, fields[2])
+                else -> {
+                    val mapping = fields[5]
+                    entries[cp] = Entry(
+                        category = fields[2],
+                        combiningClass = fields[3].toInt(),
+                        compatibility = mapping.startsWith("<"),
+                        decomposition = mapping.substringAfter("> ").takeIf { mapping.isNotEmpty() }?.split(' ')?.map { it.toInt(16) },
+                    )
+                }
+            }
+        }
+        val excluded = parameters.compositionExclusions.get().asFile.readLines()
+            .map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }.map { it.toInt(16) }.toSet()
+
+        fun combiningClass(cp: Int) = entries[cp]?.combiningClass ?: 0
+        fun decompose(cp: Int, out: MutableList<Int>) {
+            val decomposition = entries[cp]?.decomposition
+            if (decomposition == null) out += cp else decomposition.forEach { decompose(it, out) }
+        }
+        fun hex(cp: Int) = cp.toString(16)
+        fun ranges(codePoints: Collection<Int>): List<String> {
+            val sorted = codePoints.sorted()
+            val result = mutableListOf<String>()
+            var i = 0
+            while (i < sorted.size) {
+                var j = i
+                while (j + 1 < sorted.size && sorted[j + 1] == sorted[j] + 1) j++
+                result += if (i == j) hex(sorted[i]) else "${hex(sorted[i])}-${hex(sorted[j])}"
+                i = j + 1
+            }
+            return result
+        }
+        fun rangesWhere(predicate: (String) -> Boolean): List<String> =
+            ranges(entries.filterValues { predicate(it.category) }.keys) +
+                categoryRanges.filter { predicate(it.third) }.map { "${hex(it.first)}-${hex(it.second)}" }
+
+        // Full compatibility decompositions (NFKD of a single code point, before canonical ordering).
+        val decompositions = entries.filterValues { it.decomposition != null }.keys.sorted().map { cp ->
+            "${hex(cp)}:" + buildList { decompose(cp, this) }.joinToString(" ", transform = ::hex)
+        }
+        // Primary composites: canonical pairs, minus the full composition exclusions (the exclusions file,
+        // singletons, and decompositions of or into non-starters).
+        val compositions = entries.filter { (cp, e) ->
+            !e.compatibility && e.decomposition?.size == 2 && cp !in excluded &&
+                e.combiningClass == 0 && combiningClass(e.decomposition[0]) == 0
+        }.keys.sorted().map { cp -> entries.getValue(cp).decomposition!!.joinToString(" ", transform = ::hex) + " " + hex(cp) }
+        val combiningClasses = entries.filterValues { it.combiningClass != 0 }.keys.sorted()
+            .map { "${hex(it)}:${entries.getValue(it).combiningClass}" }
+
+        fun table(name: String, doc: String, items: List<String>) = buildString {
+            appendLine("    /** $doc */")
+            appendLine("    val $name: Array<String> = arrayOf(")
+            val chunk = StringBuilder()
+            for (item in items) {
+                if (chunk.length + item.length > 16_000) { appendLine("        \"$chunk\","); chunk.clear() }
+                chunk.append(item).append(';')
+            }
+            if (chunk.isNotEmpty()) appendLine("        \"$chunk\",")
+            appendLine("    )")
+        }
+
+        val source = buildString {
+            appendLine("// Generated from Unicode 17.0.0 UnicodeData.txt and CompositionExclusions.txt. See Unicode.LICENSE.txt.")
+            appendLine("package at.asitplus.signum.indispensable.pki")
+            appendLine()
+            appendLine("/** Character data for RFC 4518 string preparation. Entries are ';'-separated, code points in hex. */")
+            appendLine("internal object UnicodeTables {")
+            append(table("decompositions", "`cp:d1 d2 …`: full compatibility decomposition (Hangul syllables excluded).", decompositions))
+            append(table("compositions", "`first second composite`: primary composites.", compositions))
+            append(table("combiningClasses", "`cp:class` for every code point with a non-zero canonical combining class.", combiningClasses))
+            append(table("assigned", "Ranges of assigned code points (any general category but Cn).", rangesWhere { true }))
+            append(table("privateUse", "Ranges of private-use code points (Co).", rangesWhere { it == "Co" }))
+            append(table("combiningMarks", "Ranges of combining marks (Mn, Mc, Me).", rangesWhere { it == "Mn" || it == "Mc" || it == "Me" }))
+            appendLine("}")
+        }
+        val directory = parameters.sourceDirectory.get().asFile
+        val output = directory.resolve("at/asitplus/signum/indispensable/pki/UnicodeTables.kt")
+        output.parentFile.mkdirs()
+        val temporaryFile = Files.createTempFile(output.parentFile.toPath(), output.name, ".tmp")
+        try {
+            Files.writeString(temporaryFile, source)
+            Files.move(temporaryFile, output.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            Files.deleteIfExists(temporaryFile)
+        }
+        return directory
+    }
+}
+
 // Evaluate during configuration and when Gradle checks a cached configuration.
+// The Unicode data files live outside the resources, so that they are not packaged into the artifacts.
 val caseFoldingSources = providers.of(CaseFoldingSources::class) {
-    parameters.dataFile.set(layout.projectDirectory.file("src/commonMain/resources/CaseFolding.txt"))
+    parameters.dataFile.set(layout.projectDirectory.file("unicode/CaseFolding.txt"))
+    parameters.sourceDirectory.set(layout.projectDirectory.dir("gen/commonMain"))
+}.get()
+val unicodeTableSources = providers.of(UnicodeTableSources::class) {
+    parameters.unicodeData.set(layout.projectDirectory.file("unicode/UnicodeData.txt"))
+    parameters.compositionExclusions.set(layout.projectDirectory.file("unicode/CompositionExclusions.txt"))
     parameters.sourceDirectory.set(layout.projectDirectory.dir("gen/commonMain"))
 }.get()
 
@@ -75,7 +195,11 @@ kotlin {
     useSupremeForDocsExamples()
 
     sourceSets {
-        commonMain { kotlin.srcDir(caseFoldingSources) }
+        commonMain {
+            // Both generators write into gen/commonMain.
+            kotlin.srcDir(caseFoldingSources)
+            check(unicodeTableSources == caseFoldingSources)
+        }
 
         commonMain.dependencies {
             api(kmmresult())

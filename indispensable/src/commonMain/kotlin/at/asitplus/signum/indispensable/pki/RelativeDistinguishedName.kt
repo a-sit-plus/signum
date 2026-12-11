@@ -11,6 +11,7 @@ import at.asitplus.signum.indispensable.SourceRepresentationStorage
 import at.asitplus.signum.indispensable.WithSourceRepresentation
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.installIndispensable
+import at.asitplus.signum.indispensable.realSourceRepresentation
 import at.asitplus.signum.internals.hexToByteArray
 
 /**
@@ -31,24 +32,33 @@ class RelativeDistinguishedName(
     }
 
     /**
-     * Compares text attributes using Unicode default full case folding.
-     * Turkic case folding (T mappings) is excluded.
+     * Matches RDNs as RFC 5280 Section 7.1 prescribes: two RDNs are equal if they hold the same attributes in any
+     * order, where attributes match if their types are equal and their values match under `caseIgnoreMatch`, with
+     * the string preparation of RFC 4518. That ignores case (full Unicode case folding), compatibility forms (NFKC),
+     * invisible characters such as soft hyphens and zero-width spaces, leading and trailing spaces, and the length of
+     * runs of spaces. The string type does not count: a PrintableString matches a UTF8String or BMPString with the
+     * same text.
+     *
+     * The same rule applies to every attribute type with a text value, including types no provider interprets. Values
+     * without well-defined text (TeletexString, invalid encodings, non-string values) and values that RFC 4518 makes
+     * Undefined (private-use or unassigned code points) match only identical values.
+     *
+     * Deliberate deviation from RFC 4518: the tables are those of Unicode 17.0.0, not Unicode 3.2. This changes the
+     * result for 46 characters assigned in Unicode 3.2 (five CJK compatibility ideographs that Unicode Corrigendum #4
+     * corrected, and 41 capital letters whose lower-case forms were encoded later), and gives text with characters
+     * added since then case-insensitive matching instead of an exact comparison.
      */
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is RelativeDistinguishedName) return false
-        return attributeCounts() == other.attributeCounts()
+        return matchKeys == other.matchKeys
     }
 
-    /**
-     * Hashes text attributes using the same Unicode default full case folding as [equals].
-     * Turkic case folding (T mappings) is excluded.
-     */
-    override fun hashCode(): Int = attributeCounts().hashCode()
+    /** Consistent with [equals]: hashes the prepared values. */
+    override fun hashCode(): Int = matchKeys.hashCode()
 
-    private fun attributeCounts() = attrsAndValues.groupingBy {
-        if (it is TextAttributeTypeAndValue) it.oid to it.text.caseFold() else it
-    }.eachCount()
+    /** The multiset of prepared attributes that [equals] compares. */
+    private val matchKeys: Map<Any, Int> by lazy { attrsAndValues.groupingBy(::matchKey).eachCount() }
 
     override fun toString() = "RelativeDistinguishedName(attrsAndValues=${attrsAndValues.joinToString()})"
 
@@ -101,21 +111,26 @@ class RelativeDistinguishedName(
 private fun Set<AttributeTypeAndValue>.isStructurallyValid(): Boolean =
     isNotEmpty() && allDistinctByOids()
 
-private fun String.caseFold(): String = buildString(length) {
-    val text = this@caseFold
-    var index = 0
-    while (index < text.length) {
-        val start = index
-        val first = text[index++]
-        //UTF-16, UTF-8 code point conversion. Sting.codePintAt is JVM-only!
-        val codePoint = if (first.isHighSurrogate() && index < text.length && text[index].isLowSurrogate()) {
-            0x10000 + ((first.code - 0xD800) shl 10) + (text[index++].code - 0xDC00)
-        } else {
-            first.code
-        }
-        val replacement = CaseFoldingMap[codePoint]
-        if (replacement != null) append(replacement) else append(text, start, index)
-    }
+/** An attribute value prepared by RFC 4518. */
+private data class PreparedValue(val oid: ObjectIdentifier, val prepared: String)
+
+/** A text value that RFC 4518 makes Undefined: it matches only the identical text. */
+private data class UndefinedValue(val oid: ObjectIdentifier, val text: String)
+
+/**
+ * The text an attribute value carries: that of a [TextAttributeTypeAndValue], or of an attribute no provider
+ * interprets whose DER value is a character string with well-defined text.
+ */
+@OptIn(SignumInternals::class)
+private fun AttributeTypeAndValue.matchableText(): String? = when (this) {
+    is TextAttributeTypeAndValue -> text
+    else -> (realSourceRepresentation as? X500AttributeTypeAndValue)?.value?.directoryStringText()
+}
+
+/** What [RelativeDistinguishedName.equals] compares an attribute by. Attributes without text compare as themselves. */
+private fun matchKey(attribute: AttributeTypeAndValue): Any {
+    val text = attribute.matchableText() ?: return attribute
+    return LdapStringPrep.prepare(text)?.let { PreparedValue(attribute.oid, it) } ?: UndefinedValue(attribute.oid, text)
 }
 
 /** An open attribute family. Only interpreted subtypes expose semantic values. */

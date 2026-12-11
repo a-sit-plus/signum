@@ -118,6 +118,17 @@ Creating an extension is a constructor call. The `critical` flag has a sensible 
 3. `Name.commonNames` collects the values of all `CommonName` attributes.
 4. The last RDN of the string holds the country, a typed `Country` attribute.
 
+Two names are equal if they match as RFC 5280 Section 7.1 prescribes: the same RDNs in the same order, the attributes
+of each RDN in any order, and their values compared under `caseIgnoreMatch` with the string preparation of RFC 4518.
+So `CN=Alice  Smith` equals `cn=alice smith`, a PrintableString equals a UTF8String with the same text, and soft
+hyphens, zero-width spaces and fullwidth forms make no difference. The same rule applies to every attribute type with
+a text value, and `hashCode` agrees with it.
+
+We deviate from RFC 4518 in one place, on purpose. It is defined over Unicode 3.2, and we use the Unicode 17 tables.
+That changes the result for 46 characters that existed in 2002, and it lets names with newer characters match
+case-insensitively instead of exactly. Values without well-defined text, such as TeletexString or invalid encodings,
+match only identical values.
+
 ### General Names
 
 `GeneralName`s, as used in subject and issuer alternative names, name constraints and elsewhere, are typed, too.

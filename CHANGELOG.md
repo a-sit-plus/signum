@@ -273,6 +273,14 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * `TbsCertificate` takes a `BigInteger` serial number, a `SignatureAlgorithm`, `Name`s instead of lists of `RelativeDistinguishedName`s, `Instant` validity and a `PublicKey`; `TbsCertificationRequest` takes a `Name` and a `PublicKey`, and has a convenience constructor for requested extensions
     * Add `Name.commonNames` to read the common names of a distinguished name
     * Add `Certificate.findExtension<T>()` to look up a typed extension
+    * Match distinguished names as RFC 5280 Section 7.1 prescribes: `RelativeDistinguishedName` and `Name` equality
+      and hash codes use the `caseIgnoreMatch` string preparation of RFC 4518 (full case folding, NFKC, removal of
+      invisible characters, insignificant spaces) for every attribute type with a text value, whatever its string
+      type. Before, only attribute types with a known provider were case-folded, and every space counted
+      (**breaking**: names that differed only in this way are equal now). The tables are those of Unicode 17.0.0
+      instead of Unicode 3.2, a deliberate deviation from RFC 4518 that the KDoc of `RelativeDistinguishedName.equals`
+      explains
+    * Stop packaging `CaseFolding.txt` into the artifacts; the Unicode licence ships as `Unicode.LICENSE.txt`
     * Distinguished name strings: resolve hex-pair escapes (`\C3\A4` is `ä`, as UTF-8 per RFC 4514 Section 2.4) instead
       of keeping them as literal text, and accept the legacy `OID.` prefix on dotted attribute types (`OID.2.5.4.3=…`)
     * X.500 attribute values without well-defined text stay opaque and compare by their exact encoding: TeletexString,
