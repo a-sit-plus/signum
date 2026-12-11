@@ -14,7 +14,7 @@ testballoon = "1.2.0"
 serialization = "1.13.0"
 cidre = "0.4.0"
 urikmp = "0.0.21"
-awesn1 = "0.10.1"
+awesn1 = "0.11.0"
 modulator = "0.1.0"
 # test-only: remote-provider harness in extensibility-test
 ktor = "3.6.1"

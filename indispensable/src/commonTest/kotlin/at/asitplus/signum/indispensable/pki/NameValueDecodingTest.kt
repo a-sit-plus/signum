@@ -4,6 +4,7 @@ package at.asitplus.signum.indispensable.pki
 
 import at.asitplus.awesn1.Asn1Element
 import at.asitplus.awesn1.Asn1Primitive
+import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.asn1
@@ -13,6 +14,10 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.element
+import io.kotest.property.arbitrary.list
+import io.kotest.property.arbitrary.map
 
 private class HexEscapeCase(val escaped: String, val text: String)
 
@@ -54,6 +59,23 @@ private val textValues = listOf(
     TextCase("UTF8String", Asn1Element.Tag.STRING_UTF8, "Straße".encodeToByteArray(), "Straße"),
 )
 
+/** A name with one UTF8String common name, built from DER so that no string parsing is involved. */
+private fun commonName(text: String) = Name(listOf(RelativeDistinguishedName(
+    AttributeTypeAndValue.fromAsn1(X500AttributeTypeAndValue(ObjectIdentifier("2.5.4.3"), Asn1Primitive(Asn1Element.Tag.STRING_UTF8, text.encodeToByteArray())))
+)))
+
+/** The text of a name's single attribute after a round trip through its RFC 4514 string form. */
+private fun Name.textAfterStringRoundTrip(): String =
+    Name.fromString(toRfc4514String()).relativeDistinguishedNames.single().attrsAndValues.single()
+        .shouldBeInstanceOf<TextAttributeTypeAndValue>().text
+
+/** Characters the string form treats specially, space characters, controls and non-ASCII text. */
+private val stringFormAlphabet: List<String> =
+    ",+\"\\<>;=# \t\n\u0000\u001D\u007F\u0085\u00A0\u2028\u3000\u00AD\u00E9\u6771ab0".map(Char::toString) + "\uD83D\uDE00"
+
+/** Code units in hex, for test names. */
+private fun String.hexUnits() = map { it.code.toString(16).uppercase().padStart(4, '0') }.joinToString(" ")
+
 val NameValueDecodingTest by matrixSuite {
 
     "Hex-pair escapes" - {
@@ -68,6 +90,42 @@ val NameValueDecodingTest by matrixSuite {
 
         "an escaped byte sequence that is not UTF-8 is rejected" {
             shouldThrow<UnsupportedCryptoException> { AttributeTypeAndValue.fromString("CN", """\C3\28""") }
+        }
+    }
+
+    "Only SPACE is trimmed from a value" - {
+        data("value", listOf("\u00A0#41", "\t#41", "\u3000#41"), nameFn = { it.hexUnits() }) - { value ->
+            val text = Name.fromString("CN=$value").relativeDistinguishedNames.single().attrsAndValues.single()
+                .shouldBeInstanceOf<TextAttributeTypeAndValue>().text
+
+            "another space character before '#' starts a string, not a hexstring" { text shouldBe value }
+        }
+
+        "SPACE before '#' is trimmed, and the hexstring decodes" {
+            Name.fromString("CN= #0c0141") shouldBe Name.fromString("CN=A")
+        }
+    }
+
+    "The RFC 4514 string form keeps every character of a value" - {
+        data(
+            "value",
+            listOf("a\tb", "scU\u001D\t", "a  b", "a\u00A0", "\u00A0#41", "#41", "a,b+c;d", "\"q\"", "x\\41", "\u0000", "\u3000a\u3000"),
+            nameFn = { it.hexUnits() },
+        ) test { value ->
+            commonName(value).textAfterStringRoundTrip() shouldBe value
+        }
+
+        "except leading and trailing SPACEs, which are insignificant" {
+            commonName("  a b  ").textAfterStringRoundTrip() shouldBe "a b"
+        }
+
+        property(
+            "for any value",
+            Arb.list(Arb.element(stringFormAlphabet), 0..12).map { it.joinToString("") },
+            iterations = 2000,
+            nameFn = { i, v -> "$i: ${v.hexUnits()}" },
+        ) test { value ->
+            commonName(value).textAfterStringRoundTrip() shouldBe value.trim(' ')
         }
     }
 
@@ -94,7 +152,7 @@ val NameValueDecodingTest by matrixSuite {
             }
             "round-trip through their hexstring" {
                 val attribute = AttributeTypeAndValue.fromAsn1(case.source)
-                AttributeTypeAndValue.fromString(attribute.toRfc2253String()) shouldBe attribute
+                AttributeTypeAndValue.fromString(attribute.toRfc4514String()) shouldBe attribute
             }
         }
 
@@ -105,7 +163,7 @@ val NameValueDecodingTest by matrixSuite {
         }
 
         "TeletexString is written as a hexstring" {
-            AttributeTypeAndValue.fromAsn1(opaqueValues.first().source).toRfc2253String() shouldBe "CN=#1403414243"
+            AttributeTypeAndValue.fromAsn1(opaqueValues.first().source).toRfc4514String() shouldBe "CN=#1403414243"
         }
     }
 

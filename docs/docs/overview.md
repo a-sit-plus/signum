@@ -197,7 +197,7 @@ from someone else's PKI, parsed and taken apart:
 1. The leaf's typed `KeyUsage` extension, or `null` if it has none. The next line does the same for the authority key identifier.
 2. The same lookup works on any certificate, here on the root. The next line reads its subject key identifier.
 3. `commonNames` lists all `CommonName` attributes of the subject. `single()` insists on exactly one.
-4. Renders the issuer name as an RFC 2253 string, most specific RDN first.
+4. Renders the issuer name as an RFC 4514 string, most specific RDN first.
 
 Building certificates is the same story told backwards: [Mini PKI: Certificate Chain Creation](examples.md#mini-pki-certificate-chain-creation)
 creates a whole chain.

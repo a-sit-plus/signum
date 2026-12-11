@@ -1,6 +1,5 @@
 import at.asitplus.gradle.*
 import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
-import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
 import org.jetbrains.kotlin.konan.target.HostManager
 
 plugins {
@@ -140,17 +139,5 @@ kotlin {
     }
 }
 
-// Standalone simulator spawns have no usable Keychain (errSecNotAvailable), which the ML-DSA iOS tests need.
-// Run on a booted device instead (as Signum does); the device is booted on demand and left running.
-tasks.withType<KotlinNativeSimulatorTest>().configureEach {
-    standalone.set(false)
-    doFirst {
-        providers.exec {
-            commandLine("xcrun", "simctl", "boot", device.get())
-            isIgnoreExitValue = true
-        }.result.get()
-        providers.exec {
-            commandLine("xcrun", "simctl", "bootstatus", device.get(), "-b")
-        }.result.get().assertNormalExitValue()
-    }
-}
+// Simulator tests need a booted device (Keychain, TLS trust); see runIosSimulatorTestsOnBootedDevice.
+runIosSimulatorTestsOnBootedDevice()

@@ -28,7 +28,7 @@ val CertificateExamples by matrixSuite(matrixConfig { execution = ExecutionMode.
             val publicKey = certificate.publicKey
             val algorithm = certificate.signatureAlgorithm
             // --8<-- [end:core-cert-parse]
-            subject.toRfc2253String() shouldBe "CN=Signum Docs Example"
+            subject.toRfc4514String() shouldBe "CN=Signum Docs Example"
             validUntil shouldBe Instant.parse("2126-11-13T13:38:28Z")
             publicKey shouldBe PublicKey.fromAsn1(CoreExampleFixtures.publicKeyPem)
             algorithm shouldBe EcdsaAlgorithm.withSHA384
@@ -55,7 +55,7 @@ val CertificateExamples by matrixSuite(matrixConfig { execution = ExecutionMode.
             val publicKey = csr.publicKey
             val algorithm = csr.signatureAlgorithm
             // --8<-- [end:core-csr-parse]
-            subject.toRfc2253String() shouldBe "CN=Signum Docs Example"
+            subject.toRfc4514String() shouldBe "CN=Signum Docs Example"
             publicKey shouldBe PublicKey.fromAsn1(CoreExampleFixtures.publicKeyPem)
             algorithm shouldBe EcdsaAlgorithm.withSHA384
         }

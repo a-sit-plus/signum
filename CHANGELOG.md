@@ -280,9 +280,17 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       (**breaking**: names that differed only in this way are equal now). The tables are those of Unicode 17.0.0
       instead of Unicode 3.2, a deliberate deviation from RFC 4518 that the KDoc of `RelativeDistinguishedName.equals`
       explains
+    * Reject an RDN that repeats an attribute type also when the attributes are identical (`L=a+L=a`), whether parsed
+      or decoded. Before, identical attributes merged into one, and the RDN decoded as `L=a`. Repeating a type is
+      valid under RFC 5280; rejecting it is a deliberate deviation, explained in the KDoc of
+      `RelativeDistinguishedName`
     * Stop packaging `CaseFolding.txt` into the artifacts; the Unicode licence ships as `Unicode.LICENSE.txt`
     * Distinguished name strings: resolve hex-pair escapes (`\C3\A4` is `ä`, as UTF-8 per RFC 4514 Section 2.4) instead
-      of keeping them as literal text, and accept the legacy `OID.` prefix on dotted attribute types (`OID.2.5.4.3=…`)
+      of keeping them as literal text, and accept the legacy `OID.` prefix on dotted attribute types (`OID.2.5.4.3=…`).
+      Trim only SPACE around values: other space characters belong to the value, so `CN=\u00A0#41` is the text
+      `\u00A0#41`, not a hexstring. `toRfc4514String()` writes every character of a value back, so that parsing the
+      string gives the same text: it keeps runs of spaces and other space characters, and writes control characters
+      such as TAB as hex pairs, instead of turning all whitespace into single spaces
     * X.500 attribute values without well-defined text stay opaque and compare by their exact encoding: TeletexString,
       GeneralString, GraphicString, VideotexString and invalid content (malformed UTF-8, BMPString or UniversalString,
       bytes above 0x7F in an ASCII string type). Previously their lossy decoding made different values compare equal.
@@ -340,7 +348,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * kotlinx.serialization 1.13.0
     * kotlinx.io 0.9.3
     * bignum 0.4.0
-    * New: awesn1 0.10.1; cidre 0.4.0 and uri-kmp 0.0.21 (API dependencies of `indispensable-pkix`)
+    * New: awesn1 0.11.0; cidre 0.4.0 and uri-kmp 0.0.21 (API dependencies of `indispensable-pkix`)
 * COSE messages modeled after _Indispensable Josef_ (**breaking**), building on PRs [#506](https://github.com/a-sit-plus/signum/pull/506) and [#507](https://github.com/a-sit-plus/signum/pull/507) (thanks to [@StjepanovicSrdjan](https://github.com/StjepanovicSrdjan))
     * `CoseHeader` is an interface. Applications define one annotated model per header, covering both buckets; reusable `X5ChainSerializer` and `CriticalHeadersSerializer` handle special properties. `EmptyCoseHeader` is the header without parameters
     * Add `CoseHeaderWrapped<H>`, mirroring `JwsHeaderWrapped`: a header with the labels placed in the unprotected bucket (`unprotectedLabels`); `fromParts` decodes the union of received buckets

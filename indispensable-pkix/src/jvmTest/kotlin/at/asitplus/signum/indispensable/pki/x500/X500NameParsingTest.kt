@@ -13,15 +13,20 @@ import io.kotest.matchers.shouldBe
 val NameParsingTest by matrixSuite {
 
     fun assertCanonical(input: String, expected: String) {
-        Name.fromString(input).toRfc2253String() shouldBe expected
+        Name.fromString(input).toRfc4514String() shouldBe expected
     }
 
+    // Unlike BC, the string form keeps inner runs of spaces: it writes the value back as it is. Equality ignores them.
     "testWhitespaces" {
-        assertCanonical("CN=The     Legion", "CN=The Legion")
+        assertCanonical("CN=The     Legion", "CN=The     Legion")
         assertCanonical("CN=   The Legion", "CN=The Legion")
         assertCanonical("CN=The Legion   ", "CN=The Legion")
-        assertCanonical("CN=  the     legion ", "CN=the legion")
-        assertCanonical("CN=  the     legion+C=AU, O=Legion ", "CN=the legion+C=AU,O=Legion")
+        assertCanonical("CN=  the     legion ", "CN=the     legion")
+        assertCanonical("CN=  the     legion+C=AU, O=Legion ", "CN=the     legion+C=AU,O=Legion")
+    }
+
+    "names that differ in runs of spaces are equal" {
+        Name.fromString("CN=  the     legion+C=AU, O=Legion ") shouldBe Name.fromString("CN=the legion+C=AU,O=Legion")
     }
 
     "testEscaping" {
@@ -50,10 +55,10 @@ val NameParsingTest by matrixSuite {
     }
 
     "testLeadingTrailingSpaces" {
-        // leading/trailing spaces must collapse or be escaped
+        // leading and trailing spaces are insignificant and dropped; inner ones stay
         assertCanonical("CN=  Test Leading", "CN=Test Leading")
         assertCanonical("CN=Trailing  ", "CN=Trailing")
-        assertCanonical("CN=  Multiple   Spaces  ", "CN=Multiple Spaces")
+        assertCanonical("CN=  Multiple   Spaces  ", "CN=Multiple   Spaces")
     }
 
     "testSpecialChars" {
@@ -70,12 +75,17 @@ val NameParsingTest by matrixSuite {
     "testQuotedEqualityAndCase" {
         assertCanonical(
             "CN=\"  CA1 -   CP.04.03\", OU=Testing, O=U.S. Government, C=US",
-            "CN=CA1 - CP.04.03,OU=Testing,O=U.S. Government,C=US"
+            "CN=CA1 -   CP.04.03,OU=Testing,O=U.S. Government,C=US"
         )
         assertCanonical(
             "CN=\"ca1 - CP.04.03  \", OU=Testing, O=U.S. Government, C=US",
             "CN=ca1 - CP.04.03,OU=Testing,O=U.S. Government,C=US"
         )
+    }
+
+    "quoted names that differ in case and runs of spaces are equal" {
+        Name.fromString("CN=\"  CA1 -   CP.04.03\", OU=Testing, O=U.S. Government, C=US") shouldBe
+            Name.fromString("CN=\"ca1 - CP.04.03  \", OU=Testing, O=U.S. Government, C=US")
     }
 
     "testCanonicalAliasPreservesValueCase" {

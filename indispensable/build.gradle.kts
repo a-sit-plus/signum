@@ -300,6 +300,3 @@ val refreshNameCorpora by tasks.registering(Tar::class) {
     isPreserveFileTimestamps = false
     isReproducibleFileOrder = true
 }
-tasks.withType<Test>().configureEach {
-    systemProperty("signum.nameReport", layout.buildDirectory.dir("reports/nameMatching").get().asFile.absolutePath)
-}

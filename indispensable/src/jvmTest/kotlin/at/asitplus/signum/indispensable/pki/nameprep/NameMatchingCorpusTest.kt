@@ -4,6 +4,7 @@ import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.pki.Name
+import at.asitplus.signum.indispensable.pki.TextAttributeTypeAndValue
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.ints.shouldBeGreaterThan
@@ -27,6 +28,16 @@ private val seeds: List<NameSample> =
         .distinctBy { it.der.hex() }
 
 private fun signumOrNull(der: ByteArray): Name? = catchingUnwrapped { Name.fromAsn1(der) }.getOrNull()
+
+/**
+ * Every attribute of a name, exactly: the text of a text attribute (without leading and trailing SPACEs, which are
+ * insignificant), the DER of any other.
+ */
+private fun Name.attributesExactly(): List<List<String>> = relativeDistinguishedNames.map { rdn ->
+    rdn.attrsAndValues.map { a ->
+        if (a is TextAttributeTypeAndValue) "${a.oid}=${a.text.trim(' ').codePointList().hex()}" else "${a.oid}#${a.asn1.toDer().hex()}"
+    }.sorted()
+}
 
 /** Signum's verdicts on pairs of names, compared with the oracle's. */
 private class Verdicts(pairs: Iterable<Pair<ByteArray, ByteArray>>) {
@@ -89,6 +100,19 @@ val NameMatchingCorpusTest by matrixSuite {
             val repeating = seeds.filter { OracleName.parseOrNull(it.der)?.deviation == "repeated attribute type (D10)" }
             repeating.filter { signumOrNull(it.der) != null }.map { it.toString() }.shouldBeEmpty()
             repeating.size shouldBeGreaterThan 0
+        }
+
+        "and their mutations keep every attribute through Signum's RFC 4514 string form" {
+            val names = seeds.map { it.der } + seeds.flatMap { sample ->
+                val oracle = OracleName.parseOrNull(sample.der) ?: return@flatMap emptyList()
+                Mutation.entries.mapNotNull { it.apply(oracle) }
+            }
+            names.mapNotNull { der ->
+                val name = signumOrNull(der) ?: return@mapNotNull null
+                val string = name.toRfc4514String()
+                val reparsed = catchingUnwrapped { Name.fromString(string) }.getOrElse { return@mapNotNull "$string: ${it.message}" }
+                "$string -> ${reparsed.toRfc4514String()}".takeIf { reparsed.attributesExactly() != name.attributesExactly() }
+            }.take(20).shouldBeEmpty()
         }
 
         "re-encode unchanged" {

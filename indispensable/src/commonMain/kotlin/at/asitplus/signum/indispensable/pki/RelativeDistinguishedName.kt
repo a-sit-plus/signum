@@ -240,13 +240,18 @@ open class TextAttributeTypeAndValue(
     override val sourceRepresentation = SourceRepresentationStorage()
     override fun equals(other: Any?): Boolean = other is TextAttributeTypeAndValue && oid == other.oid && text == other.text
     override fun hashCode(): Int = 31 * oid.hashCode() + text.hashCode()
-    override fun toString(): String = "AttributeTypeAndValue(${toRfc2253String()})"
+    override fun toString(): String = "AttributeTypeAndValue(${toRfc4514String()})"
 }
 
-fun AttributeTypeAndValue.toRfc2253String(): String {
+/**
+ * Writes this attribute as `type=value` in RFC 4514 form (Section 2.3), with the type's short name where a provider
+ * knows one, the dotted OID otherwise. A text value is escaped as Section 2.4 prescribes and keeps every character;
+ * a value without well-defined text is written as `#` and its hex-encoded DER.
+ */
+fun AttributeTypeAndValue.toRfc4514String(): String {
     // Look up by OID so text providers can also re-emit opaque attributes.
     val (keyString, valueString) = ServiceLoader.load<AttributeTypeAndValueProvider>()
-        .get(oid) { encodeATV(this@toRfc2253String) }
+        .get(oid) { encodeATV(this@toRfc4514String) }
     return buildString {
         // append key
         when (keyString) {
@@ -257,7 +262,7 @@ fun AttributeTypeAndValue.toRfc2253String(): String {
         append('=')
         // append value
         when (valueString) {
-            is AttributeTypeAndValueProvider.StringValue -> append(canonicalizeRfc2253String(valueString.str))
+            is AttributeTypeAndValueProvider.StringValue -> append(escapeRfc4514Value(valueString.str))
             is AttributeTypeAndValueProvider.ByteArrayValue -> {
                 append('#')
                 append(valueString.bytes.toHexString())
@@ -324,27 +329,28 @@ private fun unescapeRfc4514(value: String): String {
         }
     }
     flush()
-    // Leading and trailing spaces are insignificant (RFC 4518 Section 2.6.1), escaped or not; toRfc2253String() trims them too.
+    // Leading and trailing spaces are insignificant (RFC 4518 Section 2.6.1), escaped or not; toRfc4514String() trims them too.
     return out.toString().trim(' ')
 }
 
 /**
- * Escapes a raw attribute value into RFC 4514 string form: the special characters `, + " \ < > ; =`
- * and a leading `#` are backslash-escaped, and runs of whitespace collapse to a single space.
- * Leading/trailing whitespace is assumed already trimmed (see [unescapeRfc2253]).
+ * Escapes a raw attribute value into RFC 4514 string form (Section 2.4), so that parsing gives the value back:
+ * the characters `" + , ; < > \ =` and a leading `#` get a backslash, control characters (such as TAB) become hex
+ * pairs of their UTF-8 encoding, and every other character is written as is. Leading and trailing SPACEs are
+ * dropped: they are insignificant (RFC 4518 Section 2.6.1), and parsing drops them too.
  */
-private fun canonicalizeRfc2253String(input: String): String {
-    if (input.isEmpty()) return ""
-    val escapees = ",+<>;\"\\="
+private fun escapeRfc4514Value(input: String): String {
+    val value = input.trim(' ')
     return buildString {
-        if (input.first() == '#') append('\\') // escape a literal leading '#' (hexstring '#' is decoded at parse)
-        var previousWasSpace = false
-        input.forEach { c ->
+        if (value.firstOrNull() == '#') append('\\') // a literal leading '#', not a hexstring
+        value.forEach { c ->
             when {
-                c.isWhitespace() -> if (!previousWasSpace) { append(' '); previousWasSpace = true }
-                c in escapees -> { append('\\').append(c); previousWasSpace = false }
-                else -> { append(c); previousWasSpace = false }
+                c.isISOControl() -> c.toString().encodeToByteArray().forEach { append('\\').append(it.toUByte().toString(16).uppercase().padStart(2, '0')) }
+                c in RFC4514_SPECIALS -> append('\\').append(c)
+                else -> append(c)
             }
         }
-    }.trim()
+    }
 }
+
+private const val RFC4514_SPECIALS = ",+<>;\"\\="

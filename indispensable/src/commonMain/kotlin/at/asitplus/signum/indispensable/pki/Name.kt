@@ -29,17 +29,25 @@ class Name(
 
     override fun toString() = "Name(RDNs=${relativeDistinguishedNames.joinToString()})"
 
-    fun toRfc2253String(): String =
+    /**
+     * Writes this name as an RFC 4514 string: the most specific RDN first, the attributes of a multi-valued RDN
+     * sorted by OID. Parsing the result with [fromString] gives back every attribute value (leading and trailing
+     * spaces aside, which are insignificant); see [AttributeTypeAndValue.toRfc4514String].
+     */
+    fun toRfc4514String(): String =
         relativeDistinguishedNames.asReversed().joinToString(",") { rdn ->
             rdn.attrsAndValues
                 .sortedBy { it.oid }
-                .joinToString("+") { atv -> atv.toRfc2253String().trim() }
+                .joinToString("+") { atv -> atv.toRfc4514String() }
         }
 
     companion object {
         val EMPTY = Name(emptyList(), false)
 
-        /** Parse an RFC 2253 string (e.g., `CN=John Doe,O=Company,C=US`). */
+        /**
+         * Parses an RFC 4514 string (e.g., `CN=John Doe,O=Company,C=US`). Also accepts the legacy forms of RFC 2253
+         * and RFC 1779: quoted values, `;` as separator, spaces around separators and the `OID.` prefix.
+         */
         fun fromString(value: String): Name {
             if (value.isEmpty()) return EMPTY
 
