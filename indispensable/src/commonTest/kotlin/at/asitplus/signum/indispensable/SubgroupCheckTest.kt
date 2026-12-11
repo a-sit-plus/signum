@@ -1,6 +1,7 @@
 package at.asitplus.signum.indispensable
 
 import at.asitplus.awesn1.ObjectIdentifier
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.testballoon.matrix.matrixSuite
 import com.ionspin.kotlin.bignum.integer.BigInteger
 import com.ionspin.kotlin.bignum.modular.ModularBigInteger
@@ -118,6 +119,9 @@ val SubgroupCheckTest by matrixSuite {
             shouldThrow<IllegalArgumentException> {
                 PrimeFieldWeierstrassCurve.Point.fromUncompressed(curve, outsider.x.toByteArray(), outsider.y.toByteArray())
             }
+        }
+        "has no EC arithmetic" {
+            shouldThrow<UnsupportedCryptoException> { curve.arithmetic }
         }
     }
 }
