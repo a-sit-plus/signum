@@ -16,7 +16,14 @@ import com.ionspin.kotlin.bignum.integer.BigInteger
 import com.ionspin.kotlin.bignum.integer.Sign
 import kotlinx.serialization.SerialName
 
-/** RSA Public key */
+/**
+ * RSA Public key.
+ *
+ * The constructor checks what every RSA public key satisfies: the modulus [n] is odd, the exponent [e] is odd, and
+ * `3 ≤ e < n` (RFC 8017 Section 3.1). It does not check that [n] is a product of two primes; nothing can.
+ *
+ * @throws IllegalArgumentException if [n] or [e] violates these constraints, or [n] has an unsupported size
+ */
 class RsaPublicKey(
     /** modulus */
     val n: Asn1Integer.Positive,
@@ -30,13 +37,21 @@ class RsaPublicKey(
 
     val bits = n.bitLength().let { Size.of(it) ?: throw IllegalArgumentException("Unsupported key size $it bits") }
 
+    init {
+        require(n.magnitude.last().toInt() and 1 == 1) { "The RSA modulus must be odd" }
+        require(e.magnitude.last().toInt() and 1 == 1) { "The RSA public exponent must be odd" }
+        val exponent = e.toBigInteger()
+        require(exponent >= THREE && exponent < n.toBigInteger()) { "The RSA public exponent must be in [3, n)" }
+    }
+
     @Deprecated(message = "Use a BigInteger-capable constructor instead", level = DeprecationLevel.ERROR)
     constructor(n: ByteArray, e: Int) : this(
         Asn1Integer.fromUnsignedByteArray(n),
-        Asn1Integer(e) as Asn1Integer.Positive
+        Asn1Integer(e).positive("public exponent")
     )
 
-    constructor(n: Asn1Integer, e: Asn1Integer) : this(n as Asn1Integer.Positive, e as Asn1Integer.Positive)
+    /** @throws IllegalArgumentException if [n] or [e] is not positive, or violates the constraints of the class */
+    constructor(n: Asn1Integer, e: Asn1Integer) : this(n.positive("modulus"), e.positive("public exponent"))
     constructor(n: BigInteger, e: BigInteger) : this(n.toAsn1Integer(), e.toAsn1Integer())
     constructor(n: BigInteger, e: UInt) : this(n.toAsn1Integer(), Asn1Integer(e))
 
@@ -235,3 +250,8 @@ object IndispensableAsn1PublicKeyFormatsProvider : Asn1PublicKeyFormatProvider {
         else -> null
     }
 }
+
+private val THREE = BigInteger(3)
+
+private fun Asn1Integer.positive(name: String): Asn1Integer.Positive =
+    this as? Asn1Integer.Positive ?: throw IllegalArgumentException("The RSA $name must be positive")

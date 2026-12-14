@@ -41,12 +41,21 @@ data class SelfAttestation (
     @SerialName("x5c")
     val certificate: Certificate) : Attestation
 
+/**
+ * An Android Key Attestation: the attestation certificate chain, leaf first.
+ *
+ * @throws kotlinx.serialization.SerializationException (an [IllegalArgumentException]) if [certificateChain] is empty
+ */
 @Serializable
 @SerialName("android-key")
 data class AndroidKeystoreAttestation (
     @Serializable(with=CertificateChainBase64UrlSerializer::class)
     @SerialName("x5c")
-    val certificateChain: CertificateChain) : Attestation
+    val certificateChain: CertificateChain) : Attestation {
+    init {
+        if (certificateChain.isEmpty()) throw SerializationException("An Android key attestation needs a certificate chain")
+    }
+}
 
 val StrictJson = Json { ignoreUnknownKeys = true; isLenient = false }
 

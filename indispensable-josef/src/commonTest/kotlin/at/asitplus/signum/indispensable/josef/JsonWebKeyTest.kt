@@ -76,7 +76,7 @@ val JsonWebKeyTest by matrixSuite {
 
         "RSA Key should properly encode n and e (RFC 7518 sample)" {
             val key = RsaPublicKey(
-                n = Asn1Integer.fromUnsignedByteArray(("80".repeat(256)).hexToByteArray()), // high bit is set
+                n = Asn1Integer.fromUnsignedByteArray(("80".repeat(255) + "81").hexToByteArray()), // high bit is set, odd
                 e = Asn1Integer(65537u) // explicit example from RFC7518 6.3.1.2
             ).toJsonWebKey()
             key.n.shouldNotBeNull().size shouldBe 256

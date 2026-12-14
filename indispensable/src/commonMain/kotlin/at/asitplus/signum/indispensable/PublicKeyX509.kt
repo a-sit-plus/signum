@@ -55,10 +55,7 @@ object RsaPublicKeyAsn1Constructors
     }.withAlternativePemDecoder { RsaPublicKeyAsn1Constructors.PKCS1 })
 {
     val PKCS1 get() = asn1Decoders(Pkcs1RsaPublicKeyInfo.Companion) { src ->
-        RsaPublicKey(
-            n = src.modulus as Asn1Integer.Positive,
-            e = src.publicExponent as Asn1Integer.Positive,
-        )
+        RsaPublicKey(n = src.modulus, e = src.publicExponent)
     }
 
     operator fun invoke(src: Pkcs1RsaPublicKeyInfo) = PKCS1(src)

@@ -26,9 +26,15 @@ interface CsrAttribute : Identifiable, WithSourceRepresentation {
     }
 }
 
-/** The PKCS#10 extension request attribute, carrying at least one [CertificateExtension]. */
+/**
+ * The PKCS#10 extension request attribute, carrying at least one [CertificateExtension]. Like a certificate's
+ * extensions, the requested extensions must have distinct OIDs (RFC 5280 Section 4.2).
+ */
 data class ExtensionRequest(val extensions: List<CertificateExtension>) : CsrAttribute {
     override val oid get() = CsrAttribute.EXTENSION_REQUEST_OID
     override val sourceRepresentation = SourceRepresentationStorage()
-    init { require(extensions.isNotEmpty()) { "At least one extension is required" } }
+    init {
+        require(extensions.isNotEmpty()) { "At least one extension is required" }
+        require(extensions.allDistinctByOids()) { "Multiple requested extensions with the same OID" }
+    }
 }

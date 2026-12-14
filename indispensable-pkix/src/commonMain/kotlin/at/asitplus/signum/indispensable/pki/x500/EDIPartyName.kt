@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.pki.x500
 
+import at.asitplus.awesn1.Asn1Exception
 import at.asitplus.awesn1.Asn1Sequence
 import at.asitplus.awesn1.Asn1String
 import at.asitplus.awesn1.serialization.Asn1Tag
@@ -39,7 +40,9 @@ data class EDIPartyName(
     }
 
     companion object {
-        operator fun invoke(value: X509GeneralName.EdiParty): EDIPartyName = GeneralName.fromAsn1(value) as EDIPartyName
+        operator fun invoke(value: X509GeneralName.EdiParty): EDIPartyName =
+            GeneralName.fromAsn1(value) as? EDIPartyName
+                ?: throw Asn1Exception("No EDIPartyName decoder accepted this ediPartyName")
 
         operator fun invoke(value: Asn1Sequence): EDIPartyName = invoke(X509GeneralName.EdiParty(value))
 

@@ -14,6 +14,12 @@ import at.asitplus.signum.indispensable.fromAsn1
 /**
  * Converts [CertificateExtension]s to and from ASN.1. Return `null` for unsupported values and throw when a
  * recognised payload is malformed.
+ *
+ * A decoded extension keeps the wire's `oid` and `critical` (take them from the [X509CertificateExtension]), and an
+ * encoded one carries the extension's own. Signum checks both directions: a result whose `oid` or `critical` differs
+ * counts as a failure of this provider, so decoding falls through to the next provider and finally to
+ * [CertificateExtension.Unknown]. Otherwise a forgotten `critical` would hide a critical extension from
+ * `criticalExtensionOids`, and a normalized OID would make lookups find an extension the issuer never wrote.
  */
 interface CertificateExtensionProvider {
     fun decodeFromAsn1(asn1: X509CertificateExtension): CertificateExtension?

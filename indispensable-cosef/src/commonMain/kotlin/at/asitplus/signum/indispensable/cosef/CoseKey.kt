@@ -487,7 +487,12 @@ internal fun coseKeyFromRaw(raw: CborView): CoseKey {
         }
     }
 
-    val type = labels[CoseKeyLabels.KTY]?.let { kty ->
+    /** The value of [label], which must be untagged, like the labels: RFC 9052 defines no tags on these values. */
+    fun untagged(label: Long): CborView? = labels[label]?.also {
+        if (it.tags.isNotEmpty()) throw SerializationException("COSE_Key parameter $label carries a CBOR tag")
+    }
+
+    val type = untagged(CoseKeyLabels.KTY)?.let { kty ->
         when (kty.type) {
             CborRaw.Type.UNSIGNED_INT, CborRaw.Type.NEGATIVE_INT ->
                 kty.long().let { value ->
@@ -499,20 +504,20 @@ internal fun coseKeyFromRaw(raw: CborView): CoseKey {
             else -> throw SerializationException("COSE_Key kty is an int / tstr, not ${kty.type}")
         }
     }
-    val algorithm = labels[CoseKeyLabels.ALG]?.let { alg ->
+    val algorithm = untagged(CoseKeyLabels.ALG)?.let { alg ->
         val identifier = alg.identifier("alg")
         when (identifier) {
             is CoseIdentifier.Numeric -> decodeCoseAlgorithmOrNull(identifier.value)
             else -> null
         } ?: CoseAlgorithm.UNKNOWN(identifier)
     }
-    val operations = labels[CoseKeyLabels.KEY_OPS]?.let { ops ->
+    val operations = untagged(CoseKeyLabels.KEY_OPS)?.let { ops ->
         if (ops.type != CborRaw.Type.ARRAY) throw SerializationException("COSE_Key key_ops is an array, not ${ops.type}")
         ops.items().mapTo(LinkedHashSet()) { CoseKeyOperation.of(it.identifier("key_ops")) }
     }
 
-    fun bytes(label: Long) = labels[label]?.bytes()
-    fun curve(label: Long) = labels[label]?.let { crv ->
+    fun bytes(label: Long) = untagged(label)?.bytes()
+    fun curve(label: Long) = untagged(label)?.let { crv ->
         when (crv.type) {
             CborRaw.Type.UNSIGNED_INT, CborRaw.Type.NEGATIVE_INT ->
                 crv.long().let { value ->
@@ -531,7 +536,7 @@ internal fun coseKeyFromRaw(raw: CborView): CoseKey {
 
         CoseKeyType.EC2 -> {
             // y is a byte string, or the sign bit of a compressed point (RFC 9053 Section 7.1.1)
-            val y = labels[-3L]
+            val y = untagged(-3L)
             if ((y != null) && ((y.type == CborRaw.Type.TRUE) || (y.type == CborRaw.Type.FALSE)))
                 CoseKeyParams.EcYBoolParams(curve(-1), bytes(-2), y.bool())
             else CoseKeyParams.EcYByteArrayParams(curve(-1), bytes(-2), y?.bytes())

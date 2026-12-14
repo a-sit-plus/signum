@@ -146,7 +146,8 @@ of attributes cannot express that.
 --8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-generalnames"
 ```
 1. One typed general name for every supported kind.
-2. `IPAddressName.fromString` accepts addresses and CIDR ranges, IPv4 and IPv6 alike.
+2. `IPAddressName.fromString` accepts IPv4 and IPv6 addresses, and CIDR ranges for name constraints. An alternative
+   name holds a plain address only (RFC 5280 Section 4.2.1.6), so a range there is rejected.
 3. A `DirectoryName` wraps a full distinguished name.
 4. Wraps the names in a `SubjectAlternativeName` extension.
 5. A round trip through DER. The decoded general names keep their types.

@@ -211,7 +211,8 @@ data class JsonWebKey(
      * by the base64url-encoded digest. It hashes the required members only ([toMinimalJsonWebKey]).
      *
      * Throws [IllegalArgumentException] for a key type without a defined set of required members (an unknown or
-     * missing `kty`), for an OKP key without `crv` or `x`, and for an AKP key without `alg` or `pub`.
+     * missing `kty`) and for a key that lacks one of its required members (RFC 7638 Section 3.2): `crv`, `x` and `y`
+     * for EC, `n` and `e` for RSA, `k` for oct, `crv` and `x` for OKP, `alg` and `pub` for AKP.
      */
     val jwkThumbprint: String by lazy {
         val thumbprint = Json.encodeToString(toMinimalJsonWebKey())
@@ -337,9 +338,18 @@ data class JsonWebKey(
     @Throws(Throwable::class)
     fun toMinimalJsonWebKey(): JsonWebKey =
         when (type) {
-            JwkType.EC -> JsonWebKey(type = JwkType.EC, curve = curve, x = x, y = y)
-            JwkType.RSA -> JsonWebKey(type = JwkType.RSA, n = n, e = e)
-            JwkType.SYM -> JsonWebKey(type = JwkType.SYM, k = k)
+            JwkType.EC -> JsonWebKey(
+                type = JwkType.EC,
+                curve = requireNotNull(curve) { "An EC key requires crv" },
+                x = requireNotNull(x) { "An EC key requires x" },
+                y = requireNotNull(y) { "An EC key requires y" },
+            )
+            JwkType.RSA -> JsonWebKey(
+                type = JwkType.RSA,
+                n = requireNotNull(n) { "An RSA key requires n" },
+                e = requireNotNull(e) { "An RSA key requires e" },
+            )
+            JwkType.SYM -> JsonWebKey(type = JwkType.SYM, k = requireNotNull(k) { "A symmetric key requires k" })
             JwkType.OKP -> JsonWebKey(
                 type = JwkType.OKP,
                 curve = requireNotNull(curve) { "An OKP key requires crv" },

@@ -196,6 +196,8 @@ interface Asn1Decoders<in Asn1Type: Any, out AbstractType: WithSourceRepresentat
         operator fun invoke(pemEncoded: String): AbstractType
         /** Parses multiple instances of the type from their PEM encoding. */
         fun list(pemEncoded: String): Iterable<AbstractType>
+        /** Whether a PEM block labelled [pemLabel] is one this decoder reads. */
+        fun acceptsPemLabel(pemLabel: String): Boolean
     }
 }
 
@@ -233,6 +235,9 @@ open class Asn1DecodersImpl<Asn1Type : Any, AbstractType : WithSourceRepresentat
 
         override fun list(pemEncoded: String): Iterable<AbstractType> =
             pemSpec.decodeAllFromPem(serializer, pemEncoded, Signum.Der).map(::invoke)
+
+        override fun acceptsPemLabel(pemLabel: String): Boolean =
+            pemLabel == pemSpec.canonicalPemLabel || pemLabel in pemSpec.alternativePemLabels
     }
 }
 
@@ -268,15 +273,15 @@ inline fun <
 > Asn1Decoders.WithPEM<OriginalAsn1Type, AbstractType>.withAlternativePemDecoder(
     crossinline alternateDecoder: ()->Asn1Decoders.WithPEM<AlternateAsn1Type, AbstractType>
 ) = object : Asn1Decoders.WithPEM<OriginalAsn1Type, AbstractType> by this {
+    // Dispatches on the PEM label, not on the text of a failure.
     override fun invoke(pemEncoded: String): AbstractType {
-        return try {
-            alternateDecoder()(pemEncoded)
-        } catch (x: IllegalArgumentException) {
-            if (x.message?.contains("Unexpected PEM label") == true) {
-                this@withAlternativePemDecoder(pemEncoded)
-            } else throw x
-        }
+        val alternate = alternateDecoder()
+        val label = PemBlock.decodeFromPem(pemEncoded).pemLabel
+        return if (alternate.acceptsPemLabel(label)) alternate(pemEncoded) else this@withAlternativePemDecoder(pemEncoded)
     }
+
+    override fun acceptsPemLabel(pemLabel: String): Boolean =
+        alternateDecoder().acceptsPemLabel(pemLabel) || this@withAlternativePemDecoder.acceptsPemLabel(pemLabel)
 
     override fun list(pemEncoded: String): Iterable<AbstractType> =
         PemBlock.decodeAllFromPem(pemEncoded).map {
@@ -423,6 +428,12 @@ private object PrivateKeyAsn1Decoder : Asn1EncodingHelpers.Asn1Decoders.WithPEM<
     override fun list(pemEncoded: String): Iterable<PrivateKey> =
         readPem(pemEncoded).map(::decodePem)
 
+    override fun acceptsPemLabel(pemLabel: String): Boolean = pemLabel in setOf(
+        Pkcs8PrivateKeyInfo.PEM_LABEL_PRIVATE_KEY,
+        Pkcs8PrivateKeyInfo.PEM_LABEL_RSA_PRIVATE_KEY,
+        Pkcs8PrivateKeyInfo.PEM_LABEL_EC_PRIVATE_KEY,
+    )
+
     private fun readPem(pemEncoded: String): List<PemBlock> =
         redactProviderFailure("Malformed private key PEM") { PemBlock.decodeAllFromPem(pemEncoded) }
 
@@ -513,10 +524,28 @@ val TbsCertificate.Companion.fromAsn1 get() = asn1Decoders<X509TbsCertificate,_>
 }
 
 val CertificateExtension.asn1 get() =
-    asn1EncodersWith(CertificateExtensionProvider::encodeToAsn1)
+    asn1EncodersWith<CertificateExtensionProvider, X509CertificateExtension, CertificateExtension> { extension ->
+        encodeToAsn1(extension)?.also { encoded ->
+            if (encoded.oid != extension.oid || encoded.critical != extension.critical) throw IllegalStateException(
+                "The provider encoded ${extension.oid} (critical=${extension.critical}) as ${encoded.oid} " +
+                    "(critical=${encoded.critical})"
+            )
+        }
+    }
 
 val CertificateExtension.Companion.fromAsn1 get() =
-    asn1DecodersWith(CertificateExtensionProvider::decodeFromAsn1, CertificateExtension::Unknown)
+    asn1DecodersWith<CertificateExtensionProvider, X509CertificateExtension, CertificateExtension, CertificateExtension.Unknown>(
+        { wire ->
+            decodeFromAsn1(wire)?.also { decoded ->
+                // A provider's result must carry the wire's oid and critical; see CertificateExtensionProvider.
+                if (decoded.oid != wire.oid || decoded.critical != wire.critical) throw IllegalStateException(
+                    "The provider decoded ${wire.oid} (critical=${wire.critical}) as ${decoded.oid} " +
+                        "(critical=${decoded.critical})"
+                )
+            }
+        },
+        CertificateExtension::Unknown,
+    )
 
 val Certificate.asn1 get() =
     asn1Encoders<X509Certificate, _> { src ->

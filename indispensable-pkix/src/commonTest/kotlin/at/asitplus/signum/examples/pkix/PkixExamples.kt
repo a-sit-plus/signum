@@ -41,7 +41,7 @@ private fun decodedGeneralNames() = CertificateExtension.fromAsn1(
         RFC822Name("admin@example.com"),
         UriName("https://example.com/device"),
         IPAddressName.fromString("192.0.2.10"),
-        IPAddressName.fromString("2001:db8::/32"),
+        IPAddressName.fromString("2001:db8::10"),
         DirectoryName(Name.fromString("CN=Example Device,O=Example PKI")),
         RegisteredIDName(ObjectIdentifier("1.2.3.4")),
     )).asn1.toDer()
@@ -122,7 +122,7 @@ val PkixExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequent
                 RFC822Name("admin@example.com"),
                 UriName("https://example.com/device"),
             /* (2)! */ IPAddressName.fromString("192.0.2.10"),
-                IPAddressName.fromString("2001:db8::/32"),
+                IPAddressName.fromString("2001:db8::10"),
             /* (3)! */ DirectoryName(Name.fromString("CN=Example Device,O=Example PKI")),
                 RegisteredIDName(ObjectIdentifier("1.2.3.4")),
             )

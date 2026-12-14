@@ -48,9 +48,9 @@ val AttestationClientDataTest by matrixSuite {
     }
 
     "legacy RSA client data remains byte-identical" {
-        val rsaKey = RsaPublicKey(("8" + "0".repeat(127)).toBigInteger(16), 65537u)
+        val rsaKey = RsaPublicKey(("8" + "0".repeat(126) + "1").toBigInteger(16), 65537u)
         val json = Json.encodeToString(IosHomebrewAttestation.ClientData(rsaKey, byteArrayOf(1, 2)))
-        json shouldBe """{"purpose":"${IosHomebrewAttestation.THE_PURPOSE}","publicKey":"MEgCQQCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgMBAAE","challenge":"AQI"}"""
+        json shouldBe """{"purpose":"${IosHomebrewAttestation.THE_PURPOSE}","publicKey":"MEgCQQCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAgMBAAE","challenge":"AQI"}"""
     }
 
     "v2 uses integer version and SPKI decoding" {

@@ -384,6 +384,29 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
   to negative values (a COSE algorithm of 2^64 - 7 read as ES256, a NumericDate of 2^63 as the distant past); `ULong`
   keeps its full range
 * COSE: check header labels with hash sets, so that validating a header with many labels takes linear time
+* PKIX: decode `keyUsage` only from a canonical BIT STRING (at most 7 unused bits, zero padding); otherwise the
+  extension stays `CertificateExtension.Unknown`
+* PKIX: reject duplicate extension OIDs in a CSR `ExtensionRequest`, as certificates do
+* PKIX: cap `DNSName` at `DNSName.MAX_LENGTH` (2048) characters and labels at `DNSName.MAX_LABEL_LENGTH` (255), and
+  probe only short names for being an IP address
+* PKIX: an `iPAddress` in `SubjectAlternativeName` and `IssuerAlternativeName` must be a plain 4- or 16-octet address
+  (**breaking**); the address-plus-mask form remains valid in name constraints
+* PKIX: a `CertificateExtensionProvider` result must carry the wire's `oid` and `critical`; a mismatch falls through to
+  the next provider and finally to `CertificateExtension.Unknown`, and the encoder checks the same (**breaking** for
+  providers that normalize OIDs or drop `critical`)
+* PKIX: `TbsCertificationRequest.extensions` rethrows why no provider could interpret the extension request, as an
+  `UnsupportedCryptoException`
+* PKIX: `EDIPartyName(X509GeneralName.EdiParty)` throws `Asn1Exception` instead of `ClassCastException` when no
+  decoder accepts the name
+* `RsaPublicKey` requires an odd modulus, an odd exponent and `3 ≤ e < n`, and its `Asn1Integer` constructor throws
+  `IllegalArgumentException` for non-positive values instead of `ClassCastException` (**breaking**)
+* RSA-PSS parameters require the trailer field 1 and a salt of at most `PssPadded.MAX_SALT_LENGTH` (1024) bytes
+* `AndroidKeystoreAttestation` requires a non-empty certificate chain
+* PEM decoders with an alternative format (RSA and EC public keys, private keys) dispatch on the PEM label instead of
+  the text of an exception; `Asn1Decoders.WithPEM` gains `acceptsPemLabel` (**breaking** for own implementations)
+* JOSE: `JsonWebKey.jwkThumbprint` throws `IllegalArgumentException` when a required member is missing, instead of
+  hashing an incomplete key
+* COSE: reject tagged values in a `COSE_Key`, as tagged labels already are
 * scrypt: reject parameters whose `128 * blockSize * parallelization` or `128 * blockSize * cost` overflows an `Int`,
   instead of silently deriving a weaker key
 * Keep secrets out of `toString()`: `RsaPrivateKey.Parameters`, `RsaPrivateKey.PrimeInfo`, `CoseKeyParams.SymmKeyParams`
