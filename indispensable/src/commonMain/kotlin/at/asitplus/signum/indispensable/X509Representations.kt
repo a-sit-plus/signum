@@ -548,9 +548,7 @@ val RelativeDistinguishedName.asn1 get() =
 
 val RelativeDistinguishedName.Companion.fromAsn1 get() =
     asn1Decoders<X500RelativeDistinguishedName, _> { src ->
-        RelativeDistinguishedName(src.attrsAndValues.map {
-            AttributeTypeAndValue.fromAsn1(it)
-        }.toSet())
+        RelativeDistinguishedName.ofDistinctTypes(src.attrsAndValues.map { AttributeTypeAndValue.fromAsn1(it) })
     }
 
 val AttributeTypeAndValue.asn1 get() = asn1EncodersWith(AttributeTypeAndValueAsn1Provider::encodeToAsn1)

@@ -108,15 +108,34 @@ Creating an extension is a constructor call. The `critical` flag has a sensible 
 
 ### Distinguished Names
 
-`Name.fromString` parses RFC 2253 strings, and `toRfc2253String()` writes them. In between, every attribute is typed:
+`Name.fromString` parses RFC 4514 strings, and `toString()` writes them. The parser also reads the legacy forms
+of RFC 2253 and RFC 1779, such as quoted values and the `OID.` prefix. In between, every attribute is typed:
 
 ```kotlin
---8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-dn-rfc2253"
+--8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-dn-rfc4514"
 ```
-1. Parses an RFC 2253 string into a `Name` of typed attributes.
-2. Writes the name back as an RFC 2253 string.
+1. Parses an RFC 4514 string into a `Name` of typed attributes.
+2. `toString()` writes the name as an RFC 4514 string. Parsing it again gives back every value. Equal names can
+   have different strings (`CN=Alice` and `CN=alice`), so compare names, not strings.
 3. `Name.commonNames` collects the values of all `CommonName` attributes.
 4. The last RDN of the string holds the country, a typed `Country` attribute.
+
+Two names are equal if they match as RFC 5280 Section 7.1 prescribes: the same RDNs in the same order, the attributes
+of each RDN in any order, and their values compared under `caseIgnoreMatch` with the string preparation of RFC 4518.
+So `CN=Alice  Smith` equals `cn=alice smith`, a PrintableString equals a UTF8String with the same text, and soft
+hyphens, zero-width spaces and fullwidth forms make no difference. The same rule applies to every attribute type with
+a text value, and `hashCode` agrees with it.
+
+We deviate from RFC 4518 in one place, on purpose. It is defined over Unicode 3.2, and we use the Unicode 17 tables
+with Unicode's `NFKC_Casefold`, which also ignores invisible fillers such as U+3164 HANGUL FILLER. That changes the
+result for 52 characters that existed in 2002, and it lets names with newer characters match case-insensitively
+instead of exactly. Values without well-defined text, such as TeletexString or invalid encodings,
+match only identical values.
+
+The second deviation is structural. RFC 5280 lets an RDN repeat an attribute type (`L=a+L=b`, even `L=a+L=a`), and we
+don't: creating, parsing or decoding such an RDN throws, and so does decoding a certificate or CSR that contains one.
+CAs practically never issue them, and they are ambiguous. Under RFC 5280, `L=a+L=a` does not match `L=a`, and a set
+of attributes cannot express that.
 
 ### General Names
 

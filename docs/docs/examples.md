@@ -173,7 +173,7 @@ Extensions and names are read by type: `findExtension` returns the typed extensi
 1. The leaf's typed `KeyUsage` extension, or `null` if it has none. The next line does the same for the authority key identifier.
 2. The same lookup works on any certificate, here on the root. The next line reads its subject key identifier.
 3. `commonNames` lists all `CommonName` attributes of the subject. `single()` insists on exactly one.
-4. Renders the issuer name as an RFC 2253 string, most specific RDN first.
+4. Renders the issuer name as an RFC 4514 string, most specific RDN first.
 
 Sooner or later, a certificate carries an extension that _Signum_ has never heard of. The critical ones deserve your
 attention: a relying party must reject a certificate with a critical extension it does not understand. So we first

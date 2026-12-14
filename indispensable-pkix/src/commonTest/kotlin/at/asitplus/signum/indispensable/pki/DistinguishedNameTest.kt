@@ -244,12 +244,12 @@ val DistinguishedNameTest by matrixSuite {
         }
     }
 
-    "AttributeTypeAndValue RFC2253 string escaping"  {
+    "AttributeTypeAndValue RFC 4514 string escaping"  {
         CommonName((" Doe, John+Ops "))
-            .toRfc2253String() shouldBe """CN=Doe\, John\+Ops"""
+            .toString() shouldBe """CN=Doe\, John\+Ops"""
         CommonName(("#123"))
-            .toRfc2253String() shouldBe """CN=\#123"""
+            .toString() shouldBe """CN=\#123"""
         CommonName(("\\#not-hex"))
-            .toRfc2253String() shouldBe """CN=\\#not-hex"""
+            .toString() shouldBe """CN=\\#not-hex"""
     }
 }

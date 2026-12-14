@@ -1,6 +1,5 @@
 import at.asitplus.gradle.*
 import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
-import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
 import org.jetbrains.kotlin.konan.target.HostManager
 
 plugins {
@@ -40,12 +39,5 @@ kotlin {
     }
 }
 
-// As in Supreme's iOS tests, the simulator must be booted for Keychain calls.
-tasks.withType<KotlinNativeSimulatorTest>().configureEach {
-    standalone.set(false)
-    doFirst {
-        providers.exec {
-            commandLine("xcrun", "simctl", "bootstatus", device.get(), "-b")
-        }.result.get().assertNormalExitValue()
-    }
-}
+// Simulator tests need a booted device (Keychain, TLS trust); see runIosSimulatorTestsOnBootedDevice.
+runIosSimulatorTestsOnBootedDevice()

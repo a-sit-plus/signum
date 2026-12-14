@@ -11,10 +11,18 @@ import at.asitplus.signum.indispensable.SourceRepresentationStorage
 import at.asitplus.signum.indispensable.WithSourceRepresentation
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.installIndispensable
+import at.asitplus.signum.indispensable.realSourceRepresentation
 import at.asitplus.signum.internals.hexToByteArray
 
 /**
- * X.500 Name (used in X.509 Certificates)
+ * An RFC 5280 `RelativeDistinguishedName`: one component of a [Name]. It holds one attribute or, rarely, several
+ * (`CN=Alice+O=ACME`), in no particular order.
+ *
+ * Deliberate deviation from RFC 5280: an RDN holds at most one attribute of each type. RFC 5280 Section 4.1.2.4
+ * defines an RDN as `SET SIZE (1..MAX) OF AttributeTypeAndValue` and lets a type repeat, so `L=a+L=b`, and even
+ * `L=a+L=a`, are valid there. Creating, parsing or decoding such an RDN throws an [Asn1Exception] instead, and so does
+ * decoding a certificate or CSR whose names contain one. CAs practically never issue them, and they are ambiguous:
+ * under RFC 5280, `L=a+L=a` does not match `L=a`, which a set of attributes cannot express.
  */
 class RelativeDistinguishedName(
     val attrsAndValues: Set<AttributeTypeAndValue>,
@@ -31,26 +39,43 @@ class RelativeDistinguishedName(
     }
 
     /**
-     * Compares text attributes using Unicode default full case folding.
-     * Turkic case folding (T mappings) is excluded.
+     * Matches RDNs as RFC 5280 Section 7.1 prescribes: two RDNs are equal if they hold the same attributes in any
+     * order, where attributes match if their types are equal and their values match under `caseIgnoreMatch`, with
+     * the string preparation of RFC 4518. That ignores case (full Unicode case folding), compatibility forms (NFKC),
+     * invisible characters such as soft hyphens and zero-width spaces, leading and trailing spaces, and the length of
+     * runs of spaces. The string type does not count: a PrintableString matches a UTF8String or BMPString with the
+     * same text.
+     *
+     * The same rule applies to every attribute type with a text value, including types no provider interprets. Values
+     * without well-defined text (TeletexString, invalid encodings, non-string values) and values that RFC 4518 makes
+     * Undefined (private-use or unassigned code points) match only identical values.
+     *
+     * Deliberate deviations from RFC 4518: the tables are those of Unicode 17.0.0, not Unicode 3.2, and case folding
+     * and NFKC are Unicode's `NFKC_Casefold`. This changes the result for 52 characters assigned in Unicode 3.2: five
+     * CJK compatibility ideographs that Unicode Corrigendum #4 corrected, 41 capital letters whose lower-case forms
+     * were encoded later, and six invisible default-ignorable characters that are now ignored. Text with characters
+     * added since Unicode 3.2 gets case-insensitive matching instead of an exact comparison.
      */
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is RelativeDistinguishedName) return false
-        return attributeCounts() == other.attributeCounts()
+        return matchKeys == other.matchKeys
     }
 
+    /** Consistent with [equals]: hashes the prepared values. */
+    override fun hashCode(): Int = matchKeys.hashCode()
+
+    /** The multiset of prepared attributes that [equals] compares. */
+    private val matchKeys: Map<Any, Int> by lazy { attrsAndValues.groupingBy(::matchKey).eachCount() }
+
     /**
-     * Hashes text attributes using the same Unicode default full case folding as [equals].
-     * Turkic case folding (T mappings) is excluded.
+     * The string representation of RFC 4514 Section 2.2, for example `CN=Alice+UID=alice`: the attributes as
+     * `type=value`, sorted by OID and joined by `+`. Types and values are written exactly as [Name.toString]
+     * describes, including `#` and hex for values without well-defined text. [fromString] parses the result back
+     * into an equal RDN. Equal RDNs can have different strings (`CN=Alice` equals `CN=alice`), so compare them with
+     * [equals].
      */
-    override fun hashCode(): Int = attributeCounts().hashCode()
-
-    private fun attributeCounts() = attrsAndValues.groupingBy {
-        if (it is TextAttributeTypeAndValue) it.oid to it.text.caseFold() else it
-    }.eachCount()
-
-    override fun toString() = "RelativeDistinguishedName(attrsAndValues=${attrsAndValues.joinToString()})"
+    override fun toString(): String = attrsAndValues.sortedBy { it.oid }.joinToString("+") { it.rfc4514String() }
 
     companion object {
         /** Creates a single-attribute RDN from its ASN.1 representation. */
@@ -59,8 +84,17 @@ class RelativeDistinguishedName(
 
         /** Parse a single RDN string (e.g., "CN=John Doe+O=Company"). */
         fun fromString(rdnStr: String): RelativeDistinguishedName {
-            val atvs = rdnStr.splitRespectingEscapeAndQuotes('+').map(AttributeTypeAndValue::fromString)
-            return RelativeDistinguishedName(atvs.toSet())
+            val atvs = rdnStr.splitRespectingEscapeAndQuotes('+').map { AttributeTypeAndValue.fromString(it.trimUnescapedWhitespace()) }
+            return ofDistinctTypes(atvs)
+        }
+
+        /**
+         * Creates an RDN from parsed or decoded [attributes]. Checks for a repeated attribute type before identical
+         * attributes collapse into the set, so that `L=a+L=a` is rejected like `L=a+L=b`.
+         */
+        internal fun ofDistinctTypes(attributes: List<AttributeTypeAndValue>): RelativeDistinguishedName {
+            if (!attributes.allDistinctByOids()) throw Asn1Exception("RelativeDistinguishedName repeats an attribute type")
+            return RelativeDistinguishedName(attributes.toSet())
         }
 
         internal fun String.splitRespectingEscapeAndQuotes(vararg delimiters: Char): List<String> {
@@ -101,21 +135,30 @@ class RelativeDistinguishedName(
 private fun Set<AttributeTypeAndValue>.isStructurallyValid(): Boolean =
     isNotEmpty() && allDistinctByOids()
 
-private fun String.caseFold(): String = buildString(length) {
-    val text = this@caseFold
-    var index = 0
-    while (index < text.length) {
-        val start = index
-        val first = text[index++]
-        //UTF-16, UTF-8 code point conversion. Sting.codePintAt is JVM-only!
-        val codePoint = if (first.isHighSurrogate() && index < text.length && text[index].isLowSurrogate()) {
-            0x10000 + ((first.code - 0xD800) shl 10) + (text[index++].code - 0xDC00)
-        } else {
-            first.code
-        }
-        val replacement = CaseFoldingMap[codePoint]
-        if (replacement != null) append(replacement) else append(text, start, index)
-    }
+/** An attribute value prepared by RFC 4518. */
+private data class PreparedValue(val oid: ObjectIdentifier, val prepared: String)
+
+/** A text value that RFC 4518 makes Undefined: it matches only the identical text. */
+private data class UndefinedValue(val oid: ObjectIdentifier, val text: String)
+
+/**
+ * The text an attribute value carries: that of a [TextAttributeTypeAndValue], or of an attribute no provider
+ * interprets whose DER value is a character string with well-defined text.
+ */
+@OptIn(SignumInternals::class)
+private fun AttributeTypeAndValue.matchableText(): String? = when (this) {
+    is TextAttributeTypeAndValue -> text
+    is AttributeTypeAndValue.Unknown -> (realSourceRepresentation as? X500AttributeTypeAndValue)?.value?.directoryStringText()
+    else -> null
+}
+
+/**
+ * What [RelativeDistinguishedName.equals] compares an attribute by. Attributes without text, including typed attributes
+ * of other providers, compare as themselves, by their own `equals`.
+ */
+private fun matchKey(attribute: AttributeTypeAndValue): Any {
+    val text = attribute.matchableText() ?: return attribute
+    return LdapStringPrep.prepare(text)?.let { PreparedValue(attribute.oid, it) } ?: UndefinedValue(attribute.oid, text)
 }
 
 /** An open attribute family. Only interpreted subtypes expose semantic values. */
@@ -152,16 +195,12 @@ interface AttributeTypeAndValue : Identifiable, WithSourceRepresentation {
     companion object {
         init { Signum.installIndispensable() }
 
-        private fun String.splitFirstUnescaped(delimiter: Char): List<String> {
-            val regex = Regex("(?<!\\\\)${Regex.escape(delimiter.toString())}")
-            return this.split(regex, limit = 2)
-        }
-
         /** Constructs an attribute from a string like `CN=Alice`. */
         fun fromString(str: String) = catchingUnwrappedAs(a = ::UnsupportedCryptoException) {
-            val parts = str.splitFirstUnescaped( '=')
-            if (parts.size != 2) throw Asn1Exception("Invalid ATV string: $str")
-            fromString(parts[0], parts[1])
+            // An attribute type never contains '=', so the first one separates type and value.
+            val separator = str.indexOf('=')
+            if (separator < 0) throw Asn1Exception("Invalid ATV string: $str")
+            fromString(str.substring(0, separator), str.substring(separator + 1))
         }.getOrThrow()
 
         /** Constructs an attribute from a type-value pair. */
@@ -171,17 +210,19 @@ interface AttributeTypeAndValue : Identifiable, WithSourceRepresentation {
             // oid=#hexstring
             // alias=kotlinstring
             // alias=#hexstring
-            val key = type.trim()
+            // Legacy forms (RFC 1779, RFC 2253 Section 4) prefix a dotted OID with "OID." in any case.
+            val key = type.trim().let { if (it.length > 4 && it.startsWith("OID.", ignoreCase = true) && it[4].isDigit()) it.substring(4) else it }
             val oid =
                 if (key.firstOrNull()?.isDigit() == true) {
                     // digit: dot-notation OID
                     AttributeTypeAndValueProvider.Key(ObjectIdentifier(key))
                 } else {
                     // not digit: string alias
-                    AttributeTypeAndValueProvider.Key(key.trim().uppercase())
+                    AttributeTypeAndValueProvider.Key(key.uppercase())
                 }
 
-            val v = value.trim()
+            // Only SPACE separates in RFC 4514: a value that starts with another space character and then '#' is a string.
+            val v = value.trim(' ')
             // RFC 4514 §2.4 uses hex-encoded BER. The built-in fallback accepts DER.
             val resolvedValue =
                 if (v.firstOrNull() == '#') {
@@ -189,7 +230,7 @@ interface AttributeTypeAndValue : Identifiable, WithSourceRepresentation {
                     require(v.length % 2 == 1)
                     AttributeTypeAndValueProvider.Value(v.hexToByteArray(startIndex = 1))
                 } else {
-                    AttributeTypeAndValueProvider.Value(unescapeRfc2253(v))
+                    AttributeTypeAndValueProvider.Value(unescapeRfc4514(value))
                 }
 
             ServiceLoader.load<AttributeTypeAndValueProvider>().get(type) {
@@ -207,13 +248,28 @@ open class TextAttributeTypeAndValue(
     override val sourceRepresentation = SourceRepresentationStorage()
     override fun equals(other: Any?): Boolean = other is TextAttributeTypeAndValue && oid == other.oid && text == other.text
     override fun hashCode(): Int = 31 * oid.hashCode() + text.hashCode()
-    override fun toString(): String = "AttributeTypeAndValue(${toRfc2253String()})"
+
+    /**
+     * The string representation of RFC 4514 Section 2.3, `type=value`, for example `CN=Alice`. Type and value are
+     * written exactly as [Name.toString] describes. [AttributeTypeAndValue.fromString] parses the result back into an
+     * equal attribute.
+     *
+     * Final, so that every text attribute prints the same way. An attribute without well-defined text
+     * ([AttributeTypeAndValue.Unknown]) has the `toString()` of all unknown values; its RFC 4514 form, with `#` and
+     * hex, appears in [RelativeDistinguishedName.toString] and [Name.toString].
+     */
+    final override fun toString(): String = rfc4514String()
 }
 
-fun AttributeTypeAndValue.toRfc2253String(): String {
+/**
+ * Writes this attribute as `type=value` in RFC 4514 form (Section 2.3), with the type's short name where a provider
+ * knows one, the dotted OID otherwise. A text value is escaped as Section 2.4 prescribes and keeps every character;
+ * a value without well-defined text is written as `#` and its hex-encoded DER. See [Name.toString].
+ */
+internal fun AttributeTypeAndValue.rfc4514String(): String {
     // Look up by OID so text providers can also re-emit opaque attributes.
     val (keyString, valueString) = ServiceLoader.load<AttributeTypeAndValueProvider>()
-        .get(oid) { encodeATV(this@toRfc2253String) }
+        .get(oid) { encodeATV(this@rfc4514String) }
     return buildString {
         // append key
         when (keyString) {
@@ -224,7 +280,7 @@ fun AttributeTypeAndValue.toRfc2253String(): String {
         append('=')
         // append value
         when (valueString) {
-            is AttributeTypeAndValueProvider.StringValue -> append(canonicalizeRfc2253String(valueString.str))
+            is AttributeTypeAndValueProvider.StringValue -> append(escapeRfc4514Value(valueString.str))
             is AttributeTypeAndValueProvider.ByteArrayValue -> {
                 append('#')
                 append(valueString.bytes.toHexString())
@@ -233,38 +289,86 @@ fun AttributeTypeAndValue.toRfc2253String(): String {
     }
 }
 
-/** Unquote (legacy RFC 1779) and unescape an RFC 2253/4514 attribute value string into its raw text. */
-private fun unescapeRfc2253(value: String): String {
-    var s = value
-    if (s.length >= 2 && s.first() == '"' && s.last() == '"') s = s.substring(1, s.length - 1)
-    val sb = StringBuilder()
-    var i = 0
-    while (i < s.length) {
-        val c = s[i]
-        if (c != '\\') { sb.append(c); i++; continue }
-        if (i + 1 >= s.length) break // dangling trailing backslash: drop
-        sb.append(s[i + 1]); i += 2
-    }
-    return sb.toString().trim()
+/** Whether the character at [index] is escaped, that is, preceded by an odd number of backslashes. */
+private fun String.isEscapedAt(index: Int): Boolean {
+    var backslashes = 0
+    var i = index - 1
+    while (i >= 0 && this[i] == '\\') { backslashes++; i-- }
+    return backslashes % 2 == 1
 }
 
 /**
- * Escapes a raw attribute value into RFC 4514 string form: the special characters `, + " \ < > ; =`
- * and a leading `#` are backslash-escaped, and runs of whitespace collapse to a single space.
- * Leading/trailing whitespace is assumed already trimmed (see [unescapeRfc2253]).
+ * Trims the SPACEs (U+0020) that are not escaped: `"CN=a\\ "` keeps its escaped trailing space. Other space
+ * characters, such as TAB or NO-BREAK SPACE, are part of the value in RFC 4514.
  */
-private fun canonicalizeRfc2253String(input: String): String {
-    if (input.isEmpty()) return ""
-    val escapees = ",+<>;\"\\="
+internal fun String.trimUnescapedWhitespace(): String {
+    val start = indexOfFirst { it != ' ' }.takeIf { it >= 0 } ?: return ""
+    var end = length
+    while (end > start && this[end - 1] == ' ' && !isEscapedAt(end - 1)) end--
+    return substring(start, end)
+}
+
+private fun Char.hexValue(): Int = when (this) {
+    in '0'..'9' -> this - '0'
+    in 'a'..'f' -> this - 'a' + 10
+    in 'A'..'F' -> this - 'A' + 10
+    else -> -1
+}
+
+/**
+ * Turns an RFC 4514 attribute value string into its raw text: removes legacy RFC 1779 quotes, resolves escapes and
+ * trims the result. A backslash followed by two hex digits is
+ * a byte of the value's UTF-8 encoding (RFC 4514 Section 2.4); consecutive pairs form one multi-byte character, and
+ * an invalid UTF-8 sequence throws. A backslash followed by any other character is that character.
+ */
+private fun unescapeRfc4514(value: String): String {
+    var s = value.trimUnescapedWhitespace()
+    val quoted = s.length >= 2 && s.first() == '"' && s.last() == '"' && !s.isEscapedAt(s.length - 1)
+    if (quoted) s = s.substring(1, s.length - 1)
+    val out = StringBuilder(s.length)
+    val pendingBytes = ArrayList<Byte>()
+    fun flush() {
+        if (pendingBytes.isEmpty()) return
+        out.append(pendingBytes.toByteArray().decodeToString(throwOnInvalidSequence = true))
+        pendingBytes.clear()
+    }
+    var i = 0
+    while (i < s.length) {
+        val c = s[i]
+        if (c != '\\') { flush(); out.append(c); i++; continue }
+        if (i + 1 >= s.length) break // dangling trailing backslash: drop
+        val high = s[i + 1].hexValue()
+        val low = if (i + 2 < s.length) s[i + 2].hexValue() else -1
+        if (high >= 0 && low >= 0) {
+            pendingBytes += ((high shl 4) or low).toByte()
+            i += 3
+        } else {
+            flush(); out.append(s[i + 1]); i += 2
+        }
+    }
+    flush()
+    // Leading and trailing spaces are insignificant (RFC 4518 Section 2.6.1), escaped or not; toString() trims them too.
+    return out.toString().trim(' ')
+}
+
+/**
+ * Escapes a raw attribute value into RFC 4514 string form (Section 2.4), so that parsing gives the value back:
+ * the characters `" + , ; < > \ =` and a leading `#` get a backslash, control characters (such as TAB) become hex
+ * pairs of their UTF-8 encoding, and every other character is written as is. Leading and trailing SPACEs are
+ * dropped: they are insignificant (RFC 4518 Section 2.6.1), and parsing drops them too.
+ */
+private fun escapeRfc4514Value(input: String): String {
+    val value = input.trim(' ')
     return buildString {
-        if (input.first() == '#') append('\\') // escape a literal leading '#' (hexstring '#' is decoded at parse)
-        var previousWasSpace = false
-        input.forEach { c ->
+        if (value.firstOrNull() == '#') append('\\') // a literal leading '#', not a hexstring
+        value.forEach { c ->
             when {
-                c.isWhitespace() -> if (!previousWasSpace) { append(' '); previousWasSpace = true }
-                c in escapees -> { append('\\').append(c); previousWasSpace = false }
-                else -> { append(c); previousWasSpace = false }
+                c.isISOControl() -> c.toString().encodeToByteArray().forEach { append('\\').append(it.toUByte().toString(16).uppercase().padStart(2, '0')) }
+                c in RFC4514_SPECIALS -> append('\\').append(c)
+                else -> append(c)
             }
         }
-    }.trim()
+    }
 }
+
+private const val RFC4514_SPECIALS = ",+<>;\"\\="
