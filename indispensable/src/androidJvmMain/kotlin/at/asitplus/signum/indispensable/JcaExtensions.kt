@@ -308,6 +308,7 @@ fun EcdsaPrivateKey.toJcaPrivateKey(): ECPrivateKey =
     mapTypedEcKey(this) { privateKeyToJcaPrivateKey(it) as? ECPrivateKey }
 
 /** Converts this key to a JCA RSA private key. */
+@OptIn(SecretExposure::class)
 fun RsaPrivateKey.toJcaPrivateKey(): java.security.interfaces.RSAPrivateKey {
     val factory = KeyFactory.getInstance("RSA")
     return redactProviderFailure("Cannot import JCA RSA private key") {

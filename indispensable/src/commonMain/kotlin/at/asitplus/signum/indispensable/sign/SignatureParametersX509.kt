@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.sign
 
+import at.asitplus.signum.indispensable.SecretExposure
 import at.asitplus.awesn1.*
 import at.asitplus.awesn1.crypto.*
 import at.asitplus.awesn1.crypto.EcdsaSigValue.Companion.toEcdsaSigValue
@@ -55,6 +56,7 @@ val PrimeInfo.asn1
         )
     }
 
+@SecretExposure
 class RsaPrivateKeyAsn1Converters(self: RsaPrivateKey) :
     Asn1EncodingHelpers.Asn1Encoders.WithPEM<Pkcs8PrivateKeyInfo> by
     (self.asn1Encoders {
@@ -79,8 +81,11 @@ class RsaPrivateKeyAsn1Converters(self: RsaPrivateKey) :
 
 }
 
+/** The PKCS#8 and PKCS#1 encodings of this key. They contain the private key. */
+@SecretExposure
 val RsaPrivateKey.asn1 get() = RsaPrivateKeyAsn1Converters(this)
 
+@SecretExposure
 class EcdsaPrivateKeyAsn1Converters(self: EcdsaPrivateKey) :
     Asn1EncodingHelpers.Asn1Encoders.WithPEM<Pkcs8PrivateKeyInfo> by
     (self.asn1Encoders {
@@ -106,6 +111,8 @@ class EcdsaPrivateKeyAsn1Converters(self: EcdsaPrivateKey) :
     }
 }
 
+/** The PKCS#8 and SEC1 encodings of this key. They contain the private key. */
+@SecretExposure
 val EcdsaPrivateKey.asn1 get() = EcdsaPrivateKeyAsn1Converters(this)
 
 private fun decodeEcCurve(oid: ObjectIdentifier): ShortWeierstrassCurve =

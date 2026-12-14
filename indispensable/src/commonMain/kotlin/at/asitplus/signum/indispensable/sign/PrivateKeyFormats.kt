@@ -1,7 +1,8 @@
-@file:OptIn(at.asitplus.signum.SignumInternals::class)
+@file:OptIn(at.asitplus.signum.SignumInternals::class, SecretExposure::class)
 
 package at.asitplus.signum.indispensable.sign
 
+import at.asitplus.signum.indispensable.SecretExposure
 import at.asitplus.awesn1.*
 import at.asitplus.awesn1.crypto.Pkcs8PrivateKeyInfo
 import at.asitplus.signum.ServiceLoader
@@ -59,6 +60,9 @@ class RsaPrivateKey(
                 }
             require(product == n) { "p1 * p2 * ... * pk != n" }
         }
+
+        /** Renders the public key only, never a private component. */
+        override fun toString() = "RsaPrivateKey.Parameters(publicKey=$publicKey, private components redacted)"
     }
 
     constructor(
@@ -83,12 +87,19 @@ class RsaPrivateKey(
     )
 
     override val publicKey: RsaPublicKey get() = parameters.publicKey
+    @SecretExposure
     val privateKey: BigInteger get() = parameters.privateKey
+    @SecretExposure
     val prime1: BigInteger get() = parameters.prime1
+    @SecretExposure
     val prime2: BigInteger get() = parameters.prime2
+    @SecretExposure
     val prime1exponent: BigInteger get() = parameters.prime1exponent
+    @SecretExposure
     val prime2exponent: BigInteger get() = parameters.prime2exponent
+    @SecretExposure
     val crtCoefficient: BigInteger get() = parameters.crtCoefficient
+    @SecretExposure
     val otherPrimeInfos: List<PrimeInfo>? get() = parameters.otherPrimeInfos
 
     override fun equals(other: Any?): Boolean {
@@ -106,6 +117,10 @@ class RsaPrivateKey(
         val coefficient: BigInteger,
     ) : WithSourceRepresentation {
         override val sourceRepresentation = SourceRepresentationStorage()
+
+        /** Renders nothing of the prime, exponent or coefficient. */
+        override fun toString() = "RsaPrivateKey.PrimeInfo(redacted)"
+
         companion object
     }
 
@@ -132,11 +147,14 @@ private fun deriveEcdsaPublicPoint(curve: ShortWeierstrassCurve, privateKey: Big
 }
 
 sealed class EcdsaPrivateKey private constructor(
+    @property:SecretExposure
     val privateKey: BigInteger
 ) : PrivateKey {
 
     override val sourceRepresentation = SourceRepresentationStorage()
 
+    /** The private scalar as big-endian bytes, padded to the curve's order length. */
+    @SecretExposure
     abstract val privateKeyBytes: ByteArray
 
     override fun equals(other: Any?): Boolean {
@@ -169,6 +187,7 @@ sealed class EcdsaPrivateKey private constructor(
 
         val curve: ShortWeierstrassCurve get() = publicKey.curve
 
+        @SecretExposure
         override val privateKeyBytes: ByteArray
             get() = privateKey.toByteArray().ensureSize(curve.scalarLength.bytes)
 
@@ -208,6 +227,7 @@ sealed class EcdsaPrivateKey private constructor(
 
         override fun hashCode(): Int = 31 * super.hashCode() + curveOrderLengthInBytes
 
+        @SecretExposure
         override val privateKeyBytes: ByteArray
             get() = privateKey.toByteArray().ensureSize(curveOrderLengthInBytes)
 

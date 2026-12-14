@@ -310,6 +310,7 @@ data class CoseKey(
  * @throws UnsupportedCryptoException if [algorithm] is not given and the key's algorithm has no built-in COSE mapping
  * @throws IllegalArgumentException if the key has a dedicated MAC key
  */
+@SecretExposure
 @Throws(Throwable::class)
 fun SymmetricKey<*>.toCoseKey(
     baseIv: ByteArray? = null,
@@ -325,7 +326,7 @@ fun SymmetricKey<*>.toCoseKey(
         algorithm = algorithm,
         operations = includedOps.toSet().ifEmpty { null },
         baseIv = baseIv,
-        keyParams = @OptIn(SecretExposure::class) CoseKeyParams.SymmKeyParams(secretKey)
+        keyParams = CoseKeyParams.SymmKeyParams(secretKey)
     )
 }
 

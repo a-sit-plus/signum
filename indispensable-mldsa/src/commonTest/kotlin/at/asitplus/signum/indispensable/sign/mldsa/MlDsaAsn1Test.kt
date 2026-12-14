@@ -1,3 +1,5 @@
+@file:OptIn(at.asitplus.signum.indispensable.SecretExposure::class)
+
 package at.asitplus.signum.indispensable.sign.mldsa
 
 import at.asitplus.awesn1.Asn1BitString

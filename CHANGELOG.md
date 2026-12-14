@@ -356,6 +356,16 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Reject certificate serial numbers longer than 128 octets when decoding (construction keeps the RFC 5280 limit of
       20 octets)
     * HPKE: `DHKEM.DeserializePrivateKey` requires exactly `Nsk` bytes
+* Keep secrets out of `toString()`: `RsaPrivateKey.Parameters`, `RsaPrivateKey.PrimeInfo`, `CoseKeyParams.SymmKeyParams`
+  and the `k` member of `JsonWebKey` render redacted
+* Require the `SecretExposure` opt-in wherever private or secret key material leaves a key (**breaking**):
+  `PrivateKey.asn1`, `RsaPrivateKey.asn1`, `EcdsaPrivateKey.asn1`, the raw components of `RsaPrivateKey` and
+  `EcdsaPrivateKey` (`privateKey`, `privateKeyBytes`, `prime1`, …), `MlDsaPrivateKey.seed` and `expandedKey`,
+  `MlDsaPrivateKeyChoice.of`, `jsonWebKeyBytes`, and `toJsonWebKey` / `toCoseKey` on a `SymmetricKey`. Add
+  `@OptIn(SecretExposure::class)` at the call site; decoding needs no opt-in
+* Require the `HazardousMaterials` opt-in for `innerCipher` of encrypt-then-MAC algorithms and for
+  `RSAPadding.entries` / `RSAPadding.fromString`, which hand out unauthenticated CBC and PKCS#1 v1.5 or unpadded RSA
+  (**breaking**)
 * Dependency Updates:
     * Kotlin 2.4.21
     * KmmResult 2.0.0

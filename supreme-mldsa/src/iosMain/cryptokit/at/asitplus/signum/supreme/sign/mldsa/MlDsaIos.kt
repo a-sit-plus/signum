@@ -184,6 +184,7 @@ private object MlDsaIosSoftwareOperations : InMemoryKeysProvider, SignatureVerif
     )
 
     /** Signs with [privateKey] if it carries a seed. CryptoKit checks that the seed generates the public key. */
+    @OptIn(SecretExposure::class)
     override suspend fun createSignerForKey(
         algorithm: SignatureAlgorithm,
         privateKey: PrivateKey.WithPublicKey,
@@ -202,6 +203,7 @@ private object MlDsaIosSoftwareOperations : InMemoryKeysProvider, SignatureVerif
     }
 
     /** Derives the public key from the seed; declines keys without one. */
+    @OptIn(SecretExposure::class)
     override fun derivePublicKey(privateKey: MlDsaPrivateKey): MlDsaPublicKey? {
         val seed = privateKey.seed ?: return null
         val set = privateKey.parameterSet

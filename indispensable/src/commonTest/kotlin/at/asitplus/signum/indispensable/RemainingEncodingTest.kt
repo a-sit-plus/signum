@@ -1,4 +1,4 @@
-@file:OptIn(SignumInternals::class)
+@file:OptIn(SignumInternals::class, at.asitplus.signum.indispensable.SecretExposure::class)
 
 package at.asitplus.signum.indispensable
 

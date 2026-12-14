@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.sign.mldsa
 
+import at.asitplus.signum.indispensable.SecretExposure
 import at.asitplus.awesn1.Asn1BitString
 import at.asitplus.awesn1.Asn1Element
 import at.asitplus.awesn1.Asn1Null
@@ -223,6 +224,7 @@ object MlDsaAsn1Provider :
         return MlDsaSignature(raw)
     }
 
+    @OptIn(SecretExposure::class)
     override fun encodeToAsn1(value: PrivateKey): Pkcs8PrivateKeyInfo? {
         if (value !is MlDsaPrivateKey) return null
         val encoded = Signum.Der.encodeToByteArray(MlDsaPrivateKeyChoice.serializer(), MlDsaPrivateKeyChoice.of(value))

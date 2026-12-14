@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalSerializationApi::class)
+@file:OptIn(ExperimentalSerializationApi::class, at.asitplus.signum.indispensable.SecretExposure::class)
 
 package at.asitplus.signum.indispensable.cosef
 

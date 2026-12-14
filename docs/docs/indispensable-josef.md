@@ -158,7 +158,7 @@ Symmetric keys convert to `oct` JWKs, with the permitted key operations as trail
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwk-symmetric"
 ```
 
-1. The trailing arguments are written to `key_ops`. The key's JWE key-wrap algorithm (`A128KW` here) becomes the JWK's `alg`.
+1. The trailing arguments are written to `key_ops`. The key's JWE key-wrap algorithm (`A128KW` here) becomes the JWK's `alg`. The JWK carries the secret key, so the conversion requires the `SecretExposure` opt-in.
 
 Only AES key wrap and AES-GCM keys have a JWE key-wrap algorithm of their own. For any other key, pass the `alg` you
 want as the named `algorithm` argument; without it, `toJsonWebKey` throws an `UnsupportedCryptoException`.

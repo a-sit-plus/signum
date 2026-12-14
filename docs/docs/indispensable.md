@@ -173,7 +173,8 @@ Public keys parse from PEM or DER and encode back to either:
 1. PEM in, DER out: `fromAsn1` takes the PEM string as it is.
 2. The DER bytes parse to an equal key.
 
-Private keys encode to PKCS#8 by default, and EC keys speak SEC1, too:
+Private keys encode to PKCS#8 by default, and EC keys speak SEC1, too. An encoded private key is the secret itself,
+so encoding one requires the `SecretExposure` opt-in, as does reading its raw components:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/core/KeyExamples.kt:core-privkey-pkcs8-sec1"
@@ -181,7 +182,7 @@ Private keys encode to PKCS#8 by default, and EC keys speak SEC1, too:
 
 1. The PKCS#8 PEM parses to an `EcdsaPrivateKey`.
 2. A SEC1 PEM parses to the same key.
-3. EC keys also encode to SEC1 through `.asn1.sec1`.
+3. EC keys also encode to SEC1 through `.asn1.sec1`. Decoding needs no opt-in, encoding does.
 
 Got nothing but the private scalar? _Indispensable_ derives the public key for you:
 
@@ -189,7 +190,7 @@ Got nothing but the private scalar? _Indispensable_ derives the public key for y
 --8<-- "at/asitplus/signum/examples/core/KeyExamples.kt:core-pubkey-derive"
 ```
 
-1. The private scalar of an EC private key.
+1. The private scalar of an EC private key. Reading it requires the `SecretExposure` opt-in.
 2. Constructing `EcdsaPrivateKey.WithPublicKey` from the scalar and the curve computes the public key.
 
 #### Signatures and Algorithm Identifiers

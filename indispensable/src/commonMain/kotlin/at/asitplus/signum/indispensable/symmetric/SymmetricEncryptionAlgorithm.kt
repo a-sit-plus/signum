@@ -245,8 +245,10 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
             /**
              * AEAD-capabilities bolted onto AES-CBC
              */
+            @OptIn(HazardousMaterials::class)
             class HMAC
             private constructor(
+                @property:HazardousMaterials("Unauthenticated!")
                 override val innerCipher: Unauthenticated,
                 override val mac: at.asitplus.signum.indispensable.mac.HMAC,
                 override val macInputCalculation: MacInputCalculation,
@@ -266,7 +268,7 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
                 )
 
                 override val name = super.name + " $mac"
-                override val preferredMacKeyLength: BitLength get() = innerCipher.keySize
+                override val preferredMacKeyLength: BitLength get() = keySize
                 val authTagSize: BitLength get() = authenticationTagSize
 
                 /**
@@ -319,6 +321,8 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
 }
 
 interface SymmetricEncryptionAlgorithmEncryptThenMac<I: NonceTrait<*>>: SymmetricEncryptionAlgorithm.EncryptThenMAC<I> {
+    /** The unauthenticated cipher under the MAC. Using it on its own drops the authentication. */
+    @HazardousMaterials("Unauthenticated!")
     val innerCipher: SymmetricEncryptionAlgorithm.Unauthenticated<I>
     val mac: MessageAuthenticationCode
     val preferredMacKeyLength: BitLength
@@ -330,6 +334,8 @@ interface SymmetricEncryptionAlgorithmEncryptThenMac<I: NonceTrait<*>>: Symmetri
 val SymmetricEncryptionAlgorithm.Authenticated<*>.authTagSize: BitLength
     get() = authenticationTagSize ?: throw IllegalStateException("Authenticated algorithms must provide their tag size")
 
+/** The unauthenticated cipher under the MAC. Using it on its own drops the authentication. */
+@HazardousMaterials("Unauthenticated!")
 val <I : NonceTrait<*>> SymmetricEncryptionAlgorithm.EncryptThenMAC<I>.innerCipher: SymmetricEncryptionAlgorithm.Unauthenticated<I>
     get() = (this as? SymmetricEncryptionAlgorithmEncryptThenMac<I>)?.innerCipher
         ?: throw IllegalStateException("Encrypt-then-MAC algorithm must provide its inner cipher")

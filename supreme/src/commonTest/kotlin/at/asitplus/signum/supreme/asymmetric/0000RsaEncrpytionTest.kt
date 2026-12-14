@@ -1,3 +1,5 @@
+@file:OptIn(at.asitplus.signum.indispensable.SecretExposure::class, at.asitplus.signum.HazardousMaterials::class)
+
 package at.asitplus.signum.supreme.asymmetric
 
 import at.asitplus.signum.indispensable.asn1

@@ -1,5 +1,6 @@
 package at.asitplus.signum.examples.core
 
+import at.asitplus.signum.indispensable.SecretExposure
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.PrivateKey
 import at.asitplus.signum.indispensable.PublicKey
@@ -40,8 +41,8 @@ val KeyExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequenti
             // --8<-- [start:core-privkey-pkcs8-sec1]
         /* (1)! */ val fromPkcs8 = PrivateKey.fromAsn1(CoreExampleFixtures.pkcs8PrivateKeyPem)
         /* (2)! */ val fromSec1 = PrivateKey.fromAsn1(CoreExampleFixtures.sec1PrivateKeyPem)
-            val pkcs8Pem = fromPkcs8.asn1.toPem()
-        /* (3)! */ val sec1Pem = (fromSec1 as EcdsaPrivateKey).asn1.sec1.toPem()
+            val pkcs8Pem = @OptIn(SecretExposure::class) fromPkcs8.asn1.toPem()
+        /* (3)! */ val sec1Pem = @OptIn(SecretExposure::class) (fromSec1 as EcdsaPrivateKey).asn1.sec1.toPem()
             // --8<-- [end:core-privkey-pkcs8-sec1]
             pkcs8Pem shouldBe CoreExampleFixtures.pkcs8PrivateKeyPem
             sec1Pem shouldBe CoreExampleFixtures.sec1PrivateKeyPem
@@ -56,7 +57,7 @@ val KeyExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequenti
         "derives the example public key" {
             val privateKey = PrivateKey.fromAsn1(CoreExampleFixtures.pkcs8PrivateKeyPem) as EcdsaPrivateKey
             // --8<-- [start:core-pubkey-derive]
-        /* (1)! */ val scalar = privateKey.privateKey
+        /* (1)! */ val scalar = @OptIn(SecretExposure::class) privateKey.privateKey
         /* (2)! */ val derived = EcdsaPrivateKey.WithPublicKey(scalar, ECCurve.SECP_384_R_1)
             val publicKey = derived.publicKey
             // --8<-- [end:core-pubkey-derive]
@@ -64,7 +65,7 @@ val KeyExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequenti
         }
         "equals the decoded private key" {
             val privateKey = PrivateKey.fromAsn1(CoreExampleFixtures.pkcs8PrivateKeyPem) as EcdsaPrivateKey
-            EcdsaPrivateKey.WithPublicKey(privateKey.privateKey, ECCurve.SECP_384_R_1) shouldBe privateKey
+            EcdsaPrivateKey.WithPublicKey(@OptIn(SecretExposure::class) privateKey.privateKey, ECCurve.SECP_384_R_1) shouldBe privateKey
         }
     }
 }

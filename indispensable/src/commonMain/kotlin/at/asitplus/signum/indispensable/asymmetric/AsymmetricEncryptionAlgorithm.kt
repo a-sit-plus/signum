@@ -28,12 +28,20 @@ sealed interface RSAPadding {
     }
 
     companion object {
-        /** Every RSA padding scheme. The set is closed: [RSAPadding] is sealed. */
-        @OptIn(HazardousMaterials::class)
+        /**
+         * Every RSA padding scheme. The set is closed: [RSAPadding] is sealed.
+         * It includes the hazardous [PKCS1] and [NONE], so it requires the same opt-in.
+         */
+        @HazardousMaterials("Includes PKCS1 and NONE")
         val entries: Set<RSAPadding> by lazy {
             setOf(PKCS1, NONE, OAEP.SHA1, OAEP.SHA256, OAEP.SHA384, OAEP.SHA512)
         }
 
+        /**
+         * The padding whose [toString] is [string], or `null`.
+         * It can return the hazardous [PKCS1] and [NONE], so it requires the same opt-in.
+         */
+        @HazardousMaterials("Can return PKCS1 and NONE")
         fun fromString(string: String) = entries.firstOrNull { it.toString() == string }
     }
 

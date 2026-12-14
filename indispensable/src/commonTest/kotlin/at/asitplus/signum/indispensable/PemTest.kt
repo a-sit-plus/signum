@@ -1,3 +1,5 @@
+@file:OptIn(at.asitplus.signum.indispensable.SecretExposure::class)
+
 package at.asitplus.signum
 
 import at.asitplus.awesn1.crypto.Pkcs1RsaPublicKeyInfo

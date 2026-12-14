@@ -1,3 +1,5 @@
+@file:OptIn(at.asitplus.signum.indispensable.SecretExposure::class)
+
 package at.asitplus.signum.indispensable.pki
 
 import at.asitplus.awesn1.*

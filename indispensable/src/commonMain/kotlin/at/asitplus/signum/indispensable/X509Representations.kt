@@ -386,6 +386,8 @@ val KeyAgreementPublicValue.Companion.fromAsn1 get() =
             ?: throw UnsupportedCryptoException("Decoded public key does not support key agreement: ${publicKey::class.simpleName}")
     }
 
+/** The PKCS#8 encoding of this key. It contains the private key. */
+@SecretExposure
 val PrivateKey.asn1 get() =
     asn1EncodersWith(Asn1PrivateKeyFormatProvider::encodeToAsn1)
 

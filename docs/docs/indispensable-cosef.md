@@ -165,7 +165,8 @@ Symmetric keys, say for HMAC, are COSE_Keys too:
 
 Encryption keys convert with `toCoseKey()`, which names the COSE algorithm of AES-GCM and ChaCha20-Poly1305 keys as
 `alg`. For any other `SymmetricKey`, pass the `alg` you want as the named `algorithm` argument; without it,
-`toCoseKey()` throws an `UnsupportedCryptoException`.
+`toCoseKey()` throws an `UnsupportedCryptoException`. The COSE key carries the secret key, so the conversion requires
+the `SecretExposure` opt-in.
 
 `operations` is a set, so a key operation listed twice counts once. COSE allows text strings next to the registered
 integers, and a value we do not know survives decoding as a `CoseKeyOperation.UNKNOWN` with its `identifier`.

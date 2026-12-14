@@ -237,7 +237,7 @@ data class JsonWebKey(
                 " n=${n?.encodeToString(Base64UrlStrict)}," +
                 " e=${e?.encodeToString(Base64UrlStrict)}," +
                 " pub=${pub?.encodeToString(Base64UrlStrict)}," +
-                " k=${k?.encodeToString(Base64UrlStrict)}," +
+                " k=${k?.let { "<${it.size} bytes redacted>" }}," +
                 " publicKeyUse=$publicKeyUse," +
                 " keyOperations=$keyOperations," +
                 " algorithm=$algorithm," +
@@ -410,6 +410,7 @@ data class JsonWebKey(
  * @throws UnsupportedCryptoException if no [algorithm] is passed and the key's algorithm has no built-in JWE key
  * wrapping identifier
  */
+@SecretExposure
 @Throws(Throwable::class)
 fun SymmetricKey<*>.toJsonWebKey(
     keyId: String? = this.jwkId,
@@ -425,9 +426,10 @@ fun SymmetricKey<*>.toJsonWebKey(
     )
 
 /**
- * converts a symmetric key to its JWE serializable form (i.e. a single bytearray)
+ * The secret bytes of this symmetric key as a JWK `k` member: the MAC key followed by the encryption key for keys with
+ * a dedicated MAC key, the secret key otherwise.
  */
-@OptIn(SecretExposure::class)
+@SecretExposure
 val SymmetricKey<*>.jsonWebKeyBytes
     get() =
         when (hasDedicatedMacKey()) {

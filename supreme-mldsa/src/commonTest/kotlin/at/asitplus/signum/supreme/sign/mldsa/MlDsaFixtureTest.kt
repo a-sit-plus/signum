@@ -1,3 +1,5 @@
+@file:OptIn(at.asitplus.signum.indispensable.SecretExposure::class)
+
 package at.asitplus.signum.supreme.sign.mldsa
 
 import at.asitplus.awesn1.crypto.X509SignatureValue

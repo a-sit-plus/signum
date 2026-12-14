@@ -1,4 +1,4 @@
-@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class, at.asitplus.signum.indispensable.SecretExposure::class)
 
 package at.asitplus.signum
 

@@ -8,7 +8,6 @@ import at.asitplus.signum.indispensable.sign.EcdsaPrivateKey
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.indispensable.sign.EcdsaSignature
 import at.asitplus.signum.indispensable.sign.RsaPrivateKey
-import at.asitplus.signum.indispensable.sign.RsaPublicKey
 import at.asitplus.signum.indispensable.sign.fromAsn1
 import at.asitplus.testballoon.matrix.matrixSuite
 import com.ionspin.kotlin.bignum.integer.BigInteger
@@ -21,7 +20,6 @@ import io.kotest.property.arbitrary.byte
 import io.kotest.property.arbitrary.int
 
 private fun BigInteger.unsigned() = toByteArray()
-private fun hex(s: String) = BigInteger.parseString(s, 16)
 
 /**
  * Attacker-sized numbers are rejected before bignum arithmetic: EC coordinates, ECDSA scalars, EC private scalars,
@@ -118,23 +116,15 @@ val DecodingBoundsTest by matrixSuite {
     }
 
     "RSA private components" - {
-        val n = hex("b81d46ca2d4273639cec85705434624629df2d012671963b662ff9de28ffae8961abc56f1d51e4c69c3942351684e312020e69e7f71020a57beb3bd06b3a4267")
-        val d = hex("23f08b160239bb7e916e5629f435f98d0ab566fa977f8abcf3989fe4ef09e20ed87ce738a0162cd238b968c193e2ec235069819f4554c9188b84c672ce52a2b9")
-        val p = hex("dd346bdfba7a9465e1c00f9fa890b359ee2b5c8fed6f2b63dc565cf1c51bad5d")
-        val q = hex("d51347eb7d8507e3e8c42103ad4c6a06b5add2842485b6ef86b39689ddfb2e93")
-        val dp = hex("6f110520feb6d1901e3b9b1ca53c9271131efe88ddc4b5da9c2558e1a4007399")
-        val dq = hex("c3ba0f61a18e96fde32e6e893b22ab6e786b30aad405c45268b10542a5977b63")
-        val qi = hex("191c41348a0308bfd1f55a1e5c1e8d4ea1b8999da4f8a56e276184094d08e32d")
-        val publicKey = RsaPublicKey(n, BigInteger(65537))
-        fun key(privateKey: BigInteger = d, otherPrimeInfos: List<RsaPrivateKey.PrimeInfo>? = null) =
-            RsaPrivateKey(publicKey, privateKey, p, q, dp, dq, qi, otherPrimeInfos)
+        fun key(privateKey: BigInteger = RsaTestKey.d, otherPrimeInfos: List<RsaPrivateKey.PrimeInfo>? = null) =
+            RsaTestKey.privateKey(privateKey, otherPrimeInfos)
 
         "a consistent two-prime key is accepted" {
-            key().publicKey shouldBe publicKey
+            key().publicKey shouldBe RsaTestKey.publicKey
         }
 
         "a private exponent of at least n is rejected" {
-            shouldThrow<IllegalArgumentException> { key(privateKey = d + n) }
+            shouldThrow<IllegalArgumentException> { key(privateKey = RsaTestKey.d + RsaTestKey.n) }
         }
 
         "an additional prime longer than n is rejected before arithmetic" {

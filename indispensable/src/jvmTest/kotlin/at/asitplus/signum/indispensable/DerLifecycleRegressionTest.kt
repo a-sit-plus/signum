@@ -1,3 +1,5 @@
+@file:OptIn(at.asitplus.signum.indispensable.SecretExposure::class)
+
 package at.asitplus.signum.indispensable
 
 import at.asitplus.awesn1.Asn1Exception

@@ -1,6 +1,7 @@
 package at.asitplus.signum.indispensable.sign.mldsa
 
 import at.asitplus.awesn1.serialization.Asn1Tag
+import at.asitplus.signum.indispensable.SecretExposure
 import kotlinx.serialization.Serializable
 import kotlin.jvm.JvmInline
 
@@ -45,7 +46,8 @@ internal sealed interface MlDsaPrivateKeyChoice {
     }
 
     companion object {
-        /** The form that holds exactly what [key] holds. */
+        /** The form that holds exactly what [key] holds. It contains the private key. */
+        @SecretExposure
         fun of(key: MlDsaPrivateKey): MlDsaPrivateKeyChoice {
             val seed = key.seed
             val expandedKey = key.expandedKey

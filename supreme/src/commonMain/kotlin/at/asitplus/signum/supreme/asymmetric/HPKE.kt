@@ -1,5 +1,6 @@
 package at.asitplus.signum.supreme.asymmetric
 
+import at.asitplus.signum.indispensable.SecretExposure
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.agree.KeyAgreementPrivateValue
@@ -354,6 +355,7 @@ class HPKE<SecretKey,PublicKey>(val kem: KEM<PublicKey,SecretKey>, override val 
 
         override fun SerializePublicKey(pkX: KeyAgreementPublicValue.ECDH) = pkX.asPublicKey().toAnsiX963Encoded(useCompressed = false)
         override fun DeserializePublicKey(pkXm: ByteArray): KeyAgreementPublicValue.ECDH = EcdsaPublicKey.fromAnsiX963Bytes(curve, pkXm)
+        @OptIn(SecretExposure::class)
         override fun SerializePrivateKey(skX: KeyAgreementPrivateValue.ECDH) = (skX as EcdsaPrivateKey.WithPublicKey).privateKeyBytes
         override fun DeserializePrivateKey(skXm: ByteArray): KeyAgreementPrivateValue.ECDH {
             require(skXm.size == Nsk.bytes.toInt()) { "DHKEM private key must be ${Nsk.bytes} bytes, is ${skXm.size}" }
