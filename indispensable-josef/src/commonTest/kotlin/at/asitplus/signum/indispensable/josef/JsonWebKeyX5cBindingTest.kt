@@ -1,18 +1,16 @@
-// Target: indispensable-josef, src/commonTest/kotlin/at/asitplus/signum/indispensable/josef/
 package at.asitplus.signum.indispensable.josef
 
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.shouldBe
 
 /**
  * RFC 7517 Section 4.7: "The key in the first certificate MUST match the public key represented by other members of the
- * JWK." toPublicKey() ignores x5c, and the decoded key retains the JWK with the foreign chain. The manual's C9 warning
- * ("Validate the binding, for example the certificate chain") steers callers to validate `certificateChain` and then use
- * `toPublicKey()`; with a mismatched x5c that validates someone else's certificate and verifies with the attacker's key.
+ * JWK." Otherwise, validating the chain would vouch for a key that the JWK does not carry.
  */
-val SweepJoseJwkX5cKeyBindingTest by matrixSuite {
+val JsonWebKeyX5cBindingTest by matrixSuite {
     // Leaf: a public RSA-2048 certificate (from indispensable-pkix GeneralNameDecodingTest), x5c is standard base64.
     val rsaCertificate =
         "MIIDDjCCAfagAwIBAgITBmkNiyOeghKn10MwmYC7ggPHDjANBgkqhkiG9w0BAQUFADAPMQ0wCwYDVQQKDARQeUNBMB4XDTE1MDQyMDEzMzgxOFoX" +
@@ -25,14 +23,23 @@ val SweepJoseJwkX5cKeyBindingTest by matrixSuite {
             "8QS1LJPt3jMfYDiVW0WP4sV57XzoLE6qtuaTKn0oAqz5Vn9c5LG5MTPcYlDEuGQet4DvqtF+oAqjOeAm/rELW22K/JxAR6nZT3wnH5WyaK7nQItR" +
             "LFarWRraA8q8sIOVs1HR+vubEYk/5u6n3AXmzxZztWLp5Ow0/8x6XU/IwJlqg+rjfDJeYJCW8p8G/lStcKSPsBvJC45fZFFI2oOUNs0J+FsKoCih" +
             "zN3ShbirxMbMY+HyZLL0a0t1JexOoqEvUORZXAFL"
-    // Key members: the P-256 base point G, unrelated to the certificate.
-    val json = """{"kty":"EC","crv":"P-256",""" +
-        """"x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU",""" +
-        """"x5c":["$rsaCertificate"]}"""
+    fun jwkWithX5c(members: String, x5c: String = rsaCertificate) =
+        joseCompliantSerializer.decodeFromString(JsonWebKey.serializer(), """{$members,"x5c":["$x5c"]}""")
+    // the P-256 base point G, unrelated to the certificate
+    val foreignMembers = """"kty":"EC","crv":"P-256",""" +
+        """"x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU""""
 
     "A JWK whose x5c leaf holds a different key does not convert to a public key" {
-        val jwk = joseCompliantSerializer.decodeFromString(JsonWebKey.serializer(), json)
-        // Fails today: toPublicKey() returns G and keeps the foreign chain in jsonWebKey.certificateChain.
-        shouldThrow<UnsupportedCryptoException> { jwk.toPublicKey() }
+        shouldThrow<UnsupportedCryptoException> { jwkWithX5c(foreignMembers).toPublicKey() }
+    }
+
+    "A JWK whose x5c leaf does not parse does not convert to a public key" {
+        shouldThrow<UnsupportedCryptoException> { jwkWithX5c(foreignMembers, x5c = "MAA=").toPublicKey() }
+    }
+
+    "A JWK whose x5c leaf holds its key converts to that key" {
+        val leafKey = jwkWithX5c(foreignMembers).certificateChain!!.parsed.first().publicKey
+        val jwk = leafKey.jsonWebKey.copy(certificateChain = jwkWithX5c(foreignMembers).certificateChain)
+        jwk.toPublicKey() shouldBe leafKey
     }
 }

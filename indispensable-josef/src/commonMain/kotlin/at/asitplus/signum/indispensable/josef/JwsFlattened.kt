@@ -7,7 +7,6 @@ import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.serializer
@@ -40,7 +39,8 @@ data class JwsFlattened<out H : JwsHeader, out P> internal constructor(
 
     val header = wrappedHeader.header
     val unprotectedHeaderMembers = wrappedHeader.unprotectedHeaderMembers
-    val signatureInput = raw.signatureInput
+    /** The JWS Signing Input of [raw], built on first access. */
+    val signatureInput: ByteArray get() = raw.signatureInput
 
     /**
      * Flattened JSON JWS over-the-wire format.
@@ -77,8 +77,12 @@ data class JwsFlattened<out H : JwsHeader, out P> internal constructor(
             plainProtectedHeader.requireAbsentIfEmptyProtectedHeader()
         }
 
-        @Transient
-        val signatureInput = getSignatureInput(plainProtectedHeader, plainPayload)
+        /**
+         * The JWS Signing Input (RFC 7515 Section 5.2), built on first access: a general JWS expands into one flattened
+         * view per signature, and each holding its own encoded copy of the payload up front would multiply the payload
+         * by the number of signatures.
+         */
+        val signatureInput: ByteArray by lazy { getSignatureInput(plainProtectedHeader, plainPayload) }
 
         override fun equals(other: Any?): Boolean {
             if (this === other) return true

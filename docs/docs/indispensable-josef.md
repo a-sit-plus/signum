@@ -136,8 +136,9 @@ with one. A key that never was a JWK has nothing to remember, so it gets `kty` a
 ### Thumbprints
 
 `jwkThumbprint` hashes the required members of a JWK and returns the result as an
-[RFC 9278](https://www.rfc-editor.org/rfc/rfc9278.html) URI. The `kid` and all other metadata stay out of it, so the
-same key always has the same thumbprint.
+[RFC 9278](https://www.rfc-editor.org/rfc/rfc9278.html) URI. The `kid` and all other metadata stay out of it, and the
+members are hashed in their canonical form even if a sender padded them, so the same key always has the same
+thumbprint.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwk-thumbprint"
@@ -350,14 +351,16 @@ verified message ([Typed Decoding Accepts Every Critical Parameter](#typed-decod
 ## Custom Headers and Typed Access
 
 Custom headers implement `JwsHeader`. Kotlin does not inherit annotations from interfaces, so declare wire names and
-serializers on your implementation, and mark the properties you do not use as `@Transient`.
+serializers on your implementation, and mark the properties you do not use as `@Transient`. All but `crit`: that one
+always decodes.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jws-custom-header"
 ```
 
 1. Your own header members are ordinary serializable properties.
-2. `JwsHeader` requires every standard member to be overridden. Those you do not use are `@Transient` and stay `null`.
+2. Keep `crit` serializable even if you never set it. You have to check what a received `crit` names, and a header model that loses it fails to decode instead of hiding it from you.
+3. `JwsHeader` requires every standard member to be overridden. Those you do not use are `@Transient` and stay `null`.
 
 For typed access to received data, use `JwsCompact<H, P>(receivedCompactString)`, or call `.typed<H, P>(serialFormat)`
 or `.typed(payloadSerializer, headerSerializer, serialFormat)` on a raw representation.
@@ -534,7 +537,7 @@ not supported.
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwe-parse"
 ```
 
-1. `JweEncrypted.deserialize` only parses the five compact segments. Nothing is decrypted or authenticated, and `serialize()` reproduces the input.
+1. `JweEncrypted.deserialize` only parses the five compact segments and checks where `crit` points. Nothing is decrypted or authenticated, and `serialize()` reproduces the input. The header keeps `crit` and `zip`: whoever decrypts must reject what they do not understand.
 
 ## Migration
 

@@ -27,6 +27,7 @@ import kotlinx.serialization.json.JsonPrimitive
 private data class JoseHeader(
     @SerialName("alg") override val algorithm: JwsAlgorithm,
     @SerialName("kid") override val keyId: String? = null,
+    @SerialName("crit") override val crit: List<String>? = null,
 ) : JwsHeader {
     @Transient override val type: String? = null
     @Transient override val contentType: String? = null
@@ -36,7 +37,6 @@ private data class JoseHeader(
     @Transient override val certificateUrl: String? = null
     @Transient override val certificateSha1Thumbprint: ByteArray? = null
     @Transient override val certificateSha256Thumbprint: ByteArray? = null
-    @Transient override val crit: List<String>? = null
 }
 
 @Serializable

@@ -336,6 +336,9 @@ and it is the most effective protection you have.
     modulus or exponent, but a well-formed key from an attacker is still the attacker's key. Validate the binding, for
     example the certificate chain, before you rely on it.
 
+    A JWK with an `x5c` converts to a public key only if its leaf certificate holds that key (RFC 7517 Section 4.7),
+    so validating the chain covers the key you get.
+
 ##  Conversion from/to Platform Types
 
 There is a world outside _Signum_, and it speaks JCA and Security framework. These conversions let you talk to it:

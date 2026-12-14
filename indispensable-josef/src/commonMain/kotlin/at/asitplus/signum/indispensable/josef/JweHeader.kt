@@ -263,6 +263,23 @@ data class JweHeader(
     @SerialName("x5t#S256")
     @Serializable(with = ByteArrayBase64UrlSerializer::class)
     val certificateSha256Thumbprint: ByteArray? = null,
+
+    /**
+     * The "zip" (compression algorithm) Header Parameter (RFC 7516 Section 4.1.3): the algorithm that compressed the
+     * plaintext before encryption, `DEF` for DEFLATE. _Indispensable Josef_ does not decompress, so after decrypting,
+     * decompress if this is `DEF` and reject the JWE for any other value: a recipient must understand it.
+     */
+    @SerialName("zip")
+    val compression: String? = null,
+
+    /**
+     * The "crit" (critical) Header Parameter (RFC 7516 Section 4.1.13, with the rules of RFC 7515 Section 4.1.11): the
+     * names of the parameters a recipient must understand. [JweEncrypted.deserialize] checks that it is nonempty,
+     * unique and names parameters that are present, and keeps it here. Reject the JWE if it names a parameter that
+     * your application does not process.
+     */
+    @SerialName("crit")
+    val crit: List<String>? = null,
 ) {
 
     @Deprecated(
@@ -297,6 +314,8 @@ data class JweHeader(
         if (!certificateChain.contentDeepEquals(other.certificateChain)) return false
         if (!certificateSha1Thumbprint.contentEquals(other.certificateSha1Thumbprint)) return false
         if (!certificateSha256Thumbprint.contentEquals(other.certificateSha256Thumbprint)) return false
+        if (compression != other.compression) return false
+        if (crit != other.crit) return false
 
         return true
     }
@@ -322,6 +341,8 @@ data class JweHeader(
         result = 31 * result + certificateChain.contentDeepHashCode()
         result = 31 * result + (certificateSha1Thumbprint?.contentHashCode() ?: 0)
         result = 31 * result + (certificateSha256Thumbprint?.contentHashCode() ?: 0)
+        result = 31 * result + (compression?.hashCode() ?: 0)
+        result = 31 * result + (crit?.hashCode() ?: 0)
         return result
     }
 

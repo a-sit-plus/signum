@@ -32,8 +32,9 @@ data class AppHeader(
     @SerialName("kid") override val keyId: String? = null,
     @SerialName("typ") override val type: String? = null,
 /* (1)! */ val tenant: String? = null,
+/* (2)! */ @SerialName("crit") override val crit: List<String>? = null,
 ) : JwsHeader {
-    /* (2)! */
+    /* (3)! */
     @Transient override val contentType: String? = null
     @Transient override val certificateChain: List<ByteArray>? = null
     @Transient override val jsonWebKey: JsonWebKey? = null
@@ -41,7 +42,6 @@ data class AppHeader(
     @Transient override val certificateUrl: String? = null
     @Transient override val certificateSha1Thumbprint: ByteArray? = null
     @Transient override val certificateSha256Thumbprint: ByteArray? = null
-    @Transient override val crit: List<String>? = null
 }
 // --8<-- [end:josef-jws-custom-header]
 

@@ -1,5 +1,7 @@
 package at.asitplus.signum.indispensable.josef
 
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.SerializationException
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
@@ -68,7 +70,10 @@ data class JweEncrypted(
 
 
     companion object {
-        /** @throws SerializationException if [it] is no compact JWE or its header does not decode */
+        /**
+         * @throws SerializationException if [it] is no compact JWE, if its header does not decode, or if the header's
+         * `crit` is empty, holds a name twice, or names a parameter the header lacks (RFC 7516 Section 4.1.13)
+         */
         @Throws(SerializationException::class)
         fun deserialize(it: String): JweEncrypted = joseDecodingStep("JWE") {
             val stringList = it.replace("[^A-Za-z0-9-_.]".toRegex(), "").split(".")
@@ -78,7 +83,9 @@ data class JweEncrypted(
             val iv = stringList[2].decodeToByteArray(Base64UrlStrict)
             val ciphertext = stringList[3].decodeToByteArray(Base64UrlStrict)
             val authTag = stringList[4].decodeToByteArray(Base64UrlStrict)
-            val header = joseCompliantSerializer.decodeFromString<JweHeader>(headerAsParsed.decodeToString())
+            val headerJson = joseCompliantSerializer.decodeFromString<JsonObject>(headerAsParsed.decodeToString())
+            val _ = validateJwsCriticalHeaders(headerJson, null)
+            val header = joseCompliantSerializer.decodeFromJsonElement<JweHeader>(headerJson)
             JweEncrypted(header, headerAsParsed, encryptedKey, iv, ciphertext, authTag)
         }
     }

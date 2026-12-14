@@ -36,7 +36,10 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Transient
 
 @Serializable
-private data class CursoryJwsHeader(@SerialName("alg") override val algorithm: JwsAlgorithm) : JwsHeader {
+private data class CursoryJwsHeader(
+    @SerialName("alg") override val algorithm: JwsAlgorithm,
+    @SerialName("crit") override val crit: List<String>? = null,
+) : JwsHeader {
     @Transient override val keyId: String? = null
     @Transient override val type: String? = null
     @Transient override val contentType: String? = null
@@ -46,7 +49,6 @@ private data class CursoryJwsHeader(@SerialName("alg") override val algorithm: J
     @Transient override val certificateUrl: String? = null
     @Transient override val certificateSha1Thumbprint: ByteArray? = null
     @Transient override val certificateSha256Thumbprint: ByteArray? = null
-    @Transient override val crit: List<String>? = null
 }
 
 /** What a recipient sees after decoding a serialized JWS. */

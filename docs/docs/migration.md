@@ -1342,7 +1342,8 @@ data class with a fixed set of members, and every JWS type was bound to it.
     ```
 
     1. `tenant` is a custom header member.
-    2. Members the application does not use are `@Transient` and `null`.
+    2. `crit` stays serialized even if the application never sets it: decoding fails if the model would drop a received `crit`.
+    3. Members the application does not use are `@Transient` and `null`.
 
     ```kotlin
     --8<-- "at/asitplus/signum/examples/migration/MigrationJoseExamples.kt:migration-jws-header"
@@ -1857,6 +1858,9 @@ encodings of EC keys no longer decode, and dedicated MAC keys must be at least 1
     * **COSE** rejects CBOR integers outside the range of the type that reads them (`Long`, `Int`, `Short`, `Byte`),
       and tagged values in a COSE_Key. Maps that hold a key twice fail to decode at any depth, and so does a text key
       that names a `@CborLabel` element by its serial name: such an element only answers to its integer label.
+    * **JOSE:** a JWS with `crit` fails to decode into a header model that drops `crit`, so serialize it in your
+      `JwsHeader` implementation. `JsonWebKey.toPublicKey()` fails if the leaf certificate in `x5c` holds a different
+      key, and `JweEncrypted.deserialize` rejects a `crit` that is empty, repeats a name or names an absent parameter.
     * **Digest-less ECDSA** (`EcdsaAlgorithm` with `digest = null`) rejects raw input longer than the curve's native
       digest (32, 48 or 64 bytes) when signing and verifying. 3.x ignored the excess bytes.
     * **Verification** reports a certificate or CSR signature that cannot be parsed as `InvalidSignature`.

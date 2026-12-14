@@ -440,6 +440,17 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
   (RFC 8949 Section 5.6), and an element with a `@CborLabel` no longer decodes from a text key with its serial name,
   which let an unprotected `"typ"` stand in for a protected `16`. Re-encoding many received `CborRaw` values takes
   linear instead of quadratic time
+* JOSE: decoding a JWS fails if the header model does not keep a received `crit`, which would hide it from the
+  recipient's check (**breaking** for header models that mark `crit` as `@Transient`: serialize it). The manual's
+  examples serialize `crit`
+* JOSE: `JweHeader` models `crit` and `zip` (`compression`), and `JweEncrypted.deserialize` validates `crit` as for
+  JWS instead of dropping both
+* JOSE: `JsonWebKey.toPublicKey()` throws `UnsupportedCryptoException` if the leaf certificate of the key's `x5c`
+  holds a different key or does not parse (RFC 7517 Section 4.7)
+* JOSE: `jwkThumbprint` and `toMinimalJsonWebKey()` use canonical members (full-length EC coordinates, RSA integers
+  without leading zero octets), so padded encodings of a key no longer change its thumbprint
+* JOSE: `JwsFlattened.Raw.signatureInput` is built on first access, so expanding a general JWS into flattened views no
+  longer encodes the payload once per signature
 * COSE: a COSE_Sign signature without `alg` takes the body's `alg` only from the body's protected bucket, which a
   signature covers, never from its unprotected bucket. The KDoc of `CoseSign.Raw.typed` no longer claims that body and
   signatures must not share a parameter: they are separate layers (RFC 9052 Section 3)

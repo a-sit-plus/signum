@@ -2,6 +2,7 @@
 
 package at.asitplus.signum.indispensable.josef
 
+import at.asitplus.signum.indispensable.ShortWeierstrassCurve
 import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.ECCurve
@@ -209,7 +210,8 @@ data class JsonWebKey(
     /**
      * The SHA-256 JWK Thumbprint ([RFC 7638](https://www.rfc-editor.org/rfc/rfc7638)) of this key as a URI
      * ([RFC 9278](https://www.rfc-editor.org/rfc/rfc9278)): `urn:ietf:params:oauth:jwk-thumbprint:sha-256:` followed
-     * by the base64url-encoded digest. It hashes the required members only ([toMinimalJsonWebKey]).
+     * by the base64url-encoded digest. It hashes the required members only ([toMinimalJsonWebKey]), in their canonical
+     * form, so the same key always has the same thumbprint, even if a sender pads its integers.
      *
      * Throws [IllegalArgumentException] for a key type without a defined set of required members (an unknown or
      * missing `kty`) and for a key that lacks one of its required members (RFC 7638 Section 3.2): `crv`, `x` and `y`
@@ -332,23 +334,31 @@ data class JsonWebKey(
      * @return a copy of this key with the minimal required members as listed in
      * [RFC7638 3.2](https://www.rfc-editor.org/rfc/rfc7638.html#section-3.2), for OKP keys in
      * [RFC 8037 Section 2](https://www.rfc-editor.org/rfc/rfc8037#section-2) (`crv`, `kty`, `x`), and for AKP
-     * keys in [RFC 9964 Section 6](https://www.rfc-editor.org/rfc/rfc9964#section-6) (`alg`, `kty`, `pub`)
+     * keys in [RFC 9964 Section 6](https://www.rfc-editor.org/rfc/rfc9964#section-6) (`alg`, `kty`, `pub`).
+     * The members are canonical, as RFC 7518 requires and RFC 7638 hashes them: EC coordinates at the full length of a
+     * coordinate of a known curve (RFC 7518 Section 6.2.1.2 and 6.2.1.3), RSA `n` and `e` without leading zero octets
+     * (Base64urlUInt, RFC 7518 Section 2). Decoding a key accepts padded forms; this copy never has them.
      * @throws IllegalArgumentException for an unknown key type, an OKP key without `crv` or `x`, or an AKP key without
      * `alg` or `pub`
      */
     @Throws(Throwable::class)
     fun toMinimalJsonWebKey(): JsonWebKey =
         when (type) {
-            JwkType.EC -> JsonWebKey(
-                type = JwkType.EC,
-                curve = requireNotNull(curve) { "An EC key requires crv" },
-                x = requireNotNull(x) { "An EC key requires x" },
-                y = requireNotNull(y) { "An EC key requires y" },
-            )
+            JwkType.EC -> {
+                val curve = requireNotNull(curve) { "An EC key requires crv" }
+                val length = catchingUnwrapped { (curve.toEcCurve() as? ShortWeierstrassCurve)?.coordinateLength?.bytes?.toInt() }
+                    .getOrNull()
+                JsonWebKey(
+                    type = JwkType.EC,
+                    curve = curve,
+                    x = requireNotNull(x) { "An EC key requires x" }.toCoordinateLength(length),
+                    y = requireNotNull(y) { "An EC key requires y" }.toCoordinateLength(length),
+                )
+            }
             JwkType.RSA -> JsonWebKey(
                 type = JwkType.RSA,
-                n = requireNotNull(n) { "An RSA key requires n" },
-                e = requireNotNull(e) { "An RSA key requires e" },
+                n = requireNotNull(n) { "An RSA key requires n" }.withoutLeadingZeros(),
+                e = requireNotNull(e) { "An RSA key requires e" }.withoutLeadingZeros(),
             )
             JwkType.SYM -> JsonWebKey(type = JwkType.SYM, k = requireNotNull(k) { "A symmetric key requires k" })
             JwkType.OKP -> JsonWebKey(
@@ -478,3 +488,19 @@ var SymmetricKey<*>.jwkId: String?
     set(value) {
         value?.also { additionalProperties[JWK_ID] = value } ?: additionalProperties.remove(JWK_ID)
     }
+
+/** The unsigned integer without leading zero octets, keeping one octet for zero (Base64urlUInt, RFC 7518 Section 2). */
+private fun ByteArray.withoutLeadingZeros(): ByteArray {
+    val first = indexOfFirst { it != 0.toByte() }
+    return if (first <= 0) this else copyOfRange(first, size)
+}
+
+/**
+ * The coordinate left-padded or stripped to [length] octets. Unchanged if [length] is unknown or if the value does not
+ * fit, since such a key does not decode anyway.
+ */
+private fun ByteArray.toCoordinateLength(length: Int?): ByteArray {
+    if (length == null || size == length) return this
+    val value = withoutLeadingZeros()
+    return if (value.size > length) this else ByteArray(length - value.size) + value
+}
