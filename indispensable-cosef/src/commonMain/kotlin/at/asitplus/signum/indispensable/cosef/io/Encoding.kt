@@ -35,6 +35,10 @@ import kotlinx.serialization.encoding.Encoder
  * not capped: that is up to you (see "Decoding Untrusted Input" in the _Indispensable_ manual,
  * <https://a-sit-plus.github.io/signum/indispensable/#decoding-untrusted-input>).
  *
+ * **Deep nesting needs stack.** kotlinx decodes nested items recursively, so nesting that the first parse accepts can
+ * still overflow a small thread stack. We test [CborRaw] values nested 64 levels deep on every target with its default
+ * thread stack size (512 KB on Apple background threads); deeper nesting may need a larger stack.
+ *
  * **It does not sort map keys.** Entries are written in the order kotlinx encodes them, not in the deterministic order
  * of RFC 8949 Section 4.2.1. Indefinite-length input (RFC 8949 Section 3.2) decodes, and a [CborRaw] keeps it as
  * received, also when it is encoded again; everything else is encoded with definite lengths.

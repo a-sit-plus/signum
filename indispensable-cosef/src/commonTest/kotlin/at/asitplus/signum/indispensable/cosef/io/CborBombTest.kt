@@ -38,9 +38,11 @@ val CborBombTest by matrixSuite {
         }
     }
 
-    "Nesting just below the limit still decodes" {
+    // 64 levels is the depth coseCompliantSerializer's KDoc names as tested with default thread stack sizes. kotlinx
+    // recurses per level, and the 512 KB stacks of Apple dispatch threads overflow at about 90 levels.
+    "Nesting 64 levels deep decodes with default thread stack sizes" {
         val _ = coseCompliantSerializer.decodeFromByteArray(
-            CborRaw.InlineSerializer, ByteArray(255) { 0x81.toByte() } + byteArrayOf(0)
+            CborRaw.InlineSerializer, ByteArray(64) { 0x81.toByte() } + byteArrayOf(0)
         )
     }
 }

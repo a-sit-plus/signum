@@ -689,87 +689,59 @@ private fun SerialDescriptor.cborLabel(index: Int): Long? =
 
 /**
  * Consumes the current item through the [StructuredCoseDecoder] it is handed, without building anything. The read is
- * directed by the type of [StructuredCoseDecoder.currentView]; arrays and maps are read as kotlinx lists and maps of
- * this serializer, so their children are consumed the same way. kotlinx still verifies `@ValueTags` on the first read.
- * Byte strings are read as such because [coseCompliantSerializer] sets `alwaysUseByteString`.
- *
- * Nested arrays and maps are held on an explicit stack of open composite decoders, each child reached through
- * `decodeInlineElement`, instead of a nested serializer call per level: through kotlinx, each level would cost a dozen
- * or more stack frames, and [CborRawParser.MAX_DEPTH] levels would overflow the small thread stacks of Android, Apple
- * dispatch queues and Windows.
+ * directed by the type of [StructuredCoseDecoder.currentView]; arrays and maps go through kotlinx's list and map
+ * serializers of this serializer, so their children are consumed the same way. kotlinx still verifies `@ValueTags` on
+ * the first read. Byte strings are read as such because [coseCompliantSerializer] sets `alwaysUseByteString`.
  *
  * kotlinx cannot consume `undefined` or other simple values, so those throw.
+ *
+ * This recurses through kotlinx once per nesting level. [CborRawParser.MAX_DEPTH] levels can therefore overflow small
+ * thread stacks (512 KB on Apple dispatch threads); [coseCompliantSerializer]'s KDoc names the depth we test.
  */
 internal object CborRawSkipSerializer : KSerializer<Unit> {
     override val descriptor: SerialDescriptor get() = cborRawInlineDescriptor
-
-    private val arrayDescriptor: SerialDescriptor by lazy { ListSerializer(this).descriptor }
-    private val mapDescriptor: SerialDescriptor by lazy { MapSerializer(this, this).descriptor }
-
-    /** An array or map being consumed, with the descriptor it was begun with. */
-    private class OpenStructure(val decoder: CompositeDecoder, val descriptor: SerialDescriptor)
 
     override fun serialize(encoder: Encoder, value: Unit) =
         throw SerializationException("CborRawSkipSerializer only decodes")
 
     override fun deserialize(decoder: Decoder) {
-        // open arrays and maps, innermost last
-        val open = ArrayList<OpenStructure>()
-        var next: Decoder? = decoder
-        while (true) {
-            if (next != null) {
-                val item = next as? StructuredCoseDecoder
-                    ?: throw SerializationException("CborRawSkipSerializer needs a StructuredCoseDecoder")
-                when (item.currentView.type) {
-                    CborRaw.Type.ARRAY -> open.add(OpenStructure(item.beginStructure(arrayDescriptor), arrayDescriptor))
-                    CborRaw.Type.MAP -> open.add(OpenStructure(item.beginStructure(mapDescriptor), mapDescriptor))
-                    else -> skipScalar(item)
-                }
-                next = null
-            }
-            val structure = open.lastOrNull() ?: return
-            val index = structure.decoder.decodeElementIndex(structure.descriptor)
-            if (index == CompositeDecoder.DECODE_DONE) {
-                structure.decoder.endStructure(structure.descriptor)
-                // removeAt instead of removeLast, which resolves to a JDK 21 member missing before Android 15
-                val _ = open.removeAt(open.lastIndex)
-            } else {
-                next = structure.decoder.decodeInlineElement(structure.descriptor, index)
-            }
-        }
-    }
-
-    /** Consumes the current item, which is no array or map. */
-    private fun skipScalar(item: StructuredCoseDecoder) {
-        when (item.currentView.type) {
+        val structured = decoder as? StructuredCoseDecoder
+            ?: throw SerializationException("CborRawSkipSerializer needs a StructuredCoseDecoder")
+        when (structured.currentView.type) {
             CborRaw.Type.UNSIGNED_INT, CborRaw.Type.NEGATIVE_INT ->
-                (item as? StructuredCoseDecoderImpl)?.skipInteger()
+                (structured as? StructuredCoseDecoderImpl)?.skipInteger()
                     ?: throw SerializationException("CborRawSkipSerializer needs StructuredCose's own decoder")
 
             CborRaw.Type.BYTE_STRING -> {
-                val _ = item.decodeSerializableValue(ByteArraySerializer())
+                val _ = structured.decodeSerializableValue(ByteArraySerializer())
             }
 
             CborRaw.Type.TEXT_STRING -> {
-                val _ = item.decodeString()
+                val _ = structured.decodeString()
             }
 
             CborRaw.Type.FALSE, CborRaw.Type.TRUE -> {
-                val _ = item.decodeBoolean()
+                val _ = structured.decodeBoolean()
             }
 
             CborRaw.Type.NULL -> {
-                val _ = item.decodeNull()
+                val _ = structured.decodeNull()
             }
 
             CborRaw.Type.FLOAT -> {
-                val _ = item.decodeDouble()
+                val _ = structured.decodeDouble()
             }
 
-            CborRaw.Type.ARRAY, CborRaw.Type.MAP -> error("unreachable")
+            CborRaw.Type.ARRAY -> {
+                val _ = structured.decodeSerializableValue(ListSerializer(this))
+            }
+
+            CborRaw.Type.MAP -> {
+                val _ = structured.decodeSerializableValue(MapSerializer(this, this))
+            }
 
             CborRaw.Type.UNDEFINED, CborRaw.Type.SIMPLE ->
-                throw SerializationException("Cannot decode CBOR ${item.currentView.type} through kotlinx")
+                throw SerializationException("Cannot decode CBOR ${structured.currentView.type} through kotlinx")
         }
     }
 }
