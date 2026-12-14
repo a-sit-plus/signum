@@ -155,25 +155,26 @@ object CertificateChainBase64Serializer :
     KSerializer<List<Certificate>> by ListSerializer(X509CertificateBase64Serializer)
 
 /**
- * De-/serializes the DER encodings of a certificate chain as an array of base64url strings, without parsing them.
- * Decoding rejects an empty array. [at.asitplus.signum.indispensable.pki.CertificateChain] parses the result.
+ * De-/serializes a non-empty list of byte arrays as an array of base64url strings. Decoding rejects an empty array.
+ * Attestations carry their certificate chains this way; [at.asitplus.signum.indispensable.pki.CertificateChain]
+ * parses one.
  */
-object EncodedCertificateChainBase64UrlSerializer : TransformingSerializerTemplate<List<ByteArray>, List<ByteArray>>(
+object NonEmptyByteArrayListBase64UrlSerializer : TransformingSerializerTemplate<List<ByteArray>, List<ByteArray>>(
     parent = ListSerializer(ByteArrayBase64UrlSerializer),
     encodeAs = { it },
-    decodeAs = { it.requireCertificates() }
+    decodeAs = { it.requireNotEmpty() }
 )
 
 /**
- * De-/serializes the DER encodings of a certificate chain as an array of base64 strings, as JOSE's `x5c` does
- * (RFC 7515 Section 4.1.6), without parsing them. Decoding rejects an empty array.
- * [at.asitplus.signum.indispensable.pki.CertificateChain] parses the result.
+ * De-/serializes a non-empty list of byte arrays as an array of base64 strings. Decoding rejects an empty array.
+ * JOSE's `x5c` carries a certificate chain this way (RFC 7515 Section 4.1.6);
+ * [at.asitplus.signum.indispensable.pki.CertificateChain] parses one.
  */
-object EncodedCertificateChainBase64Serializer : TransformingSerializerTemplate<List<ByteArray>, List<ByteArray>>(
+object NonEmptyByteArrayListBase64Serializer : TransformingSerializerTemplate<List<ByteArray>, List<ByteArray>>(
     parent = ListSerializer(ByteArrayBase64Serializer),
     encodeAs = { it },
-    decodeAs = { it.requireCertificates() }
+    decodeAs = { it.requireNotEmpty() }
 )
 
-private fun List<ByteArray>.requireCertificates(): List<ByteArray> =
-    if (isEmpty()) throw SerializationException("A certificate chain holds at least one certificate") else this
+private fun List<ByteArray>.requireNotEmpty(): List<ByteArray> =
+    if (isEmpty()) throw SerializationException("The array must not be empty") else this

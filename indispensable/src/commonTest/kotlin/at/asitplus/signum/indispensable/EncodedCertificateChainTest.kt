@@ -1,7 +1,7 @@
 package at.asitplus.signum.indispensable
 
-import at.asitplus.signum.indispensable.io.EncodedCertificateChainBase64Serializer
-import at.asitplus.signum.indispensable.io.EncodedCertificateChainBase64UrlSerializer
+import at.asitplus.signum.indispensable.io.NonEmptyByteArrayListBase64Serializer
+import at.asitplus.signum.indispensable.io.NonEmptyByteArrayListBase64UrlSerializer
 import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.testballoon.matrix.matrixSuite
@@ -10,10 +10,11 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
-/** Received certificate chains stay DER bytes; [CertificateChain] parses them. */
+/** Received certificate chains stay DER bytes; [CertificateChain] and the attestations' parsed properties parse them. */
 val EncodedCertificateChainTest by matrixSuite {
     val certificate = Certificate.fromAsn1(certificatePem)
     val der = certificate.asn1.toDer()
@@ -32,8 +33,8 @@ val EncodedCertificateChainTest by matrixSuite {
         }
     }
 
-    "The encoded chain serializers" - {
-        listOf(EncodedCertificateChainBase64Serializer, EncodedCertificateChainBase64UrlSerializer).asData(
+    "The non-empty byte array list serializers" - {
+        listOf(NonEmptyByteArrayListBase64Serializer, NonEmptyByteArrayListBase64UrlSerializer).asData(
             nameFn = { it.descriptor.serialName }
         ) - { serializer ->
             "decode a malformed certificate without parsing it" {
@@ -56,17 +57,41 @@ val EncodedCertificateChainTest by matrixSuite {
         "round-trips with equal bytes" {
             Attestation.fromJSON(json) shouldBe attestation
         }
-        "with a malformed certificate decodes and keeps its bytes" {
-            Attestation.fromJSON("""{"typ":"self","x5c":"${garbage.encodeToBase64Url()}"}""")
-                .shouldBeInstanceOf<SelfAttestation>().certificate shouldBe garbage
+        "built from a certificate returns that certificate" {
+            attestation.certificate shouldBeSameInstanceAs certificate
+        }
+        "decoded parses its certificate on access" {
+            Attestation.fromJSON(json).shouldBeInstanceOf<SelfAttestation>().certificate shouldBe certificate
+        }
+        "with a malformed certificate" - {
+            val decoded = Attestation.fromJSON("""{"typ":"self","x5c":"${garbage.encodeToBase64Url()}"}""")
+                .shouldBeInstanceOf<SelfAttestation>()
+            "decodes and keeps its bytes" {
+                decoded.rawCertificate shouldBe garbage
+            }
+            "throws when the certificate is accessed, on every access" {
+                shouldThrow<SerializationException> { decoded.certificate }
+                shouldThrow<SerializationException> { decoded.certificate }
+            }
         }
     }
 
     "An Android key attestation" - {
-        "with a malformed certificate decodes and keeps its bytes" {
-            val decoded = Attestation.fromJSON(Json.encodeToString<Attestation>(AndroidKeystoreAttestation(listOf(garbage))))
+        "decoded parses its chain on access" {
+            val decoded = Attestation.fromJSON(Json.encodeToString<Attestation>(AndroidKeystoreAttestation(listOf(der, der))))
                 .shouldBeInstanceOf<AndroidKeystoreAttestation>()
-            decoded.certificateChain.single() shouldBe garbage
+            decoded.certificateChain shouldBe listOf(certificate, certificate)
+        }
+        "with a malformed certificate" - {
+            val decoded = Attestation.fromJSON(Json.encodeToString<Attestation>(AndroidKeystoreAttestation(listOf(der, garbage))))
+                .shouldBeInstanceOf<AndroidKeystoreAttestation>()
+            "decodes and keeps its bytes" {
+                decoded.rawCertificateChain[1] shouldBe garbage
+            }
+            "throws when the chain is accessed, on every access" {
+                shouldThrow<SerializationException> { decoded.certificateChain }
+                shouldThrow<SerializationException> { decoded.certificateChain }
+            }
         }
         "equals one with the same bytes in other arrays" {
             AndroidKeystoreAttestation(listOf(der.copyOf())) shouldBe AndroidKeystoreAttestation(listOf(der.copyOf()))

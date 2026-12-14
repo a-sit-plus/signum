@@ -2,7 +2,8 @@
 
 package at.asitplus.signum.indispensable.josef
 
-import at.asitplus.signum.indispensable.pki.CertificateChainBytes
+import at.asitplus.signum.indispensable.fromAsn1
+import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.catchingUnwrapped
 import at.asitplus.awesn1.Asn1Integer
 import at.asitplus.signum.ServiceLoader
@@ -108,10 +109,10 @@ internal fun decodeJwkPublicKey(jwk: JsonWebKey): PublicKey =
 
 /**
  * Throws unless the leaf of [chain] holds [key]. Otherwise, validating the chain would vouch for a certificate whose
- * key the JWK does not carry. A leaf that does not parse cannot be matched, so it fails as well.
+ * key the JWK does not carry. Only the leaf is parsed. A leaf that does not parse cannot be matched, so it fails as well.
  */
-private fun requireLeafKey(chain: CertificateChainBytes, key: PublicKey) {
-    val leafKey = catchingUnwrapped { chain.parsed.first().publicKey }.getOrElse {
+private fun requireLeafKey(chain: List<ByteArray>, key: PublicKey) {
+    val leafKey = catchingUnwrapped { Certificate.fromAsn1(chain.first()).publicKey }.getOrElse {
         throw UnsupportedCryptoException("The x5c leaf certificate of the JWK does not parse, so its key cannot be matched", it)
     }
     if (leafKey != key)

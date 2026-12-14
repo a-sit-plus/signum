@@ -1,7 +1,5 @@
 package at.asitplus.signum.contract.factories
 
-import at.asitplus.signum.indispensable.fromAsn1
-import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.UnsupportedCryptoException
@@ -104,12 +102,12 @@ internal object KeyStoreScenarios {
                 val handle = hsm.liveKeys().single()
                 val remoteSpki = hsm.call("export", "handle" to handle).bytes("spki")
                 created.publicKey.toJcaPublicKey().encoded.toList() shouldBe remoteSpki.toList()
-                Certificate.fromAsn1(created.attestation.certificate).publicKey shouldBe created.publicKey
+                created.attestation.certificate.publicKey shouldBe created.publicKey
 
                 val loaded = fileStore(path).getSignerForKey("remote")
                 loaded.shouldBeInstanceOf<JKSSigner>()
                 loaded.publicKey shouldBe created.publicKey
-                Certificate.fromAsn1(loaded.attestation.certificate).publicKey shouldBe loaded.publicKey
+                loaded.attestation.certificate.publicKey shouldBe loaded.publicKey
                 signsVerifiably(loaded)
                 signsVerifiably(created)
             }

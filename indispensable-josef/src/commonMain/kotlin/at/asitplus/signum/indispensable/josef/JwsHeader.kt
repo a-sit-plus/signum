@@ -1,7 +1,7 @@
 package at.asitplus.signum.indispensable.josef
 
 import at.asitplus.signum.indispensable.io.ByteArrayBase64UrlSerializer
-import at.asitplus.signum.indispensable.io.EncodedCertificateChainBase64Serializer
+import at.asitplus.signum.indispensable.io.NonEmptyByteArrayListBase64Serializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -37,7 +37,7 @@ interface JwsHeader {
      * parses them.
      */
     @SerialName(SerialNames.CERTIFICATE_CHAIN)
-    @Serializable(with = EncodedCertificateChainBase64Serializer::class)
+    @Serializable(with = NonEmptyByteArrayListBase64Serializer::class)
     val certificateChain: List<ByteArray>?
 
     /** "jwk": Public key corresponding to the signing key, encoded as a JWK. */

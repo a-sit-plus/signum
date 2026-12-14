@@ -12,7 +12,7 @@ import at.asitplus.signum.indispensable.requireBuiltIn
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
 import at.asitplus.signum.indispensable.io.ByteArrayBase64UrlSerializer
-import at.asitplus.signum.indispensable.io.EncodedCertificateChainBase64Serializer
+import at.asitplus.signum.indispensable.io.NonEmptyByteArrayListBase64Serializer
 import at.asitplus.signum.indispensable.josef.io.JwsCertificateSerializer
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import at.asitplus.signum.internals.contentDeepEquals
@@ -155,7 +155,7 @@ data class JsonWebKey(
      * OPTIONAL.
      */
     @SerialName("x5c")
-    @Serializable(with = EncodedCertificateChainBase64Serializer::class)
+    @Serializable(with = NonEmptyByteArrayListBase64Serializer::class)
     val certificateChain: List<ByteArray>? = null,
 
     /**

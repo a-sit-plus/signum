@@ -4,7 +4,7 @@ import at.asitplus.signum.internals.contentDeepEquals
 import at.asitplus.signum.internals.contentDeepHashCode
 import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.indispensable.io.ByteArrayBase64UrlSerializer
-import at.asitplus.signum.indispensable.io.EncodedCertificateChainBase64Serializer
+import at.asitplus.signum.indispensable.io.NonEmptyByteArrayListBase64Serializer
 import at.asitplus.signum.indispensable.io.InstantLongSerializer
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import kotlinx.serialization.SerialName
@@ -232,7 +232,7 @@ data class JweHeader(
      * See [JwsHeader.certificateChain]
      */
     @SerialName("x5c")
-    @Serializable(with = EncodedCertificateChainBase64Serializer::class)
+    @Serializable(with = NonEmptyByteArrayListBase64Serializer::class)
     val certificateChain: List<ByteArray>? = null,
 
     /**

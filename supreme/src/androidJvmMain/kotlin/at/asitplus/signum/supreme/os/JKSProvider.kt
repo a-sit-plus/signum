@@ -146,21 +146,20 @@ object SupremeJKSOperationsProvider : JavaKeyStoreOperationsProvider {
             else -> null
         }
 
-    override suspend fun getJKSSigner(jcaPrivateKey: PrivateKey, alias: String, config: JKSSignerConfiguration, attestation: SelfAttestation): JKSSigner? {
-        val certificate = Certificate.fromAsn1(attestation.certificate)
-        return when (val publicKey = certificate.publicKey) {
+    override suspend fun getJKSSigner(jcaPrivateKey: PrivateKey, alias: String, config: JKSSignerConfiguration, attestation: SelfAttestation): JKSSigner? =
+        when (val publicKey = attestation.certificate.publicKey) {
             is EcdsaPublicKey -> if (publicKey.curve.isBuiltIn && jcaPrivateKey is ECPrivateKey) {
                 val ecConfig = config.ec.v
                 JKSSigner.EC(jcaPrivateKey, config.provider, publicKey,
                     EcdsaAlgorithm(
-                        digest = resolveDigest(certificate, ecConfig.digestSpecified) { ecConfig.digest },
+                        digest = resolveDigest(attestation.certificate, ecConfig.digestSpecified) { ecConfig.digest },
                         requiredCurve = publicKey.curve),
                     alias, attestation)
             } else null
             is RsaPublicKey -> {
                 val rsaConfig = config.rsa.v
                 val padding = if (rsaConfig.paddingSpecified) rsaConfig.padding else RsaAlgorithm.Padding.PSS
-                val digest = resolveDigest(certificate, rsaConfig.digestSpecified) { rsaConfig.digest }
+                val digest = resolveDigest(attestation.certificate, rsaConfig.digestSpecified) { rsaConfig.digest }
                     ?: throw IllegalArgumentException("RSA keys cannot sign raw input without a digest")
                 JKSSigner.RSA(
                     jcaPrivateKey as RSAPrivateKey, config.provider, publicKey,
@@ -169,7 +168,6 @@ object SupremeJKSOperationsProvider : JavaKeyStoreOperationsProvider {
             }
             else -> null
         }
-    }
 
     /**
      * Resolves a signer's digest for the key certified by [certificate], as described on

@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.josef
 
+import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import at.asitplus.testballoon.matrix.matrixSuite
@@ -38,7 +39,7 @@ val JsonWebKeyX5cBindingTest by matrixSuite {
     }
 
     "A JWK whose x5c leaf holds its key converts to that key" {
-        val leafKey = jwkWithX5c(foreignMembers).certificateChain!!.parsed.first().publicKey
+        val leafKey = jwkWithX5c(foreignMembers).certificateChain!!.let(::CertificateChain).first().publicKey
         val jwk = leafKey.jsonWebKey.copy(certificateChain = jwkWithX5c(foreignMembers).certificateChain)
         jwk.toPublicKey() shouldBe leafKey
     }
