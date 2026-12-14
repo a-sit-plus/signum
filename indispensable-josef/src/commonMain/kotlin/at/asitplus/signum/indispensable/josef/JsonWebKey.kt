@@ -387,10 +387,17 @@ data class JsonWebKey(
         fun deserialize(it: String): JsonWebKey =
             joseCompliantSerializer.decodeFromString<JsonWebKey>(it)
 
-        /** The JWK of the public key in the DID [input], with [input] as `kid`. */
+        /**
+         * The JWK of the public key in the DID [input]. Its `kid` is the key's canonical did:key ([PublicKey.didEncoded],
+         * base58btc), followed by `#` and the key's own identifier if [input] has a fragment. So every spelling that
+         * [PublicKey.fromDid] accepts for a key gives the same `kid`.
+         */
         @Throws(Throwable::class)
-        fun fromDid(input: String): JsonWebKey =
-            PublicKey.fromDid(input).jsonWebKey.copy(keyId = input)
+        fun fromDid(input: String): JsonWebKey {
+            val key = PublicKey.fromDid(input)
+            val did = key.didEncoded
+            return key.jsonWebKey.copy(keyId = if ('#' in input) "$did#${did.substringAfter("did:key:")}" else did)
+        }
 
         /**
          * The JWK of the EC public key with the coordinates [x] and [y] on [curve].
@@ -492,7 +499,11 @@ var SymmetricKey<*>.jwkId: String?
 /** The unsigned integer without leading zero octets, keeping one octet for zero (Base64urlUInt, RFC 7518 Section 2). */
 private fun ByteArray.withoutLeadingZeros(): ByteArray {
     val first = indexOfFirst { it != 0.toByte() }
-    return if (first <= 0) this else copyOfRange(first, size)
+    return when {
+        first == 0 || isEmpty() -> this
+        first < 0 -> byteArrayOf(0)
+        else -> copyOfRange(first, size)
+    }
 }
 
 /**

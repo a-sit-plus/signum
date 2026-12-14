@@ -102,8 +102,8 @@ class JweEncryption private constructor(
     @Throws(Throwable::class)
     fun symmetricKeyFromJsonWebKeyBytes(bytes: ByteArray) =
         if (algorithm.hasDedicatedMac()) algorithm.keyFrom(
-            bytes.drop(bytes.size / 2).toByteArray(),
-            bytes.take(bytes.size / 2).toByteArray()
+            bytes.copyOfRange(bytes.size / 2, bytes.size),
+            bytes.copyOfRange(0, bytes.size / 2)
         )
         else algorithm.keyFrom(bytes)
 

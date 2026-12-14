@@ -37,16 +37,8 @@ internal class CodePointMap(records: Sequence<IntArray>) {
     operator fun get(cp: Int): IntArray? = keys.floorIndex(cp).let { if (it >= 0 && keys[it] == cp) values[it] else null }
 }
 
-/** The index of the last element of this sorted array that is at most [value], or -1. */
-private fun IntArray.floorIndex(value: Int): Int {
-    var low = 0
-    var high = size - 1
-    while (low <= high) {
-        val mid = (low + high) ushr 1
-        if (this[mid] <= value) low = mid + 1 else high = mid - 1
-    }
-    return high
-}
+/** The index of the last element of this sorted array without duplicates that is at most [value], or -1. */
+private fun IntArray.floorIndex(value: Int): Int = asList().binarySearch(value).let { if (it >= 0) it else -(it + 1) - 1 }
 
 /** A growable list of `Int`s without boxing. */
 internal class IntList(capacity: Int) {

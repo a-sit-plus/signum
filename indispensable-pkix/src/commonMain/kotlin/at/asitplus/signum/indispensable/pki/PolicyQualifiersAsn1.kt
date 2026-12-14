@@ -1,5 +1,8 @@
+@file:OptIn(at.asitplus.signum.SignumInternals::class)
+
 package at.asitplus.signum.indispensable.pki
 
+import at.asitplus.signum.indispensable.MAX_DECODED_SERIAL_OCTETS
 import at.asitplus.awesn1.*
 import at.asitplus.signum.Signum
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.decodeWith
@@ -48,7 +51,7 @@ internal object BuiltinPolicyQualifiers : PolicyQualifierAsn1Provider {
                 Asn1String.IA5.serializer(), value.qualifier.assertTag(Asn1Element.Tag.STRING_IA5),
             ).value)
             KnownOIDs.unotice -> Signum.Der.decodeFromTlv(UserNotice.Asn1Representation.serializer(), value.qualifier).let { notice ->
-                UserNotice(notice.noticeRef?.let { NoticeReference(it.organization.value, it.numbers.map { n -> n.toBigInteger() }) }, notice.explicitText?.value)
+                UserNotice(notice.noticeRef?.let { NoticeReference(it.organization.value, it.numbers.map { n -> n.toBigInteger(MAX_DECODED_SERIAL_OCTETS) }) }, notice.explicitText?.value)
             }
             else -> null
         }

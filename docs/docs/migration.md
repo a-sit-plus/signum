@@ -1844,14 +1844,18 @@ encodings of EC keys no longer decode, and dedicated MAC keys must be at least 1
 
     * **did:key:** the multicodec prefixes `0x1290`, `0x1291`, `0x1292` and `8`, which Signum 2.x and 3.x wrote for EC
       keys, no longer decode. Re-encode such keys with `didEncoded`, which writes the standard P-256, P-384 and P-521
-      codecs. Input longer than 8192 characters is rejected before decoding.
+      codecs. Input longer than 8192 characters is rejected before decoding, and so is a fragment that names anything
+      but the key itself. `JsonWebKey.fromDid` and `CoseKey.fromDid` set the canonical base58btc did:key as `kid`
+      instead of the input.
     * **MAC keys:** `keyFrom` and `randomKey(macKeyLength)` of encrypt-then-MAC algorithms require dedicated MAC keys of
       at least 128 bits. `CBC.HMAC.Custom` rejects a zero-length authentication tag.
     * **RSA public keys** need an odd modulus, an odd exponent and `3 ≤ e < n`. Keys that violate this fail to decode.
       RSA-PSS parameters need the trailer field 1 and a salt of at most 1024 bytes.
     * **EC input:** coordinates must be shorter than the field modulus, not reduced modulo it, and ECDSA signature
       scalars longer than 128 bytes are rejected.
-    * **Certificates:** serial numbers longer than 128 octets fail to decode. An `iPAddress` in a subject or issuer
+    * **Certificates:** serial numbers longer than 128 octets fail to decode, and so do the same integers in extensions
+      (authority certificate serial number, `GeneralSubtree` minimum and maximum, notice numbers), whose extension or
+      qualifier then decodes as unknown. An `iPAddress` in a subject or issuer
       alternative name must be a plain IPv4 or IPv6 address, and the `keyUsage` BIT STRING must be canonical DER;
       otherwise the extension decodes to `CertificateExtension.Unknown`. `IPAddressName.fromString` with a CIDR range
       is for name constraints only.

@@ -169,12 +169,7 @@ internal class CborView private constructor(
         when (type) {
             CborRaw.Type.UNSIGNED_INT, CborRaw.Type.NEGATIVE_INT -> sb.append(diagnosticInteger())
             CborRaw.Type.BYTE_STRING -> if (indefinite) appendChunks(sb) else {
-                sb.append("h'")
-                for (i in contentStart until end) {
-                    val b = buffer[i].toInt() and 0xFF
-                    sb.append(HEX[b ushr 4]).append(HEX[b and 0xF])
-                }
-                sb.append('\'')
+                sb.append("h'").append(buffer.toHexString(contentStart, end)).append('\'')
             }
 
             CborRaw.Type.TEXT_STRING -> if (indefinite) appendChunks(sb) else {
@@ -183,7 +178,7 @@ internal class CborView private constructor(
                     when {
                         c == '"' -> sb.append("\\\"")
                         c == '\\' -> sb.append("\\\\")
-                        c < ' ' -> sb.append("\\u").append(c.code.toString(16).padStart(4, '0'))
+                        c < ' ' -> sb.append("\\u").append(c.code.toShort().toHexString())
                         else -> sb.append(c)
                     }
                 }
@@ -247,7 +242,6 @@ internal class CborView private constructor(
     }
 
     companion object {
-        private const val HEX = "0123456789abcdef"
 
         /**
          * Validates [bytes] as exactly one well-formed data item and views it **in place**, without a copy. The view

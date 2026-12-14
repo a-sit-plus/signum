@@ -440,6 +440,17 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
   (RFC 8949 Section 5.6), and an element with a `@CborLabel` no longer decodes from a text key with its serial name,
   which let an unprotected `"typ"` stand in for a protected `16`. Re-encoding many received `CborRaw` values takes
   linear instead of quadratic time
+* The provider registry (`ServiceLoader`) is copy-on-write: lookups no longer write, so lookups and registrations on
+  several threads at once can no longer lose registered providers. `load()` returns the providers registered at the
+  time of the call
+* did:key: `PublicKey.fromDid` rejects a fragment that names anything but the key itself, and its KDoc documents that
+  it accepts any multibase encoding, while `didEncoded` writes base58btc. `JsonWebKey.fromDid` and `CoseKey.fromDid`
+  set the canonical did:key as `kid`, whatever spelling they received
+* PKIX: matching names puts combining marks in canonical order in O(n log n) instead of O(n²) time. The authority
+  certificate serial number, `GeneralSubtree` minimum and maximum, and notice numbers longer than 128 octets fail to
+  decode, like an oversized serial number, so the extension or qualifier falls back to unknown. Add
+  `Asn1Integer.toBigInteger(maxOctets)` for such bounded conversions
+* Manual: a warning to work with semantic types rather than wire models
 * JOSE: decoding a JWS fails if the header model does not keep a received `crit`, which would hide it from the
   recipient's check (**breaking** for header models that mark `crit` as `@Transient`: serialize it). The manual's
   examples serialize `crit`

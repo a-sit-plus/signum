@@ -13,7 +13,6 @@ import at.asitplus.signum.internals.padStart
 import at.asitplus.signum.internals.subview
 import at.asitplus.signum.internals.toLEByteArray
 import at.asitplus.signum.internals.toUIntArrayLE
-import at.asitplus.signum.internals.xor
 import kotlin.math.min
 
 /** Built-in [KDFOperationProvider]: implements PBKDF2, scrypt and HKDF using Signum's own HMAC and digest providers. */
@@ -81,10 +80,11 @@ private suspend fun PBKDF2.WithIterations.derive(password: ByteArray, salt: Byte
         require(i < UInt.MAX_VALUE) { "derived key too long" }
         ++i
         var U = pbkdf2.prf.mac(password, sequenceOf(salt, pbkdf2.int(i)))
-        var T = U
+        // T is XORed in place: a fresh array per iteration would mean as many allocations as iterations
+        val T = U.copyOf()
         repeat(iterations - 1) {
             U = pbkdf2.prf.mac(password, U)
-            T = T xor U
+            for (j in T.indices) T[j] = (T[j].toInt() xor U[j].toInt()).toByte()
         }
         val toCopy = min(T.size, dkLen - populated)
         T.copyInto(result, populated, 0, toCopy)

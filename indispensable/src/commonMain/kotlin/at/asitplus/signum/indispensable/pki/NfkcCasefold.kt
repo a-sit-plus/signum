@@ -59,15 +59,19 @@ internal object NfkcCasefold {
         if (decomposition == null) out.add(cp) else decomposition.forEach(out::add)
     }
 
-    /** Stable sort of every run of non-starters by combining class. */
+    /**
+     * Stable sort of every run of non-starters by combining class (Unicode canonical ordering). The stdlib sort takes
+     * O(n log n) per run; swapping neighbours would take O(n²), which a long run of marks turns into a denial of service.
+     */
     private fun canonicalOrder(cps: IntList) {
-        var i = 1
-        while (i < cps.size) {
-            val ccc = combiningClass(cps[i])
-            if (ccc != 0 && combiningClass(cps[i - 1]) > ccc) {
-                val tmp = cps[i]; cps[i] = cps[i - 1]; cps[i - 1] = tmp
-                i = maxOf(1, i - 1)
-            } else i++
+        var start = 0
+        while (start < cps.size) {
+            if (combiningClass(cps[start]) == 0) { start++; continue }
+            var end = start + 1
+            while (end < cps.size && combiningClass(cps[end]) != 0) end++
+            if (end - start > 1) (start until end).map { cps[it] }.sortedBy { combiningClass(it) }
+                .forEachIndexed { offset, cp -> cps[start + offset] = cp }
+            start = end
         }
     }
 

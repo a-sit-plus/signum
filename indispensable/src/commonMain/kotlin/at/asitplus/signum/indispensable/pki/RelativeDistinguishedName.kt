@@ -363,7 +363,7 @@ private fun escapeRfc4514Value(input: String): String {
         if (value.firstOrNull() == '#') append('\\') // a literal leading '#', not a hexstring
         value.forEach { c ->
             when {
-                c.isISOControl() -> c.toString().encodeToByteArray().forEach { append('\\').append(it.toUByte().toString(16).uppercase().padStart(2, '0')) }
+                c.isISOControl() -> c.toString().encodeToByteArray().forEach { append('\\').append(it.toHexString(HexFormat.UpperCase)) }
                 c in RFC4514_SPECIALS -> append('\\').append(c)
                 else -> append(c)
             }

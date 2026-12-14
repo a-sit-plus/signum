@@ -2,6 +2,9 @@
 
 package at.asitplus.signum.indispensable.cosef
 
+import at.asitplus.io.multibaseEncode
+import at.asitplus.io.multibaseDecode
+import at.asitplus.io.MultiBase
 import at.asitplus.signum.HazardousMaterials
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
@@ -470,6 +473,14 @@ val CoseKeyParityTest by matrixSuite {
     "fromDid" - {
         val did = key(EC2_KEY).toPublicKey().didEncoded
         "sets the DID as kid" { CoseKey.fromDid(did).keyId shouldBe did.encodeToByteArray() }
+        "sets the canonical DID as kid for another multibase spelling" {
+            val base64 = "did:key:" + did.removePrefix("did:key:").multibaseDecode()!!.multibaseEncode(MultiBase.Base.BASE64)
+            CoseKey.fromDid(base64).keyId shouldBe did.encodeToByteArray()
+        }
+        "keeps a fragment naming the key in the canonical kid" {
+            val id = did.removePrefix("did:key:")
+            CoseKey.fromDid("$did#$id").keyId shouldBe "$did#$id".encodeToByteArray()
+        }
         "decodes the key of the DID" { CoseKey.fromDid(did).toPublicKey() shouldBe PublicKey.fromDid(did) }
     }
 

@@ -1,5 +1,8 @@
+@file:OptIn(SignumInternals::class)
+
 package at.asitplus.signum.indispensable.pki
 
+import at.asitplus.signum.indispensable.MAX_DECODED_SERIAL_OCTETS
 import at.asitplus.awesn1.*
 import at.asitplus.awesn1.crypto.pki.X509CertificateExtension
 import at.asitplus.awesn1.crypto.pki.X509GeneralName
@@ -35,7 +38,7 @@ object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvide
                 KeyUsage.oid -> KeyUsage(UsageBit.parseExtension(decodeCanonicalBitString(value)), critical)
                 SubjectKeyIdentifier.oid -> SubjectKeyIdentifier(Signum.Der.decodeFromByteArray<ByteArray>(value), critical)
                 AuthorityKeyIdentifier.oid -> Signum.Der.decodeFromByteArray<AuthorityKeyIdentifier.Asn1Representation>(value).let {
-                    AuthorityKeyIdentifier(it.keyIdentifier, it.authorityCertIssuer?.map { name -> GeneralName.fromAsn1(name) }.orEmpty(), it.authorityCertSerialNumber?.toBigInteger(), critical)
+                    AuthorityKeyIdentifier(it.keyIdentifier, it.authorityCertIssuer?.map { name -> GeneralName.fromAsn1(name) }.orEmpty(), it.authorityCertSerialNumber?.toBigInteger(MAX_DECODED_SERIAL_OCTETS), critical)
                 }
                 ExtendedKeyUsage.oid -> ExtendedKeyUsage(Signum.Der.decodeFromByteArray<List<ObjectIdentifier>>(value).toSet(), critical)
                 InhibitAnyPolicy.oid -> InhibitAnyPolicy(Signum.Der.decodeFromByteArray<Asn1Integer>(value).toInt(), critical)

@@ -37,4 +37,8 @@ val JwkThumbprintCanonicalTest by matrixSuite {
             padded.toPublicKey().jsonWebKey.jwkThumbprint shouldBe canonical.jwkThumbprint
         }
     }
+
+    "A zero RSA integer keeps one octet in the minimal JWK" {
+        rsaCanonical.copy(e = byteArrayOf(0, 0)).toMinimalJsonWebKey().e.contentEquals(byteArrayOf(0)) shouldBe true
+    }
 }

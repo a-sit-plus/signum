@@ -55,8 +55,13 @@ interface PublicKey : WithSourceRepresentation {
 
         /**
          * Parses a DID representation of a public key and
-         * reconstructs the corresponding [PublicKey] from it
-         * @throws IllegalArgumentException if [input] is longer than [MAX_DID_KEY_LENGTH]
+         * reconstructs the corresponding [PublicKey] from it.
+         *
+         * did:key itself is base58btc only, but this accepts the key in any multibase encoding; [didEncoded] always
+         * writes base58btc, so use that as the key's identifier rather than [input]. A fragment must name the key
+         * itself, as in a verification method (`did:key:<id>#<id>`).
+         * @throws IllegalArgumentException if [input] is longer than [MAX_DID_KEY_LENGTH], or if it has a fragment that
+         * names anything but the key itself
          * @throws Throwable all sorts of exception on invalid input
          */
         @Throws(Throwable::class)
@@ -64,7 +69,11 @@ interface PublicKey : WithSourceRepresentation {
             require(input.length <= MAX_DID_KEY_LENGTH) {
                 "did:key is ${input.length} characters long, decoding accepts at most $MAX_DID_KEY_LENGTH"
             }
-            val bytes = multiKeyRemovePrefix(input).substringBefore("#")
+            val methodSpecificId = multiKeyRemovePrefix(input)
+            val bytes = methodSpecificId.substringBefore("#")
+            if ('#' in methodSpecificId) require(methodSpecificId.substringAfter("#") == bytes) {
+                "The fragment of a did:key must name the key itself"
+            }
             val decoded = bytes.multibaseDecode()
                 ?: throw IndexOutOfBoundsException("Unsupported multibase encoding")
             val (codec, codecLength) = UVarInt.fromByteArrayPermissive(decoded)

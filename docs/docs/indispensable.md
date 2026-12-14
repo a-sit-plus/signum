@@ -81,6 +81,14 @@ You can convert explicitly through the concrete type, or let the providers dispa
 2. The companion of the semantic interface dispatches through the registered providers and returns an equal value.
 3. The awesn1 wire model (here: `SubjectPublicKeyInfo`). `toTlv()` gives you its TLV form, and `toDer()` the DER bytes.
 
+!!! warning "Work with semantic types, not wire models"
+    A wire model such as awesn1's `X509Certificate` holds what the bytes say, and nothing more. awesn1 checks that the
+    encoding is well-formed, not what it means, and it verifies nothing.
+
+    **Decode received data into the semantic type** (`Certificate.fromAsn1(…)`) and pass that around. Its decoding
+    checks the content against the specification, and it is what signing, verification and validation take. Reach for
+    a wire model only to read or write the encoding itself.
+
 JWK and COSE_Key are representations of public keys as well, and they retain their source as ASN.1 does
 ([JSON Web Keys](indispensable-josef.md#json-web-keys), [COSE_Key](indispensable-cosef.md#cose_key)). Conversions to
 and from platform types (JCA, `SecKey`) retain nothing and are computed on demand.
@@ -443,6 +451,8 @@ For [Kotlin MP BigNum](https://github.com/ionspin/kotlin-multiplatform-bignum), 
 * `encodeToAsn1Primitive()` encodes a `BigInteger` as an ASN.1 primitive
 * `encodeToAsn1ContentBytes()` produces the content bytes of an `Asn1Primitive` for a `BigInteger`
 * `Asn1Integer.toBigInteger()` and `BigInteger.toAsn1Integer()` convert between awesn1's `Asn1Integer` and `BigInteger`
+* `Asn1Integer.toBigInteger(maxOctets)` rejects a magnitude longer than `maxOctets` before it converts: use it for
+  received integers whose length is up to the sender, since the conversion costs more than linear time
 
 
 ### Object Identifiers

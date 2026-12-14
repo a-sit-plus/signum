@@ -234,10 +234,18 @@ data class CoseKey(
         fun deserialize(it: ByteArray) =
             coseCompliantSerializer.decodeFromByteArray<CoseKey>(it)
 
-        /** The COSE key of the public key in the DID [input], with the UTF-8 bytes of [input] as `kid`. */
+        /**
+         * The COSE key of the public key in the DID [input]. Its `kid` is the UTF-8 encoding of the key's canonical
+         * did:key ([PublicKey.didEncoded], base58btc), followed by `#` and the key's own identifier if [input] has a
+         * fragment. So every spelling that [PublicKey.fromDid] accepts for a key gives the same `kid`.
+         */
         @Throws(Throwable::class)
-        fun fromDid(input: String): CoseKey =
-            PublicKey.fromDid(input).coseKey.copy(keyId = input.encodeToByteArray())
+        fun fromDid(input: String): CoseKey {
+            val key = PublicKey.fromDid(input)
+            val did = key.didEncoded
+            val keyId = if ('#' in input) "$did#${did.substringAfter("did:key:")}" else did
+            return key.coseKey.copy(keyId = keyId.encodeToByteArray())
+        }
 
         /** The COSE key of the EC public key with the coordinates [x] and [y] on [curve]. */
         @Throws(Throwable::class)
