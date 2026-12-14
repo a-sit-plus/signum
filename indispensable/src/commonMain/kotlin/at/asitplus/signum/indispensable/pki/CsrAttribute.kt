@@ -12,7 +12,7 @@ interface CsrAttribute : Identifiable, WithSourceRepresentation {
     @SignumInternals
     class Unknown internal constructor(
         source: Pkcs10CsrAttribute,
-        lookupResult: UnsupportedCryptoException,
+        lookupResult: () -> UnsupportedCryptoException,
     ) : CsrAttribute, ServiceLoader.UnknownShim(source, lookupResult) {
         override val oid = source.oid
     }

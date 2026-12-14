@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.sign
 
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.DSLConfigureFn
 import at.asitplus.signum.dsl.InMemorySignerConfiguration
 import at.asitplus.signum.indispensable.SecretExposure
@@ -38,7 +39,9 @@ interface ExportableRSASigner : Signer.WithExportableKey, RSASigner {
 suspend fun EcdsaAlgorithm.signerFor(
     privateKey: EcdsaPrivateKey.WithPublicKey,
     configure: DSLConfigureFn<InMemorySignerConfiguration> = null)
-        = (this as SignatureAlgorithm).signerFor(privateKey, configure) as ECDSASigner
+        = (this as SignatureAlgorithm).signerFor(privateKey, configure).let {
+            it as? ECDSASigner ?: throw UnsupportedCryptoException("The provider's signer for $this is no ECDSASigner")
+        }
 
 val ECDSASigner.curve get() = publicKey.curve
 
@@ -49,4 +52,6 @@ val ECDSASigner.curve get() = publicKey.curve
  * and trailer field `1`.
  */
 suspend fun RsaAlgorithm.signerFor(privateKey: RsaPrivateKey) =
-    (this as SignatureAlgorithm).signerFor(privateKey) as RSASigner
+    (this as SignatureAlgorithm).signerFor(privateKey).let {
+        it as? RSASigner ?: throw UnsupportedCryptoException("The provider's signer for $this is no RSASigner")
+    }

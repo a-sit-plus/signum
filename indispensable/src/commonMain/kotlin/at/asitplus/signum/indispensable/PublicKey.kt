@@ -36,7 +36,7 @@ interface PublicKey : WithSourceRepresentation {
     @SignumInternals
     class Unknown internal constructor(
         source: SubjectPublicKeyInfo,
-        lookupResult: UnsupportedCryptoException,
+        lookupResult: () -> UnsupportedCryptoException,
     ) : PublicKey, ServiceLoader.UnknownShim(source, lookupResult) {
         override val didKeyBytes get() = fails
         override val didCodec get() = fails

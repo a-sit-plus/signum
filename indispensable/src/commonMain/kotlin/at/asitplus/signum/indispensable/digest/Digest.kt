@@ -21,7 +21,7 @@ interface Digest : WithSourceRepresentation {
     @SignumInternals
     class Unknown internal constructor(
         source: X509AlgorithmIdentifier,
-        lookupResult: UnsupportedCryptoException,
+        lookupResult: () -> UnsupportedCryptoException,
     ) : Digest, ServiceLoader.UnknownShim(source, lookupResult) {
         override val name get() = fails
         override val inputBlockSize get() = fails
@@ -65,11 +65,14 @@ interface DigestOperationProvider {
  *
  * A provider may decline only before obtaining the iterator for [data].
  * @throws at.asitplus.signum.UnsupportedCryptoException if no provider supports this digest
- * @throws IllegalStateException if a provider declines after obtaining the iterator
+ * @throws IllegalStateException if a provider declines after obtaining the iterator, or returns a digest that is not
+ * [outputLength] long
  */
 suspend fun Digest.digest(data: Sequence<ByteArray>): ByteArray =
     ServiceLoader.load<DigestOperationProvider>().getWithStreamingInput(this, data, "Digest computation") { digest, input ->
         doDigest(digest, input)
+    }.also {
+        check(it.size == outputLength.bytes.toInt()) { "A provider returned ${it.size} bytes for $this" }
     }
 /** Computes this digest over [data]. */
 suspend fun Digest.digest(data: ByteArray) = digest(sequenceOf(data))

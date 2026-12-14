@@ -407,6 +407,20 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * JOSE: `JsonWebKey.jwkThumbprint` throws `IllegalArgumentException` when a required member is missing, instead of
   hashing an incomplete key
 * COSE: reject tagged values in a `COSE_Key`, as tagged labels already are
+* Providers: a signer from `signerFor`, the signer used for in-memory key agreement and a verifier from `verifierFor`
+  must hold the requested key and algorithm; otherwise it counts as a failure of its provider, and the next one is
+  tried. The typed `EcdsaAlgorithm.signerFor` and `RsaAlgorithm.signerFor` throw `UnsupportedCryptoException` instead of
+  `ClassCastException`
+* Providers: `digest()` and `mac()` throw `IllegalStateException` when a provider returns a value that is not
+  `outputLength` long
+* Unknown values (`CertificateExtension.Unknown` and friends) build their lookup failure only when it is accessed, so
+  they no longer retain every provider's exception
+* Verification: a JCA `SignatureException` and a signature value of a certificate or CSR that cannot be parsed are
+  reported as `InvalidSignature`
+* `Signer.sign(TbsCertificate)` and `Signer.sign(TbsCertificationRequest)` throw `IllegalArgumentException` instead of
+  `Asn1StructuralException` for a mismatched algorithm, curve or key (**breaking**)
+* iOS: a cancelled or failed unlock during key agreement and `trySetupUninterruptedSigning` throws `UnlockFailed`, as
+  signing already did
 * scrypt: reject parameters whose `128 * blockSize * parallelization` or `128 * blockSize * cost` overflows an `Int`,
   instead of silently deriving a weaker key
 * Keep secrets out of `toString()`: `RsaPrivateKey.Parameters`, `RsaPrivateKey.PrimeInfo`, `CoseKeyParams.SymmKeyParams`

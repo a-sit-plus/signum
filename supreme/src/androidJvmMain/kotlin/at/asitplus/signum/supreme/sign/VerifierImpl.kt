@@ -25,7 +25,13 @@ abstract class SupremeJVMVerifier(algorithm: SignatureAlgorithm, key: PublicKey,
     init { algorithm.getJCASignatureInstance(provider).apply { initVerify(jcaPublicKey) } }
     private fun verifyWith(jcaSig: JCASignature, data: Sequence<ByteArray>, sig: ByteArray): Boolean {
         data.forEach(jcaSig::update)
-        return jcaSig.verify(sig)
+        // JCA providers throw SignatureException instead of returning false for some malformed signatures
+        // (a DER structure they cannot parse, a value out of range); either way the signature is invalid.
+        return try {
+            jcaSig.verify(sig)
+        } catch (e: java.security.SignatureException) {
+            throw InvalidSignature("Signature is cryptographically invalid", e)
+        }
     }
     override suspend fun verify(data: SignatureInput, sig: Signature): SignatureVerifier.Success {
         val success = when {

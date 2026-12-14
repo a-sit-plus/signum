@@ -39,7 +39,7 @@ interface MessageAuthenticationCode : WithSourceRepresentation {
     @OptIn(SignumInternals::class)
     class Unknown internal constructor(
         source: X509AlgorithmIdentifier,
-        lookupResult: UnsupportedCryptoException,
+        lookupResult: () -> UnsupportedCryptoException,
     ) : MessageAuthenticationCode, ServiceLoader.UnknownShim(source, lookupResult) {
         override val outputLength: BitLength get() = fails
     }
@@ -56,12 +56,15 @@ interface MessageAuthenticationCode : WithSourceRepresentation {
  *
  * A provider may decline only before obtaining the iterator for [msg].
  * @throws UnsupportedCryptoException if no provider supports this MAC
- * @throws IllegalStateException if a provider declines after obtaining the iterator
+ * @throws IllegalStateException if a provider declines after obtaining the iterator, or returns a MAC that is not
+ * [outputLength] long
  */
 suspend fun MessageAuthenticationCode.mac(key: ByteArray, msg: Sequence<ByteArray>): ByteArray =
     ServiceLoader.load<MessageAuthenticationCodeOperationProvider>()
         .getWithStreamingInput(this, msg, "MAC computation") { mac, input ->
             doMAC(mac, key, input)
+        }.also {
+            check(it.size == outputLength.bytes.toInt()) { "A provider returned ${it.size} bytes for $this" }
         }
 /** Computes this MAC over [msg] using [key]. */
 suspend fun MessageAuthenticationCode.mac(key: ByteArray, msg: ByteArray) = mac(key, sequenceOf(msg))

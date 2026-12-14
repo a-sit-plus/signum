@@ -36,7 +36,7 @@ interface CertificateExtension : Identifiable, WithSourceRepresentation {
     @SignumInternals
     class Unknown internal constructor(
         source: X509CertificateExtension,
-        lookupResult: UnsupportedCryptoException,
+        lookupResult: () -> UnsupportedCryptoException,
     ) : CertificateExtension, ServiceLoader.UnknownShim(source, lookupResult) {
         override val oid = source.oid
         override val critical = source.critical

@@ -298,7 +298,7 @@ inline fun <
     UnknownType
 > asn1DecodersWith(
     crossinline fn: ProviderType.(Asn1Type)->AbstractType?,
-    crossinline unknownCtor: (UnsupportedCryptoException)->UnknownType
+    crossinline unknownCtor: (() -> UnsupportedCryptoException)->UnknownType
 ) : Asn1Decoders<Asn1Type, AbstractType> where UnknownType : AbstractType, UnknownType : ServiceLoader.UnknownShim =
     Asn1DecodersImpl(
         decodeWith(fn, unknownCtor),
@@ -314,7 +314,7 @@ inline fun <
     UnknownType
 > asn1DecodersWith(
     crossinline fn: ProviderType.(Asn1Type)->AbstractType?,
-    crossinline unknownCtor: (Asn1Type, UnsupportedCryptoException)->UnknownType
+    crossinline unknownCtor: (Asn1Type, () -> UnsupportedCryptoException)->UnknownType
 ) : Asn1Decoders<Asn1Type, AbstractType> where UnknownType : AbstractType, UnknownType : ServiceLoader.UnknownShim =
     Asn1DecodersImpl(
         decodeWith(fn, unknownCtor),
@@ -331,7 +331,7 @@ inline fun <
 > asn1DecodersWith(
     companion: PemDeserializable<Asn1Type>,
     crossinline fn: ProviderType.(Asn1Type)->AbstractType?,
-    crossinline unknownCtor: (UnsupportedCryptoException)->UnknownType
+    crossinline unknownCtor: (() -> UnsupportedCryptoException)->UnknownType
 ) : Asn1Decoders.WithPEM<Asn1Type, AbstractType> where UnknownType : AbstractType, UnknownType : ServiceLoader.UnknownShim =
     Asn1DecodersImpl.WithPEM(
         decodeWith(fn, unknownCtor),
@@ -349,7 +349,7 @@ inline fun <
 > asn1DecodersWith(
     companion: PemDeserializable<Asn1Type>,
     crossinline fn: ProviderType.(Asn1Type)->AbstractType?,
-    crossinline unknownCtor: (Asn1Type, UnsupportedCryptoException)->UnknownType
+    crossinline unknownCtor: (Asn1Type, () -> UnsupportedCryptoException)->UnknownType
 ) : Asn1Decoders.WithPEM<Asn1Type, AbstractType> where UnknownType : AbstractType, UnknownType : ServiceLoader.UnknownShim =
     Asn1DecodersImpl.WithPEM(
         decodeWith(fn, unknownCtor),

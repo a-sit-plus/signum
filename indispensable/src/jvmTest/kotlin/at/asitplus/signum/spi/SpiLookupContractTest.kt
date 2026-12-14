@@ -30,7 +30,7 @@ private class Provider(private val block: () -> String?) {
     fun handle() = block()
 }
 
-private class Opaque(source: Any, failure: UnsupportedCryptoException) : ServiceLoader.UnknownShim(source, failure) {
+private class Opaque(source: Any, failure: () -> UnsupportedCryptoException) : ServiceLoader.UnknownShim(source, failure) {
     fun use(): Nothing = fails
 }
 
@@ -133,6 +133,18 @@ val SpiLookupContractTest by testSuite {
         shouldThrow<UnsupportedCryptoException> { providers.get(opaque) { handle() } } shouldBeSameInstanceAs
             opaque.lookupResult
         consulted shouldBe false
+    }
+
+
+    test("an opaque value builds its lookup failure only when it is accessed") {
+        var calls = 0
+        val providers = ServiceLoader.ServiceProviders("test", listOf(Provider { calls++; null }))
+        val opaque = providers.getWithUnknown<Request, Any, Opaque>(Request(), ::Opaque) { handle() } as Opaque
+        calls shouldBe 1
+        val _ = opaque.lookupResult
+        calls shouldBe 2
+        val _ = opaque.lookupResult
+        calls shouldBe 2
     }
 
 }

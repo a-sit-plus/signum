@@ -160,6 +160,25 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
     }
 
     /**
+     * Runs [block], a native operation that may prompt for unlock, and maps a cancelled or failed unlock to
+     * [UnlockFailed] (see [unlockFailed]): from the Secure Enclave as an [LAErrorDomain] error, from the Keychain as an
+     * `OSStatus`. Signing, key agreement and [trySetupUninterruptedSigning] all go through it.
+     */
+    internal suspend fun <T> mappingUnlockFailures(block: suspend () -> T): T = try {
+        block()
+    } catch (x: CoreFoundationException) { /* secure enclave failure */
+        if (x.nsError.domain == LAErrorDomain) when (x.nsError.code) {
+            LAErrorUserCancel, LAErrorAuthenticationFailed, LAErrorBiometryLockout -> throw unlockFailed(x.nsError.localizedDescription, x)
+            else -> throw x
+        } else throw x
+    } catch (x: CFCryptoOperationFailed) { /* keychain failure */
+        when (x.osStatus) {
+            errSecUserCanceled, errSecAuthFailed -> throw unlockFailed(x.message, x)
+            else -> throw x
+        }
+    }
+
+    /**
      * Runs [block] so that cancelling the calling coroutine dismisses an unlock prompt that [block] shows.
      *
      * A watcher child coroutine is cancelled as soon as the caller is, which happens while [block] is still blocked
@@ -328,14 +347,14 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
      * under Supreme's unlock policy; signers of opaque keys may override either function.
      */
     override suspend fun trySetupUninterruptedSigning(configure: DSLConfigureFn<IosSignerSigningConfiguration>) {
-        if (needsAuthentication && !needsAuthenticationForEveryUse) dismissingPromptOnCancellation {
+        if (needsAuthentication && !needsAuthenticationForEveryUse) dismissingPromptOnCancellation { mappingUnlockFailures {
             val config = DSL.resolve(::IosSignerSigningConfiguration, configure)
             if (secKeyType == null) {
                 withUnlockContext(config) { ctx -> if (ctx != null) preAuthenticateOpaque(ctx) }
             } else {
                 val _ = privateKeyManager.get(null, null, config)
             }
-        }
+        } }
     }
 
     /**
@@ -380,19 +399,7 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
         require(data.format == null) { "Pre-hashed data is unsupported on iOS" }
         require(metadata.allowSigning) { "Signing key purpose not set! Signing disallowed!" }
         val signingConfig = DSL.resolve(::IosSignerSigningConfiguration, configure)
-        val signatureBytes = try {
-            signNative(data, signingConfig)
-        } catch (x: CoreFoundationException) { /* secure enclave failure */
-            if (x.nsError.domain == LAErrorDomain) when (x.nsError.code) {
-                LAErrorUserCancel, LAErrorAuthenticationFailed, LAErrorBiometryLockout -> throw unlockFailed(x.nsError.localizedDescription, x)
-                else -> throw x
-            } else throw x
-        } catch (x: CFCryptoOperationFailed) { /* keychain failure */
-            when (x.osStatus) {
-                errSecUserCanceled, errSecAuthFailed -> throw unlockFailed(x.message, x)
-                else -> throw x
-            }
-        }
+        val signatureBytes = mappingUnlockFailures { signNative(data, signingConfig) }
         return@make bytesToSignature(signatureBytes)
     } }
 
@@ -424,7 +431,7 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
             require(peer.curve === publicKey.curve) { "ECDH peer curve ${peer.curve.name} does not match local curve ${publicKey.curve.name}" }
             require(metadata.allowKeyAgreement) { "Key agreement purpose not set! Key agreement disallowed!" }
             val config = DSL.resolve(::IosSignerSigningConfiguration, configure)
-            return dismissingPromptOnCancellation { keyAgreementNative(peer, config) }
+            return dismissingPromptOnCancellation { mappingUnlockFailures { keyAgreementNative(peer, config) } }
         }
 
         private suspend fun keyAgreementNative(peer: EcdsaPublicKey, config: IosSignerSigningConfiguration): ByteArray {
