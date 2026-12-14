@@ -86,8 +86,7 @@ val X500AttributeProviderTest by matrixSuite {
         attribute.oid shouldBe ObjectIdentifier("1.2.3.4")
         attribute.shouldBeInstanceOf<TextAttributeTypeAndValue>().text shouldBe "Test"
         attribute.sourceFormat shouldBe "<no source>"
-        shouldThrow<Asn1Exception> { attribute.asn1.toRepresentation() }
-            .cause.shouldBeInstanceOf<UnsupportedCryptoException>()
+        shouldThrow<UnsupportedCryptoException> { attribute.asn1.toRepresentation() }
     }
 
     "Unsupported attribute strings report UnsupportedCryptoException" {

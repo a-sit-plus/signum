@@ -36,9 +36,9 @@ val KeyAgreementTest by matrixSuite {
         shouldThrow<UnsupportedCryptoException> { privateValue.keyAgreement(unsupportedPeer) }
         shouldThrow<IllegalArgumentException> { ecdhPrivate.keyAgreement(unsupportedPeer) }
         val rsa = RsaPublicKey(("8" + "0".repeat(127)).toBigInteger(16), 65537u)
-        shouldThrow<Asn1Exception> {
+        shouldThrow<UnsupportedCryptoException> {
             KeyAgreementPublicValue.fromAsn1(rsa.asn1.toRepresentation())
-        }.cause.shouldBeInstanceOf<UnsupportedCryptoException>()
+        }
     }
 
     "000 Key Agreement Simple Equality Test" {

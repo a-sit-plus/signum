@@ -226,11 +226,11 @@ object IndispensableAsn1PublicKeyFormatsProvider : Asn1PublicKeyFormatProvider {
     override fun decodeFromDidKey(codec: UVarInt, keyBytes: ByteArray) = when(codec) {
         RsaPublicKey.DID_KEY_CODEC ->
             RsaPublicKey.fromAsn1.PKCS1(keyBytes)
-        EcdsaPublicKey.DID_KEY_CODEC_P256, UVarInt(0x1290u) ->
+        EcdsaPublicKey.DID_KEY_CODEC_P256 ->
             EcdsaPublicKey.fromAnsiX963Bytes(ECCurve.SECP_256_R_1, keyBytes)
-        EcdsaPublicKey.DID_KEY_CODEC_P384, UVarInt(0x1291u), UVarInt(8u) ->
+        EcdsaPublicKey.DID_KEY_CODEC_P384 ->
             EcdsaPublicKey.fromAnsiX963Bytes(ECCurve.SECP_384_R_1, keyBytes)
-        EcdsaPublicKey.DID_KEY_CODEC_P521, UVarInt(0x1292u) ->
+        EcdsaPublicKey.DID_KEY_CODEC_P521 ->
             EcdsaPublicKey.fromAnsiX963Bytes(ECCurve.SECP_521_R_1, keyBytes)
         else -> null
     }

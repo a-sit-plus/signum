@@ -365,6 +365,21 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Compare encrypt-then-MAC authentication tags in constant time
 * HPKE: document that `HPKE.Context` is not thread-safe, and keep the sequence number unchanged when the message limit
   is reached
+* JOSE: build the signing inputs of a `JwsGeneral` per index on access instead of copying the payload for every
+  signature on decoding
+* JOSE: every failure while decoding a typed JWS (`typed()`, `JwsCompact<H, P>(…)` and friends) or a JOSE structure is
+  a `SerializationException`; `UnsupportedCryptoException` passes unchanged. `JwsGeneral.Raw` without signatures
+  fails with `SerializationException`
+* JOSE: `JweHeader.equals` and `hashCode` no longer use the derived `publicKey`, so comparing headers never decodes a
+  did:key `kid`
+* did:key: reject input longer than `PublicKey.MAX_DID_KEY_LENGTH` (8192 characters) before base58 decoding
+* did:key: drop the non-standard multicodec prefixes `0x1290`, `0x1291`, `0x1292` and `8`, which Signum 2.x/3.x wrote
+  for EC keys (**breaking**). Such keys no longer decode; the official P-256/P-384/P-521 codecs accept compressed and
+  uncompressed points
+* ASN.1 conversion boundary: an `UnsupportedCryptoException` raised while converting to or from an ASN.1 model passes
+  unchanged instead of becoming an `Asn1Exception` (**breaking**). Fatal errors are no longer wrapped
+* `TransformingSerializerTemplate` wraps failures of the parent serializer, too, and passes fatal errors and
+  `UnsupportedCryptoException` unchanged
 * scrypt: reject parameters whose `128 * blockSize * parallelization` or `128 * blockSize * cost` overflows an `Int`,
   instead of silently deriving a weaker key
 * Keep secrets out of `toString()`: `RsaPrivateKey.Parameters`, `RsaPrivateKey.PrimeInfo`, `CoseKeyParams.SymmKeyParams`

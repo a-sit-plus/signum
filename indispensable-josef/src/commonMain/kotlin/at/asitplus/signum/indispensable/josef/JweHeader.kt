@@ -296,7 +296,6 @@ data class JweHeader(
         if (certificateChain != other.certificateChain) return false
         if (!certificateSha1Thumbprint.contentEquals(other.certificateSha1Thumbprint)) return false
         if (!certificateSha256Thumbprint.contentEquals(other.certificateSha256Thumbprint)) return false
-        if (publicKey != other.publicKey) return false
 
         return true
     }
@@ -322,11 +321,14 @@ data class JweHeader(
         result = 31 * result + (certificateChain?.hashCode() ?: 0)
         result = 31 * result + (certificateSha1Thumbprint?.contentHashCode() ?: 0)
         result = 31 * result + (certificateSha256Thumbprint?.contentHashCode() ?: 0)
-        result = 31 * result + (publicKey?.hashCode() ?: 0)
         return result
     }
 
 
+    /**
+     * The recipient's public key: [jsonWebKey], or else [keyId] decoded as a did:key (`null` if it is none).
+     * It is derived from those members, so [equals] and [hashCode] do not use it and never decode [keyId].
+     */
     val publicKey: JsonWebKey? by lazy {
         jsonWebKey ?: keyId?.let { catchingUnwrapped { JsonWebKey.fromDid(it) }.getOrNull() }
     }

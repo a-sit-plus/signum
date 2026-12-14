@@ -2,6 +2,7 @@
 
 package at.asitplus.signum.indispensable
 
+import at.asitplus.signum.rethrowingAs
 import at.asitplus.nonFatalOrThrow
 import at.asitplus.awesn1.*
 import at.asitplus.awesn1.crypto.*
@@ -85,11 +86,19 @@ interface Asn1Encoders<out Asn1Type: Any> {
     }
 }
 
+/**
+ * The ASN.1 conversion boundary: an [Asn1Exception] and an [UnsupportedCryptoException] pass unchanged, fatal errors
+ * propagate, and every other failure becomes an [Asn1Exception] with the original as its cause.
+ */
+@OptIn(SignumInternals::class)
+internal inline fun <R> asn1Boundary(block: () -> R): R =
+    rethrowingAs<Asn1Exception, R>({ Asn1Exception(it.message, it) }, block)
+
 open class Asn1EncodersImpl<Asn1Type: Any> @SignumInternals constructor (
     private val convertingBuilder: ()->Asn1Type,
     protected val serializer: KSerializer<Asn1Type>,
 ) : Asn1Encoders<Asn1Type> {
-    override fun toRepresentation(): Asn1Type = runRethrowing { convertingBuilder() }
+    override fun toRepresentation(): Asn1Type = asn1Boundary { convertingBuilder() }
     override fun toTlv(): Asn1Element = Signum.Der.encodeToTlv(serializer, toRepresentation())
     override fun toDer(): ByteArray = Signum.Der.encodeToByteArray(serializer, toRepresentation())
     override fun toDer(sink: Sink) = Signum.Der.encodeToSink(serializer, toRepresentation(), sink)
@@ -196,7 +205,7 @@ open class Asn1DecodersImpl<Asn1Type : Any, AbstractType : WithSourceRepresentat
 ) : Asn1Decoders<Asn1Type, AbstractType> {
 
     override operator fun invoke(asn1Representation: Asn1Type): AbstractType =
-        runRethrowing { convertingBuilder(asn1Representation) }
+        asn1Boundary { convertingBuilder(asn1Representation) }
 
     override operator fun invoke(asn1Element: Asn1Element): AbstractType =
         invoke(Signum.Der.decodeFromTlv(serializer, asn1Element))

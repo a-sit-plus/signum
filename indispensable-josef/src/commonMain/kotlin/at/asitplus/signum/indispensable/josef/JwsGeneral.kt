@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.josef
 
+import kotlinx.serialization.SerializationException
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.contentEqualsIfArray
 import at.asitplus.signum.indispensable.io.ByteArrayBase64UrlNoPaddingSerializer
@@ -77,11 +78,21 @@ data class JwsGeneral<out H : JwsHeader, out P> private constructor(
     ) : JwsRaw() {
 
         init {
-            require(signatureElements.isNotEmpty()) { "At least one signature is required" }
+            // A SerializationException (an IllegalArgumentException), so that decoding fails with the decoding type.
+            if (signatureElements.isEmpty()) throw SerializationException("At least one signature is required")
         }
 
+        /**
+         * The JWS signing input of each signature, by index. Each input is built when it is read, not on decoding,
+         * so a JWS with many signatures over a large payload does not allocate a copy of the payload per signature
+         * up front. Read the index you verify.
+         */
         @Transient
-        val signatureInputs = signatureElements.map { getSignatureInput(it.plainProtectedHeader, plainPayload) }
+        val signatureInputs: List<ByteArray> = object : AbstractList<ByteArray>() {
+            override val size: Int get() = signatureElements.size
+            override fun get(index: Int): ByteArray =
+                getSignatureInput(signatureElements[index].plainProtectedHeader, plainPayload)
+        }
 
         /**
          * Returns a new [Raw] with one additional signature over the same payload.
@@ -119,7 +130,7 @@ data class JwsGeneral<out H : JwsHeader, out P> private constructor(
         }
 
         companion object {
-            /** Copies [signatureElements] so later caller mutations cannot invalidate cached signing inputs. */
+            /** Copies [signatureElements] so later caller mutations cannot change the signatures or their signing inputs. */
             internal operator fun invoke(
                 plainPayload: ByteArray,
                 signatureElements: List<SignatureElement>,
@@ -157,7 +168,7 @@ fun <H : JwsHeader, P> JwsGeneral.Raw.typed(
     payloadSerializer: KSerializer<P>,
     headerSerializer: KSerializer<H>,
     serialFormat: Json = joseCompliantSerializer,
-): JwsGeneral<H, P> {
+): JwsGeneral<H, P> = joseDecodingStep("JWS") {
     val payload = getPayload(payloadSerializer, serialFormat)
     val signatureViews = signatureElements.map { element ->
         val wrappedHeader = JwsHeaderWrapped.fromParts(
@@ -168,7 +179,7 @@ fun <H : JwsHeader, P> JwsGeneral.Raw.typed(
         )
         wrappedHeader to JwsRaw.getSignature(wrappedHeader.header.algorithm, element.plainSignature)
     }
-    return JwsGeneral(this, payload, signatureViews)
+    JwsGeneral(this, payload, signatureViews)
 }
 
 /** Expands into [JwsFlattened] views in signature order, retaining the decoded payload and headers. */

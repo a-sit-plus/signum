@@ -22,3 +22,17 @@ open class UnsupportedCryptoException(message: String? = null, cause: Throwable?
      */
     override fun createCopy(): UnsupportedCryptoException? = null
 }
+
+/**
+ * Runs [block] and gives what it throws one type at a decoding boundary.
+ *
+ * * Fatal errors and cancellation propagate unchanged.
+ * * An [E] passes unchanged, and so does an [UnsupportedCryptoException]: it says "nobody supports this", not "this
+ *   is malformed".
+ * * Everything else is rethrown as [wrap] makes it, which should keep the original as its cause.
+ */
+@SignumInternals
+inline fun <reified E : Throwable, R> rethrowingAs(wrap: (Throwable) -> E, block: () -> R): R =
+    at.asitplus.catchingUnwrapped(block).getOrElse {
+        throw if (it is E || it is UnsupportedCryptoException) it else wrap(it)
+    }
