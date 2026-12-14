@@ -1,6 +1,7 @@
 package at.asitplus.signum.indispensable
 
 import at.asitplus.signum.SignumInternals
+import at.asitplus.signum.indispensable.AndroidKeystoreAttestation
 import at.asitplus.signum.internals.contentDeepEquals
 import at.asitplus.signum.internals.contentDeepHashCode
 import at.asitplus.signum.indispensable.io.ByteArrayBase64UrlSerializer
@@ -105,6 +106,10 @@ class AndroidKeystoreAttestation (
     override fun hashCode(): Int = rawCertificateChain.contentDeepHashCode()
 
     override fun toString(): String = "AndroidKeystoreAttestation(${rawCertificateChain.size} certificates)"
+
+    companion object {
+        operator fun invoke(certificateChain: CertificateChain) = AndroidKeystoreAttestation(certificateChain.map { it.asn1.toDer() })
+    }
 }
 
 val StrictJson = Json { ignoreUnknownKeys = true; isLenient = false }
