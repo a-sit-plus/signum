@@ -94,7 +94,7 @@ val SymmetricExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Se
         /* (1)! */ val algorithm = SymmetricEncryptionAlgorithm.AES_192.CBC.HMAC.SHA_512
             /* (2)! */ .Custom(32.bytes) { ciphertext, iv, aad -> aad + iv + ciphertext + aad.size.encodeTo4Bytes() }
 
-        /* (3)! */ val key = algorithm.randomKey(macKeyLength = 32.bit)
+        /* (3)! */ val key = algorithm.randomKey(macKeyLength = 32.bytes)
         /* (4)! */ val sealedBox = key.encrypt(secret, authenticatedData = context)
 
         /* (5)! */ val decrypted = sealedBox.decrypt(key, authenticatedData = context)
@@ -104,7 +104,7 @@ val SymmetricExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Se
         "does not decrypt with other associated data" {
             val algorithm = SymmetricEncryptionAlgorithm.AES_192.CBC.HMAC.SHA_512
                 .Custom(32.bytes) { ciphertext, iv, aad -> aad + iv + ciphertext + aad.size.encodeTo4Bytes() }
-            val key = algorithm.randomKey(macKeyLength = 32.bit)
+            val key = algorithm.randomKey(macKeyLength = 32.bytes)
             val sealedBox = key.encrypt(secret, authenticatedData = context)
             shouldThrowAny { sealedBox.decrypt(key, authenticatedData = otherContext) }
         }

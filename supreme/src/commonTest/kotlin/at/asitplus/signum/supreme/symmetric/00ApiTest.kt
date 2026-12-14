@@ -90,7 +90,7 @@ val ApiTest  by matrixSuite {
                         // expected compile error. do not change comment or the line below
                         // algorithm.sealedBox.withNonce(byteArrayOf()).from(byteArrayOf())
 
-                        algorithm.sealedBox.withNonce(byteArrayOf()).from(byteArrayOf(), byteArrayOf())
+                        algorithm.sealedBox.withNonce(ByteArray(algorithm.nonceSize.bytes.toInt())).from(byteArrayOf(), ByteArray(algorithm.authTagSize.bytes.toInt()))
 
 
                     }
@@ -102,7 +102,7 @@ val ApiTest  by matrixSuite {
                         // expected compile error. do not change comment or the line below
                         // algorithm.sealedBox.from(byteArrayOf(), byteArrayOf())
 
-                        algorithm.sealedBox.withNonce(byteArrayOf()).from(byteArrayOf())
+                        algorithm.sealedBox.withNonce(ByteArray(algorithm.nonceSize.bytes.toInt())).from(byteArrayOf())
 
                         // expected compile error. do not change comment or the line below
                         // algorithm.sealedBox.withNonce(byteArrayOf()).from(byteArrayOf(), byteArrayOf())
@@ -153,7 +153,7 @@ val ApiTest  by matrixSuite {
                         // expected compile error. do not change comment or the line below
                         // algorithm.sealedBox.withNonce(byteArrayOf()).from(byteArrayOf())
 
-                        algorithm.sealedBox.withNonce(byteArrayOf()).from(byteArrayOf(), byteArrayOf())
+                        algorithm.sealedBox.withNonce(ByteArray(algorithm.nonceSize.bytes.toInt())).from(byteArrayOf(), ByteArray(algorithm.authTagSize.bytes.toInt()))
                     }
 
                     false -> {
@@ -180,7 +180,7 @@ val ApiTest  by matrixSuite {
                         // expected compile error. do not change comment or the line below
                         // algorithm.sealedBox.from(byteArrayOf(), byteArrayOf())
 
-                        algorithm.sealedBox.withNonce(byteArrayOf()).from(byteArrayOf())
+                        algorithm.sealedBox.withNonce(ByteArray(algorithm.nonceSize.bytes.toInt())).from(byteArrayOf())
 
                         // expected compile error. do not change comment or the line below
                         // algorithm.sealedBox.withNonce(byteArrayOf()).from(byteArrayOf(), byteArrayOf())
@@ -240,7 +240,7 @@ val ApiTest  by matrixSuite {
             // algorithm.sealedBox.withNonce(byteArrayOf()).from(byteArrayOf())
 
             //correct
-            algorithm.sealedBox.withNonce(byteArrayOf()).from(byteArrayOf(), byteArrayOf())
+            algorithm.sealedBox.withNonce(ByteArray(algorithm.nonceSize.bytes.toInt())).from(byteArrayOf(), ByteArray(algorithm.authTagSize.bytes.toInt()))
 
 
         }

@@ -6,12 +6,16 @@ import kotlin.jvm.JvmName
 /**
  * Creates a [SealedBox] matching the characteristics of the underlying [SealedBoxBuilder.algorithm].
  * Use this function to load external encrypted data for decryption.
+ *
+ * @throws IllegalArgumentException if the nonce or [authTag] does not have the algorithm's length
  */
 @Throws(Throwable::class)
 fun <E: SymmetricEncryptionAlgorithm.AuthenticatedRequiringNonce> SealedBoxBuilder.WithNonce.Having<E>.from(
     encryptedData: ByteArray,
     authTag: ByteArray
 ): SealedBox<E> {
+    requireNonceSize(algorithm, nonce)
+    requireAuthTagSize(algorithm, authTag)
     return SealedBox.WithNonce(nonce, algorithm.authenticatedCipherText(encryptedData, authTag))
 }
 
@@ -19,11 +23,14 @@ fun <E: SymmetricEncryptionAlgorithm.AuthenticatedRequiringNonce> SealedBoxBuild
 /**
  * Creates a [SealedBox] matching the characteristics of the underlying [SealedBoxBuilder.algorithm].
  * Use this function to load external encrypted data for decryption.
+ *
+ * @throws IllegalArgumentException if the nonce does not have the algorithm's length
  */
 @Throws(Throwable::class)
 fun <E: SymmetricEncryptionAlgorithm.UnauthenticatedRequiringNonce> SealedBoxBuilder.WithNonce.Having<E>.from(
     encryptedData: ByteArray,
 ): SealedBox<E> {
+    requireNonceSize(algorithm, nonce)
     return SealedBox.WithNonce(nonce, Ciphertext.Unauthenticated(algorithm, encryptedData))
 }
 
@@ -39,7 +46,7 @@ fun <E: SymmetricEncryptionAlgorithm.AuthenticatedWithoutNonce> SealedBoxBuilder
     encryptedData: ByteArray,
     authTag: ByteArray
 ): SealedBox<E> {
-    require(authTag.size.bytes == algorithm.authTagSize) { "Illegal auth tag length! expected: ${authTag.size * 8}, actual: ${algorithm.authTagSize.bits}" }
+    requireAuthTagSize(algorithm, authTag)
     return SealedBox.WithoutNonce(algorithm.authenticatedCipherText(encryptedData, authTag))
 }
 
@@ -115,6 +122,18 @@ val <E: SymmetricEncryptionAlgorithm.RequiringNonce<*>> E.sealedBox:
 val <E: SymmetricEncryptionAlgorithm.AuthenticatedWithoutNonce> E.sealedBox:
         SealedBoxBuilder.Without<E>
     @JvmName("boxWithoutNonceAuthenticatedGeneric")  get() = SealedBoxBuilder.Without(this)
+
+/** Loaded data comes from outside, so its nonce length is checked before any platform sees it. */
+private fun requireNonceSize(algorithm: SymmetricEncryptionAlgorithm.RequiringNonce<*>, nonce: ByteArray) {
+    val expected = algorithm.requiredNonceSize ?: return
+    require(nonce.size.bytes == expected) { "Illegal nonce length: expected ${expected.bits} bits, got ${nonce.size * 8}" }
+}
+
+private fun requireAuthTagSize(algorithm: SymmetricEncryptionAlgorithm.Authenticated<*>, authTag: ByteArray) {
+    require(authTag.size.bytes == algorithm.authTagSize) {
+        "Illegal auth tag length: expected ${algorithm.authTagSize.bits} bits, got ${authTag.size * 8}"
+    }
+}
 
 private fun <E: SymmetricEncryptionAlgorithm.Authenticated<*>> E.authenticatedCipherText(
     encryptedData: ByteArray,

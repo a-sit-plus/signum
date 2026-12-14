@@ -9,15 +9,17 @@ import Foundation
   {
     let data = (key as Data)
 
-    guard let nonce = if iv != nil { try! ChaChaPoly.Nonce(data: iv!) } else { ChaChaPoly.Nonce() }
+    guard let nonce = if iv != nil { try? ChaChaPoly.Nonce(data: iv!) } else { ChaChaPoly.Nonce() }
     else { return nil }
 
     let symmKey = SymmetricKey(data: data)
 
-    let sealedBox =
-      if aad != nil {
-        try! ChaChaPoly.seal(plain, using: symmKey, nonce: nonce, authenticating: aad!)
-      } else { try! ChaChaPoly.seal(plain, using: symmKey, nonce: nonce) }
+    guard
+      let sealedBox =
+        if aad != nil {
+          try? ChaChaPoly.seal(plain, using: symmKey, nonce: nonce, authenticating: aad!)
+        } else { try? ChaChaPoly.seal(plain, using: symmKey, nonce: nonce) }
+    else { return nil }
 
     return AuthenticatedCiphertext(
       ciphertext: sealedBox.ciphertext,
@@ -29,7 +31,7 @@ import Foundation
     _ ciphertext: NSData, key: NSData, iv: NSData, tag: NSData, aad: NSData?
   ) throws -> Data {
     let data = (key as Data)
-    let nonce = try! ChaChaPoly.Nonce(data: iv)
+    let nonce = try ChaChaPoly.Nonce(data: iv)
 
     let symmKey = SymmetricKey(data: data)
 
@@ -55,15 +57,17 @@ import Foundation
   {
     let data = (key as Data)
 
-    guard let nonce = if iv != nil { try! AES.GCM.Nonce(data: iv!) } else { AES.GCM.Nonce() }
+    guard let nonce = if iv != nil { try? AES.GCM.Nonce(data: iv!) } else { AES.GCM.Nonce() }
     else { return nil }
 
     let symmKey = SymmetricKey(data: data)
 
-    let sealedBox =
-      if aad != nil {
-        try! AES.GCM.seal(plain, using: symmKey, nonce: nonce, authenticating: aad!)
-      } else { try! AES.GCM.seal(plain, using: symmKey, nonce: nonce) }
+    guard
+      let sealedBox =
+        if aad != nil {
+          try? AES.GCM.seal(plain, using: symmKey, nonce: nonce, authenticating: aad!)
+        } else { try? AES.GCM.seal(plain, using: symmKey, nonce: nonce) }
+    else { return nil }
 
     return AuthenticatedCiphertext(
       ciphertext: sealedBox.ciphertext,
@@ -75,7 +79,7 @@ import Foundation
     _ ciphertext: NSData, key: NSData, iv: NSData, tag: NSData, aad: NSData?
   ) throws -> Data {
     let data = (key as Data)
-    let nonce = try! AES.GCM.Nonce(data: iv)
+    let nonce = try AES.GCM.Nonce(data: iv)
 
     let symmKey = SymmetricKey(data: data)
 

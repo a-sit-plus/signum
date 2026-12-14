@@ -139,3 +139,14 @@ fun UIntArray.toLEByteArray(buf: ByteArrayView) {
 }
 
 fun Int.isPowerOfTwo() = this == 1 /*2^0=1*/ || ((this > 0) && ((this and (this - 1)) == 0))
+
+/**
+ * Compares two byte arrays in time that depends only on their lengths, not on where they differ.
+ * Use it for secrets and authentication tags. Lengths are not secret and are compared first.
+ */
+fun ByteArray.contentEqualsConstantTime(other: ByteArray): Boolean {
+    if (size != other.size) return false
+    var diff = 0
+    for (i in indices) diff = diff or (this[i].toInt() xor other[i].toInt())
+    return diff == 0
+}

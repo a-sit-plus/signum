@@ -589,8 +589,8 @@ have any length except zero:
 ```
 
 1. AES-192-CBC with HMAC-SHA-512 serves as the basis.
-2. `Custom` takes the authentication tag length (32 bytes here) and a lambda that decides what feeds into the MAC. This one is a shorter version of the RFC 7518 construction: associated data, IV, ciphertext and the length of the associated data.
-3. Any MAC key size goes, except an empty one. Without `macKeyLength`, the MAC key is as long as the encryption key.
+2. `Custom` takes the authentication tag length (32 bytes here, and never zero) and a lambda that decides what feeds into the MAC. This one is a shorter version of the RFC 7518 construction: associated data, IV, ciphertext and the length of the associated data.
+3. The MAC key may be any length from 128 bits up. Shorter keys are rejected, since a 4-byte HMAC key falls to brute force. Without `macKeyLength`, the MAC key is as long as the encryption key.
 4. `secret` is the plaintext and `context` the associated data, which is authenticated but not encrypted.
 5. Decryption needs the same key and the same associated data.
 6. This example runs as part of _Signum_'s test suite, which is why it asserts. Production code has no use for this line.

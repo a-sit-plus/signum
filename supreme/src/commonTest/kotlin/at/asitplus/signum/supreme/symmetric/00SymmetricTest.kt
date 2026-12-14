@@ -77,7 +77,7 @@ val SymmetricTest by matrixSuite {
             }
 
         //any size is fine, really. omitting the override generates a mac key of the same size as the encryption key
-        val key = algorithm.randomKey(macKeyLength = 32.bit, InsecureRandom)
+        val key = algorithm.randomKey(macKeyLength = 32.bytes, InsecureRandom)
         val aad = Clock.System.now().toString().encodeToByteArray()
 
         val sealedBox = key.encrypt(

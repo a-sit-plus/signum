@@ -441,6 +441,11 @@ class HPKE<SecretKey,PublicKey>(val kem: KEM<PublicKey,SecretKey>, override val 
         suspend fun Export(exporter_context: ByteArray, L: BitLength): ByteArray
     }
 
+    /**
+     * An HPKE encryption context (RFC 9180 Section 5.2). It is stateful: every message advances its sequence number.
+     * It is **not thread-safe**. Concurrent `Seal` or `Open` calls on one context can reuse a nonce, so use a context
+     * from one coroutine at a time.
+     */
     class Context internal constructor(
         private val suite: HPKE<*, *>,
         private val key: ByteArray,
@@ -451,6 +456,8 @@ class HPKE<SecretKey,PublicKey>(val kem: KEM<PublicKey,SecretKey>, override val 
 
         fun ComputeNonce() = this.base_nonce xor this.seq
         private fun IncrementSeq() {
+            // Check before mutating: a context at the limit keeps its counter, so it can never wrap to a used nonce.
+            if (seq.all { it == 0xff.toByte() }) throw MessageLimitReachedError()
             this.seq.indices.reversed().forEach { i ->
                 val v = seq[i].toUByte()
                 if (v != 0xff.toUByte()) {

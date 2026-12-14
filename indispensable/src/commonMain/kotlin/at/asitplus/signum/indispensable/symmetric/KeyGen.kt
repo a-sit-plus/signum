@@ -34,7 +34,7 @@ suspend fun <E : SymmetricEncryptionAlgorithm<*, *>> E.randomKey(
 
 /**
  * Generates a fresh random key for this algorithm.
- * [macKeyLength] can be specified to override [preferredMacKeyLength].
+ * [macKeyLength] can be specified to override [preferredMacKeyLength]; it must be at least [MIN_MAC_KEY_BYTES].
  */
 @JvmName("randomKeyAndMacKey")
 suspend fun <E : SymmetricEncryptionAlgorithm.EncryptThenMAC<*>> E.randomKey(
@@ -42,7 +42,7 @@ suspend fun <E : SymmetricEncryptionAlgorithm.EncryptThenMAC<*>> E.randomKey(
 ) = @OptIn(HazardousMaterials::class) randomKey(macKeyLength, CryptoRand.Default)
 /**
  * Generates a fresh random key for this algorithm.
- * [macKeyLength] can be specified to override [preferredMacKeyLength].
+ * [macKeyLength] can be specified to override [preferredMacKeyLength]; it must be at least [MIN_MAC_KEY_BYTES].
  */
 @JvmName("randomKeyAndMacKey")
 @HazardousMaterials("The default randomness source is cryptographically secure. If you override it, make sure you know what you are doing (such as for deterministic tests).")
@@ -93,9 +93,13 @@ fun <E : SymmetricEncryptionAlgorithm.Integrated<*>> E.keyFrom(
     return SymmetricKey.Integrated(this, secretKey)
 }
 
+/** The shortest dedicated MAC key [keyFrom] and [randomKey] accept: 128 bits. */
+const val MIN_MAC_KEY_BYTES: Int = 16
+
 /**
  * Creates a [SymmetricKey] from the specified [encryptionKey] and [macKey].
- * @throws IllegalArgumentException if the provided bytes don't match [SymmetricEncryptionAlgorithm.keySize] or the specified [macKey] is empty.
+ * @throws IllegalArgumentException if [encryptionKey] does not match [SymmetricEncryptionAlgorithm.keySize] or
+ * [macKey] is shorter than [MIN_MAC_KEY_BYTES]
  */
 @OptIn(HazardousMaterials::class)
 @JvmName("fixedKeyDedicatedMacKey")
@@ -105,7 +109,9 @@ fun <E : SymmetricEncryptionAlgorithm.EncryptThenMAC<*>> E.keyFrom(
     macKey: ByteArray
 ): SymmetricKey<E> {
     checkKeySize(encryptionKey)
-    require(macKey.isNotEmpty()) { "Dedicated MAC key is empty!" }
+    require(macKey.size >= MIN_MAC_KEY_BYTES) {
+        "Dedicated MAC key is ${macKey.size} bytes long, expected at least $MIN_MAC_KEY_BYTES bytes"
+    }
     return SymmetricKey.WithDedicatedMac(this, encryptionKey, macKey)
 }
 

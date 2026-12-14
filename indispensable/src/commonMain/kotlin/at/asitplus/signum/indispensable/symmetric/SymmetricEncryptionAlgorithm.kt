@@ -259,6 +259,10 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
                 CBC<AuthCapability.WithDedicatedMac>(
                     innerCipher.keySize
                 ) {
+                init {
+                    require(authenticationTagSize.bits > 0u) { "Authentication tag length must be greater than zero" }
+                }
+
                 constructor(innerCipher: Unauthenticated, mac: at.asitplus.signum.indispensable.mac.HMAC) : this(
                     innerCipher,
                     mac,
@@ -273,7 +277,7 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
 
                 /**
                  * Instantiates a new [CBC.HMAC] instance with
-                 * * custom [tagLength]
+                 * * custom [tagLength], which must be greater than zero
                  * * custom [MacInputCalculation]
                  */
                 fun Custom(
@@ -283,7 +287,7 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
 
                 /**
                  * Instantiates a new [CBC.HMAC] instance with
-                 * * custom [tagLength]
+                 * * custom [tagLength], which must be greater than zero
                  * * custom [dedicatedMacAuthTagTransformation]
                  * * custom [MacInputCalculation]
                  */

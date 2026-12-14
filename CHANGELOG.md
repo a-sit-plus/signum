@@ -356,6 +356,17 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Reject certificate serial numbers longer than 128 octets when decoding (construction keeps the RFC 5280 limit of
       20 octets)
     * HPKE: `DHKEM.DeserializePrivateKey` requires exactly `Nsk` bytes
+    * Check nonce and authentication tag lengths when loading a sealed box with `sealedBox.withNonce(…).from(…)`.
+      On iOS, a malformed GCM or ChaCha20-Poly1305 nonce no longer aborts the process
+* Symmetric encryption:
+    * Reject a zero-length authentication tag in `CBC.HMAC.Custom` (**breaking**)
+    * Require dedicated MAC keys of at least 128 bits (`MIN_MAC_KEY_BYTES`) in `keyFrom` and `randomKey(macKeyLength)`
+      (**breaking**)
+    * Compare encrypt-then-MAC authentication tags in constant time
+* HPKE: document that `HPKE.Context` is not thread-safe, and keep the sequence number unchanged when the message limit
+  is reached
+* scrypt: reject parameters whose `128 * blockSize * parallelization` or `128 * blockSize * cost` overflows an `Int`,
+  instead of silently deriving a weaker key
 * Keep secrets out of `toString()`: `RsaPrivateKey.Parameters`, `RsaPrivateKey.PrimeInfo`, `CoseKeyParams.SymmKeyParams`
   and the `k` member of `JsonWebKey` render redacted
 * Require the `SecretExposure` opt-in wherever private or secret key material leaves a key (**breaking**):
