@@ -440,6 +440,13 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
   (RFC 8949 Section 5.6), and an element with a `@CborLabel` no longer decodes from a text key with its serial name,
   which let an unprotected `"typ"` stand in for a protected `16`. Re-encoding many received `CborRaw` values takes
   linear instead of quadratic time
+* JOSE and iOS attestation: headers, string payloads and `clientDataJSON` that are not valid UTF-8 fail to decode with
+  `SerializationException` instead of decoding with U+FFFD replacement characters
+* iOS: AES-ECB and AES-CBC decryption checks PKCS #7 padding in constant time and rejects empty input with
+  `IllegalArgumentException` instead of crashing with `ArrayIndexOutOfBoundsException`; `ECB_NOPADDING` handles empty
+  input
+* PKIX: unescaping distinguished names no longer boxes bytes, and policy tree queries collect into one set instead of
+  one per level
 * The provider registry (`ServiceLoader`) is copy-on-write: lookups no longer write, so lookups and registrations on
   several threads at once can no longer lose registered providers. `load()` returns the providers registered at the
   time of the call

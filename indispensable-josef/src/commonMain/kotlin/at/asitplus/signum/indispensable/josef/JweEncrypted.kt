@@ -83,7 +83,7 @@ data class JweEncrypted(
             val iv = stringList[2].decodeToByteArray(Base64UrlStrict)
             val ciphertext = stringList[3].decodeToByteArray(Base64UrlStrict)
             val authTag = stringList[4].decodeToByteArray(Base64UrlStrict)
-            val headerJson = joseCompliantSerializer.decodeFromString<JsonObject>(headerAsParsed.decodeToString())
+            val headerJson = joseCompliantSerializer.decodeFromString<JsonObject>(headerAsParsed.decodeUtf8())
             val _ = validateJwsCriticalHeaders(headerJson, null)
             val header = joseCompliantSerializer.decodeFromJsonElement<JweHeader>(headerJson)
             JweEncrypted(header, headerAsParsed, encryptedKey, iv, ciphertext, authTag)

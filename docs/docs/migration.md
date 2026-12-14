@@ -1862,6 +1862,8 @@ encodings of EC keys no longer decode, and dedicated MAC keys must be at least 1
     * **COSE** rejects CBOR integers outside the range of the type that reads them (`Long`, `Int`, `Short`, `Byte`),
       and tagged values in a COSE_Key. Maps that hold a key twice fail to decode at any depth, and so does a text key
       that names a `@CborLabel` element by its serial name: such an element only answers to its integer label.
+    * **UTF-8:** JWS and JWE headers, string payloads and the `clientDataJSON` of iOS attestations that are not valid
+      UTF-8 fail to decode. 3.x replaced the invalid bytes with U+FFFD.
     * **JOSE:** a JWS with `crit` fails to decode into a header model that drops `crit`, so serialize it in your
       `JwsHeader` implementation. `JsonWebKey.toPublicKey()` fails if the leaf certificate in `x5c` holds a different
       key, and `JweEncrypted.deserialize` rejects a `crit` that is empty, repeats a name or names an absent parameter.

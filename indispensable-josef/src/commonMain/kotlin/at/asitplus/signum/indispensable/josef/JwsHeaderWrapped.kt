@@ -132,7 +132,7 @@ data class JwsHeaderWrapped<out H : JwsHeader> private constructor(
 }
 
 internal fun ByteArray.toProtectedHeaderJsonObject(): JsonObject =
-    joseCompliantSerializer.decodeFromString(JsonObject.serializer(), decodeToString())
+    joseCompliantSerializer.decodeFromString(JsonObject.serializer(), decodeUtf8())
 
 /** Checks wire placement and references; application semantics still require explicit processing. */
 internal fun validateJwsCriticalHeaders(protected: JsonObject?, unprotected: JsonObject?): List<String>? {

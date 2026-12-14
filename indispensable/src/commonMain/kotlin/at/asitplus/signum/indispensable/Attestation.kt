@@ -174,8 +174,13 @@ data class IosHomebrewAttestation(
     }
 
     val parsedClientData: ClientData by lazy {
-        StrictJson.decodeFromString<ClientData>(clientDataJSON.decodeToString())
-            .also(ClientData::assertValidity)
+        // invalid UTF-8 is malformed, not replaced: different bytes must not parse to the same client data
+        val json = try {
+            clientDataJSON.decodeToString(throwOnInvalidSequence = true)
+        } catch (e: CharacterCodingException) {
+            throw SerializationException("clientDataJSON is not valid UTF-8", e)
+        }
+        StrictJson.decodeFromString<ClientData>(json).also(ClientData::assertValidity)
     }
 
     override fun equals(other: Any?): Boolean {
