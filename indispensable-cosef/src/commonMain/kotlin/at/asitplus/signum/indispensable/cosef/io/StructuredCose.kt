@@ -260,10 +260,13 @@ private val SerialDescriptor.unsigned: Unsigned?
  * Index matching follows kotlinx's `CborReader.beginStructure` dispatch:
  * * `@CborArray` classes, [StructureKind.LIST] and [PolymorphicKind]: by position, item `index`;
  * * [StructureKind.MAP]: entry `index / 2`, its key for even, its value for odd indices;
- * * any other kind (a class or object, encoded as a map): by key, exactly as kotlinx matches keys. An entry matches
- *   element `index` if its (untagged) key is a text string equal to the element name, or an integer equal to the
- *   element's [CborLabel]. kotlinx skips unknown keys internally, so a cursor moves past each matched entry and the
- *   next match is searched from there.
+ * * any other kind (a class or object, encoded as a map): by key. An entry matches element `index` if its
+ *   (untagged) key is an integer equal to the element's [CborLabel], or, for an element without a label, a text
+ *   string equal to the element name. kotlinx also matches a labelled element by its name, so a text key could
+ *   override what its label said (COSE treats `16` and `"typ"` as different labels, RFC 9052 Section 3.1); such an
+ *   entry matches nothing here, and decoding fails. kotlinx skips unknown keys internally, so a cursor moves past each
+ *   matched entry and the next match is searched from there. An element that kotlinx returns twice (two keys of one
+ *   element) fails decoding instead of letting the last one win.
  *
  * Anything that does not resolve throws a [SerializationException].
  *
@@ -299,6 +302,9 @@ internal class StructuredCoseCompositeDecoder(
     /** Class maps: the next entry to search from. */
     private var cursor = 0
 
+    /** Class maps: the element indices already returned, so that no element is decoded twice. */
+    private val returned = if (matching == Matching.CLASS_KEYS) BooleanArray(structureDescriptor.elementsCount) else null
+
     /** Class maps: the element index last returned by [decodeElementIndex] and its value slice. */
     private var matchedIndex = -1
     private var matchedValue: CborView? = null
@@ -306,6 +312,10 @@ internal class StructuredCoseCompositeDecoder(
     override fun decodeElementIndex(descriptor: SerialDescriptor): Int {
         val index = kxComposite.decodeElementIndex(descriptor)
         if (index >= 0 && matching == Matching.CLASS_KEYS) {
+            if (returned!![index]) throw SerializationException(
+                "StructuredCose found element $index (${descriptor.getElementName(index)}) of ${descriptor.serialName} twice"
+            )
+            returned[index] = true
             val position = (cursor until entries.size).firstOrNull { keyMatches(entries[it].first, descriptor, index) }
                 ?: throw SerializationException(
                     "StructuredCose found no map entry for element $index (${descriptor.getElementName(index)}) " +
@@ -319,7 +329,7 @@ internal class StructuredCoseCompositeDecoder(
     }
 
     private fun keyMatches(key: CborView, descriptor: SerialDescriptor, index: Int): Boolean = when (key.type) {
-        CborRaw.Type.TEXT_STRING -> key.text() == descriptor.getElementName(index)
+        CborRaw.Type.TEXT_STRING -> descriptor.cborLabel(index) == null && key.text() == descriptor.getElementName(index)
         CborRaw.Type.UNSIGNED_INT, CborRaw.Type.NEGATIVE_INT -> {
             val label = descriptor.cborLabel(index)
             label != null && key.longOrNull() == label
@@ -460,9 +470,11 @@ internal class StructuredCoseEncoding(val format: StructuredCose) {
     fun splice(output: ByteArray): ByteArray {
         if (raws.isEmpty()) return output
         raws[emptyList()]?.let { return it.encoded }
-        val root = CborView.parse(output)
+        // stand-ins for raw map keys are equal to each other, so the keys are not checked here
+        val root = CborView.parse(output, checkKeys = false)
+        val children = ChildCache()
         val spans = raws.map { (path, raw) ->
-            val standIn = resolve(root, path)
+            val standIn = resolve(root, path, children)
             // kotlinx wrote null ({} where the element is a class), after the field's value tags
             val untaggedStandIn = standIn.untagged
             val isStandIn = untaggedStandIn.isNull ||
@@ -490,12 +502,23 @@ internal class StructuredCoseEncoding(val format: StructuredCose) {
         return result
     }
 
-    private fun resolve(root: CborView, path: List<Int>): CborView = path.indices.fold(root) { node, depth ->
+    /**
+     * The items and entries of the nodes [splice] passes through, each read once: reading them scans the node's whole
+     * content, so reading them again for every raw value among many siblings would take quadratic time.
+     */
+    private class ChildCache {
+        private val items = HashMap<Int, List<CborView>>()
+        private val entries = HashMap<Int, List<Pair<CborView, CborView>>>()
+        fun items(node: CborView) = items.getOrPut(node.start) { node.items() }
+        fun entries(node: CborView) = entries.getOrPut(node.start) { node.entries() }
+    }
+
+    private fun resolve(root: CborView, path: List<Int>, children: ChildCache): CborView = path.indices.fold(root) { node, depth ->
         val n = path[depth]
         val child = when (structures[path.take(depth)]) {
-            Matching.POSITION -> node.items().getOrNull(n)
-            Matching.MAP_ENTRIES -> node.entries().getOrNull(n / 2)?.let { if (n % 2 == 0) it.first else it.second }
-            Matching.CLASS_KEYS -> node.entries().getOrNull(n)?.second
+            Matching.POSITION -> children.items(node).getOrNull(n)
+            Matching.MAP_ENTRIES -> children.entries(node).getOrNull(n / 2)?.let { if (n % 2 == 0) it.first else it.second }
+            Matching.CLASS_KEYS -> children.entries(node).getOrNull(n)?.second
             null -> null
         }
         child ?: throw SerializationException("StructuredCose cannot splice the raw value at path $path")

@@ -328,18 +328,6 @@ val StructuredCoseDecodingTest by matrixSuite {
                 // {3: "x", 9: 0, 2: 1(1_1), 1: 1}
                 cborHex("A4", "03 6178", "09 00", "02 C1190001", "01 01"),
             ),
-            KeyCase(
-                "name and label keys mixed",
-                LabeledRawBetweenFields.serializer(),
-                // {"before": 1, 2: 1(1_1), "after": "x"}
-                cborHex("A3", "66 6265666F7265 01", "02 C1190001", "65 6166746572 6178"),
-            ),
-            KeyCase(
-                "a name key for the CborRaw field among label keys and an unknown name key",
-                LabeledRawBetweenFields.serializer(),
-                // {1: 1, "zzz": 0, "raw": 1(1_1), 3: "x"}
-                cborHex("A4", "01 01", "63 7A7A7A 00", "63 726177 C1190001", "03 6178"),
-            ),
         ),
         nameFn = { it.name },
     ) - { case ->
@@ -351,6 +339,21 @@ val StructuredCoseDecodingTest by matrixSuite {
             val decoded = decode(case.deserializer, case.input)
             decoded.before shouldBe 1L
             decoded.after shouldBe "x"
+        }
+    }
+
+    "a name key for a labelled element is rejected, since COSE labels are integers or text, never both" - {
+        data(
+            listOf(
+                // {"before": 1, 2: 1(1_1), "after": "x"}
+                "name keys for labelled fields" to cborHex("A3", "66 6265666F7265 01", "02 C1190001", "65 6166746572 6178"),
+                // {1: 1, "zzz": 0, "raw": 1(1_1), 3: "x"}
+                "a name key for the labelled CborRaw field" to
+                    cborHex("A4", "01 01", "63 7A7A7A 00", "63 726177 C1190001", "03 6178"),
+            ),
+            nameFn = { it.first },
+        ) test { (_, input) ->
+            shouldThrow<SerializationException> { decode(LabeledRawBetweenFields.serializer(), input) }
         }
     }
 

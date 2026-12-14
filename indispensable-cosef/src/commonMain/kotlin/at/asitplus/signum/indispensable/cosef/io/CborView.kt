@@ -253,10 +253,12 @@ internal class CborView private constructor(
          * Validates [bytes] as exactly one well-formed data item and views it **in place**, without a copy. The view
          * reads [bytes] as long as it lives, so use it only for the duration of one decode. See
          * [CborRaw.deserialize] for what is rejected.
+         * Maps with duplicate keys count as malformed unless [checkKeys] is `false`, which is only for bytes that
+         * Signum produced itself and that hold placeholders (see `StructuredCoseEncoding.splice`).
          * @throws SerializationException if [bytes] is not exactly one complete, well-formed data item
          */
-        fun parse(bytes: ByteArray): CborView {
-            val end = CborRawParser.scan(bytes, 0, bytes.size)
+        fun parse(bytes: ByteArray, checkKeys: Boolean = true): CborView {
+            val end = CborRawParser.scan(bytes, 0, bytes.size, checkKeys = checkKeys)
             if (end != bytes.size)
                 throw SerializationException("Malformed CBOR: ${bytes.size - end} trailing bytes after the data item")
             return at(bytes, 0, end)

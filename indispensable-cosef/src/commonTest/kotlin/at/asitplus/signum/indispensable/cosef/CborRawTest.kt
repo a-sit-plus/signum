@@ -158,12 +158,27 @@ val CborRawTest by matrixSuite {
         }
     }
 
-    "duplicate keys are preserved in order" {
-        raw("a3016161016162026163").run {
-            entries().map { (k, v) -> k.long() to v.text() } shouldBe listOf(1L to "a", 1L to "b", 2L to "c")
-            get(1)!!.text() shouldBe "a"
-            get(2)!!.text() shouldBe "c"
+    "a map with duplicate keys is rejected (RFC 8949 Section 5.6)" - {
+        data(
+            listOf(
+                // {1: "a", 1: "b", 2: "c"}
+                "the same integer twice" to "a3016161016162026163",
+                // {1: "a", 1_0: "b"}
+                "the same integer in preferred and non-preferred encoding" to "a201616118016162",
+                // {"ka": 1, (_ "ka"): "b"}
+                "the same text as one string and as chunks" to "a2626b61017f626b61ff6162",
+                // {1: {1: 1, 1: 2}}
+                "a duplicate key in a nested map" to "a101a201010102",
+            ),
+            nameFn = { it.first },
+        ) test { (_, hex) ->
+            shouldThrow<SerializationException> { raw(hex) }
         }
+    }
+
+    "a tagged and an untagged integer are distinct map keys" {
+        // {1(1): "a", 1: "b"}
+        raw("a2c1016161016162").entries().size shouldBe 2
     }
 
     "get by text label" {

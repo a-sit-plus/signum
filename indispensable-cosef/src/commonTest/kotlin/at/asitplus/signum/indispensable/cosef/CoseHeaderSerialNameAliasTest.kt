@@ -1,14 +1,5 @@
-// Target: module indispensable-cosef, source set commonTest
-// Path:   indispensable-cosef/src/commonTest/kotlin/at/asitplus/signum/indispensable/cosef/SweepCoseHeaderSerialNameAliasTest.kt
-//
-// Finding: a header parameter's serial name (a text key) aliases its integer label. Bucket validation compares
-// Numeric(16) and Text("typ") as different labels, but kotlinx maps both to the same element, last one wins, and the
-// union is decoded protected-first. So an unprotected text key silently replaces a protected parameter in `header`,
-// while `unprotectedLabels` still says the parameter is protected and the signature still verifies.
 package at.asitplus.signum.indispensable.cosef
 
-import io.kotest.matchers.shouldNotBe
-import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
@@ -53,7 +44,8 @@ private suspend fun forgedBytes(): ByteArray {
     ).encodeToByteArray()
 }
 
-val SweepCoseHeaderSerialNameAliasTest by matrixSuite {
+/** A header parameter's serial name never stands in for its integer label, so an unprotected text key cannot override a protected parameter. */
+val CoseHeaderSerialNameAliasTest by matrixSuite {
 
     data("a protected parameter", aliasCases, nameFn = { it.name }) - { case ->
         "is not overridden by its serial name in the unprotected bucket: the buckets are rejected" {
@@ -68,14 +60,10 @@ val SweepCoseHeaderSerialNameAliasTest by matrixSuite {
     }
 
     "a COSE_Sign1 with a protected typ and an unprotected \"typ\" added after signing" - {
-        // Precondition, passes today: adding an unprotected entry does not change what the signature covers.
+        // Adding an unprotected entry does not change what the signature covers, so only decoding can catch it.
         "keeps the signature input of the signed message" {
             CoseSign1.Raw(forgedBytes()).signatureInput()
                 .contentEquals(signedWithProtectedTyp().signatureInput()) shouldBe true
-        }
-        "never reports the unprotected value as the typ" {
-            val decoded = catchingUnwrapped { CoseSign1<TestCoseHeader, ByteArray>(forgedBytes()) }.getOrNull()
-            decoded?.header?.type shouldNotBe "forged"
         }
         "fails to decode instead of reporting the unprotected value as the protected typ" {
             shouldThrow<SerializationException> { CoseSign1<TestCoseHeader, ByteArray>(forgedBytes()) }

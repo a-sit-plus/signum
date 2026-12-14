@@ -201,7 +201,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Add the COSE Key Thumbprint (RFC 9679): `CoseKey.coseKeyThumbprint()`, `CoseKey.coseKeyThumbprintUri` and
       `CoseKey.toMinimalCoseKey()`
 * COSE: Add `CborRaw`, a read-only, byte-exact view of a single CBOR data item that retains all tags, for data of unknown structure
-    * `CborRaw.deserialize()` validates the input strictly (well-formed indefinite lengths, valid UTF-8, bounded nesting); `type`, `tags`, typed accessors, `items()`, `entries()` (order and duplicates preserved), `get()` and `unwrapEmbedded()` navigate it, and `decodeAs()` hands any part to a typed serializer
+    * `CborRaw.deserialize()` validates the input strictly (well-formed indefinite lengths, valid UTF-8, bounded nesting); `type`, `tags`, typed accessors, `items()`, `entries()` (order preserved), `get()` and `unwrapEmbedded()` navigate it, and `decodeAs()` hands any part to a typed serializer
     * `CborRaw.tagged()` puts a tag in front of an item, and `CborRaw.embedded()` wraps it as `24(<< … >>)` (the reverse of `unwrapEmbedded()`); both write shortest heads and leave the item unchanged, for top-level values that kotlinx-serialization cannot tag
     * The extension `CborRaw.unwrapEmbeddedOrNull()` unwraps a tag-24 byte string and returns `null` for any other item, for values that may arrive embedded or as they are
     * `CborRaw.ByteStringSerializer` (de)serializes CBOR embedded in a byte string; use it as the payload serializer of typed views such as `CoseSign1`/`CoseMac0`; raw messages also hold their unprotected headers as `CborRaw`
@@ -436,6 +436,10 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
   thread-safe. `coseCompliantSerializer` states its protection against CBOR bombs as a contract
 * COSE: `coseCompliantSerializer` rejects `Int`, `Short` and `Byte` values outside their range instead of letting them
   wrap (2^32 - 7 read as -7); `UInt`, `UShort` and `UByte` take their unsigned range
+* COSE: `coseCompliantSerializer` and `CborRaw.deserialize` reject maps that hold a key twice, at any depth
+  (RFC 8949 Section 5.6), and an element with a `@CborLabel` no longer decodes from a text key with its serial name,
+  which let an unprotected `"typ"` stand in for a protected `16`. Re-encoding many received `CborRaw` values takes
+  linear instead of quadratic time
 * COSE: a COSE_Sign signature without `alg` takes the body's `alg` only from the body's protected bucket, which a
   signature covers, never from its unprotected bucket. The KDoc of `CoseSign.Raw.typed` no longer claims that body and
   signatures must not share a parameter: they are separate layers (RFC 9052 Section 3)

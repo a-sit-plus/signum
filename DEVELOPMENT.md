@@ -120,7 +120,8 @@ member, always needs an override. `StructuredCoseDelegationGuardTest` (`indispen
 of the six delegated interfaces and fails on an upgrade that changes them; after the review, update its pinned lists.
 Then run the ported kotlinx tests (`indispensable-cosef`, package `kotlinx.serialization`) and re-port them from the
 new tag if upstream changed them. Keep the assertions that are marked as Signum's divergence from upstream (a signed
-integer read rejects values that kotlinx wraps).
+integer read rejects values that kotlinx wraps, and an element with a `@CborLabel` does not decode from its serial
+name).
 
 `coseCompliantSerializer` promises in its KDoc that decoding untrusted CBOR rejects oversized declared lengths and
 nesting deeper than 256 levels before kotlinx allocates anything, and stays linear in the input size. Today this

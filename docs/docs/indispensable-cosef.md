@@ -257,7 +257,10 @@ not declare:
 * `crit` sits in the protected bucket only, and refers to parameters present there;
 * `IV` and `Partial IV` never appear together.
 
-Header labels are integers or text strings.
+Header labels are integers or text strings, and never both for one parameter. A parameter with a `@CborLabel` answers
+to that integer only. kotlinx.serialization would also accept its serial name as a text key, so an unprotected `"typ"`
+could stand in for a protected `16`. COSE treats the two as different labels, and so do we: decoding fails instead.
+The same holds for maps inside header values and payloads, which also never hold a key twice.
 
 ## COSE_Sign1
 
@@ -404,7 +407,7 @@ guessing:
 1. `CborRaw` has no default serializer: `CborRaw.ByteStringSerializer` reads the payload bytes as one CBOR data item, without assuming any structure. As in _Indispensable Josef_, the payload serializer comes first.
 2. `payload` is `null` only for `nil`, that is, a detached payload. An empty byte string is something else and does not decode to `null`.
 3. `unwrapEmbeddedOrNull()` parses the content of a tag-24 byte string and returns `null` for any other item. To look at the tags yourself, `tags` lists them, outermost first.
-4. Navigating the data item is plain Kotlin: `get` looks up map entries, `entries()` lists all of them in order (duplicates included), and `items()` lists array elements.
+4. Navigating the data item is plain Kotlin: `get` looks up map entries, `entries()` lists all of them in order, and `items()` lists array elements. A map never holds a key twice: decoding rejects that, as RFC 8949 Section 5.6 asks.
 
 `CborRaw` builds nothing from scratch, with two exceptions that only wrap an item you already have. `tagged(tag)` puts
 a tag in front of it, and `embedded()` wraps it as `24(<< … >>)`, the reverse of `unwrapEmbedded()`. Both write the

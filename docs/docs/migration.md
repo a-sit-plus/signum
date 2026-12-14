@@ -1855,7 +1855,8 @@ encodings of EC keys no longer decode, and dedicated MAC keys must be at least 1
       otherwise the extension decodes to `CertificateExtension.Unknown`. `IPAddressName.fromString` with a CIDR range
       is for name constraints only.
     * **COSE** rejects CBOR integers outside the range of the type that reads them (`Long`, `Int`, `Short`, `Byte`),
-      and tagged values in a COSE_Key.
+      and tagged values in a COSE_Key. Maps that hold a key twice fail to decode at any depth, and so does a text key
+      that names a `@CborLabel` element by its serial name: such an element only answers to its integer label.
     * **Digest-less ECDSA** (`EcdsaAlgorithm` with `digest = null`) rejects raw input longer than the curve's native
       digest (32, 48 or 64 bytes) when signing and verifying. 3.x ignored the excess bytes.
     * **Verification** reports a certificate or CSR signature that cannot be parsed as `InvalidSignature`.
