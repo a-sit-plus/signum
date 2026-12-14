@@ -39,14 +39,21 @@ class RsaPrivateKey(
             val primeInfo2 =
                 RsaPrivateKey.PrimeInfo(prime = prime1, exponent = prime1exponent, coefficient = crtCoefficient)
 
+            // Range checks come first, so that oversized components fail before any modular arithmetic.
+            require(privateKey.isPositive && privateKey < n) { "d is outside (0, n)" }
+            val nBits = n.bitLength()
             var product = BigInteger.ONE
             (sequenceOf(primeInfo1, primeInfo2) + (otherPrimeInfos?.asSequence() ?: sequenceOf()))
                 .forEachIndexed { i, info ->
+                    require(info.prime > BigInteger.ONE && info.prime.bitLength() <= nBits) { "r_$i is out of range" }
+                    require(!info.exponent.isNegative && info.exponent < info.prime) { "d_$i is out of range" }
+                    require(!info.coefficient.isNegative && info.coefficient < info.prime) { "t_$i is out of range" }
                     val pminusone = info.prime - BigInteger.ONE
                     require(product.times(info.coefficient).mod(info.prime) == BigInteger.ONE) {
                         "t_$i != (r_0 * ... * r_${i - 1})^(-1) mod r_$i"
                     }
                     product *= info.prime
+                    require(product <= n) { "p1 * p2 * ... * pk != n" }
                     require(info.exponent == privateKey.mod(pminusone)) { "d_$i != d mod (p_$i - 1)" }
                     require(e.multiply(info.exponent).mod(pminusone) == BigInteger.ONE)
                 }
@@ -115,8 +122,8 @@ interface EcdsaPublicKeyDerivationProvider {
 }
 
 private fun deriveEcdsaPublicPoint(curve: ShortWeierstrassCurve, privateKey: BigInteger): ShortWeierstrassCurve.Point {
-    if (curve.isBuiltIn) return privateKey * curve.generator
     require(privateKey > BigInteger.ZERO && privateKey < curve.order) { "EC private scalar is out of range" }
+    if (curve.isBuiltIn) return privateKey * curve.generator
     return ServiceLoader.load<EcdsaPublicKeyDerivationProvider>().get(curve) {
         derivePublicPoint(it, privateKey)?.also { point ->
             require(point.curve === curve) { "Derived public point uses a different curve" }

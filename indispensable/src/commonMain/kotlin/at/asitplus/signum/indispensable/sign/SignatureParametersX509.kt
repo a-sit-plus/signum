@@ -177,7 +177,6 @@ private fun ecPrivateKey(
     curveFromPkcs8: Asn1Element?,
 ): EcdsaPrivateKey {
     require(parsed.version == Sec1EcPrivateKeyInfo.Version.V1) { "EC private key version must be 1" }
-    val privateValue = BigInteger.fromByteArray(parsed.privateKey, Sign.POSITIVE)
     val outerCurve = curveFromPkcs8?.let {
         val oid = it as? Asn1Primitive ?: throw UnsupportedCryptoException("Expected a named PKCS#8 EC curve")
         decodeEcCurve(ObjectIdentifier.decodeFromTlv(oid))
@@ -187,11 +186,15 @@ private fun ecPrivateKey(
         "PKCS#8 and SEC1 curve identifiers differ"
     }
     val curve = innerCurve ?: outerCurve
-    return if (curve != null) EcdsaPrivateKey.WithPublicKey(
-        privateKey = privateValue,
-        publicKey = parsed.publicKey?.let { EcdsaPublicKey.fromAnsiX963Bytes(curve, it.bitCarryingBytes) }
-            ?: curve.generator.times(privateValue).asPublicKey(preferCompressed = true),
-    ) else EcdsaPrivateKey.WithoutPublicKey(
+    val significantBytes = parsed.privateKey.size - parsed.privateKey.indexOfFirst { it != 0.toByte() }
+        .let { if (it < 0) parsed.privateKey.size else it }
+    val maxBytes = curve?.scalarLength?.bytes?.toInt() ?: EcdsaSignature.MAX_SCALAR_BYTES
+    require(significantBytes <= maxBytes) { "EC private scalar is $significantBytes bytes long, expected at most $maxBytes bytes" }
+    val privateValue = BigInteger.fromByteArray(parsed.privateKey, Sign.POSITIVE)
+    return if (curve != null) parsed.publicKey?.let {
+        EcdsaPrivateKey.WithPublicKey(privateValue, EcdsaPublicKey.fromAnsiX963Bytes(curve, it.bitCarryingBytes))
+    } ?: EcdsaPrivateKey.WithPublicKey(privateValue, curve)
+    else EcdsaPrivateKey.WithoutPublicKey(
         privateKey = privateValue,
         publicKeyBytes = parsed.publicKey?.let { require(it.numPaddingBits == 0); it.bitCarryingBytes },
         curveOrderLengthInBytes = parsed.privateKey.size,
@@ -224,6 +227,9 @@ val EcdsaPrivateKey.Companion.fromAsn1 get() = EcdsaAsn1Constructors
 val EcdsaSignature.Companion.fromAsn1 get() =
     asn1Decoders<X509SignatureValue,_> { src ->
     val parsed = src.toEcdsaSigValue(Signum.Der)
+    require(parsed.r.magnitude.size <= EcdsaSignature.MAX_SCALAR_BYTES && parsed.s.magnitude.size <= EcdsaSignature.MAX_SCALAR_BYTES) {
+        "ECDSA signature scalars exceed ${EcdsaSignature.MAX_SCALAR_BYTES} bytes"
+    }
     EcdsaSignature.IndefiniteLength(
         r = parsed.r.toBigInteger(),
         s = parsed.s.toBigInteger(),

@@ -215,7 +215,8 @@ class HPKE<SecretKey,PublicKey>(val kem: KEM<PublicKey,SecretKey>, override val 
             fun SerializePrivateKey(skX: SecretKey): ByteArray
             /**
              * Parse a byte string of length [Nsk] to recover a private key.
-             * This function can raise a DeserializeError error upon [skXm] deserialization failure.
+             * @throws IllegalArgumentException if [skXm] is not [Nsk] long or does not encode a valid private key
+             * (RFC 9180 DeserializeError)
              */
             fun DeserializePrivateKey(skXm: ByteArray): SecretKey
         }
@@ -354,7 +355,10 @@ class HPKE<SecretKey,PublicKey>(val kem: KEM<PublicKey,SecretKey>, override val 
         override fun SerializePublicKey(pkX: KeyAgreementPublicValue.ECDH) = pkX.asPublicKey().toAnsiX963Encoded(useCompressed = false)
         override fun DeserializePublicKey(pkXm: ByteArray): KeyAgreementPublicValue.ECDH = EcdsaPublicKey.fromAnsiX963Bytes(curve, pkXm)
         override fun SerializePrivateKey(skX: KeyAgreementPrivateValue.ECDH) = (skX as EcdsaPrivateKey.WithPublicKey).privateKeyBytes
-        override fun DeserializePrivateKey(skXm: ByteArray): KeyAgreementPrivateValue.ECDH = EcdsaPrivateKey.WithPublicKey(BigInteger.fromByteArray(skXm, Sign.POSITIVE), curve)
+        override fun DeserializePrivateKey(skXm: ByteArray): KeyAgreementPrivateValue.ECDH {
+            require(skXm.size == Nsk.bytes.toInt()) { "DHKEM private key must be ${Nsk.bytes} bytes, is ${skXm.size}" }
+            return EcdsaPrivateKey.WithPublicKey(BigInteger.fromByteArray(skXm, Sign.POSITIVE), curve)
+        }
 
         private suspend fun ExtractAndExpand(dh: ByteArray, kem_context: ByteArray): ByteArray {
             val eae_prk = LabeledExtract(byteArrayOf(), "eae_prk".encodeToByteArray(), dh)

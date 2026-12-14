@@ -344,6 +344,18 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Remove `ECCurve.jwkName`, `ECCurveSerializer` and `ECPointSerializer`; curves and points are no longer kotlinx-serializable. `indispensable-josef` serializes the JWK `crv` member itself
     * Make the constructors of the AES algorithm families internal; use the constants
     * `BlockCipher.ModeOfOperation` no longer exposes enum-like API (`entries`, `values()`, `valueOf()`, `ordinal`, `name`)
+* Harden decoding of untrusted input:
+    * Reject EC coordinates that do not fit the curve's coordinate length or are not smaller than the field modulus in
+      `fromUncompressed` and `fromCompressed`, instead of reducing them. Leading zero bytes up to twice the coordinate
+      length still decode
+    * Reject ECDSA signature scalars longer than `EcdsaSignature.MAX_SCALAR_BYTES` (128) in DER and curve-less P1363
+      decoding, before bignum conversion
+    * Reject EC private scalars outside `[1, n)` on every curve, built-in ones included, and SEC1 private keys longer
+      than the curve's order
+    * Range-check RSA private key components before the CRT consistency checks
+    * Reject certificate serial numbers longer than 128 octets when decoding (construction keeps the RFC 5280 limit of
+      20 octets)
+    * HPKE: `DHKEM.DeserializePrivateKey` requires exactly `Nsk` bytes
 * Dependency Updates:
     * Kotlin 2.4.21
     * KmmResult 2.0.0
