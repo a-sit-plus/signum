@@ -1,4 +1,3 @@
-// Target: indispensable-josef, src/commonTest/kotlin/at/asitplus/signum/indispensable/josef/
 package at.asitplus.signum.indispensable.josef
 
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
@@ -6,14 +5,8 @@ import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import kotlinx.serialization.SerializationException
 
-/**
- * indispensable.md "Failures": decoding JOSE throws a SerializationException (or UnsupportedCryptoException).
- * F8 (4d54d17ff) fixed typed() and the serializer template, but two received-input paths still throw a plain
- * IllegalArgumentException (or the base64 library's EncodingException):
- * - the `init` blocks of JwsFlattened.Raw / SignatureElement (`requireAbsentIfEmptyProtectedHeader`, JwsRaw.kt:175-179)
- * - JweEncrypted.deserialize / JweEncryptedSerializer (JweEncrypted.kt:71-81)
- */
-val SweepJoseDecodeContractGapsTest by matrixSuite {
+/** Every JWS and JWE decoding failure is a SerializationException, as the manual's "Failures" section promises. */
+val JoseDecodingFailureTypeTest by matrixSuite {
     class Case(val name: String, val decode: () -> Any)
 
     listOf(

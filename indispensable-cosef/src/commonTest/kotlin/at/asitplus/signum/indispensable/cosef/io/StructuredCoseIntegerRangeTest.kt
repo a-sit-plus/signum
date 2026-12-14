@@ -1,12 +1,3 @@
-// Target: module indispensable-cosef, source set commonTest
-// Path:   indispensable-cosef/src/commonTest/kotlin/at/asitplus/signum/indispensable/cosef/io/SweepCoseIntRangeTest.kt
-//
-// Finding: StructuredCose range-checks decodeLong / decodeLongElement only. Its KDoc says "kotlinx range-checks
-// decodeInt, decodeShort and decodeByte itself", but kotlinx's nextNumberWithinRange also accepts 0..UInt.MAX_VALUE
-// (0..UShort.MAX_VALUE, 0..UByte.MAX_VALUE) and then calls toInt()/toShort(), so 2^32 - 7 reads as -7 and 0xFFFF as -1.
-// decodeInt, decodeShort, decodeByte and their *Element variants are delegated unchecked (StructuredCose.kt:173-176,
-// 336-339); the library's own serializers avoid them (decodeIntExact), but every Int/Short/Byte field of an
-// application header model, claim set or payload is affected.
 package at.asitplus.signum.indispensable.cosef.io
 
 import at.asitplus.testballoon.matrix.matrixSuite
@@ -39,7 +30,8 @@ private val wrapCases = listOf(
 
 private fun String.hexToBytes(): ByteArray = chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 
-val SweepCoseIntRangeTest by matrixSuite {
+/** Signed integer reads reject values outside their type's range, which kotlinx would wrap (2^32 - 7 to -7). */
+val StructuredCoseIntegerRangeTest by matrixSuite {
     data("coseCompliantSerializer rejects", wrapCases, nameFn = { it.name }) test { case ->
         shouldThrow<SerializationException> {
             coseCompliantSerializer.decodeFromByteArray(case.serializer, case.hex.hexToBytes())

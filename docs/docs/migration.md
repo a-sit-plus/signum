@@ -1854,7 +1854,10 @@ encodings of EC keys no longer decode, and dedicated MAC keys must be at least 1
       alternative name must be a plain IPv4 or IPv6 address, and the `keyUsage` BIT STRING must be canonical DER;
       otherwise the extension decodes to `CertificateExtension.Unknown`. `IPAddressName.fromString` with a CIDR range
       is for name constraints only.
-    * **COSE** rejects CBOR integers beyond the `Long` range where a `Long` is read, and tagged values in a COSE_Key.
+    * **COSE** rejects CBOR integers outside the range of the type that reads them (`Long`, `Int`, `Short`, `Byte`),
+      and tagged values in a COSE_Key.
+    * **Digest-less ECDSA** (`EcdsaAlgorithm` with `digest = null`) rejects raw input longer than the curve's native
+      digest (32, 48 or 64 bytes) when signing and verifying. 3.x ignored the excess bytes.
     * **Verification** reports a certificate or CSR signature that cannot be parsed as `InvalidSignature`.
     * **`Signer.sign(tbsCertificate)`** and `sign(tbsCsr)` throw `IllegalArgumentException` when algorithm, curve or
       key do not match the signer.

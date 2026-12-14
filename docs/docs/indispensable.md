@@ -193,6 +193,15 @@ Got nothing but the private scalar? _Indispensable_ derives the public key for y
 1. The private scalar of an EC private key. Reading it requires the `SecretExposure` opt-in.
 2. Constructing `EcdsaPrivateKey.WithPublicKey` from the scalar and the curve computes the public key.
 
+!!! warning "Deriving the public key is not constant-time"
+    _Indispensable_ computes the public point in pure Kotlin, with a double-and-add whose running time depends on the
+    private scalar: roughly its number of set bits and its bit length. That happens whenever an EC private key is
+    built without its public key, which includes decoding PKCS#8 or SEC1 without one. Someone who can time that
+    precisely learns a little about the key, not the key.
+
+    So derive in a place where nobody can measure it, and keep the public key with the private key, so that it is
+    derived once. Signing and key agreement with _Supreme_ run on the platform and are not affected.
+
 #### Signatures and Algorithm Identifiers
 
 An ECDSA signature consists of `r` and `s`. X.509 and the JCA wrap them in DER, while JOSE and COSE concatenate them

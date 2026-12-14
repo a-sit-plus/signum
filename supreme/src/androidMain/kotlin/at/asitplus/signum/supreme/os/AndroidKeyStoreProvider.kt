@@ -1,5 +1,6 @@
 package at.asitplus.signum.supreme.os
 
+import at.asitplus.signum.supreme.sign.checkedForDigestlessEcdsa
 import android.annotation.SuppressLint
 import android.os.Build
 import android.security.keystore.*
@@ -481,8 +482,9 @@ abstract class AndroidKeystoreSigner protected constructor(
         configure: DSLConfigureFn<AndroidSignerSigningConfiguration>
     ): SignatureResult<*> = withContext(dispatcher) { SignatureResult.make {
         require(data.format == null)
+        val input = data.checkedForDigestlessEcdsa(signatureAlgorithm, publicKey)
         val jcaSig = getJCASignature(DSL.resolve(::AndroidSignerSigningConfiguration, configure))
-            .let { data.data.forEach(it::update); it.sign() }
+            .let { input.data.forEach(it::update); it.sign() }
 
         return@make parseSignatureFromJca(jcaSig)
     }}

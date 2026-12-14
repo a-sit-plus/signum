@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.josef
 
+import kotlinx.serialization.SerializationException
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import io.matthewnelson.encoding.core.Decoder.Companion.decodeToByteArray
@@ -67,8 +68,9 @@ data class JweEncrypted(
 
 
     companion object {
-        @Throws(Throwable::class)
-        fun deserialize(it: String): JweEncrypted {
+        /** @throws SerializationException if [it] is no compact JWE or its header does not decode */
+        @Throws(SerializationException::class)
+        fun deserialize(it: String): JweEncrypted = joseDecodingStep("JWE") {
             val stringList = it.replace("[^A-Za-z0-9-_.]".toRegex(), "").split(".")
             if (stringList.size != 5) throw IllegalArgumentException("not five parts in input: $it")
             val headerAsParsed = stringList[0].decodeToByteArray(Base64UrlStrict)
@@ -77,7 +79,7 @@ data class JweEncrypted(
             val ciphertext = stringList[3].decodeToByteArray(Base64UrlStrict)
             val authTag = stringList[4].decodeToByteArray(Base64UrlStrict)
             val header = joseCompliantSerializer.decodeFromString<JweHeader>(headerAsParsed.decodeToString())
-            return JweEncrypted(header, headerAsParsed, encryptedKey, iv, ciphertext, authTag)
+            JweEncrypted(header, headerAsParsed, encryptedKey, iv, ciphertext, authTag)
         }
     }
 }

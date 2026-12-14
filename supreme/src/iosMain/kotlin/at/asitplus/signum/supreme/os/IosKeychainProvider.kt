@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalForeignApi::class)
 package at.asitplus.signum.supreme.os
 
+import at.asitplus.signum.supreme.sign.checkedForDigestlessEcdsa
 import at.asitplus.awesn1.crypto.X509SignatureValue
 import at.asitplus.nonFatalOrThrow
 import at.asitplus.signum.CryptoOperationFailed
@@ -387,7 +388,8 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
     @SignumInternals
     protected open suspend fun signNative(data: SignatureInput, signingConfig: IosSignerSigningConfiguration): ByteArray {
         val (algorithm, inputFormat) = signatureAlgorithm.suitableSecKeyAlgAndFormat
-        val plaintext = data.convertTo(inputFormat).collapsed().data.single().toNSData()
+        val plaintext = data.checkedForDigestlessEcdsa(signatureAlgorithm, publicKey)
+            .convertTo(inputFormat).collapsed().data.single().toNSData()
         val key = privateKeyManager.get(kSecKeyOperationTypeSign, algorithm, signingConfig).value
         return corecall {
             SecKeyCreateSignature(key, algorithm, plaintext.giveToCF(), error)

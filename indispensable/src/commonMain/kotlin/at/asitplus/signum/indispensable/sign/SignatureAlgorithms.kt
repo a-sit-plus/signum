@@ -13,7 +13,11 @@ import at.asitplus.signum.indispensable.digest.Digest
 
 /** An ECDSA signature algorithm, with an optional [digest] and an optional required curve. */
 class EcdsaAlgorithm(
-    /** The digest to apply to the data, or `null` to directly process the raw data. */
+    /**
+     * The digest to apply to the data, or `null` to take the raw data as the digest. Raw data must then be at most as
+     * long as the curve's native digest (32, 48 or 64 bytes for P-256, P-384 and P-521); _Supreme_ rejects longer
+     * input instead of ignoring the excess bytes.
+     */
     val digest: Digest?,
     /** Whether this algorithm specifies a particular curve to use, or `null` for any curve. */
     val requiredCurve: ECCurve? = null,

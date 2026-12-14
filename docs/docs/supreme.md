@@ -819,6 +819,11 @@ Besides base mode, the authenticated (`SetupAuthS`/`SetupAuthR`), pre-shared key
 authenticated pre-shared key modes (`SetupAuthPSKS`/`SetupAuthPSKR`) are available, along with one-shot variants.
 RFC 9180 and the [API documentation](dokka/supreme/index.html) have the details. A PSK must be at least 32 bytes long.
 
+What _Supreme_ produces is strict: public keys and encapsulated keys are always the uncompressed points of `Npk` bytes
+that RFC 9180 Section 7.1.1 prescribes. What it accepts is not: `DeserializePublicKey` and the receiving side also take
+compressed points. That costs nothing, because the key schedule covers the encapsulated key as received, so a
+re-encoded one only derives a different secret, and the message fails to open.
+
 !!! warning "An HPKE context is not thread-safe"
     A context counts its messages, and the count picks the nonce. Two `Seal` or `Open` calls running at once on one
     context can reuse a nonce, which breaks AES-GCM and ChaCha20-Poly1305. **Use a context from one coroutine at a

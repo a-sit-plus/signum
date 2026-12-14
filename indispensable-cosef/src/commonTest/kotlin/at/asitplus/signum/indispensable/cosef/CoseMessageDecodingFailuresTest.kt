@@ -126,10 +126,16 @@ val CoseMessageDecodingFailuresTest by matrixSuite {
         "of a COSE_Sign whose signature and body lack an algorithm is rejected with SerializationException" {
             shouldThrow<SerializationException> { CoseSign<MessageHeader, MessageHeader, ByteArray>("8440A040818340A040".hexBytes()) }
         }
-        "of a COSE_Sign whose signature lacks an algorithm takes the algorithm of the body" {
-            // body {1: -257 (RS256)} unprotected, signature without parameters
-            CoseSign<MessageHeader, MessageHeader, ByteArray>("8440A10139010040818340A043626172".hexBytes())
+        "of a COSE_Sign whose signature lacks an algorithm takes the algorithm of the body's protected bucket" {
+            // body {1: -257 (RS256)} protected, signature without parameters
+            CoseSign<MessageHeader, MessageHeader, ByteArray>("8445A101390100A040818340A043626172".hexBytes())
                 .signatures.single() shouldBe RsaSignature("bar".encodeToByteArray())
+        }
+        "of a COSE_Sign whose signature lacks an algorithm ignores the body's unprotected algorithm" {
+            // body {1: -257 (RS256)} unprotected, which no signature covers; signature without parameters
+            shouldThrow<SerializationException> {
+                CoseSign<MessageHeader, MessageHeader, ByteArray>("8440A10139010040818340A043626172".hexBytes())
+            }
         }
     }
 
@@ -150,11 +156,10 @@ val CoseMessageDecodingFailuresTest by matrixSuite {
         }
     }
 
-    "a COSE_Sign whose body and signature share a parameter is rejected with SerializationException" {
-        // body {1: -7}, signature {1: -7}
-        shouldThrow<SerializationException> {
-            CoseSign<MessageHeader, MessageHeader, ByteArray>("8443A10126A040818343A10126A040".hexBytes())
-        }
+    "a COSE_Sign whose body and signature share a parameter decodes, as they are separate layers" {
+        // body {1: -257 (RS256)} protected, signature {1: -257} protected with the signature "bar"
+        CoseSign<MessageHeader, MessageHeader, ByteArray>("8445A101390100A040818345A101390100A043626172".hexBytes())
+            .signatures.single() shouldBe RsaSignature("bar".encodeToByteArray())
     }
 
     data("header buckets with", malformedBuckets, nameFn = { it.name }) - { buckets ->

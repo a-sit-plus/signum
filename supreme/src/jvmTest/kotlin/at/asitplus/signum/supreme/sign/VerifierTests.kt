@@ -1,5 +1,6 @@
 package at.asitplus.signum.supreme.sign
 
+import at.asitplus.signum.indispensable.nativeDigest
 import at.asitplus.signum.builtInCurves
 import at.asitplus.signum.dsl.JCAProviderRef
 import at.asitplus.signum.dsl.VerifierConfiguration
@@ -54,7 +55,8 @@ val VerifierTests by matrixSuite {
                         it.initialize(ECGenParameterSpec(curve.jcaName))
                     }.genKeyPair()
                     val publicKey = keypair.public.toPublicKey() as EcdsaPublicKey
-                    val data = Random.nextBytes(256)
+                    // digest-less ECDSA takes at most the curve's native digest length of raw input
+                    val data = Random.nextBytes(if (digest == null) curve.nativeDigest.outputLength.bytes.toInt() else 256)
                     val sig = Signature.getInstance("${component(digest)}withECDSA", "BC").run {
                         initSign(keypair.private)
                         update(data)
@@ -64,10 +66,8 @@ val VerifierTests by matrixSuite {
                 }.take(5), nameFn = { (key, _, _) -> key.publicPoint.toString() }) test { (key, data, sig) ->
                     val verifier = factory(EcdsaAlgorithm(digest, null), key)
                     shouldThrowAny { verifier.verify(byteArrayOf(), sig) }
-                    if (digest != null) {
-                        shouldThrowAny { verifier.verify(data.copyOfRange(0, 128), sig) }
-                        shouldThrowAny { verifier.verify(data + Random.nextBytes(8), sig) }
-                    }
+                    shouldThrowAny { verifier.verify(data + Random.nextBytes(8), sig) }
+                    if (digest != null) shouldThrowAny { verifier.verify(data.copyOfRange(0, 128), sig) }
                     verifier.verify(data, sig) shouldBe SignatureVerifier.Success
                     Random.of(WellKnownDigest.entries.filter { it != digest }).let { dig ->
                         shouldThrowAny {

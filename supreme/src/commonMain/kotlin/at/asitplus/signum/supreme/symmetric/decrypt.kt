@@ -50,6 +50,8 @@ suspend fun SealedBox<*>.decrypt(key: SpecializedSymmetricKey): ByteArray = decr
  * Attempts to decrypt this ciphertext (which may also hold an IV/nonce) using the provided [key].
  * This is the overload for encrypt-then-MAC algorithms; the [key] needs to carry a dedicated MAC key.
  * Do provide [authenticatedData] if it was used for encryption, or else decryption will fail!
+ *
+ * @throws IllegalArgumentException if this box's algorithm is not the [key]'s
  */
 @JvmName("decryptAuthenticatedIntegrated")
 @Throws(Throwable::class)
@@ -58,6 +60,8 @@ suspend fun <E: SymmetricEncryptionAlgorithm.EncryptThenMAC<*>> SealedBox<E>.dec
     authenticatedData: ByteArray = byteArrayOf()
 ): ByteArray {
     requireSupportedAlgorithms(key)
+    // the box's algorithm picks the MAC and tag length that are checked, so it must be the key's
+    require(algorithm == key.algorithm) { "Algorithm mismatch! expected: $algorithm, actual: ${key.algorithm}" }
     return decryptInternal(
         @OptIn(SecretExposure::class)
         key.encryptionKey,

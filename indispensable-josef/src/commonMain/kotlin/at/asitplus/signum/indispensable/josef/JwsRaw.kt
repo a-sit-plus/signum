@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.josef
 
+import kotlinx.serialization.SerializationException
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
@@ -173,9 +174,9 @@ internal fun JsonObject?.strictUnion(other: JsonObject?): JsonObject {
 }
 
 internal fun ByteArray?.requireAbsentIfEmptyProtectedHeader() {
-    require(this == null || !isEmptyJsonObject()) {
-        "JWS protected header must be absent when it would otherwise be empty"
-    }
+    // A SerializationException (an IllegalArgumentException), so that decoding fails with the decoding type.
+    if (this != null && isEmptyJsonObject())
+        throw SerializationException("JWS protected header must be absent when it would otherwise be empty")
 }
 
 @PublishedApi

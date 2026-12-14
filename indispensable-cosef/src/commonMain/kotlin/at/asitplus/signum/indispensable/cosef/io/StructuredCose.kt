@@ -173,7 +173,11 @@ internal class StructuredCoseTrampoline<T>(
  * * [decodeLong]: kotlinx reads a CBOR unsigned integer of 2^63 or more as a negative [Long], so that `ULong` can take
  *   the bits back. Everywhere else that silently changes the value (a COSE algorithm of 2^64 - 7 would read as -7), so
  *   it checks [currentView] first, without consuming input, and rejects such integers unless this decoder reads a
- *   `ULong` ([unsigned64]). kotlinx range-checks `decodeInt`, `decodeShort` and `decodeByte` itself.
+ *   `ULong` ([unsigned]).
+ * * [decodeInt], [decodeShort], [decodeByte]: kotlinx accepts the signed and the unsigned range for these, so that the
+ *   unsigned types can take their bits back, and truncates, so 2^32 - 7 would read as -7 and 0xFFFF as -1. They check
+ *   [currentView] against the signed range, unless this decoder reads an unsigned type ([unsigned]), for which
+ *   kotlinx's own range check is right.
  *
  * Audit of the remaining members (kotlinx-serialization 1.13.0): every other member of [Decoder] and [CborDecoder]
  * (`cbor`, `serializersModule`, `decodeNotNullMark`, `decodeNull`, the other primitive reads, `decodeEnum`) is abstract in
@@ -187,15 +191,15 @@ internal class StructuredCoseDecoderImpl(
     private val kx: CborDecoder,
     override val currentView: CborView,
     override val format: StructuredCose,
-    /** Whether this decoder reads a `ULong`, which takes CBOR unsigned integers up to 2^64 - 1. */
-    private val unsigned64: Boolean = false,
+    /** The unsigned type this decoder reads (an inline value), whose read kotlinx range-checks itself; `null` if none. */
+    private val unsigned: Unsigned? = null,
 ) : StructuredCoseDecoder, CborDecoder by kx {
 
     override fun beginStructure(descriptor: SerialDescriptor): CompositeDecoder =
         StructuredCoseCompositeDecoder(kx.beginStructure(descriptor), currentView, format, descriptor)
 
     override fun decodeInline(descriptor: SerialDescriptor): Decoder =
-        StructuredCoseDecoderImpl(kx.decodeInline(descriptor).asCborDecoder(), currentView, format, descriptor.isULong)
+        StructuredCoseDecoderImpl(kx.decodeInline(descriptor).asCborDecoder(), currentView, format, descriptor.unsigned)
 
     override fun <T> decodeSerializableValue(deserializer: DeserializationStrategy<T>): T =
         kx.decodeSerializableValue(StructuredCoseTrampoline(deserializer, currentView, format))
@@ -204,8 +208,23 @@ internal class StructuredCoseDecoderImpl(
         kx.decodeNullableSerializableValue(StructuredCoseTrampoline(deserializer, currentView, format))
 
     override fun decodeLong(): Long {
-        if (!unsigned64) currentView.requireLongRange()
+        if (unsigned != Unsigned.U64) currentView.requireLongRange()
         return kx.decodeLong()
+    }
+
+    override fun decodeInt(): Int {
+        if (unsigned == null) currentView.requireIntegerIn(INT_RANGE)
+        return kx.decodeInt()
+    }
+
+    override fun decodeShort(): Short {
+        if (unsigned == null) currentView.requireIntegerIn(SHORT_RANGE)
+        return kx.decodeShort()
+    }
+
+    override fun decodeByte(): Byte {
+        if (unsigned == null) currentView.requireIntegerIn(BYTE_RANGE)
+        return kx.decodeByte()
     }
 
     /** Consumes the current integer item, whatever its value. */
@@ -214,7 +233,24 @@ internal class StructuredCoseDecoderImpl(
     }
 }
 
-private val SerialDescriptor.isULong: Boolean get() = isInline && serialName == ULong.serializer().descriptor.serialName
+/**
+ * The unsigned integer types, which kotlinx decodes through the signed read of their width. kotlinx accepts both the
+ * signed and the unsigned range there (old kotlinx versions wrote unsigned values in their signed encoding).
+ */
+internal enum class Unsigned(val serialName: String) {
+    U8(UByte.serializer().descriptor.serialName),
+    U16(UShort.serializer().descriptor.serialName),
+    U32(UInt.serializer().descriptor.serialName),
+    U64(ULong.serializer().descriptor.serialName),
+}
+
+private val INT_RANGE = Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()
+private val SHORT_RANGE = Short.MIN_VALUE.toLong()..Short.MAX_VALUE.toLong()
+private val BYTE_RANGE = Byte.MIN_VALUE.toLong()..Byte.MAX_VALUE.toLong()
+
+/** The unsigned type this inline descriptor stands for, or `null`. */
+private val SerialDescriptor.unsigned: Unsigned?
+    get() = if (!isInline) null else Unsigned.entries.firstOrNull { it.serialName == serialName }
 
 /**
  * Wraps kotlinx's composite decoder [kxComposite] for the structure [node] (decoded with [structureDescriptor]) and
@@ -237,7 +273,8 @@ private val SerialDescriptor.isULong: Boolean get() = isInline && serialName == 
  * * [decodeSerializableElement], [decodeNullableSerializableElement]: delegate with a [StructuredCoseTrampoline] for
  *   the child slice, so that the child serializer receives a [StructuredCoseDecoder];
  * * [decodeInlineElement]: wraps kotlinx's decoder for the child slice.
- * * [decodeLongElement]: checks the child slice first, as [StructuredCoseDecoderImpl.decodeLong] does, then delegates.
+ * * [decodeLongElement], [decodeIntElement], [decodeShortElement], [decodeByteElement]: check the child slice first, as
+ *   the reads of [StructuredCoseDecoderImpl] do, then delegate.
  *
  * Audit of the remaining members (kotlinx-serialization 1.13.0): [CompositeDecoder] has default implementations
  * only for `decodeSequentially` (returns `false`) and `decodeCollectionSize` (returns `-1`). Neither calls back into
@@ -330,12 +367,27 @@ internal class StructuredCoseCompositeDecoder(
     override fun decodeInlineElement(descriptor: SerialDescriptor, index: Int): Decoder =
         StructuredCoseDecoderImpl(
             kxComposite.decodeInlineElement(descriptor, index).asCborDecoder(), child(descriptor, index), format,
-            descriptor.getElementDescriptor(index).isULong,
+            descriptor.getElementDescriptor(index).unsigned,
         )
 
     override fun decodeLongElement(descriptor: SerialDescriptor, index: Int): Long {
         child(descriptor, index).requireLongRange()
         return kxComposite.decodeLongElement(descriptor, index)
+    }
+
+    override fun decodeIntElement(descriptor: SerialDescriptor, index: Int): Int {
+        child(descriptor, index).requireIntegerIn(INT_RANGE)
+        return kxComposite.decodeIntElement(descriptor, index)
+    }
+
+    override fun decodeShortElement(descriptor: SerialDescriptor, index: Int): Short {
+        child(descriptor, index).requireIntegerIn(SHORT_RANGE)
+        return kxComposite.decodeShortElement(descriptor, index)
+    }
+
+    override fun decodeByteElement(descriptor: SerialDescriptor, index: Int): Byte {
+        child(descriptor, index).requireIntegerIn(BYTE_RANGE)
+        return kxComposite.decodeByteElement(descriptor, index)
     }
 }
 
@@ -673,6 +725,17 @@ private fun Encoder.asCborEncoder(): CborEncoder = this as? CborEncoder
 private fun CborView.requireLongRange() {
     if (type == CborRaw.Type.UNSIGNED_INT || type == CborRaw.Type.NEGATIVE_INT) {
         val _ = long()
+    }
+}
+
+/**
+ * Throws a [SerializationException] if this item is an integer outside [range]. Other item types are left to kotlinx
+ * to reject.
+ */
+private fun CborView.requireIntegerIn(range: LongRange) {
+    if (type == CborRaw.Type.UNSIGNED_INT || type == CborRaw.Type.NEGATIVE_INT) {
+        val value = long()
+        if (value !in range) throw SerializationException("CBOR integer $value is outside $range")
     }
 }
 

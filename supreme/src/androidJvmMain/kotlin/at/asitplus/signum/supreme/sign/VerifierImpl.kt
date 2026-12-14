@@ -34,17 +34,18 @@ abstract class SupremeJVMVerifier(algorithm: SignatureAlgorithm, key: PublicKey,
         }
     }
     override suspend fun verify(data: SignatureInput, sig: Signature): SignatureVerifier.Success {
+        val input = data.checkedForDigestlessEcdsa(signatureAlgorithm, publicKey)
         val success = when {
-            (data.format == null) ->
+            (input.format == null) ->
                 signatureAlgorithm.getJCASignatureInstance(provider)
                     .apply { initVerify(jcaPublicKey) }
-                    .let { verifyWith(it, data.data, sig.jcaSignatureBytes) }
-            (data.format == signatureAlgorithm.preHashedSignatureFormat) ->
+                    .let { verifyWith(it, input.data, sig.jcaSignatureBytes) }
+            (input.format == signatureAlgorithm.preHashedSignatureFormat) ->
                 signatureAlgorithm.getJCASignatureInstancePreHashed(provider)
                     .apply { initVerify(jcaPublicKey) }
-                    .let { verifyWith(it, data.data, sig.jcaSignatureBytes) }
+                    .let { verifyWith(it, input.data, sig.jcaSignatureBytes) }
             else ->
-                throw IllegalArgumentException("Pre-hashed data (format=${data.format}) is incompatible with $signatureAlgorithm")
+                throw IllegalArgumentException("Pre-hashed data (format=${input.format}) is incompatible with $signatureAlgorithm")
         }
         if (success)
             return SignatureVerifier.Success

@@ -140,7 +140,12 @@ inline operator fun Point.minus(other: Point) = this + (-other)
 
 // TODO: i'm sure this could be smarter (keyword: "comb")
 // i'm also sure this isn't resistant to timing side channels if that is something you care about
-/** Scalar multiplication of [point] by this number (double-and-add; not resistant to timing side channels). Requires a built-in curve. */
+/**
+ * Scalar multiplication of [point] by this number. Requires a built-in curve.
+ *
+ * **Not constant-time:** a double-and-add, whose running time depends on the number of set bits and the bit length of
+ * the scalar. Do not let anyone time it on a secret scalar.
+ */
 operator fun BigInteger.times(point: Point): Point {
     point.curve.requireBuiltIn()
     var o = point
@@ -214,7 +219,10 @@ fun straussShamir(u: BigInteger, G: Point, v: BigInteger, Q: Point): Point {
     return R
 }
 
-/** computes pQ in constant time */
+/**
+ * Computes kP with a Montgomery ladder. **Not constant-time**: the number of steps follows the bit length of [k], and
+ * the big-integer arithmetic takes variable time.
+ */
 fun montgomeryMul(k: BigInteger, P: Point): Point {
     var R0 = P
     var R1 = P.double()

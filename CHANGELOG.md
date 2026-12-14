@@ -434,6 +434,22 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
   what is left to the application ("Decoding Untrusted Input"), where PKIX decoding is strict and where it is lenient,
   that registered providers are trusted code, that JOSE decodes base64url leniently, and that HPKE contexts are not
   thread-safe. `coseCompliantSerializer` states its protection against CBOR bombs as a contract
+* COSE: `coseCompliantSerializer` rejects `Int`, `Short` and `Byte` values outside their range instead of letting them
+  wrap (2^32 - 7 read as -7); `UInt`, `UShort` and `UByte` take their unsigned range
+* COSE: a COSE_Sign signature without `alg` takes the body's `alg` only from the body's protected bucket, which a
+  signature covers, never from its unprotected bucket. The KDoc of `CoseSign.Raw.typed` no longer claims that body and
+  signatures must not share a parameter: they are separate layers (RFC 9052 Section 3)
+* Reject raw input longer than the curve's native digest (32, 48 or 64 bytes) for digest-less ECDSA
+  (`EcdsaAlgorithm` with `digest = null`) when signing and verifying, on every platform, instead of ignoring the excess
+  bytes, which every signature then also covered
+* Reject a sealed box whose algorithm differs from the key's when decrypting with an encrypt-then-MAC key, as the other
+  `decrypt` overloads already did
+* HPKE: `DHKEM_P521_HKDF_SHA512` reports `Npk` and `Nenc` as 133 bytes (was 132). The manual and `DeserializePublicKey`
+  document that decoding also accepts compressed points, while _Supreme_ always produces uncompressed ones
+* JOSE: decoding a JWS whose protected header is an empty object and `JweEncrypted.deserialize` throw
+  `SerializationException` like all other decoding failures
+* `EcdsaPrivateKey.WithPublicKey(privateKey, curve)` derives the public key once instead of twice. The manual and the
+  KDoc of the scalar multiplication state that deriving it is not constant-time
 * scrypt: reject parameters whose `128 * blockSize * parallelization` or `128 * blockSize * cost` overflows an `Int`,
   instead of silently deriving a weaker key
 * Keep secrets out of `toString()`: `RsaPrivateKey.Parameters`, `RsaPrivateKey.PrimeInfo`, `CoseKeyParams.SymmKeyParams`
