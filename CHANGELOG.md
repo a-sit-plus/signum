@@ -380,6 +380,10 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
   unchanged instead of becoming an `Asn1Exception` (**breaking**). Fatal errors are no longer wrapped
 * `TransformingSerializerTemplate` wraps failures of the parent serializer, too, and passes fatal errors and
   `UnsupportedCryptoException` unchanged
+* COSE: reject CBOR integers beyond the `Long` range wherever a `Long` is read, instead of letting kotlinx wrap them
+  to negative values (a COSE algorithm of 2^64 - 7 read as ES256, a NumericDate of 2^63 as the distant past); `ULong`
+  keeps its full range
+* COSE: check header labels with hash sets, so that validating a header with many labels takes linear time
 * scrypt: reject parameters whose `128 * blockSize * parallelization` or `128 * blockSize * cost` overflows an `Int`,
   instead of silently deriving a weaker key
 * Keep secrets out of `toString()`: `RsaPrivateKey.Parameters`, `RsaPrivateKey.PrimeInfo`, `CoseKeyParams.SymmKeyParams`

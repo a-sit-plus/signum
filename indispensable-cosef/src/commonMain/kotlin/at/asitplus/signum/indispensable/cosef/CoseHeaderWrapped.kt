@@ -189,19 +189,20 @@ private fun validateBuckets(
     unprotected: List<LabelledEntry>,
     fail: (String) -> Nothing,
 ): List<CoseIdentifier> {
-    val protectedLabels = protected.map { it.label }
-    val unprotectedLabels = unprotected.map { it.label }
-    if (protectedLabels.distinct().size != protectedLabels.size) fail("Duplicate label in the protected header")
-    if (unprotectedLabels.distinct().size != unprotectedLabels.size) fail("Duplicate label in the unprotected header")
+    // Hash sets keep every check linear in the number of labels; received headers can hold very many.
+    val protectedLabels = protected.mapTo(HashSet(protected.size)) { it.label }
+    val unprotectedLabels = unprotected.mapTo(HashSet(unprotected.size)) { it.label }
+    if (protectedLabels.size != protected.size) fail("Duplicate label in the protected header")
+    if (unprotectedLabels.size != unprotected.size) fail("Duplicate label in the unprotected header")
     if (protectedLabels.any { it in unprotectedLabels }) fail("Header parameters must not occur in both buckets")
     if (CRIT in unprotectedLabels) fail("crit must be protected")
-    val all = protectedLabels + unprotectedLabels
-    if (IV in all && PARTIAL_IV in all) fail("IV and Partial IV are mutually exclusive")
+    fun present(label: CoseIdentifier) = label in protectedLabels || label in unprotectedLabels
+    if (present(IV) && present(PARTIAL_IV)) fail("IV and Partial IV are mutually exclusive")
     return protected.firstOrNull { it.label == CRIT }?.let { crit ->
         val value = crit.value
         if (value.type != CborRaw.Type.ARRAY || value.tags.isNotEmpty()) fail("crit must be an array")
         val critical = value.items().map { it.toHeaderLabel() }
-        if (critical.isEmpty() || critical.distinct().size != critical.size) fail("crit must be nonempty and unique")
+        if (critical.isEmpty() || critical.toHashSet().size != critical.size) fail("crit must be nonempty and unique")
         if (CRIT in critical || !protectedLabels.containsAll(critical)) fail("crit must refer to present protected parameters")
         critical
     }.orEmpty()
