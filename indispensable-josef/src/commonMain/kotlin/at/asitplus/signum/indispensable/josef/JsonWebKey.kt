@@ -11,11 +11,12 @@ import at.asitplus.signum.indispensable.requireBuiltIn
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
 import at.asitplus.signum.indispensable.io.ByteArrayBase64UrlSerializer
-import at.asitplus.signum.indispensable.io.CertificateChainBytesBase64Serializer
+import at.asitplus.signum.indispensable.io.EncodedCertificateChainBase64Serializer
 import at.asitplus.signum.indispensable.josef.io.JwsCertificateSerializer
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
+import at.asitplus.signum.internals.contentDeepEquals
+import at.asitplus.signum.internals.contentDeepHashCode
 import at.asitplus.signum.internals.sha256
-import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.indispensable.symmetric.*
 import io.matthewnelson.encoding.core.Encoder.Companion.encodeToString
@@ -153,8 +154,8 @@ data class JsonWebKey(
      * OPTIONAL.
      */
     @SerialName("x5c")
-    @Serializable(with = CertificateChainBytesBase64Serializer::class)
-    val certificateChain: CertificateChainBytes? = null,
+    @Serializable(with = EncodedCertificateChainBase64Serializer::class)
+    val certificateChain: List<ByteArray>? = null,
 
     /**
      * The "x5t" (X.509 certificate SHA-1 thumbprint) parameter is a
@@ -243,7 +244,7 @@ data class JsonWebKey(
                 " keyOperations=$keyOperations," +
                 " algorithm=$algorithm," +
                 " certificateUrl=$certificateUrl," +
-                " certificateChain=${certificateChain}," +
+                " certificateChain=${certificateChain?.map { it.encodeToString(Base64UrlStrict) }}," +
                 " certificateSha1Thumbprint=${certificateSha1Thumbprint?.encodeToString(Base64UrlStrict)}," +
                 " certificateSha256Thumbprint=${certificateSha256Thumbprint?.encodeToString(Base64UrlStrict)})"
     }
@@ -285,7 +286,7 @@ data class JsonWebKey(
         if (keyOperations != other.keyOperations) return false
         if (algorithm != other.algorithm) return false
         if (certificateUrl != other.certificateUrl) return false
-        if (certificateChain != other.certificateChain) return false
+        if (!certificateChain.contentDeepEquals(other.certificateChain)) return false
         if (certificateSha1Thumbprint != null) {
             if (other.certificateSha1Thumbprint == null) return false
             if (!certificateSha1Thumbprint.contentEquals(other.certificateSha1Thumbprint)) return false
@@ -312,7 +313,7 @@ data class JsonWebKey(
         result = 31 * result + (keyOperations?.hashCode() ?: 0)
         result = 31 * result + (algorithm?.hashCode() ?: 0)
         result = 31 * result + (certificateUrl?.hashCode() ?: 0)
-        result = 31 * result + (certificateChain?.hashCode() ?: 0)
+        result = 31 * result + certificateChain.contentDeepHashCode()
         result = 31 * result + (certificateSha1Thumbprint?.contentHashCode() ?: 0)
         result = 31 * result + (certificateSha256Thumbprint?.contentHashCode() ?: 0)
         return result

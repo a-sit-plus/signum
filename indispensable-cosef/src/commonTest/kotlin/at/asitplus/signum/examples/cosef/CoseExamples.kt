@@ -1,6 +1,5 @@
 package at.asitplus.signum.examples.cosef
 
-import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.dsl.ec
@@ -589,13 +588,13 @@ val CoseExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequent
         // --8<-- [start:cose-header-x5chain]
         val header = CertificateHeader(
             algorithm = signer.signatureAlgorithm.toCoseAlgorithm(),
-        /* (1)! */ certificateChain = CertificateChainBytes(listOf(certificate)),
+        /* (1)! */ certificateChain = listOf(certificate),
         )
         // --8<-- [end:cose-header-x5chain]
         val roundTrip = coseCompliantSerializer.decodeFromByteArray<CertificateHeader>(
             coseCompliantSerializer.encodeToByteArray(header)
         )
-        roundTrip.certificateChain.shouldNotBeNull().encoded.single() shouldBe certificate
+        roundTrip.certificateChain.shouldNotBeNull().single() shouldBe certificate
     }
 
     "An x5t header" - {

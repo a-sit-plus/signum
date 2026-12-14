@@ -1,5 +1,5 @@
 package at.asitplus.signum.indispensable.josef
-import at.asitplus.signum.indispensable.pki.CertificateChainBytes
+import at.asitplus.signum.indispensable.asn1
 import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
 import at.asitplus.awesn1.nextPositiveBigInteger
 import at.asitplus.signum.indispensable.PublicKey
@@ -64,7 +64,7 @@ val JwkTest  by matrixSuite {
             publicKeyUse = Random.nextBytes(16).encodeToString(Base64Strict),
             keyOperations = setOf(Random.nextBytes(16).encodeToString(Base64Strict)),
             certificateUrl = Random.nextBytes(16).encodeToString(Base64Strict),
-            certificateChain = CertificateChainBytes(listOf(randomCertificate())),
+            certificateChain = listOf(randomCertificate().asn1.toDer()),
             certificateSha1Thumbprint = Random.nextBytes(20),
             certificateSha256Thumbprint = Random.nextBytes(32),
         )
@@ -109,7 +109,7 @@ val JwkTest  by matrixSuite {
                 publicKeyUse = Random.nextBytes(16).encodeToString(Base64Strict),
                 keyOperations = setOf(Random.nextBytes(16).encodeToString(Base64Strict)),
                 certificateUrl = Random.nextBytes(16).encodeToString(Base64Strict),
-                certificateChain = CertificateChainBytes(listOf(randomCertificate())),
+                certificateChain = listOf(randomCertificate().asn1.toDer()),
                 certificateSha1Thumbprint = Random.nextBytes(20),
                 certificateSha256Thumbprint = Random.nextBytes(32),
             )
@@ -130,7 +130,7 @@ val JwkTest  by matrixSuite {
             publicKeyUse = Random.nextBytes(16).encodeToString(Base64Strict),
             keyOperations = setOf(Random.nextBytes(16).encodeToString(Base64Strict)),
             certificateUrl = Random.nextBytes(16).encodeToString(Base64Strict),
-            certificateChain = CertificateChainBytes(listOf(randomCertificate())),
+            certificateChain = listOf(randomCertificate().asn1.toDer()),
             certificateSha1Thumbprint = Random.nextBytes(20),
             certificateSha256Thumbprint = Random.nextBytes(32),
         )

@@ -28,7 +28,7 @@ val HeaderBucketsTest by matrixSuite {
         for (encoded in listOf("A21821420102106178", "A2182182420102420304106178")) {
             val decoded = decode(encoded)
             decoded.header.type shouldBe "x"
-            decoded.header.certificateChain!!.encoded.first().hex() shouldBe "0102"
+            decoded.header.certificateChain!!.first().hex() shouldBe "0102"
         }
         for (bad in listOf("A1182101", "A118218101", "A118214201", "A1182182420102", "A1182180")) {
             shouldThrowAny { decode(bad) }

@@ -345,7 +345,7 @@ object AndroidKeyStoreProvider:
                         catchingUnwrapped { chain.map { Certificate.fromAsn1(it.encoded) } }.let { r ->
                 if (r.isSuccess) r.getOrThrow().let {
                     publicKey = it.leaf.publicKey
-                    attestation = if (it.size > 1) AndroidKeystoreAttestation(it) else null
+                    attestation = if (it.size > 1) AndroidKeystoreAttestation(chain.map { c -> c.encoded }) else null
                 } else r.exceptionOrNull()!!.let {
                     if ((it is Asn1StructuralException) &&
                         (Build.VERSION.SDK_INT <= Build.VERSION_CODES.R) &&

@@ -9,7 +9,6 @@ import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.iosEncoded
 import at.asitplus.signum.indispensable.misc.ANSIECPrefix
 import at.asitplus.signum.indispensable.pki.Certificate
-import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.indispensable.sign.RsaPublicKey
 import io.matthewnelson.encoding.base64.Base64
@@ -132,19 +131,26 @@ object CertificateChainBase64UrlSerializer :
 object CertificateChainBase64Serializer :
     KSerializer<List<Certificate>> by ListSerializer(X509CertificateBase64Serializer)
 
-/** De-/serializes a [CertificateChainBytes] as an array of Base64Url-encoded DER certificates, without parsing them. */
-object CertificateChainBytesBase64UrlSerializer : TransformingSerializerTemplate<CertificateChainBytes, List<ByteArray>>(
+/**
+ * De-/serializes the DER encodings of a certificate chain as an array of base64url strings, without parsing them.
+ * Decoding rejects an empty array. [at.asitplus.signum.indispensable.pki.CertificateChain] parses the result.
+ */
+object EncodedCertificateChainBase64UrlSerializer : TransformingSerializerTemplate<List<ByteArray>, List<ByteArray>>(
     parent = ListSerializer(ByteArrayBase64UrlSerializer),
-    encodeAs = { it.encoded },
-    decodeAs = { CertificateChainBytes(it) }
+    encodeAs = { it },
+    decodeAs = { it.requireCertificates() }
 )
 
 /**
- * De-/serializes a [CertificateChainBytes] as an array of Base64-encoded DER certificates, as JOSE's `x5c` does,
- * without parsing them.
+ * De-/serializes the DER encodings of a certificate chain as an array of base64 strings, as JOSE's `x5c` does
+ * (RFC 7515 Section 4.1.6), without parsing them. Decoding rejects an empty array.
+ * [at.asitplus.signum.indispensable.pki.CertificateChain] parses the result.
  */
-object CertificateChainBytesBase64Serializer : TransformingSerializerTemplate<CertificateChainBytes, List<ByteArray>>(
+object EncodedCertificateChainBase64Serializer : TransformingSerializerTemplate<List<ByteArray>, List<ByteArray>>(
     parent = ListSerializer(ByteArrayBase64Serializer),
-    encodeAs = { it.encoded },
-    decodeAs = { CertificateChainBytes(it) }
+    encodeAs = { it },
+    decodeAs = { it.requireCertificates() }
 )
+
+private fun List<ByteArray>.requireCertificates(): List<ByteArray> =
+    if (isEmpty()) throw SerializationException("A certificate chain holds at least one certificate") else this

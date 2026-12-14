@@ -423,13 +423,13 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
   `Asn1StructuralException` for a mismatched algorithm, curve or key (**breaking**)
 * iOS: a cancelled or failed unlock during key agreement and `trySetupUninterruptedSigning` throws `UnlockFailed`, as
   signing already did
-* Certificate chains in JOSE `x5c` (`JwsHeader`, `JweHeader`, `JsonWebKey`), in `AndroidKeystoreAttestation` and in
-  COSE `x5chain` (`CoseHeader.certificateChain`) are now `CertificateChainBytes`: decoding keeps the DER bytes, and
-  `parsed` parses the certificates on first access. Equality compares the bytes (**breaking**)
-    * Add `CertificateChainBytesBase64Serializer` and `CertificateChainBytesBase64UrlSerializer`
-    * `X5ChainSerializer` is a `KSerializer<CertificateChainBytes>` (**breaking**)
-    * `SelfAttestation` keeps its certificate as bytes and parses `certificate` on first access; it is no longer a data
-      class (**breaking**). Add `SelfAttestation.encodedCertificate`
+* Decoding no longer parses received certificates: JOSE `x5c` (`JwsHeader`, `JweHeader`, `JsonWebKey`) and
+  `AndroidKeystoreAttestation.certificateChain` are `List<ByteArray>`, `SelfAttestation.certificate` is a `ByteArray`,
+  all DER as received. Equality compares the bytes (**breaking**)
+    * Add `CertificateChain(encoded)`, which parses a chain through the registered providers
+    * Add `EncodedCertificateChainBase64Serializer` and `EncodedCertificateChainBase64UrlSerializer`
+    * `SelfAttestation` and `AndroidKeystoreAttestation` are no longer data classes; `AndroidKeystoreAttestation` no
+      longer takes a `CertificateChain` (**breaking**)
 * Manual: document what decoding and verification throw ("Failures"), what decoding guarantees for untrusted input and
   what is left to the application ("Decoding Untrusted Input"), where PKIX decoding is strict and where it is lenient,
   that registered providers are trusted code, that JOSE decodes base64url leniently, and that HPKE contexts are not

@@ -1,6 +1,5 @@
 package at.asitplus.signum.indispensable.cosef
 
-import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.signum.indispensable.cosef.io.StructuredCoseDecoder
 import kotlinx.serialization.KSerializer
@@ -19,20 +18,21 @@ import kotlinx.serialization.encoding.Encoder
  * item: there, it tries an array and falls back to a byte string. kotlinx checks the major type before it consumes
  * the item, so the fallback starts at the same item.
  *
- * Decoding throws a [SerializationException] for an item that is neither, and for an empty array; a
- * [CertificateChainBytes] is never empty. Decoding does not parse the certificates.
+ * Decoding throws a [SerializationException] for an item that is neither, and for an empty array. Encoding an empty
+ * list throws an [IllegalArgumentException]. Neither parses the certificates;
+ * [at.asitplus.signum.indispensable.pki.CertificateChain] does.
  */
-object X5ChainSerializer : KSerializer<CertificateChainBytes> {
+object X5ChainSerializer : KSerializer<List<ByteArray>> {
     private val chain = ListSerializer(ByteArraySerializer())
     override val descriptor: SerialDescriptor = chain.descriptor
 
-    override fun serialize(encoder: Encoder, value: CertificateChainBytes) {
-        val certificates = value.encoded
-        if (certificates.size == 1) encoder.encodeSerializableValue(ByteArraySerializer(), certificates.single())
-        else encoder.encodeSerializableValue(chain, certificates)
+    override fun serialize(encoder: Encoder, value: List<ByteArray>) {
+        require(value.isNotEmpty()) { "x5chain must not be empty" }
+        if (value.size == 1) encoder.encodeSerializableValue(ByteArraySerializer(), value.single())
+        else encoder.encodeSerializableValue(chain, value)
     }
 
-    override fun deserialize(decoder: Decoder): CertificateChainBytes {
+    override fun deserialize(decoder: Decoder): List<ByteArray> {
         val certificates = if (decoder is StructuredCoseDecoder) when (decoder.currentView.type) {
             CborRaw.Type.ARRAY -> decoder.decodeSerializableValue(chain)
             CborRaw.Type.BYTE_STRING -> listOf(decoder.decodeSerializableValue(ByteArraySerializer()))
@@ -45,7 +45,7 @@ object X5ChainSerializer : KSerializer<CertificateChainBytes> {
             listOf(decoder.decodeSerializableValue(ByteArraySerializer()))
         }
         if (certificates.isEmpty()) throw SerializationException("x5chain must not be empty")
-        return CertificateChainBytes(certificates)
+        return certificates
     }
 }
 

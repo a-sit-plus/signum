@@ -2,7 +2,6 @@
 
 package at.asitplus.signum.cosef
 
-import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.dsl.rsa
@@ -40,7 +39,7 @@ private data class Header(
     @CborLabel(1) override val algorithm: CoseAlgorithm,
     @CborLabel(-65537) val required: NestedValue,
     @SerialName("application") val application: String,
-    @CborLabel(33) @Serializable(with = X5ChainSerializer::class) override val certificateChain: CertificateChainBytes? = null,
+    @CborLabel(33) @Serializable(with = X5ChainSerializer::class) override val certificateChain: List<ByteArray>? = null,
     @CborLabel(2) @Serializable(with = CriticalHeadersSerializer::class) override val crit: List<CoseIdentifier>? = null,
     @CborLabel(15) override val cwtClaims: Claims? = null,
     @SerialName("route") val route: String? = null,
@@ -68,7 +67,7 @@ private data class ReceivedEnvelope(
 )
 
 private fun headers(algorithm: CoseAlgorithm, route: String? = null, kid: ByteArray? = null) =
-    Header(algorithm, NestedValue("wallet", 1), "vck", CertificateChainBytes(listOf(byteArrayOf(1, 2))), cwtClaims = Claims("issuer", Instant.fromEpochSeconds(42)), route = route, keyId = kid)
+    Header(algorithm, NestedValue("wallet", 1), "vck", listOf(byteArrayOf(1, 2)), cwtClaims = Claims("issuer", Instant.fromEpochSeconds(42)), route = route, keyId = kid)
 
 private class CountingSigner(private val delegate: Signer) : Signer by delegate {
     var calls = 0
@@ -91,7 +90,7 @@ val CoseExtensibilityTest by matrixSuite {
         val raw = CoseSign1.Raw(bytes)
         val decoded = raw.typed<Header, Payload>()
         decoded.header.required shouldBe NestedValue("wallet", 1)
-        decoded.header.certificateChain!!.encoded.single() shouldBe byteArrayOf(1, 2)
+        decoded.header.certificateChain!!.single() shouldBe byteArrayOf(1, 2)
         decoded.header.cwtClaims shouldBe Claims("issuer", Instant.fromEpochSeconds(42))
         decoded.header.route shouldBe "peer"
         decoded.unprotectedLabels shouldBe setOf(CoseIdentifier.Text("route"))

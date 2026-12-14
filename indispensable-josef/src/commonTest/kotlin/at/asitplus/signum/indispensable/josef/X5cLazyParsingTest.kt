@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.josef
 
+import at.asitplus.signum.indispensable.pki.CertificateChain
 import kotlinx.serialization.SerializationException
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import at.asitplus.testballoon.matrix.matrixSuite
@@ -18,10 +19,10 @@ val X5cLazyParsingTest by matrixSuite {
             key.certificateChain shouldNotBe null
         }
         "keeps the certificate bytes" {
-            key.certificateChain!!.encoded.single().toList() shouldBe listOf<Byte>(0x30, 0x03, 0x02, 0x01, 0x01)
+            key.certificateChain!!.single().toList() shouldBe listOf<Byte>(0x30, 0x03, 0x02, 0x01, 0x01)
         }
         "fails when the chain is parsed" {
-            shouldThrow<SerializationException> { key.certificateChain!!.parsed }
+            shouldThrow<SerializationException> { CertificateChain(key.certificateChain!!) }
         }
         "re-encodes to the same x5c" {
             joseCompliantSerializer.decodeFromString(

@@ -288,8 +288,8 @@ What you can expect, by operation:
 * **Nested values** that a provider recognises but cannot decode do not fail the enclosing structure. A certificate
   extension, a name or an attribute like that decodes to its `Unknown` variant, and only reading its typed meaning
   throws the provider's failure.
-* **Certificate chains** in JOSE `x5c`, attestations and COSE `x5chain` are kept as bytes. A malformed certificate
-  throws when you read `CertificateChainBytes.parsed`, not while decoding the message.
+* **Certificate chains** in JOSE `x5c`, attestations and COSE `x5chain` are kept as DER bytes. A malformed
+  certificate throws when you parse the chain with `CertificateChain(…)`, not while decoding the message.
 * **Verification** throws `InvalidSignature` for a signature that does not match, including a signature value that
   cannot be parsed. A missing verifier throws `UnsupportedCryptoException`.
 * **Provider lookups** that no provider answers throw `UnsupportedCryptoException`, with every provider's failure

@@ -476,9 +476,9 @@ A few parameters deserve a closer look.
 ### x5chain
 
 `x5chain` carries an ordered list of DER-encoded X.509 certificates, typically the signer's certificate and its
-issuers. The header holds them as a `CertificateChainBytes`: decoding keeps the bytes, and `parsed` parses the
-certificates when you first ask for them. So a malformed certificate does not stop you from decoding the message,
-and you pay for parsing only when you need the chain.
+issuers. The header holds them as DER bytes, and `CertificateChain(chain)` parses them when you need them. So a
+malformed certificate does not stop you from decoding the message, and you pay for parsing only when you need the
+chain.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/cosef/CoseHeaders.kt:cose-header-x5chain-model"

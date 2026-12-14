@@ -2,7 +2,6 @@
 
 package at.asitplus.signum.indispensable.cosef
 
-import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.cbor.CborLabel
 
@@ -53,10 +52,10 @@ interface CoseHeader {
     /**
      * `x5chain`: DER-encoded X.509 certificates, end-entity certificate first (RFC 9360, Section 2). Serialize it with
      * [X5ChainSerializer], which writes a single certificate as a byte string. Decoding keeps the certificates as
-     * bytes; [CertificateChainBytes.parsed] parses them.
+     * bytes; [at.asitplus.signum.indispensable.pki.CertificateChain] parses them.
      */
     @CborLabel(Labels.CERTIFICATE_CHAIN)
-    val certificateChain: CertificateChainBytes? get() = null
+    val certificateChain: List<ByteArray>? get() = null
 
     /** `typ`: the type of the complete COSE object, as opposed to the payload's [contentType] (RFC 9596, Section 2). */
     @CborLabel(Labels.TYPE)

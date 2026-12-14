@@ -10,7 +10,6 @@ import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.josef.*
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
-import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import at.asitplus.signum.indispensable.sign.*
 import at.asitplus.signum.indispensable.symmetric.*
 import at.asitplus.signum.supreme.installSupreme
@@ -31,7 +30,7 @@ private data class JoseHeader(
 ) : JwsHeader {
     @Transient override val type: String? = null
     @Transient override val contentType: String? = null
-    @Transient override val certificateChain: CertificateChainBytes? = null
+    @Transient override val certificateChain: List<ByteArray>? = null
     @Transient override val jsonWebKey: JsonWebKey? = null
     @Transient override val jsonWebKeySetUrl: String? = null
     @Transient override val certificateUrl: String? = null

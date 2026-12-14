@@ -8,7 +8,6 @@ import at.asitplus.signum.indispensable.josef.JwsCompact
 import at.asitplus.signum.indispensable.josef.JwsHeader
 import at.asitplus.signum.indispensable.josef.jwkId
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
-import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
 import at.asitplus.signum.indispensable.sign.SignatureInput
 import at.asitplus.signum.indispensable.sign.SignatureResult
@@ -33,7 +32,7 @@ internal data class TestHeader(
 ) : JwsHeader {
     @Transient override val type: String? = null
     @Transient override val contentType: String? = null
-    @Transient override val certificateChain: CertificateChainBytes? = null
+    @Transient override val certificateChain: List<ByteArray>? = null
     @Transient override val jsonWebKeySetUrl: String? = null
     @Transient override val certificateUrl: String? = null
     @Transient override val certificateSha1Thumbprint: ByteArray? = null

@@ -1,6 +1,5 @@
 package at.asitplus.signum.examples.cosef
 
-import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.indispensable.ECCurve
@@ -63,7 +62,7 @@ private suspend fun signedCwt(): SignedCwt {
         algorithm = signer.signatureAlgorithm.toCoseAlgorithm(),
         type = "application/example+cwt",
         cwtClaims = claims,
-        certificateChain = CertificateChainBytes(listOf(certificate)),
+        certificateChain = listOf(certificate),
     )
     return SignedCwt(signer, certificate, claims, protectedHeader, CoseSigner(signer).sign1(header = protectedHeader, payload = cwtReading))
 }
@@ -110,7 +109,7 @@ val CwtSign1Example by matrixSuite(matrixConfig { execution = ExecutionMode.Sequ
             /* (2)! */ algorithm = signer.signatureAlgorithm.toCoseAlgorithm(),
                 type = "application/example+cwt",
             /* (3)! */ cwtClaims = claims,
-            /* (4)! */ certificateChain = CertificateChainBytes(listOf(certificate)),
+            /* (4)! */ certificateChain = listOf(certificate),
             )
             val reading = SensorReading(sensor = "sensor-42", celsius = 21)
 
@@ -129,12 +128,12 @@ val CwtSign1Example by matrixSuite(matrixConfig { execution = ExecutionMode.Sequ
             val receivedClaims = received.header.cwtClaims
             val expiration = receivedClaims.expiration
         /* (5)! */ val stillValid = expiration != null && now < expiration
-        /* (6)! */ val chain: CertificateChainBytes? = received.header.certificateChain
+        /* (6)! */ val chain: List<ByteArray>? = received.header.certificateChain
             val receivedReading: SensorReading? = received.payload
             // --8<-- [end:cose-cwt-verify]
             stillValid shouldBe true
             receivedReading shouldBe reading
-            chain.shouldNotBeNull().encoded.single() shouldBe certificate
+            chain.shouldNotBeNull().single() shouldBe certificate
         }
         "carries the claims in its protected header" {
             val cwt = signedCwt()
@@ -142,7 +141,7 @@ val CwtSign1Example by matrixSuite(matrixConfig { execution = ExecutionMode.Sequ
         }
         "carries the certificate chain in its protected header" {
             val cwt = signedCwt()
-            cwt.signed.header.certificateChain.shouldNotBeNull().encoded.single() shouldBe cwt.certificate
+            cwt.signed.header.certificateChain.shouldNotBeNull().single() shouldBe cwt.certificate
         }
         "decodes the claims" {
             signedCwt().received.header.cwtClaims.subject shouldBe "sensor-42"
@@ -219,7 +218,7 @@ val CwtSign1Example by matrixSuite(matrixConfig { execution = ExecutionMode.Sequ
         }
         "decodes the certificate chain" {
             val fixture = foreignCwt()
-            fixture.received.header.certificateChain.shouldNotBeNull().encoded.single() shouldBe fixture.certificate
+            fixture.received.header.certificateChain.shouldNotBeNull().single() shouldBe fixture.certificate
         }
         "was not signed over a re-encoding of its parsed header" {
             val fixture = foreignCwt()

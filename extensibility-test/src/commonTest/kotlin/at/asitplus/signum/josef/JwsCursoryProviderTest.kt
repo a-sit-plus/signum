@@ -15,7 +15,6 @@ import at.asitplus.signum.indispensable.cosef.coseBytes
 import at.asitplus.signum.indispensable.cosef.toCoseAlgorithm
 import at.asitplus.signum.indispensable.josef.*
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
-import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import at.asitplus.signum.indispensable.sign.Asn1SignatureAlgorithmProvider
 import at.asitplus.signum.indispensable.sign.InvalidSignature
 import at.asitplus.signum.indispensable.sign.SignatureVerifier
@@ -41,7 +40,7 @@ private data class CursoryJwsHeader(@SerialName("alg") override val algorithm: J
     @Transient override val keyId: String? = null
     @Transient override val type: String? = null
     @Transient override val contentType: String? = null
-    @Transient override val certificateChain: CertificateChainBytes? = null
+    @Transient override val certificateChain: List<ByteArray>? = null
     @Transient override val jsonWebKey: JsonWebKey? = null
     @Transient override val jsonWebKeySetUrl: String? = null
     @Transient override val certificateUrl: String? = null

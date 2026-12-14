@@ -15,7 +15,6 @@ import at.asitplus.signum.indispensable.josef.jwkId
 import at.asitplus.signum.indispensable.josef.mldsa.ML_DSA_65
 import at.asitplus.signum.indispensable.josef.mldsa.installJosefMlDsa
 import at.asitplus.signum.indispensable.josef.toJwsAlgorithm
-import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import at.asitplus.signum.indispensable.sign.InvalidSignature
 import at.asitplus.signum.indispensable.sign.SignatureVerifier
 import at.asitplus.signum.indispensable.sign.Signer
@@ -41,7 +40,7 @@ private data class AlgHeader(@SerialName("alg") override val algorithm: JwsAlgor
     @Transient override val keyId: String? = null
     @Transient override val type: String? = null
     @Transient override val contentType: String? = null
-    @Transient override val certificateChain: CertificateChainBytes? = null
+    @Transient override val certificateChain: List<ByteArray>? = null
     @Transient override val jsonWebKey: JsonWebKey? = null
     @Transient override val jsonWebKeySetUrl: String? = null
     @Transient override val certificateUrl: String? = null

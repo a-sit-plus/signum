@@ -56,7 +56,7 @@ val CoseHeaderSerializationTest by matrixSuite {
         """.trimIndent().split("\n").joinToString("") { it.split("#").first().replace(" ", "") }
 
         coseCompliantSerializer.decodeFromHexString<TestCoseHeader>(input).also {
-            it.certificateChain.shouldNotBeNull().size shouldBe 1
+            it.certificateChain.shouldNotBeNull().shouldHaveSize(1)
         }
     }
 
@@ -150,7 +150,7 @@ val CoseHeaderSerializationTest by matrixSuite {
         """.trimIndent().split("\n").joinToString("") { it.split("#").first().replace(" ", "") }
 
         coseCompliantSerializer.decodeFromHexString<TestCoseHeader>(input).also {
-            it.certificateChain.shouldNotBeNull().size shouldBe 2
+            it.certificateChain.shouldNotBeNull().shouldHaveSize(2)
         }
     }
 

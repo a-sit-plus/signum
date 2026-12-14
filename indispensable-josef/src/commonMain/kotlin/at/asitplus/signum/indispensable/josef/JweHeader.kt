@@ -1,11 +1,12 @@
 package at.asitplus.signum.indispensable.josef
 
+import at.asitplus.signum.internals.contentDeepEquals
+import at.asitplus.signum.internals.contentDeepHashCode
 import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.indispensable.io.ByteArrayBase64UrlSerializer
-import at.asitplus.signum.indispensable.io.CertificateChainBytesBase64Serializer
+import at.asitplus.signum.indispensable.io.EncodedCertificateChainBase64Serializer
 import at.asitplus.signum.indispensable.io.InstantLongSerializer
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
-import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
@@ -231,8 +232,8 @@ data class JweHeader(
      * See [JwsHeader.certificateChain]
      */
     @SerialName("x5c")
-    @Serializable(with = CertificateChainBytesBase64Serializer::class)
-    val certificateChain: CertificateChainBytes? = null,
+    @Serializable(with = EncodedCertificateChainBase64Serializer::class)
+    val certificateChain: List<ByteArray>? = null,
 
     /**
      * This parameter has the same meaning, syntax, and processing rules as
@@ -293,7 +294,7 @@ data class JweHeader(
         if (!initializationVector.contentEquals(other.initializationVector)) return false
         if (!authenticationTag.contentEquals(other.authenticationTag)) return false
         if (certificateUrl != other.certificateUrl) return false
-        if (certificateChain != other.certificateChain) return false
+        if (!certificateChain.contentDeepEquals(other.certificateChain)) return false
         if (!certificateSha1Thumbprint.contentEquals(other.certificateSha1Thumbprint)) return false
         if (!certificateSha256Thumbprint.contentEquals(other.certificateSha256Thumbprint)) return false
 
@@ -318,7 +319,7 @@ data class JweHeader(
         result = 31 * result + (initializationVector?.contentHashCode() ?: 0)
         result = 31 * result + (authenticationTag?.contentHashCode() ?: 0)
         result = 31 * result + (certificateUrl?.hashCode() ?: 0)
-        result = 31 * result + (certificateChain?.hashCode() ?: 0)
+        result = 31 * result + certificateChain.contentDeepHashCode()
         result = 31 * result + (certificateSha1Thumbprint?.contentHashCode() ?: 0)
         result = 31 * result + (certificateSha256Thumbprint?.contentHashCode() ?: 0)
         return result

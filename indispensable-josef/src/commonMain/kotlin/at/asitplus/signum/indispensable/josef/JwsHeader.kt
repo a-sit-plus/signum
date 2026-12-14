@@ -1,8 +1,7 @@
 package at.asitplus.signum.indispensable.josef
 
 import at.asitplus.signum.indispensable.io.ByteArrayBase64UrlSerializer
-import at.asitplus.signum.indispensable.io.CertificateChainBytesBase64Serializer
-import at.asitplus.signum.indispensable.pki.CertificateChainBytes
+import at.asitplus.signum.indispensable.io.EncodedCertificateChainBase64Serializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -34,11 +33,12 @@ interface JwsHeader {
 
     /**
      * "x5c": Base64-encoded DER certificate chain, signing certificate first; recipients must validate the chain.
-     * Decoding keeps the certificates as bytes; [CertificateChainBytes.parsed] parses them.
+     * Decoding keeps the certificates as DER bytes; [at.asitplus.signum.indispensable.pki.CertificateChain]
+     * parses them.
      */
     @SerialName(SerialNames.CERTIFICATE_CHAIN)
-    @Serializable(with = CertificateChainBytesBase64Serializer::class)
-    val certificateChain: CertificateChainBytes?
+    @Serializable(with = EncodedCertificateChainBase64Serializer::class)
+    val certificateChain: List<ByteArray>?
 
     /** "jwk": Public key corresponding to the signing key, encoded as a JWK. */
     @SerialName(SerialNames.JSON_WEB_KEY)

@@ -1,6 +1,5 @@
 package at.asitplus.signum.indispensable.cosef
 
-import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
@@ -210,11 +209,11 @@ val CoseDecodingTest by matrixSuite {
     "x5chain" - {
         "single byte string" {
             coseCompliantSerializer.decodeFromByteArray<TestCoseHeader>(hex("a1 1821 420102")).certificateChain!!
-                .encoded.map { it.toList() } shouldBe listOf(listOf<Byte>(1, 2))
+                .map { it.toList() } shouldBe listOf(listOf<Byte>(1, 2))
         }
         "array of byte strings" {
             coseCompliantSerializer.decodeFromByteArray<TestCoseHeader>(hex("a2 1821 82 420102 4103 04 4131")).run {
-                certificateChain!!.encoded.map { it.toList() } shouldBe listOf(listOf<Byte>(1, 2), listOf<Byte>(3))
+                certificateChain!!.map { it.toList() } shouldBe listOf(listOf<Byte>(1, 2), listOf<Byte>(3))
                 keyId shouldBe byteArrayOf(0x31)
             }
         }
@@ -233,18 +232,20 @@ val CoseDecodingTest by matrixSuite {
                 coseCompliantSerializer.decodeFromByteArray<TestCoseHeader>(hex("a1 1821 80"))
             }
         }
-        "an empty chain cannot be constructed, so it never reaches the encoder" {
-            shouldThrow<IllegalArgumentException> { CertificateChainBytes(emptyList<ByteArray>()) }
+        "an empty list fails to encode with an IllegalArgumentException" {
+            shouldThrow<IllegalArgumentException> {
+                coseCompliantSerializer.encodeToByteArray(TestCoseHeader(certificateChain = emptyList()))
+            }
         }
         "a plain Cbor still decodes a single byte string" {
             @OptIn(SignumInternals::class) structuredCose.cbor.decodeFromByteArray<TestCoseHeader>(hex("a2 1821 420102 04 4131")).run {
-                certificateChain!!.encoded.map { it.toList() } shouldBe listOf(listOf<Byte>(1, 2))
+                certificateChain!!.map { it.toList() } shouldBe listOf(listOf<Byte>(1, 2))
                 keyId shouldBe byteArrayOf(0x31)
             }
         }
         "a plain Cbor still decodes an array of byte strings" {
             @OptIn(SignumInternals::class) structuredCose.cbor.decodeFromByteArray<TestCoseHeader>(hex("a2 1821 82 420102 4103 04 4131")).run {
-                certificateChain!!.encoded.map { it.toList() } shouldBe listOf(listOf<Byte>(1, 2), listOf<Byte>(3))
+                certificateChain!!.map { it.toList() } shouldBe listOf(listOf<Byte>(1, 2), listOf<Byte>(3))
                 keyId shouldBe byteArrayOf(0x31)
             }
         }

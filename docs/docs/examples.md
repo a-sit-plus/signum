@@ -481,7 +481,7 @@ The header holds the algorithm, the type, the claims and the chain, all of them 
 2. Kotlin does not inherit annotations from interfaces, so every claim needs its key. `CwtClaimKeys` has the keys of the IANA-registered claims, grouped by specification, here RFC 8392.
 3. `CoseHeader.Labels` does the same for the header parameters that `CoseHeader` defines.
 4. `cwtClaims` is the CWT Claims header parameter of RFC 9597, narrowed to `SensorClaims`.
-5. `certificateChain` is the `x5chain` header: DER-encoded certificates in a `CertificateChainBytes`, written as RFC 9360 requires.
+5. `certificateChain` is the `x5chain` header: a list of DER-encoded certificates, written as RFC 9360 requires.
 
 The sensor signs and serializes:
 
@@ -507,7 +507,7 @@ The recipient parses the bytes, verifies the signature and inspects claims and c
 3. `publicKey` is the sensor's public key. Whether to trust it is the application's call.
 4. The signature input is built from the **received** protected-header bytes. Throws `InvalidSignature` if the signature does not match.
 5. As with JWT, a valid signature says nothing about time. Check `exp` yourself. `now` is the current time.
-6. _Signum_ hands you the certificates as bytes, and `chain?.parsed` parses them; whether to trust them is up to you. See the [validation interfaces](indispensable-pkix.md#validation-interfaces).
+6. _Signum_ hands you the certificates as DER bytes, and `CertificateChain(it)` parses them; whether to trust them is up to you. See the [validation interfaces](indispensable-pkix.md#validation-interfaces).
 
 Protected headers are signed as bytes, and another implementation may well encode the same header differently
 than _Signum_ would. CBOR leaves room for that. This is why _Signum_ keeps the received bytes:
