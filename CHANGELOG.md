@@ -440,6 +440,10 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
   (RFC 8949 Section 5.6), and an element with a `@CborLabel` no longer decodes from a text key with its serial name,
   which let an unprotected `"typ"` stand in for a protected `16`. Re-encoding many received `CborRaw` values takes
   linear instead of quadratic time
+* Base64url: received base64url must be canonical and unpadded (**breaking**). Compact JWS and JWE,
+  `ByteArrayBase64UrlSerializer` and `ByteArrayBase64UrlNoPaddingSerializer` (JWS JSON members, JWK and JOSE header
+  members, iOS attestations) reject the standard alphabet's `+` and `/`, padding, whitespace and nonzero trailing bits.
+  `JweEncrypted.deserialize` no longer strips such characters. Add `String.decodeBase64UrlStrict()`, which these use
 * JOSE and iOS attestation: headers, string payloads and `clientDataJSON` that are not valid UTF-8 fail to decode with
   `SerializationException` instead of decoding with U+FFFD replacement characters
 * iOS: AES-ECB and AES-CBC decryption checks PKCS #7 padding in constant time and rejects empty input with

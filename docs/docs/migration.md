@@ -1862,6 +1862,10 @@ encodings of EC keys no longer decode, and dedicated MAC keys must be at least 1
     * **COSE** rejects CBOR integers outside the range of the type that reads them (`Long`, `Int`, `Short`, `Byte`),
       and tagged values in a COSE_Key. Maps that hold a key twice fail to decode at any depth, and so does a text key
       that names a `@CborLabel` element by its serial name: such an element only answers to its integer label.
+    * **Base64url:** compact JWS and JWE, JWS JSON members, JWK and JOSE header members and iOS attestations
+      reject anything but canonical unpadded base64url: the standard alphabet's `+` and `/`, padding, whitespace and
+      nonzero trailing bits. 3.x read them, and `JweEncrypted.deserialize` silently dropped characters outside the
+      alphabet. `ByteArrayBase64UrlSerializer` rejects padding like `ByteArrayBase64UrlNoPaddingSerializer`.
     * **UTF-8:** JWS and JWE headers, string payloads and the `clientDataJSON` of iOS attestations that are not valid
       UTF-8 fail to decode. 3.x replaced the invalid bytes with U+FFFD.
     * **JOSE:** a JWS with `crit` fails to decode into a header model that drops `crit`, so serialize it in your

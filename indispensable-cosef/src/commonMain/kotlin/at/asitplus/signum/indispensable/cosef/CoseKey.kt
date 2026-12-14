@@ -14,7 +14,7 @@ import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.indispensable.sign.RsaAlgorithm
 import at.asitplus.signum.indispensable.symmetric.*
 import at.asitplus.signum.internals.sha256
-import io.matthewnelson.encoding.core.Decoder.Companion.decodeToByteArray
+import at.asitplus.signum.indispensable.io.decodeBase64UrlStrict
 import io.matthewnelson.encoding.core.Encoder.Companion.encodeToString
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -379,7 +379,7 @@ fun PublicKey.toCoseKey(
 private const val COSE_KID = "coseKid"
 /** The COSE key identifier (`kid`) of this key, kept as an additional property of the key. Setting it to `null` removes it. */
 var PublicKey.coseKid: ByteArray?
-    get() = additionalProperties[COSE_KID]?.decodeToByteArray(Base64UrlStrict)
+    get() = additionalProperties[COSE_KID]?.decodeBase64UrlStrict()
     set(value) {
         value?.also { additionalProperties[COSE_KID] = value.encodeToString(Base64UrlStrict) }
             ?: additionalProperties.remove(COSE_KID)
@@ -387,7 +387,7 @@ var PublicKey.coseKid: ByteArray?
 
 /** The COSE key identifier (`kid`) of this key, kept as an additional property of the key. Setting it to `null` removes it. */
 var SymmetricKey<*>.coseKid: ByteArray?
-    get() = additionalProperties[COSE_KID]?.decodeToByteArray(Base64UrlStrict)
+    get() = additionalProperties[COSE_KID]?.decodeBase64UrlStrict()
     set(value) {
         value?.also { additionalProperties[COSE_KID] = value.encodeToString(Base64UrlStrict) }
             ?: additionalProperties.remove(COSE_KID)
