@@ -164,7 +164,7 @@ val CoseProtectedHeaderVerificationTest by matrixSuite {
 
     "EUDIW status list CWT verifies" {
         val cose = CoseSign1<TestCoseHeader, ByteArray>(eudiwStatusListCwt)
-        val leaf = cose.header.certificateChain.shouldNotBeNull().first()
+        val leaf = cose.header.certificateChain.shouldNotBeNull().encoded.first()
         val publicKey = CertificateFactory.getInstance("X.509").generateCertificate(leaf.inputStream()).publicKey
 
         cose.header.algorithm shouldBe CoseAlgorithm.Signature.ES256

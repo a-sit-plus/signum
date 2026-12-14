@@ -11,11 +11,11 @@ import at.asitplus.signum.indispensable.requireBuiltIn
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
 import at.asitplus.signum.indispensable.io.ByteArrayBase64UrlSerializer
-import at.asitplus.signum.indispensable.io.CertificateChainBase64Serializer
+import at.asitplus.signum.indispensable.io.CertificateChainBytesBase64Serializer
 import at.asitplus.signum.indispensable.josef.io.JwsCertificateSerializer
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import at.asitplus.signum.internals.sha256
-import at.asitplus.signum.indispensable.pki.CertificateChain
+import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.indispensable.symmetric.*
 import io.matthewnelson.encoding.core.Encoder.Companion.encodeToString
@@ -153,8 +153,8 @@ data class JsonWebKey(
      * OPTIONAL.
      */
     @SerialName("x5c")
-    @Serializable(with = CertificateChainBase64Serializer::class)
-    val certificateChain: CertificateChain? = null,
+    @Serializable(with = CertificateChainBytesBase64Serializer::class)
+    val certificateChain: CertificateChainBytes? = null,
 
     /**
      * The "x5t" (X.509 certificate SHA-1 thumbprint) parameter is a

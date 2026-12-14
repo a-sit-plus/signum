@@ -163,7 +163,7 @@ val MlDsaAndroidDeviceTest by matrixSuite {
             "attest the ML-DSA key in the leaf certificate (the chain above it is EC)" {
                 withAttestedKey(set) { signer ->
                     signer.attestation.shouldBeInstanceOf<AndroidKeystoreAttestation>()
-                        .certificateChain.first().publicKey shouldBe signer.publicKey
+                        .certificateChain.parsed.first().publicKey shouldBe signer.publicKey
                 }
             }
             "sign verifiably with Signum" {

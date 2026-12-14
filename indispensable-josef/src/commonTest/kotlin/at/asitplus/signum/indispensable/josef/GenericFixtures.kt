@@ -1,7 +1,7 @@
 package at.asitplus.signum.indispensable.josef
 
 import at.asitplus.signum.indispensable.io.ByteArrayBase64UrlSerializer
-import at.asitplus.signum.indispensable.pki.CertificateChain
+import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -30,7 +30,7 @@ internal data class SigningHeader(
     override val crit: List<String>? = null,
 ) : JwsHeader {
     @Transient
-    override val certificateChain: CertificateChain? = null
+    override val certificateChain: CertificateChainBytes? = null
     @Transient
     override val jsonWebKeySetUrl: String? = null
     override fun equals(other: Any?): Boolean {

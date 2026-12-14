@@ -2,6 +2,7 @@
 
 package at.asitplus.signum.indispensable.cosef
 
+import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import at.asitplus.signum.indispensable.cosef.io.Base16Strict
 import io.matthewnelson.encoding.core.Encoder.Companion.encodeToString
 import kotlinx.serialization.SerialName
@@ -49,7 +50,7 @@ internal data class TestCoseHeader(
     @CborLabel(33)
     @SerialName("x5chain")
     @Serializable(with = X5ChainSerializer::class)
-    override val certificateChain: List<ByteArray>? = null,
+    override val certificateChain: CertificateChainBytes? = null,
 
     @CborLabel(16)
     @SerialName("typ")
@@ -77,7 +78,7 @@ internal data class TestCoseHeader(
                 keyId.contentEquals(other.keyId) &&
                 iv.contentEquals(other.iv) &&
                 partialIv.contentEquals(other.partialIv) &&
-                certificateChain.sameCertificates(other.certificateChain) &&
+                certificateChain == other.certificateChain &&
                 type == other.type &&
                 certificateHash == other.certificateHash &&
                 certificateUrl == other.certificateUrl &&
@@ -91,7 +92,7 @@ internal data class TestCoseHeader(
         result = 31 * result + (keyId?.contentHashCode() ?: 0)
         result = 31 * result + (iv?.contentHashCode() ?: 0)
         result = 31 * result + (partialIv?.contentHashCode() ?: 0)
-        result = 31 * result + (certificateChain?.sumOf { it.contentHashCode() } ?: 0)
+        result = 31 * result + (certificateChain?.hashCode() ?: 0)
         result = 31 * result + (type?.hashCode() ?: 0)
         result = 31 * result + (certificateHash?.hashCode() ?: 0)
         result = 31 * result + (certificateUrl?.hashCode() ?: 0)
@@ -106,15 +107,10 @@ internal data class TestCoseHeader(
             "keyId=${keyId?.encodeToString(Base16Strict)}, " +
             "iv=${iv?.encodeToString(Base16Strict)}, " +
             "partialIv=${partialIv?.encodeToString(Base16Strict)}, " +
-            "certificateChain=${certificateChain?.joinToString { it.encodeToString(Base16Strict) }}, " +
+            "certificateChain=${certificateChain?.encoded?.joinToString { it.encodeToString(Base16Strict) }}, " +
             "type=$type, " +
             "certificateHash=$certificateHash, " +
             "certificateUrl=$certificateUrl, " +
             "cwtClaims=$cwtClaims" +
             ")"
-}
-
-private fun List<ByteArray>?.sameCertificates(other: List<ByteArray>?): Boolean = when {
-    this == null || other == null -> this == null && other == null
-    else -> all { mine -> other.any { it.contentEquals(mine) } } && other.all { theirs -> any { it.contentEquals(theirs) } }
 }

@@ -7,7 +7,7 @@ import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.josef.*
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
-import at.asitplus.signum.indispensable.pki.CertificateChain
+import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import at.asitplus.signum.indispensable.sign.SignatureVerifier
 import at.asitplus.signum.indispensable.sign.Signer
 import at.asitplus.signum.indispensable.sign.verifierFor
@@ -36,7 +36,7 @@ data class AppHeader(
 ) : JwsHeader {
     /* (2)! */
     @Transient override val contentType: String? = null
-    @Transient override val certificateChain: CertificateChain? = null
+    @Transient override val certificateChain: CertificateChainBytes? = null
     @Transient override val jsonWebKey: JsonWebKey? = null
     @Transient override val jsonWebKeySetUrl: String? = null
     @Transient override val certificateUrl: String? = null

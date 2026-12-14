@@ -9,6 +9,7 @@ import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.iosEncoded
 import at.asitplus.signum.indispensable.misc.ANSIECPrefix
 import at.asitplus.signum.indispensable.pki.Certificate
+import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.indispensable.sign.RsaPublicKey
 import io.matthewnelson.encoding.base64.Base64
@@ -130,3 +131,20 @@ object CertificateChainBase64UrlSerializer :
 /** De-/serializes X509Certificate as collection of Base64-encoded Strings */
 object CertificateChainBase64Serializer :
     KSerializer<List<Certificate>> by ListSerializer(X509CertificateBase64Serializer)
+
+/** De-/serializes a [CertificateChainBytes] as an array of Base64Url-encoded DER certificates, without parsing them. */
+object CertificateChainBytesBase64UrlSerializer : TransformingSerializerTemplate<CertificateChainBytes, List<ByteArray>>(
+    parent = ListSerializer(ByteArrayBase64UrlSerializer),
+    encodeAs = { it.encoded },
+    decodeAs = { CertificateChainBytes(it) }
+)
+
+/**
+ * De-/serializes a [CertificateChainBytes] as an array of Base64-encoded DER certificates, as JOSE's `x5c` does,
+ * without parsing them.
+ */
+object CertificateChainBytesBase64Serializer : TransformingSerializerTemplate<CertificateChainBytes, List<ByteArray>>(
+    parent = ListSerializer(ByteArrayBase64Serializer),
+    encodeAs = { it.encoded },
+    decodeAs = { CertificateChainBytes(it) }
+)

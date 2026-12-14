@@ -2,10 +2,10 @@ package at.asitplus.signum.indispensable.josef
 
 import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.indispensable.io.ByteArrayBase64UrlSerializer
-import at.asitplus.signum.indispensable.io.CertificateChainBase64Serializer
+import at.asitplus.signum.indispensable.io.CertificateChainBytesBase64Serializer
 import at.asitplus.signum.indispensable.io.InstantLongSerializer
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
-import at.asitplus.signum.indispensable.pki.CertificateChain
+import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
@@ -231,8 +231,8 @@ data class JweHeader(
      * See [JwsHeader.certificateChain]
      */
     @SerialName("x5c")
-    @Serializable(with = CertificateChainBase64Serializer::class)
-    val certificateChain: CertificateChain? = null,
+    @Serializable(with = CertificateChainBytesBase64Serializer::class)
+    val certificateChain: CertificateChainBytes? = null,
 
     /**
      * This parameter has the same meaning, syntax, and processing rules as

@@ -5,7 +5,6 @@ import at.asitplus.signum.indispensable.AndroidKeystoreAttestation
 import at.asitplus.signum.indispensable.Attestation
 import at.asitplus.signum.indispensable.IosHomebrewAttestation
 import at.asitplus.signum.indispensable.SelfAttestation
-import at.asitplus.signum.indispensable.asn1
 
 /**
  * The DER the ASN.1 viewer can show for [attestation], concatenated:
@@ -18,8 +17,8 @@ import at.asitplus.signum.indispensable.asn1
  * Null if there is nothing ASN.1 to show.
  */
 fun attestationDer(attestation: Attestation): ByteArray? = when (attestation) {
-    is AndroidKeystoreAttestation -> attestation.certificateChain.map { it.asn1.toDer() }.reduce(ByteArray::plus)
-    is SelfAttestation -> attestation.certificate.asn1.toDer()
+    is AndroidKeystoreAttestation -> attestation.certificateChain.encoded.reduce(ByteArray::plus)
+    is SelfAttestation -> attestation.encodedCertificate
     is IosHomebrewAttestation -> catchingUnwrapped { appAttestDer(attestation.attestation) }.getOrNull()
 }
 

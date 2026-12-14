@@ -1,5 +1,6 @@
 package at.asitplus.signum.examples.cosef
 
+import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
 import at.asitplus.signum.indispensable.cosef.CoseCertificateHash
 import at.asitplus.signum.indispensable.cosef.CoseHeader
@@ -43,7 +44,7 @@ data class CertificateHeader(
     @CborLabel(1) override val algorithm: CoseAlgorithm,
     @CborLabel(33)
 /* (1)! */ @Serializable(with = X5ChainSerializer::class)
-    override val certificateChain: List<ByteArray>? = null,
+    override val certificateChain: CertificateChainBytes? = null,
 /* (2)! */ @CborLabel(34) override val certificateHash: CoseCertificateHash? = null,
 ) : CoseHeader
 // --8<-- [end:cose-header-x5chain-model]
@@ -75,7 +76,7 @@ data class CriticalHeader(
     /* (4)! */ @CborLabel(CoseHeader.Labels.CWT_CLAIMS) override val cwtClaims: SensorClaims,
         @CborLabel(CoseHeader.Labels.CERTIFICATE_CHAIN)
     /* (5)! */ @Serializable(with = X5ChainSerializer::class)
-        override val certificateChain: List<ByteArray>? = null,
+        override val certificateChain: CertificateChainBytes? = null,
     ) : CoseHeader
 // --8<-- [end:cose-cwt-header]
 

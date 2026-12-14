@@ -30,7 +30,7 @@ import at.asitplus.signum.indispensable.josef.installJosef
 import at.asitplus.signum.indispensable.josef.io.JwtAudienceSerializer
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import at.asitplus.signum.indispensable.josef.jsonWebKey
-import at.asitplus.signum.indispensable.pki.CertificateChain
+import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import at.asitplus.signum.indispensable.sign.InvalidSignature
 import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
 import at.asitplus.signum.indispensable.sign.SignatureInput
@@ -176,7 +176,7 @@ data class IdTokenHeader(
     @SerialName("typ") override val type: String? = null,
 ) : JwsHeader {
     @Transient override val contentType: String? = null
-    @Transient override val certificateChain: CertificateChain? = null
+    @Transient override val certificateChain: CertificateChainBytes? = null
     @Transient override val jsonWebKey: JsonWebKey? = null
     @Transient override val jsonWebKeySetUrl: String? = null
     @Transient override val certificateUrl: String? = null

@@ -261,7 +261,7 @@ val AndroidKeyStoreExamples by matrixSuite(matrixConfig { execution = ExecutionM
             withAlias("docs-attest") { alias ->
                 val signer = createAttestedKey(alias)
                 signer.attestation.shouldBeInstanceOf<AndroidKeystoreAttestation>()
-                    .certificateChain.leaf.publicKey shouldBe signer.publicKey
+                    .certificateChain.parsed.leaf.publicKey shouldBe signer.publicKey
             }
         }
     }

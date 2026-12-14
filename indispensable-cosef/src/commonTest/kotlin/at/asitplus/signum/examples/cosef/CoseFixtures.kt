@@ -1,5 +1,6 @@
 package at.asitplus.signum.examples.cosef
 
+import at.asitplus.signum.indispensable.pki.CertificateChainBytes
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.cosef.toCoseAlgorithm
 import at.asitplus.signum.indispensable.cosef.coseBytes
@@ -69,7 +70,7 @@ private data class CwtClaimsOnly(@CborLabel(15) override val cwtClaims: SensorCl
 
 @Serializable
 private data class CertificateChainOnly(
-    @CborLabel(33) @Serializable(with = X5ChainSerializer::class) override val certificateChain: List<ByteArray>,
+    @CborLabel(33) @Serializable(with = X5ChainSerializer::class) override val certificateChain: CertificateChainBytes,
 ) : CoseHeader
 
 /** The entry bytes (label and value, without the map head) of a single-entry header. */
@@ -78,7 +79,7 @@ private fun <H : CoseHeader> headerEntry(serializer: KSerializer<H>, header: H):
 
 internal fun cwtClaimsEntry(claims: SensorClaims) = headerEntry(CwtClaimsOnly.serializer(), CwtClaimsOnly(claims))
 internal fun certificateChainEntry(chain: List<ByteArray>) =
-    headerEntry(CertificateChainOnly.serializer(), CertificateChainOnly(chain))
+    headerEntry(CertificateChainOnly.serializer(), CertificateChainOnly(CertificateChainBytes(chain)))
 
 /**
  * Test scaffolding simulating a foreign COSE implementation: the protected header entries (the algorithm, `typ` and

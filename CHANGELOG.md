@@ -415,12 +415,21 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
   `outputLength` long
 * Unknown values (`CertificateExtension.Unknown` and friends) build their lookup failure only when it is accessed, so
   they no longer retain every provider's exception
+    * `decodeWith` and `asn1DecodersWith` hand the unknown-value constructor the lookup failure as a function,
+      `() -> UnsupportedCryptoException` (**breaking** for representation providers that build unknown values)
 * Verification: a JCA `SignatureException` and a signature value of a certificate or CSR that cannot be parsed are
   reported as `InvalidSignature`
 * `Signer.sign(TbsCertificate)` and `Signer.sign(TbsCertificationRequest)` throw `IllegalArgumentException` instead of
   `Asn1StructuralException` for a mismatched algorithm, curve or key (**breaking**)
 * iOS: a cancelled or failed unlock during key agreement and `trySetupUninterruptedSigning` throws `UnlockFailed`, as
   signing already did
+* Certificate chains in JOSE `x5c` (`JwsHeader`, `JweHeader`, `JsonWebKey`), in `AndroidKeystoreAttestation` and in
+  COSE `x5chain` (`CoseHeader.certificateChain`) are now `CertificateChainBytes`: decoding keeps the DER bytes, and
+  `parsed` parses the certificates on first access. Equality compares the bytes (**breaking**)
+    * Add `CertificateChainBytesBase64Serializer` and `CertificateChainBytesBase64UrlSerializer`
+    * `X5ChainSerializer` is a `KSerializer<CertificateChainBytes>` (**breaking**)
+    * `SelfAttestation` keeps its certificate as bytes and parses `certificate` on first access; it is no longer a data
+      class (**breaking**). Add `SelfAttestation.encodedCertificate`
 * scrypt: reject parameters whose `128 * blockSize * parallelization` or `128 * blockSize * cost` overflows an `Int`,
   instead of silently deriving a weaker key
 * Keep secrets out of `toString()`: `RsaPrivateKey.Parameters`, `RsaPrivateKey.PrimeInfo`, `CoseKeyParams.SymmKeyParams`
