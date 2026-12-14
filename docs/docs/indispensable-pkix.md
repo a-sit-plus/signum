@@ -190,6 +190,35 @@ the typed value.
     A full example, including byte-exact re-encoding of the foreign chain, can be found at
     [Working with Someone Else's PKI](examples.md#working-with-someone-elses-pki).
 
+## How Strict Decoding Is
+
+Postel's Maxim haunts us all. Be liberal in what you accept, it says, and certificate parsers that listened too
+closely have paid for it. We are strict by default and relax a check only where real certificates forced us to, and we may relax
+more when relevant real-world data does not parse. So here is where the line runs, for anyone who bases
+authorization decisions on decoded certificates.
+
+None of these ever becomes a typed value. Either the structure fails to decode, or the value decodes to an _unknown_
+one:
+
+* a certificate, or a CSR extension request, that carries the same extension OID twice;
+* an `iPAddress` in a subject or issuer alternative name that is not a plain IPv4 or IPv6 address. Address ranges
+  belong in name constraints only;
+* a key usage BIT STRING that is not canonical DER;
+* DNS names longer than 2048 characters, or with labels longer than 255;
+* RSA public keys with an even modulus or exponent, or an exponent below 3.
+
+_Signum_ accepts, and leaves to you:
+
+* **A known value with a broken payload.** It decodes to an _unknown_ value instead of failing the certificate (see
+  [above](#unknown-vs-malformed-values)). So a typed accessor that returns `null`, such as
+  `TbsCertificate.subjectAlternativeNames`, can mean "present, but uninterpretable". Look at the extensions themselves
+  when the difference matters.
+* **Control characters in names.** `RFC822Name`, `UriName` and the `SmtpUtf8Mailbox` other name keep whatever text
+  the certificate holds, and their `toString()` renders it unescaped. Only `Name.toString()` escapes, as RFC 4514
+  requires. Sanitize before you log or display.
+* **Everything a validator checks.** Decoding verifies no signature and checks no validity period, constraint or
+  revocation status. That is what the [validation interfaces](#validation-interfaces) are for.
+
 ## Trust Anchors and Trust Stores
 
 A `TrustAnchor` is either a `TrustAnchor.Certificate` or a `TrustAnchor.PublicKey` together with a name.

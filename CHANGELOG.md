@@ -430,6 +430,10 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * `X5ChainSerializer` is a `KSerializer<CertificateChainBytes>` (**breaking**)
     * `SelfAttestation` keeps its certificate as bytes and parses `certificate` on first access; it is no longer a data
       class (**breaking**). Add `SelfAttestation.encodedCertificate`
+* Manual: document what decoding and verification throw ("Failures"), what decoding guarantees for untrusted input and
+  what is left to the application ("Decoding Untrusted Input"), where PKIX decoding is strict and where it is lenient,
+  that registered providers are trusted code, that JOSE decodes base64url leniently, and that HPKE contexts are not
+  thread-safe. `coseCompliantSerializer` states its protection against CBOR bombs as a contract
 * scrypt: reject parameters whose `128 * blockSize * parallelization` or `128 * blockSize * cost` overflows an `Int`,
   instead of silently deriving a weaker key
 * Keep secrets out of `toString()`: `RsaPrivateKey.Parameters`, `RsaPrivateKey.PrimeInfo`, `CoseKeyParams.SymmKeyParams`

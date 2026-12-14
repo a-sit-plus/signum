@@ -48,6 +48,7 @@ only appear in that platform's source set, even though the call reads the same a
 
 !!! warning "Failures throw, cancellations don't"
     Operations return their result directly and throw on failure. Signing is the exception: it returns a `SignatureResult`, because a user cancelling an unlock prompt is an expected outcome, not an error.
+    [Failures](indispensable.md#failures) lists what decoding and verification throw.
 
 ### Semantic Types and Representations
 
@@ -817,6 +818,11 @@ encapsulated key:
 Besides base mode, the authenticated (`SetupAuthS`/`SetupAuthR`), pre-shared key (`SetupPSKS`/`SetupPSKR`) and
 authenticated pre-shared key modes (`SetupAuthPSKS`/`SetupAuthPSKR`) are available, along with one-shot variants.
 RFC 9180 and the [API documentation](dokka/supreme/index.html) have the details. A PSK must be at least 32 bytes long.
+
+!!! warning "An HPKE context is not thread-safe"
+    A context counts its messages, and the count picks the nonce. Two `Seal` or `Open` calls running at once on one
+    context can reuse a nonce, which breaks AES-GCM and ChaCha20-Poly1305. **Use a context from one coroutine at a
+    time.** The same goes for every stateful object in _Signum_, unless its documentation says otherwise.
 
 !!! note
     HPKE is the vetted construction for public-key encryption of messages. Prefer it over assembling key agreement, a KDF and an AEAD yourself.

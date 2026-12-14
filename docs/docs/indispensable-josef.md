@@ -76,6 +76,16 @@ reconstruct an incoming signing input. Three layers divide the work:
 | Typed/domain | Decode payloads, custom headers, and signatures while retaining the wire object | `JwsTyped<J, H, P>`, `JwsCompact<H, P>`, `JwsFlattened<H, P>`, `JwsGeneral<H, P>` |
 | Effective header | Combine modelled header values and retain their protection status | `JwsHeaderWrapped<H>` with `H : JwsHeader` |
 
+!!! warning "Same bytes, different text"
+    We keep the decoded bytes, not the base64url text they arrived in. And, in Postel's spirit, we decode that text
+    leniently: the standard alphabet's `+` and `/` pass, and so do stray bits in the last
+    character. So two different strings can decode to the same header, payload and signature, and `toString()`
+    returns our canonical encoding, not the text you received.
+
+    The signature still covers exactly the bytes you see. But **do not key a replay cache or a deduplication store on
+    the received string.** Key it on the decoded bytes instead, for example a digest of the signing input and the
+    signature.
+
 `JwsTyped<J, H, P>` holds on to the wire object as `raw` and decodes its payload, headers and signatures.
 Compact and flattened views expose `header` and `signature`, general views the ordered `headers` and `signatures`.
 Store or forward `raw`. `JwsTypedSerializerTemplate` creates a serializer for each concrete JWS form: it writes the

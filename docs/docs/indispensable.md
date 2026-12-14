@@ -270,6 +270,63 @@ Points on the built-in curves come with arithmetic, normalization and conversion
 3. Scalar multiplication works from either side of the operator.
 4. Rebuilds a point from its uncompressed coordinates.
 
+## Failures
+
+_Signum_ throws on failure and returns plain values on success. There is no result wrapper to unpack. Where you expect
+a failure and want to handle it as a value, wrap the call in KmmResult's `catching { }` or `catchingUnwrapped { }`.
+Both rethrow cancellation and fatal errors, which the standard library's `runCatching` swallows
+([No More KmmResult](migration.md#no-more-kmmresult) in the migration guide explains why).
+
+What you can expect, by operation:
+
+* **Decoding ASN.1** (`fromAsn1`, DER, TLV and PEM) throws a `SerializationException` or awesn1's `Asn1Exception` for
+  input that is malformed or does not fit the type. Which of the two you get depends on where decoding stops, so
+  handle both. Input that is well-formed but names something no installed provider supports, such as an unknown curve,
+  throws `UnsupportedCryptoException`.
+* **Decoding JOSE and COSE** throws a `SerializationException`, or `UnsupportedCryptoException` for an algorithm or
+  key type that no provider supports.
+* **Nested values** that a provider recognises but cannot decode do not fail the enclosing structure. A certificate
+  extension, a name or an attribute like that decodes to its `Unknown` variant, and only reading its typed meaning
+  throws the provider's failure.
+* **Certificate chains** in JOSE `x5c`, attestations and COSE `x5chain` are kept as bytes. A malformed certificate
+  throws when you read `CertificateChainBytes.parsed`, not while decoding the message.
+* **Verification** throws `InvalidSignature` for a signature that does not match, including a signature value that
+  cannot be parsed. A missing verifier throws `UnsupportedCryptoException`.
+* **Provider lookups** that no provider answers throw `UnsupportedCryptoException`, with every provider's failure
+  attached as a suppressed exception.
+
+!!! warning "Diagnostics are not log-safe"
+    Exception messages and `toString()` are written for developers, not for logs. They may echo received text
+    unescaped, including control characters from certificate names. Only `Name.toString()` escapes, as RFC 4514
+    requires.
+
+    We keep secrets out of them on a best-effort basis: private keys, symmetric keys and secret JWK and COSE_Key
+    members render redacted. That is not a guarantee. Sanitize what you log.
+
+## Decoding Untrusted Input
+
+_Signum_ decodes what you hand it. Decoding checks structure, not trust: it verifies no signature, validates no chain
+and applies no policy. Its cost grows linearly with the input, so **capping the size of untrusted input is your job**,
+and it is the most effective protection you have.
+
+* **ASN.1** limits come from awesn1: `maxInputLength` caps the input, `maxNestingDepth` the nesting. The defaults are
+  generous (the input cap is the platform's array limit), so select tighter ones with `Signum.setDer` at startup, as
+  [DER Templates](extensibility.md#der-templates) describes. The [awesn1 manual](https://a-sit-plus.github.io/awesn1/)
+  explains the limits.
+* **Dense DER costs memory.** A decoded structure takes many times its wire size on the heap, because every element
+  becomes an object. A cap in front of each decoding call helps more than the global limit: a public key or a
+  signature needs a few kilobytes, a certificate rarely more than tens of kilobytes. 50 KB before decoding a public
+  key is plenty.
+* **JSON** has no size limit beyond what you apply, only kotlinx.serialization's nesting limit.
+* **CBOR** decoded through `coseCompliantSerializer` is scanned before it is decoded: a declared length that exceeds
+  the input and nesting deeper than 256 levels fail early. Cap the input size all the same.
+
+!!! warning "A decoded key establishes no trust"
+    A key decoded from received bytes (SPKI, JWK, COSE_Key, did:key, a certificate in `x5c`) is only as trustworthy as
+    whatever binds it to an identity. _Signum_ rejects keys that are structurally broken, such as RSA keys with an even
+    modulus or exponent, but a well-formed key from an attacker is still the attacker's key. Validate the binding, for
+    example the certificate chain, before you rely on it.
+
 ##  Conversion from/to Platform Types
 
 There is a world outside _Signum_, and it speaks JCA and Security framework. These conversions let you talk to it:

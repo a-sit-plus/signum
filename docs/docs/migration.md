@@ -285,7 +285,7 @@ in `at.asitplus.signum.indispensable.sign`. Here are the most common renames sid
     | `ECPoint` sealed class and its nested point classes | `ShortWeierstrassCurve.Point`. `ECPoint` itself is removed | Breaks |
     | `ECPoint` arithmetic receivers | Same operations on `ShortWeierstrassCurve.Point` | Breaks |
     | `AsymmetricEncryptionAlgorithm` and encryption `RSAPadding` | Same names. Provider-defined algorithms can implement `AsymmetricEncryptionAlgorithm`, and encryption `RSAPadding.entries`, a closed set, returns a `Set` | Compiles |
-    | Attestation certificate chains and public keys using the old types | `Certificate` and `PublicKey`. The iOS client data uses a custom versioned serializer | Breaks |
+    | Attestation certificate chains and public keys using the old types | `Certificate` and `PublicKey`. The iOS client data uses a custom versioned serializer. `AndroidKeystoreAttestation.certificateChain` is a `CertificateChainBytes` (in `at.asitplus.signum.indispensable.pki`): read the certificates from `parsed`, the DER bytes from `encoded`. The constructor still takes a list of certificates. `SelfAttestation` parses `certificate` on first access and is no longer a data class, so `copy` and `component1` are gone; `encodedCertificate` returns the DER bytes | Breaks |
     | `CryptoException` | `UnsupportedCryptoException` and `CryptoOperationFailed`, with standard exception superclasses | Breaks |
     | `KnownOIDs` in the old ASN.1 module | `at.asitplus.awesn1.KnownOIDs` | Breaks. Update the import |
     | Signing providers and their signers in `…supreme.os` | Same names and package, with unwrapped results. Android and iOS configuration types moved to `at.asitplus.signum.dsl` | Breaks. Remove `getOrThrow()`, import the DSL accessors and update the configuration imports; see [Platform Key Stores](#platform-key-stores) |
@@ -1280,6 +1280,7 @@ In short:
     | `JwsTyped<J, P>` wrapped a `JWS` and its payload, created with `jws.typed<P>()`. `JwsCompactTyped<P>`, `JwsFlattenedTyped<P>` and `JwsGeneralTyped<P>` were typealiases. | `JwsTyped<J, H, P>` is the sealed base of the typed views. Call `raw.typed<H, P>()` on a wire form. Typed views are created by parsing or signing only: their constructors and `copy()` are internal. |
     | `JwsHeader` was a data class with a fixed set of members, including `notBefore`, `issuedAt`, `expiration`, attestation members, `vcTypeMetadata` and `clientId`. | `JwsHeader` is an interface with the registered header parameters, including the new `crit`. Implement it with a serializable class. |
     | `JwsHeader.Part`, `JwsHeader.fromParts(…)` and `toPart()` split a header into protected and unprotected members. | `JwsHeaderWrapped<H>` combines a typed header with its protected and unprotected JSON members. |
+    | `JwsHeader.certificateChain`, `JweHeader.certificateChain` and `JsonWebKey.certificateChain` (`x5c`) were lists of certificates, parsed while decoding. | **Breaks.** They are `CertificateChainBytes?` (in `at.asitplus.signum.indispensable.pki`). Decoding keeps the DER bytes, `parsed` parses the certificates on first access, and `encoded` returns the bytes. Build one with `CertificateChainBytes(listOf(certificate))`. A header model of your own annotates `x5c` with `CertificateChainBytesBase64Serializer` (in `at.asitplus.signum.indispensable.io`). |
     | `JwsHeader.publicKey`, `keyAttestationParsed` and `verifierAttestationParsed` decoded embedded values. `publicKey` tried the `jwk`, then a `did:key` in `kid`, then the leaf of `x5c`. | Removed. Resolve the key yourself, for example with `header.jsonWebKey?.toPublicKey()`, `PublicKey.fromDid(keyId)` or `header.certificateChain?.leaf?.publicKey`. |
     | `SignatureElement` exposed `jwsHeader` and `signature`, and its `unprotectedHeader` was a `JwsHeader.Part?`. | `SignatureElement.unprotectedHeader` is a `JsonObject?`. Decode headers and signatures through `JwsGeneral<H, P>`. |
     | `JwsTyped(protectedHeader, payload, signer)` and `JwsCompact(protectedHeader, payload, signer)` signed with a `suspend (ByteArray) -> ByteArray` function. | `JwsSigner(signers).signCompact(protectedHeader, payload)` signs with Signum `Signer`s. |
@@ -1516,7 +1517,7 @@ decoding.
     | `CoseHeader.kid` | Renamed to `keyId`, after `JwsHeader`. Reading `header.kid` **compiles** through a **deprecated alias**, an extension property. A header model overrides `keyId`, the only key ID signing reads. |
     | `CoseHeader` had no label constants. | `CoseHeader.Labels` holds the labels of the header parameters `CoseHeader` defines, such as `CoseHeader.Labels.KEY_ID`. |
     | `CoseHeader.contentType` was a `String?`. | `contentType` is a `CoseContentType?`: either a `MediaType` or a CoAP `ContentFormat`. |
-    | `CoseHeader.certificateChain` was handled by `CoseHeaderSerializer`. | Annotate the property with `X5ChainSerializer`. |
+    | `CoseHeader.certificateChain` was a `List<ByteArray>?`, handled by `CoseHeaderSerializer`. | **Breaks.** It is a `CertificateChainBytes?` (in `at.asitplus.signum.indispensable.pki`), as JOSE's `x5c` is. Annotate the property with `X5ChainSerializer`. `encoded` returns the DER bytes, `parsed` the certificates. Wrap a list of DER bytes with `CertificateChainBytes(list)`. |
     | `deserialize(…)` of `CoseHeader`, `CoseInput`, `CoseBytes`, `CoseKey` and `CborWebToken` returned a `KmmResult`. | Decoding returns the value and throws on failure. The `serialize()` and `deserialize()` functions of `CoseKey`, already deprecated in 3.x, remain deprecated: use `coseCompliantSerializer`. |
     | `CborWebToken`, with its `serialize()` and `deserialize()`, already deprecated in 3.x. `CborWebToken.audience` was a `String?`. | **Breaks.** Removed. Implement `CwtClaims` in your own claims class; `CwtClaimKeys` has the keys of the registered claims. `CwtClaims.audience` is a `List<String>?`: annotate it with `at.asitplus.signum.indispensable.cosef.CwtAudienceSerializer`, which reads both RFC 8392 forms of `aud`. See [CWT Claims](#cwt-claims). |
     | `CryptoPublicKey.toCoseKey(algorithm, keyId)`, `SymmetricKey.toCoseKey(…)`, `CoseKey.toCryptoPublicKey()`, `CoseKey.fromDid(…)` and `CoseKey.fromCoordinates(…)` returned `KmmResult`s. | `PublicKey.coseKey`, `SymmetricKey.toCoseKey(…)`, `CoseKey.toPublicKey()`, `CoseKey.fromDid(…)` and `CoseKey.fromCoordinates(…)` return the value and throw on failure. `PublicKey.toCoseKey(algorithm, keyId)` is a deprecated alias for `coseKey.copy(algorithm = algorithm ?: coseKey.algorithm, keyId = keyId)`, which keeps an existing `alg` when `algorithm` is `null`. Only the alias throws `IllegalArgumentException` for an algorithm that does not fit the key: `copy` checks nothing. A key decoded from a COSE_Key retains it, so for such a key the alias returns the received COSE_Key with `kid` and `alg` replaced. See [COSE Keys](#cose-keys). |
@@ -1819,6 +1820,47 @@ item itself alone.
 <!-- migration:jc:end -->
 
 <!-- migration:core:start -->
+
+## Stricter Checks
+
+Signum 4 checks keys and input more strictly than 3.x did. Most of it surfaces at runtime, so a clean build does not
+tell you that you are done. The changes most projects meet: private key material needs an opt-in, old did:key
+encodings of EC keys no longer decode, and dedicated MAC keys must be at least 128 bits long.
+
+**Breaks:** reading private or secret key material requires `@OptIn(SecretExposure::class)` (from
+`at.asitplus.signum.indispensable`), and handing out unauthenticated or legacy primitives requires
+`@OptIn(HazardousMaterials::class)` (from `at.asitplus.signum`):
+
+* `SecretExposure`: `PrivateKey.asn1`, `RsaPrivateKey.asn1`, `EcdsaPrivateKey.asn1`, the raw components of RSA and EC
+  private keys (`privateKey`, `privateKeyBytes`, `prime1`, …), `MlDsaPrivateKey.seed` and `expandedKey`,
+  `MlDsaPrivateKeyChoice.of`, `jsonWebKeyBytes`, and `toJsonWebKey` / `toCoseKey` on a `SymmetricKey`. Decoding needs
+  no opt-in.
+* `HazardousMaterials`: `innerCipher` of the encrypt-then-MAC algorithms, `RSAPadding.entries` and
+  `RSAPadding.fromString`.
+
+!!! warning "Compiles, but rejects what 3.x accepted"
+    These changes compile unchanged and throw at runtime for input or parameters that 3.x accepted:
+
+    * **did:key:** the multicodec prefixes `0x1290`, `0x1291`, `0x1292` and `8`, which Signum 2.x and 3.x wrote for EC
+      keys, no longer decode. Re-encode such keys with `didEncoded`, which writes the standard P-256, P-384 and P-521
+      codecs. Input longer than 8192 characters is rejected before decoding.
+    * **MAC keys:** `keyFrom` and `randomKey(macKeyLength)` of encrypt-then-MAC algorithms require dedicated MAC keys of
+      at least 128 bits. `CBC.HMAC.Custom` rejects a zero-length authentication tag.
+    * **RSA public keys** need an odd modulus, an odd exponent and `3 ≤ e < n`. Keys that violate this fail to decode.
+      RSA-PSS parameters need the trailer field 1 and a salt of at most 1024 bytes.
+    * **EC input:** coordinates must be shorter than the field modulus, not reduced modulo it, and ECDSA signature
+      scalars longer than 128 bytes are rejected.
+    * **Certificates:** serial numbers longer than 128 octets fail to decode. An `iPAddress` in a subject or issuer
+      alternative name must be a plain IPv4 or IPv6 address, and the `keyUsage` BIT STRING must be canonical DER;
+      otherwise the extension decodes to `CertificateExtension.Unknown`. `IPAddressName.fromString` with a CIDR range
+      is for name constraints only.
+    * **COSE** rejects CBOR integers beyond the `Long` range where a `Long` is read, and tagged values in a COSE_Key.
+    * **Verification** reports a certificate or CSR signature that cannot be parsed as `InvalidSignature`.
+    * **`Signer.sign(tbsCertificate)`** and `sign(tbsCsr)` throw `IllegalArgumentException` when algorithm, curve or
+      key do not match the signer.
+
+[How Strict Decoding Is](indispensable-pkix.md#how-strict-decoding-is) and
+[Decoding Untrusted Input](indispensable.md#decoding-untrusted-input) describe the resulting contracts.
 
 ## Serialization Details
 

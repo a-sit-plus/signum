@@ -174,7 +174,9 @@ see [Unknown vs. Malformed Values](indispensable-pkix.md#unknown-vs-malformed-va
 
 Where the edges are:
 
-* Certificates and CSRs are parsed leniently in some respects. A parsed certificate is not a validated one.
+* Certificates and CSRs are parsed strictly, with a few deliberate exceptions that
+  [How Strict Decoding Is](indispensable-pkix.md#how-strict-decoding-is) lists. A parsed certificate is not a validated
+  one.
 * Algorithms outside the supported set do not map to a `SignatureAlgorithm`, unless a custom provider adds them.
 * JOSE and COSE signature algorithms and public key formats come from providers; all other JOSE and COSE algorithm sets, and the JWK and COSE_Key types, are fixed. Keys of new schemes use the generic AKP key type.
 * Certificate chain validation is not built in.
