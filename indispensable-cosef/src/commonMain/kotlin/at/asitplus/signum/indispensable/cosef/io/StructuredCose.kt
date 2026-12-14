@@ -729,17 +729,28 @@ internal object CborRawSkipSerializer : KSerializer<Unit> {
                 val _ = structured.decodeDouble()
             }
 
-            CborRaw.Type.ARRAY -> {
-                val _ = structured.decodeSerializableValue(ListSerializer(this))
-            }
-
-            CborRaw.Type.MAP -> {
-                val _ = structured.decodeSerializableValue(MapSerializer(this, this))
-            }
+            CborRaw.Type.ARRAY -> skipItems(structured, ListSerializer(this).descriptor)
+            CborRaw.Type.MAP -> skipItems(structured, MapSerializer(this, this).descriptor)
 
             CborRaw.Type.UNDEFINED, CborRaw.Type.SIMPLE ->
                 throw SerializationException("Cannot decode CBOR ${structured.currentView.type} through kotlinx")
         }
+    }
+
+    /**
+     * Consumes every item of the array or map at hand as a list or map with [descriptor] (keys and values in turn).
+     * It drives the composite decoder itself instead of going through kotlinx's collection serializers, which add
+     * about a dozen stack frames per nesting level: [CborRawParser.MAX_DEPTH] levels must fit into the 1 MB stacks of
+     * Android and Windows threads.
+     */
+    private fun skipItems(decoder: Decoder, descriptor: SerialDescriptor) {
+        val composite = decoder.beginStructure(descriptor)
+        while (true) {
+            val index = composite.decodeElementIndex(descriptor)
+            if (index == CompositeDecoder.DECODE_DONE) break
+            composite.decodeSerializableElement(descriptor, index, this)
+        }
+        composite.endStructure(descriptor)
     }
 }
 
