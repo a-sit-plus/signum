@@ -11,6 +11,7 @@ import com.ionspin.kotlin.bignum.integer.Sign
 import com.ionspin.kotlin.bignum.integer.util.fromTwosComplementByteArray
 import com.ionspin.kotlin.bignum.modular.ModularBigInteger
 import at.asitplus.testballoon.matrix.*
+import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.bouncycastle.jce.ECNamedCurveTable
@@ -766,6 +767,24 @@ val ECMathTest  by matrixSuite {
                 }.take(10), nameFn = { (a, b, x, y) -> "(a=$a, b=$b, x=$x, y=$y)" }) test { (a, b, x, y) ->
                 straussShamir(a.residue,x,b.residue,y).tryNormalize() shouldBe ((a*x)+(b*y)).tryNormalize()
             }
+        }
+    }
+    "Montgomery ladder: edge cases" - {
+        data(builtInCurves, nameFn = { it.name }) - { curve ->
+            val g = curve.generator
+            "agrees with double-and-add at the edges of the scalar range" {
+                val q = curve.order
+                val edges = listOf(BigInteger.ZERO, BigInteger.ONE, q - 1, q, q + 1, q * 2, (q * 2) + 1)
+                for (k in edges) withClue("k = $k") { montgomeryMul(k, g) shouldBe k * g }
+            }
+            "the identity stays the identity" {
+                montgomeryMul(curve.randomScalar().residue, curve.IDENTITY) shouldBe curve.IDENTITY
+            }
+        }
+    }
+    "Strauss-Shamir with both scalars zero gives the identity" - {
+        data(builtInCurves, nameFn = { it.name }) test { curve ->
+            straussShamir(BigInteger.ZERO, curve.generator, BigInteger.ZERO, curve.randomPoint()) shouldBe curve.IDENTITY
         }
     }
     compact("Multiplication: Montgomery ladder") - {

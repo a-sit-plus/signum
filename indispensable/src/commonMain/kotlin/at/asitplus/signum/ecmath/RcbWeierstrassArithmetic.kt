@@ -54,7 +54,7 @@ internal sealed class RcbWeierstrassArithmetic : PrimeFieldWeierstrassArithmetic
                 r0 = double(r0)
             }
         }
-        return r0
+        return if (k.isZero()) p.curve.IDENTITY else r0
     }
 
     /** computes uP+vQ (Strauss–Shamir) */
@@ -72,7 +72,7 @@ internal sealed class RcbWeierstrassArithmetic : PrimeFieldWeierstrassArithmetic
             else if (b) r = add(r, p)
             else if (c) r = add(r, q)
         }
-        return r
+        return if (u.isZero() and v.isZero()) p.curve.IDENTITY else r
     }
 
     /** Algorithms 4 and 6 of RCB 2015, for curves with `a = -3`. */

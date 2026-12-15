@@ -178,6 +178,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * Compile with `-Xreturn-value-checker=full`: the API is must-use, ignorable results carry `@IgnorableReturnValue`.
   Enable `-Xreturn-value-checker=check` to get warnings for ignored results
 * `Base64Strict` and `Base64UrlStrict` reject whitespace (**breaking**)
+* `montgomeryMul` returns the identity for `k = 0`, and `straussShamir` for `u = v = 0`
 * Extend the provider contracts for custom curves, ECDH, verification and external encryption algorithms
     * Every `PrimeFieldWeierstrassCurve.Point` lies in the curve's prime-order subgroup: the point factories check
       the curve equation, then the new `PrimeFieldWeierstrassCurve.isInSubgroupAssumingOnCurve` (for cofactor 1,
