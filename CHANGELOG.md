@@ -53,6 +53,9 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Keep `null` (digest-less ECDSA) in an EC key's `digests` instead of dropping it
     * Add `IosSigner.authenticationTimeout`
     * Roll back persisted items when key creation fails
+    * Fix retrieving signers while the device is locked
+      ([#498](https://github.com/a-sit-plus/signum/issues/498)): new public keys get the configured `availability`
+      instead of `kSecAttrAccessibleWhenUnlocked`. Keys created by Supreme 0.x keep the old class; re-create them
 * Android Keystore:
     * Fix signers for digest-less ECDSA (`digest = null`), which failed with `UnsupportedCryptoException`
     * StrongBox `PREFERRED` uses StrongBox only for keys every StrongBox supports (EC P-256, RSA 2048 with F4, SHA-256);

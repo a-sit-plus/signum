@@ -9,7 +9,7 @@ class IosSecureEnclaveConfiguration internal constructor() : PlatformSigningKeyC
     var allowBackup = false
     /** When a key is available, relative to the device being unlocked. */
     enum class Availability { ALWAYS, AFTER_FIRST_UNLOCK, WHILE_UNLOCKED }
-    /** Specify when this key should be available */
+    /** Specify when this key should be available. Applies to the private key and to the public key stored with it. */
     var availability = Availability.ALWAYS
 }
 

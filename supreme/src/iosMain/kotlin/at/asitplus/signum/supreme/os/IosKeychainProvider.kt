@@ -545,6 +545,7 @@ interface IosKeychainOperationsProvider {
      * The [IosKeychainProvider] integrates the following after the fact:
      * - kSecAttrTokenID (to enable secure enclave)
      * - kSecAttrAccessControl (to enable access control)
+     * - kSecAttrAccessible of the public key (the availability configured for the private key)
      */
     context (scope: MemScope)
     fun makeKeyAttributes(alias: String, config: IosSigningKeyConfiguration): IosKeyAttributes? {
@@ -702,6 +703,11 @@ object SupremeIosKeychainOperationsProvider: IosKeychainOperationsProvider {
  * Supreme before 0.14.0 carry bundle-id-scoped tags; they are still found by [getSignerForKey] and
  * [createSigningKey] (as duplicates), and removed by [deleteSigningKey].
  * If [createSigningKey] fails, the Keychain items created so far are removed again.
+ *
+ * The public key and the metadata stored with it get the [availability][IosSecureEnclaveConfiguration.availability]
+ * configured for the private key, so that signers can be retrieved whenever the private key is usable. Keys created
+ * by Supreme 0.x have public keys that are only available while the device is unlocked, so their signers
+ * cannot be retrieved while the device is locked. Re-create such keys.
  */
 @OptIn(ExperimentalForeignApi::class, SignumInternals::class)
 object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfiguration, IosSigningKeyConfiguration> {
@@ -965,6 +971,10 @@ object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfigu
 
                     attr.get<CFMutableDictionaryRef>(kSecPrivateKeyAttrs).value[kSecAttrAccessControl] =
                         createAccessControl(config, useSecureEnclave)
+                    // without it, the public key (which carries the metadata) gets the default class
+                    // kSecAttrAccessibleWhenUnlocked and cannot be read while the device is locked
+                    attr.get<CFMutableDictionaryRef>(kSecPublicKeyAttrs).value[kSecAttrAccessible] =
+                        config.hardware.v.accessibility()
 
                     memScoped {
                         Napier.v { "Ready to generate iOS keypair for alias $alias (secure enclave? $useSecureEnclave)" }

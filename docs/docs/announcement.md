@@ -164,6 +164,10 @@ _Signum_ 3.x no longer receives updates, so plan the move now. _Signum_ 4 breaks
 back where an old API stood in the way. However, **much of the migration is renaming types, fixing imports and deleting
 `getOrThrow()` calls**.
 
+If your app keeps keys in the iOS Keychain, **plan to re-create or roll over these keys**. _Supreme_ 0.x stored their
+public keys so that signers cannot be retrieved while the device is locked. _Supreme_ 1 creates keys correctly, but it
+leaves existing ones as they are. The [migration guide](migration.md#ios) explains the roll-over.
+
 The [migration guide](migration.md) walks through every change, with the old and the new code side by side. It is
 written for you and for the coding assistant you may hand the migration to. We really mean your coding assistant
 **and** you. A coding agent should be able to carry out the migration without any hiccups, and if we did our job right,
