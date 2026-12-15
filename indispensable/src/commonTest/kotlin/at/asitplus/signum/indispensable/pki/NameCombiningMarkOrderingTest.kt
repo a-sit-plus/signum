@@ -5,7 +5,10 @@ import at.asitplus.awesn1.Asn1Primitive
 import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.awesn1.crypto.pki.X500AttributeTypeAndValue
 import at.asitplus.signum.indispensable.fromAsn1
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.matrixConfig
 import at.asitplus.testballoon.matrix.matrixSuite
+import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import kotlin.time.Duration
@@ -34,8 +37,11 @@ private fun hashTime(oid: String, marks: Int): Duration {
 
 private class AttributeTypeCase(val description: String, val oid: String)
 
-/** RDN matching puts combining marks in canonical order in linear time, so a long run of marks costs no more than its length. */
-val NameCombiningMarkOrderingTest by matrixSuite {
+/**
+ * RDN matching puts combining marks in canonical order in linear time, so a long run of marks costs no more than its length.
+ * Sequential, unlike the module's default: the timing cases must not compete with each other for the CPU.
+ */
+val NameCombiningMarkOrderingTest by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
 
     "Combining marks in a different order still make RDNs match" {
         utf8Rdn("2.5.4.3", "a$ACUTE$GRAVE_BELOW") shouldBe utf8Rdn("2.5.4.3", "a$GRAVE_BELOW$ACUTE")
@@ -51,7 +57,9 @@ val NameCombiningMarkOrderingTest by matrixSuite {
             val baseline = hashTime(type.oid, 1_000)   //  ~8 KB of UTF-8
             val amplified = hashTime(type.oid, 16_000) // ~64 KB of UTF-8: 16x the input
             // Linear work grows 16x; a quadratic sort would grow 256x (about 9 s on the JVM for the large case).
-            amplified shouldBeLessThan baseline * 40 + 500.milliseconds
+            withClue("baseline $baseline, amplified $amplified") {
+                amplified shouldBeLessThan baseline * 40 + 500.milliseconds
+            }
         }
     }
 }
