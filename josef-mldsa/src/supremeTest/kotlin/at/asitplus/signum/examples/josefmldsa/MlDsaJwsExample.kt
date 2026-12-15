@@ -36,7 +36,10 @@ import kotlinx.serialization.Transient
 
 /** A minimal JWS header: only `alg`. */
 @Serializable
-private data class AlgHeader(@SerialName("alg") override val algorithm: JwsAlgorithm) : JwsHeader {
+private data class AlgHeader(
+    @SerialName("alg") override val algorithm: JwsAlgorithm,
+    @SerialName("crit") override val crit: List<String>? = null,
+) : JwsHeader {
     @Transient override val keyId: String? = null
     @Transient override val type: String? = null
     @Transient override val contentType: String? = null
@@ -46,7 +49,6 @@ private data class AlgHeader(@SerialName("alg") override val algorithm: JwsAlgor
     @Transient override val certificateUrl: String? = null
     @Transient override val certificateSha1Thumbprint: ByteArray? = null
     @Transient override val certificateSha256Thumbprint: ByteArray? = null
-    @Transient override val crit: List<String>? = null
 }
 
 private suspend fun mlDsa65Signer() = Signer.Ephemeral { mlDsa { parameterSet = MlDsaParameterSet.ML_DSA_65 } }

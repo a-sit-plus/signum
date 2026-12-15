@@ -1,10 +1,11 @@
 package at.asitplus.signum.indispensable
 
 import at.asitplus.signum.SignumInternals
+import at.asitplus.signum.indispensable.AndroidKeystoreAttestation
 import at.asitplus.signum.internals.contentDeepEquals
 import at.asitplus.signum.internals.contentDeepHashCode
 import at.asitplus.signum.indispensable.io.ByteArrayBase64UrlSerializer
-import at.asitplus.signum.indispensable.io.EncodedCertificateChainBase64UrlSerializer
+import at.asitplus.signum.indispensable.io.NonEmptyByteArrayListBase64UrlSerializer
 import at.asitplus.signum.indispensable.io.IosPublicKeySerializer
 import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.signum.indispensable.pki.Certificate
@@ -16,6 +17,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
@@ -37,50 +39,77 @@ sealed interface Attestation {
 
 /**
  * A self-signed certificate for the key, which attests nothing beyond possession of the key. Decoding keeps the
- * certificate as DER bytes; `Certificate.fromAsn1(certificate)` parses it.
+ * certificate as DER bytes in [rawCertificate]; [certificate] parses it.
  */
 @Serializable
 @SerialName("self")
-class SelfAttestation(
-    /** The DER encoding of the certificate. */
+class SelfAttestation private constructor(
+    /** The DER encoding of the certificate, as received. */
     @Serializable(with=ByteArrayBase64UrlSerializer::class)
     @SerialName("x5c")
-    val certificate: ByteArray,
+    val rawCertificate: ByteArray,
+    @Transient
+    private val known: Certificate? = null,
 ) : Attestation {
 
-    /** Creates the attestation from the DER encoding of [certificate]. */
-    constructor(certificate: Certificate) : this(certificate.asn1.toDer())
+    /** Creates the attestation from [rawCertificate], the DER encoding of the certificate. */
+    constructor(rawCertificate: ByteArray) : this(rawCertificate, null)
+
+    /** Creates the attestation from [certificate], which [SelfAttestation.certificate] then returns as it is. */
+    constructor(certificate: Certificate) : this(certificate.asn1.toDer(), certificate)
+
+    /**
+     * The certificate, parsed from [rawCertificate] on first access. A failure is not cached: every access parses
+     * again and throws again.
+     * @throws IllegalArgumentException (a [SerializationException] is one) or [at.asitplus.awesn1.Asn1Exception] if
+     * [rawCertificate] is no valid certificate
+     */
+    val certificate: Certificate by lazy { known ?: Certificate.fromAsn1(rawCertificate) }
 
     override fun equals(other: Any?): Boolean =
-        this === other || (other is SelfAttestation && certificate.contentEquals(other.certificate))
+        this === other || (other is SelfAttestation && rawCertificate.contentEquals(other.rawCertificate))
 
-    override fun hashCode(): Int = certificate.contentHashCode()
+    override fun hashCode(): Int = rawCertificate.contentHashCode()
 
-    override fun toString(): String = "SelfAttestation(${certificate.size} bytes)"
+    override fun toString(): String = "SelfAttestation(${rawCertificate.size} bytes)"
 }
 
 /**
- * An Android Key Attestation: the DER encodings of the attestation certificate chain, leaf first. Decoding keeps the
- * certificates as bytes; [CertificateChain] parses them.
+ * An Android Key Attestation. Decoding keeps the attestation certificate chain as DER bytes in [rawCertificateChain];
+ * [certificateChain] parses it.
  *
- * @throws kotlinx.serialization.SerializationException (an [IllegalArgumentException]) if [certificateChain] is empty
+ * @throws kotlinx.serialization.SerializationException (an [IllegalArgumentException]) if [rawCertificateChain] is
+ * empty
  */
 @Serializable
 @SerialName("android-key")
 class AndroidKeystoreAttestation (
-    @Serializable(with=EncodedCertificateChainBase64UrlSerializer::class)
+    /** The DER encodings of the attestation certificate chain, leaf first, as received. */
+    @Serializable(with=NonEmptyByteArrayListBase64UrlSerializer::class)
     @SerialName("x5c")
-    val certificateChain: List<ByteArray>) : Attestation {
+    val rawCertificateChain: List<ByteArray>) : Attestation {
     init {
-        if (certificateChain.isEmpty()) throw SerializationException("An Android key attestation needs a certificate chain")
+        if (rawCertificateChain.isEmpty()) throw SerializationException("An Android key attestation needs a certificate chain")
     }
 
+    /**
+     * The attestation certificate chain, leaf first, parsed from [rawCertificateChain] by [CertificateChain] on first
+     * access. A failure is not cached: every access parses again and throws again.
+     * @throws IllegalArgumentException (a [SerializationException] is one) or [at.asitplus.awesn1.Asn1Exception] if a
+     * certificate is no valid certificate
+     */
+    val certificateChain: CertificateChain by lazy { CertificateChain(rawCertificateChain) }
+
     override fun equals(other: Any?): Boolean =
-        this === other || (other is AndroidKeystoreAttestation && certificateChain.contentDeepEquals(other.certificateChain))
+        this === other || (other is AndroidKeystoreAttestation && rawCertificateChain.contentDeepEquals(other.rawCertificateChain))
 
-    override fun hashCode(): Int = certificateChain.contentDeepHashCode()
+    override fun hashCode(): Int = rawCertificateChain.contentDeepHashCode()
 
-    override fun toString(): String = "AndroidKeystoreAttestation(${certificateChain.size} certificates)"
+    override fun toString(): String = "AndroidKeystoreAttestation(${rawCertificateChain.size} certificates)"
+
+    companion object {
+        operator fun invoke(certificateChain: CertificateChain) = AndroidKeystoreAttestation(certificateChain.map { it.asn1.toDer() })
+    }
 }
 
 val StrictJson = Json { ignoreUnknownKeys = true; isLenient = false }
@@ -174,8 +203,13 @@ data class IosHomebrewAttestation(
     }
 
     val parsedClientData: ClientData by lazy {
-        StrictJson.decodeFromString<ClientData>(clientDataJSON.decodeToString())
-            .also(ClientData::assertValidity)
+        // invalid UTF-8 is malformed, not replaced: different bytes must not parse to the same client data
+        val json = try {
+            clientDataJSON.decodeToString(throwOnInvalidSequence = true)
+        } catch (e: CharacterCodingException) {
+            throw SerializationException("clientDataJSON is not valid UTF-8", e)
+        }
+        StrictJson.decodeFromString<ClientData>(json).also(ClientData::assertValidity)
     }
 
     override fun equals(other: Any?): Boolean {

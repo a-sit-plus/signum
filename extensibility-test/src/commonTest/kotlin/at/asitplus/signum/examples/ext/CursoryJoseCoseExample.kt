@@ -138,7 +138,10 @@ import kotlinx.serialization.cbor.CborLabel
 
 /** A minimal JWS header: only `alg`. */
 @Serializable
-private data class CursoryJwsHeader(@SerialName("alg") override val algorithm: JwsAlgorithm) : JwsHeader {
+private data class CursoryJwsHeader(
+    @SerialName("alg") override val algorithm: JwsAlgorithm,
+    @SerialName("crit") override val crit: List<String>? = null,
+) : JwsHeader {
     @Transient override val keyId: String? = null
     @Transient override val type: String? = null
     @Transient override val contentType: String? = null
@@ -148,7 +151,6 @@ private data class CursoryJwsHeader(@SerialName("alg") override val algorithm: J
     @Transient override val certificateUrl: String? = null
     @Transient override val certificateSha1Thumbprint: ByteArray? = null
     @Transient override val certificateSha256Thumbprint: ByteArray? = null
-    @Transient override val crit: List<String>? = null
 }
 
 /** A minimal COSE header: only `alg`. */

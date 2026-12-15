@@ -12,7 +12,6 @@ import at.asitplus.signum.indispensable.WithSourceRepresentation
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.installIndispensable
 import at.asitplus.signum.indispensable.realSourceRepresentation
-import at.asitplus.signum.internals.hexToByteArray
 
 /**
  * An RFC 5280 `RelativeDistinguishedName`: one component of a [Name]. It holds one attribute or, rarely, several
@@ -228,7 +227,7 @@ interface AttributeTypeAndValue : Identifiable, WithSourceRepresentation {
                 if (v.firstOrNull() == '#') {
                     require(v.length > 1)
                     require(v.length % 2 == 1)
-                    AttributeTypeAndValueProvider.Value(v.hexToByteArray(startIndex = 1))
+                    AttributeTypeAndValueProvider.Value(v.substring(1).hexToByteArray())
                 } else {
                     AttributeTypeAndValueProvider.Value(unescapeRfc4514(value))
                 }
@@ -326,11 +325,13 @@ private fun unescapeRfc4514(value: String): String {
     val quoted = s.length >= 2 && s.first() == '"' && s.last() == '"' && !s.isEscapedAt(s.length - 1)
     if (quoted) s = s.substring(1, s.length - 1)
     val out = StringBuilder(s.length)
-    val pendingBytes = ArrayList<Byte>()
+    // each escaped byte takes three characters, so this holds every run of them
+    val pendingBytes = ByteArray(s.length / 3)
+    var pendingCount = 0
     fun flush() {
-        if (pendingBytes.isEmpty()) return
-        out.append(pendingBytes.toByteArray().decodeToString(throwOnInvalidSequence = true))
-        pendingBytes.clear()
+        if (pendingCount == 0) return
+        out.append(pendingBytes.decodeToString(0, pendingCount, throwOnInvalidSequence = true))
+        pendingCount = 0
     }
     var i = 0
     while (i < s.length) {
@@ -340,7 +341,7 @@ private fun unescapeRfc4514(value: String): String {
         val high = s[i + 1].hexValue()
         val low = if (i + 2 < s.length) s[i + 2].hexValue() else -1
         if (high >= 0 && low >= 0) {
-            pendingBytes += ((high shl 4) or low).toByte()
+            pendingBytes[pendingCount++] = ((high shl 4) or low).toByte()
             i += 3
         } else {
             flush(); out.append(s[i + 1]); i += 2
@@ -363,7 +364,7 @@ private fun escapeRfc4514Value(input: String): String {
         if (value.firstOrNull() == '#') append('\\') // a literal leading '#', not a hexstring
         value.forEach { c ->
             when {
-                c.isISOControl() -> c.toString().encodeToByteArray().forEach { append('\\').append(it.toUByte().toString(16).uppercase().padStart(2, '0')) }
+                c.isISOControl() -> c.toString().encodeToByteArray().forEach { append('\\').append(it.toHexString(HexFormat.UpperCase)) }
                 c in RFC4514_SPECIALS -> append('\\').append(c)
                 else -> append(c)
             }

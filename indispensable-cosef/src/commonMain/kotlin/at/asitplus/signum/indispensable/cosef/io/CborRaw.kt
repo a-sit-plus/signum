@@ -132,7 +132,8 @@ class CborRaw private constructor(
     fun items(): List<CborRaw> = view.items().map { it.toCborRaw() }
 
     /**
-     * Key/value pairs of a [Type.MAP], in encoded order, including duplicate keys, each with a copy of its own bytes.
+     * Key/value pairs of a [Type.MAP], in encoded order, each with a copy of its own bytes. The keys are distinct,
+     * since decoding rejects a map with a key twice (RFC 8949 Section 5.6).
      * @throws SerializationException on type mismatch
      */
     fun entries(): List<Pair<CborRaw, CborRaw>> = view.entries().map { (key, value) -> key.toCborRaw() to value.toCborRaw() }
@@ -209,7 +210,8 @@ class CborRaw private constructor(
          * truncated input, a break byte that terminates no indefinite-length item, an indefinite-length item without
          * its break byte, an indefinite-length map with an odd number of items, a chunk of an indefinite-length string
          * that is not an untagged definite-length string of the same major type, reserved additional information,
-         * two-byte simple values below 32, invalid UTF-8 in a text string or chunk, or nesting deeper than 256 levels)
+         * two-byte simple values below 32, invalid UTF-8 in a text string or chunk, nesting deeper than 256 levels, or
+         * a map with two keys of equal value at any depth, RFC 8949 Section 5.6)
          */
         @Throws(SerializationException::class)
         fun deserialize(it: ByteArray): CborRaw = wrapFresh(it.copyOf())

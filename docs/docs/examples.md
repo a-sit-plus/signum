@@ -232,7 +232,8 @@ Issuer and relying party share two classes of the application's own. `AppHeader`
 ```
 
 1. The application's own header member, an ordinary serializable property.
-2. `JwsHeader` requires every standard member to be overridden. Kotlin does not inherit annotations from interfaces, so the wire names are declared here, and the members this application does not use are `@Transient` and stay `null`.
+2. `crit` stays serialized, so that the relying party sees every parameter a sender marks as critical.
+3. `JwsHeader` requires every standard member to be overridden. Kotlin does not inherit annotations from interfaces, so the wire names are declared here, and the members this application does not use are `@Transient` and stay `null`.
 
 `AppClaims` implements `JwtPayload` with the registered claims the application uses, plus one of its own:
 

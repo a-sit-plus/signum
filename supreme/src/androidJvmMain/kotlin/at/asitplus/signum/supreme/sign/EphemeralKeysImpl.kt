@@ -42,10 +42,11 @@ import javax.crypto.KeyAgreement
 abstract class SupremeEphemeralJvmSigner (internal val privateKey: JCAPrivateKey, protected val provider: JCAProviderRef) : Signer.WithExportableKey {
     override val mayRequireUserUnlock = false
     override suspend fun sign(data: SignatureInput) = SignatureResult.make {
-        val preHashed = (data.format != null)
+        val input = data.checkedForDigestlessEcdsa(signatureAlgorithm, publicKey)
+        val preHashed = (input.format != null)
         if (preHashed) {
-            require (data.format == signatureAlgorithm.preHashedSignatureFormat)
-            { "Pre-hashed data (format ${data.format}) unsupported for algorithm $signatureAlgorithm" }
+            require (input.format == signatureAlgorithm.preHashedSignatureFormat)
+            { "Pre-hashed data (format ${input.format}) unsupported for algorithm $signatureAlgorithm" }
         }
         (if (preHashed)
             signatureAlgorithm.getJCASignatureInstancePreHashed(provider = provider)
@@ -53,7 +54,7 @@ abstract class SupremeEphemeralJvmSigner (internal val privateKey: JCAPrivateKey
             signatureAlgorithm.getJCASignatureInstance(provider = provider))
         .run {
             initSign(privateKey)
-            data.data.forEach { update(it) }
+            input.data.forEach { update(it) }
             sign().let(::parseFromJca)
         }
     }

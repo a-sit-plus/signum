@@ -285,7 +285,7 @@ in `at.asitplus.signum.indispensable.sign`. Here are the most common renames sid
     | `ECPoint` sealed class and its nested point classes | `ShortWeierstrassCurve.Point`. `ECPoint` itself is removed | Breaks |
     | `ECPoint` arithmetic receivers | Same operations on `ShortWeierstrassCurve.Point` | Breaks |
     | `AsymmetricEncryptionAlgorithm` and encryption `RSAPadding` | Same names. Provider-defined algorithms can implement `AsymmetricEncryptionAlgorithm`, and encryption `RSAPadding.entries`, a closed set, returns a `Set` | Compiles |
-    | Attestation certificate chains and public keys using the old types | `Certificate` and `PublicKey`. The iOS client data uses a custom versioned serializer. `AndroidKeystoreAttestation.certificateChain` and `SelfAttestation.certificate` hold DER bytes; parse them with `CertificateChain(…)` and `Certificate.fromAsn1(…)` (both in `at.asitplus.signum.indispensable.pki`). `SelfAttestation` also takes a `Certificate`. Neither is a data class anymore, so `copy` and `componentN` are gone | Breaks |
+    | Attestation certificate chains and public keys using the old types | `Certificate` and `PublicKey`. The iOS client data uses a custom versioned serializer. Decoding keeps the DER bytes in `SelfAttestation.rawCertificate` and `AndroidKeystoreAttestation.rawCertificateChain`; `certificate` and `certificateChain` parse them on first access and throw there if they are malformed. `SelfAttestation` takes the DER bytes or a `Certificate`, `AndroidKeystoreAttestation` only the DER chain. Neither is a data class anymore, so `copy` and `componentN` are gone | Breaks |
     | `CryptoException` | `UnsupportedCryptoException` and `CryptoOperationFailed`, with standard exception superclasses | Breaks |
     | `KnownOIDs` in the old ASN.1 module | `at.asitplus.awesn1.KnownOIDs` | Breaks. Update the import |
     | Signing providers and their signers in `…supreme.os` | Same names and package, with unwrapped results. Android and iOS configuration types moved to `at.asitplus.signum.dsl` | Breaks. Remove `getOrThrow()`, import the DSL accessors and update the configuration imports; see [Platform Key Stores](#platform-key-stores) |
@@ -1280,7 +1280,7 @@ In short:
     | `JwsTyped<J, P>` wrapped a `JWS` and its payload, created with `jws.typed<P>()`. `JwsCompactTyped<P>`, `JwsFlattenedTyped<P>` and `JwsGeneralTyped<P>` were typealiases. | `JwsTyped<J, H, P>` is the sealed base of the typed views. Call `raw.typed<H, P>()` on a wire form. Typed views are created by parsing or signing only: their constructors and `copy()` are internal. |
     | `JwsHeader` was a data class with a fixed set of members, including `notBefore`, `issuedAt`, `expiration`, attestation members, `vcTypeMetadata` and `clientId`. | `JwsHeader` is an interface with the registered header parameters, including the new `crit`. Implement it with a serializable class. |
     | `JwsHeader.Part`, `JwsHeader.fromParts(…)` and `toPart()` split a header into protected and unprotected members. | `JwsHeaderWrapped<H>` combines a typed header with its protected and unprotected JSON members. |
-    | `JwsHeader.certificateChain`, `JweHeader.certificateChain` and `JsonWebKey.certificateChain` (`x5c`) were lists of certificates, parsed while decoding. | **Breaks.** They are `List<ByteArray>?`, the DER encodings as received. `CertificateChain(chain)` (in `at.asitplus.signum.indispensable.pki`) parses them, and `certificate.asn1.toDer()` encodes one. A header model of your own annotates `x5c` with `EncodedCertificateChainBase64Serializer` (in `at.asitplus.signum.indispensable.io`). |
+    | `JwsHeader.certificateChain`, `JweHeader.certificateChain` and `JsonWebKey.certificateChain` (`x5c`) were lists of certificates, parsed while decoding. | **Breaks.** They are `List<ByteArray>?`, the DER encodings as received. `CertificateChain(chain)` (in `at.asitplus.signum.indispensable.pki`) parses them, and `certificate.asn1.toDer()` encodes one. A header model of your own annotates `x5c` with `NonEmptyByteArrayListBase64Serializer` (in `at.asitplus.signum.indispensable.io`). |
     | `JwsHeader.publicKey`, `keyAttestationParsed` and `verifierAttestationParsed` decoded embedded values. `publicKey` tried the `jwk`, then a `did:key` in `kid`, then the leaf of `x5c`. | Removed. Resolve the key yourself, for example with `header.jsonWebKey?.toPublicKey()`, `PublicKey.fromDid(keyId)` or `header.certificateChain?.let(::CertificateChain)?.leaf?.publicKey`. |
     | `SignatureElement` exposed `jwsHeader` and `signature`, and its `unprotectedHeader` was a `JwsHeader.Part?`. | `SignatureElement.unprotectedHeader` is a `JsonObject?`. Decode headers and signatures through `JwsGeneral<H, P>`. |
     | `JwsTyped(protectedHeader, payload, signer)` and `JwsCompact(protectedHeader, payload, signer)` signed with a `suspend (ByteArray) -> ByteArray` function. | `JwsSigner(signers).signCompact(protectedHeader, payload)` signs with Signum `Signer`s. |
@@ -1342,7 +1342,8 @@ data class with a fixed set of members, and every JWS type was bound to it.
     ```
 
     1. `tenant` is a custom header member.
-    2. Members the application does not use are `@Transient` and `null`.
+    2. `crit` stays serialized even if the application never sets it: decoding fails if the model would drop a received `crit`.
+    3. Members the application does not use are `@Transient` and `null`.
 
     ```kotlin
     --8<-- "at/asitplus/signum/examples/migration/MigrationJoseExamples.kt:migration-jws-header"
@@ -1843,18 +1844,35 @@ encodings of EC keys no longer decode, and dedicated MAC keys must be at least 1
 
     * **did:key:** the multicodec prefixes `0x1290`, `0x1291`, `0x1292` and `8`, which Signum 2.x and 3.x wrote for EC
       keys, no longer decode. Re-encode such keys with `didEncoded`, which writes the standard P-256, P-384 and P-521
-      codecs. Input longer than 8192 characters is rejected before decoding.
+      codecs. Input longer than 8192 characters is rejected before decoding, and so is a fragment that names anything
+      but the key itself. `JsonWebKey.fromDid` and `CoseKey.fromDid` set the canonical base58btc did:key as `kid`
+      instead of the input.
     * **MAC keys:** `keyFrom` and `randomKey(macKeyLength)` of encrypt-then-MAC algorithms require dedicated MAC keys of
       at least 128 bits. `CBC.HMAC.Custom` rejects a zero-length authentication tag.
     * **RSA public keys** need an odd modulus, an odd exponent and `3 ≤ e < n`. Keys that violate this fail to decode.
       RSA-PSS parameters need the trailer field 1 and a salt of at most 1024 bytes.
     * **EC input:** coordinates must be shorter than the field modulus, not reduced modulo it, and ECDSA signature
       scalars longer than 128 bytes are rejected.
-    * **Certificates:** serial numbers longer than 128 octets fail to decode. An `iPAddress` in a subject or issuer
+    * **Certificates:** serial numbers longer than 128 octets fail to decode, and so do the same integers in extensions
+      (authority certificate serial number, `GeneralSubtree` minimum and maximum, notice numbers), whose extension or
+      qualifier then decodes as unknown. An `iPAddress` in a subject or issuer
       alternative name must be a plain IPv4 or IPv6 address, and the `keyUsage` BIT STRING must be canonical DER;
       otherwise the extension decodes to `CertificateExtension.Unknown`. `IPAddressName.fromString` with a CIDR range
       is for name constraints only.
-    * **COSE** rejects CBOR integers beyond the `Long` range where a `Long` is read, and tagged values in a COSE_Key.
+    * **COSE** rejects CBOR integers outside the range of the type that reads them (`Long`, `Int`, `Short`, `Byte`),
+      and tagged values in a COSE_Key. Maps that hold a key twice fail to decode at any depth, and so does a text key
+      that names a `@CborLabel` element by its serial name: such an element only answers to its integer label.
+    * **Base64url:** compact JWS and JWE, JWS JSON members, JWK and JOSE header members and iOS attestations
+      reject anything but canonical unpadded base64url: the standard alphabet's `+` and `/`, padding, whitespace and
+      nonzero trailing bits. 3.x read them, and `JweEncrypted.deserialize` silently dropped characters outside the
+      alphabet. `ByteArrayBase64UrlSerializer` rejects padding like `ByteArrayBase64UrlNoPaddingSerializer`.
+    * **UTF-8:** JWS and JWE headers, string payloads and the `clientDataJSON` of iOS attestations that are not valid
+      UTF-8 fail to decode. 3.x replaced the invalid bytes with U+FFFD.
+    * **JOSE:** a JWS with `crit` fails to decode into a header model that drops `crit`, so serialize it in your
+      `JwsHeader` implementation. `JsonWebKey.toPublicKey()` fails if the leaf certificate in `x5c` holds a different
+      key, and `JweEncrypted.deserialize` rejects a `crit` that is empty, repeats a name or names an absent parameter.
+    * **Digest-less ECDSA** (`EcdsaAlgorithm` with `digest = null`) rejects raw input longer than the curve's native
+      digest (32, 48 or 64 bytes) when signing and verifying. 3.x ignored the excess bytes.
     * **Verification** reports a certificate or CSR signature that cannot be parsed as `InvalidSignature`.
     * **`Signer.sign(tbsCertificate)`** and `sign(tbsCsr)` throw `IllegalArgumentException` when algorithm, curve or
       key do not match the signer.

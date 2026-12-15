@@ -25,6 +25,18 @@ private fun Sign.toAsn1IntegerSign() = when (this) {
 fun Asn1Integer.toBigInteger(): BigInteger =
     BigInteger.fromByteArray(this.magnitude, this.sign.toBigIntegerSign())
 
+/**
+ * Converts the [Asn1Integer] to the corresponding [BigInteger], rejecting a magnitude longer than [maxOctets] before the
+ * conversion. Use it for received integers that only identify or count something, such as serial numbers: their
+ * length is up to the sender, and converting a huge one, or printing the result, takes time that grows faster than
+ * the length.
+ * @throws IllegalArgumentException if the magnitude is longer than [maxOctets]
+ */
+fun Asn1Integer.toBigInteger(maxOctets: Int): BigInteger {
+    require(magnitude.size <= maxOctets) { "INTEGER has ${magnitude.size} octets, decoding accepts at most $maxOctets" }
+    return toBigInteger()
+}
+
 /** Converts the [BigInteger] to the corresponding [Asn1Integer]. */
 fun BigInteger.toAsn1Integer(): Asn1Integer =
     Asn1Integer.fromByteArray(this.toByteArray(), this.getSign().toAsn1IntegerSign())

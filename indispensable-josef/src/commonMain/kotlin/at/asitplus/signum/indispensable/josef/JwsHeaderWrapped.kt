@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.josef
 
+import kotlinx.serialization.SerializationException
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.*
@@ -85,15 +86,25 @@ data class JwsHeaderWrapped<out H : JwsHeader> private constructor(
             serialFormat = serialFormat,
         )
 
-        /** Decodes and combines JSON fragments using the supplied header serializer. */
+        /**
+         * Decodes and combines JSON fragments using the supplied header serializer.
+         *
+         * @throws SerializationException (an [IllegalArgumentException]) if the fragments do not decode, if `crit` is
+         * misplaced or names absent parameters (RFC 7515 Section 4.1.11), or if [serializer] does not keep the received
+         * `crit`, so that [JwsHeader.crit] would hide what the recipient must check
+         */
         fun <H : JwsHeader> fromJsonObjects(
             serializer: KSerializer<H>,
             protectedHeader: JsonObject? = null,
             unprotectedHeader: JsonObject? = null,
             serialFormat: Json = joseCompliantSerializer,
         ): JwsHeaderWrapped<H> = protectedHeader.strictUnion(unprotectedHeader).let { combinedHeader ->
-            validateJwsCriticalHeaders(protectedHeader, unprotectedHeader)
+            val critical = validateJwsCriticalHeaders(protectedHeader, unprotectedHeader)
             val header = serialFormat.decodeFromJsonElement(serializer, combinedHeader)
+            if (header.crit != critical) throw SerializationException(
+                "The header model ${serializer.descriptor.serialName} does not keep crit $critical; declare crit as a " +
+                    "serialized member"
+            )
             val modeled = serialFormat.encodeToJsonElement(serializer, header).jsonObject
             val unprotectedNames = unprotectedHeader?.keys.orEmpty()
             val protected = JsonObject(modeled.filterKeys { it !in unprotectedNames })
@@ -121,7 +132,7 @@ data class JwsHeaderWrapped<out H : JwsHeader> private constructor(
 }
 
 internal fun ByteArray.toProtectedHeaderJsonObject(): JsonObject =
-    joseCompliantSerializer.decodeFromString(JsonObject.serializer(), decodeToString())
+    joseCompliantSerializer.decodeFromString(JsonObject.serializer(), decodeUtf8())
 
 /** Checks wire placement and references; application semantics still require explicit processing. */
 internal fun validateJwsCriticalHeaders(protected: JsonObject?, unprotected: JsonObject?): List<String>? {

@@ -20,8 +20,7 @@ import platform.Security.*
 sealed class SupremeIosEphemeralSigner(internal val privateKey: OwnedCFValue<SecKeyRef>) : Signer.WithExportableKey {
     final override val mayRequireUserUnlock: Boolean get() = false
     final override suspend fun sign(data: SignatureInput) = SignatureResult.make {
-        val (algorithm, format) = signatureAlgorithm.suitableSecKeyAlgAndFormat
-        val input = data.convertTo(format).collapsed().data.single().toNSData()
+        val (algorithm, input) = secKeySigningInput(signatureAlgorithm, publicKey, data)
         val signatureBytes = corecall {
             SecKeyCreateSignature(privateKey.value, algorithm, input.giveToCF(), error)
         }.takeFromCF<NSData>().toByteArray()

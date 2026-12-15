@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.josef
 
+import kotlinx.serialization.SerializationException
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
@@ -42,7 +43,7 @@ sealed class JwsRaw {
         payloadFormat: SerialFormat = joseCompliantSerializer
     ): P =
         when (payloadFormat) {
-            is StringFormat -> payloadFormat.decodeFromString(serializer, plainPayload.decodeToString())
+            is StringFormat -> payloadFormat.decodeFromString(serializer, plainPayload.decodeUtf8())
             is BinaryFormat -> payloadFormat.decodeFromByteArray(serializer, plainPayload)
             else -> throw NotImplementedError("Unknown serial format $payloadFormat")
         }
@@ -173,9 +174,9 @@ internal fun JsonObject?.strictUnion(other: JsonObject?): JsonObject {
 }
 
 internal fun ByteArray?.requireAbsentIfEmptyProtectedHeader() {
-    require(this == null || !isEmptyJsonObject()) {
-        "JWS protected header must be absent when it would otherwise be empty"
-    }
+    // A SerializationException (an IllegalArgumentException), so that decoding fails with the decoding type.
+    if (this != null && isEmptyJsonObject())
+        throw SerializationException("JWS protected header must be absent when it would otherwise be empty")
 }
 
 @PublishedApi
@@ -185,4 +186,15 @@ internal fun JsonObject.toProtectedHeaderBytes(): ByteArray =
 private val EMPTY_JSON_OBJECT_PATTERN = Regex("""\s*\{\s*\}\s*""")
 
 private fun ByteArray.isEmptyJsonObject(): Boolean =
-    EMPTY_JSON_OBJECT_PATTERN.matches(decodeToString())
+    EMPTY_JSON_OBJECT_PATTERN.matches(decodeUtf8())
+
+/**
+ * Decodes received UTF-8 strictly. Replacing invalid sequences with U+FFFD, as plain [decodeToString] does, would let
+ * different signed bytes decode to the same header or payload.
+ * @throws SerializationException if this is not valid UTF-8
+ */
+internal fun ByteArray.decodeUtf8(): String = try {
+    decodeToString(throwOnInvalidSequence = true)
+} catch (e: CharacterCodingException) {
+    throw SerializationException("Invalid UTF-8", e)
+}

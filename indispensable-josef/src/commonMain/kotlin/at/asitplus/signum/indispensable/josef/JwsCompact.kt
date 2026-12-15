@@ -4,7 +4,7 @@ import at.asitplus.catchingUnwrappedAs
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
-import io.matthewnelson.encoding.core.Decoder.Companion.decodeToByteArray
+import at.asitplus.signum.indispensable.io.decodeBase64UrlStrict
 import io.matthewnelson.encoding.core.Encoder.Companion.encodeToString
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
@@ -101,7 +101,6 @@ data class JwsCompact<out H : JwsHeader, out P> internal constructor(
             operator fun invoke(
                 base64UrlString: String,
             ): Raw = catchingUnwrappedAs(::SerializationException) {
-                require(!base64UrlString.contains("=")) { "Trailing = are not supported. See RFC 7515" }
                 val parts = base64UrlString.split('.')
 
                 if (parts.size != 3) {
@@ -111,9 +110,9 @@ data class JwsCompact<out H : JwsHeader, out P> internal constructor(
                 }
 
                 Raw(
-                    plainProtectedHeader = parts[0].decodeToByteArray(Base64UrlStrict),
-                    plainPayload = parts[1].decodeToByteArray(Base64UrlStrict),
-                    plainSignature = parts[2].decodeToByteArray(Base64UrlStrict),
+                    plainProtectedHeader = parts[0].decodeBase64UrlStrict(),
+                    plainPayload = parts[1].decodeBase64UrlStrict(),
+                    plainSignature = parts[2].decodeBase64UrlStrict(),
                 )
             }.getOrThrow()
         }

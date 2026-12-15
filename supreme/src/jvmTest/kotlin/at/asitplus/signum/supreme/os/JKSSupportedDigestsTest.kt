@@ -100,11 +100,11 @@ val JKSSupportedDigestsTest by matrixSuite {
     data(listOf(ECCurve.SECP_256_R_1, ECCurve.SECP_384_R_1, ECCurve.SECP_521_R_1), nameFn = { "An EC key on $it created with the default digests" }) - { curve ->
         "records only the curve's native digest in its certificate" {
             val (_, created) = ecKey(curve)
-            Certificate.fromAsn1(created.attestation.certificate).jksSupportedDigests()!! shouldContainExactly setOf(curve.nativeDigest)
+            created.attestation.certificate.jksSupportedDigests()!! shouldContainExactly setOf(curve.nativeDigest)
         }
         "records the digests in a non-critical extension" {
             val (_, created) = ecKey(curve)
-            Certificate.fromAsn1(created.attestation.certificate).tbsCertificate.extensions
+            created.attestation.certificate.tbsCertificate.extensions
                 .single { it.oid == JKSProvider.SUPPORTED_DIGESTS_EXTENSION_OID }.critical shouldBe false
         }
         "gets a signer for the native digest at creation" {
@@ -130,7 +130,7 @@ val JKSSupportedDigestsTest by matrixSuite {
 
         "records both digests" {
             val (_, created) = ecKey(curve, digests, signerDigest = Digest.SHA384)
-            Certificate.fromAsn1(created.attestation.certificate).jksSupportedDigests()!! shouldContainExactly digests
+            created.attestation.certificate.jksSupportedDigests()!! shouldContainExactly digests
         }
         "needs a digest in the signer configuration" {
             val (provider, _) = ecKey(curve, digests, signerDigest = Digest.SHA384)
@@ -165,7 +165,7 @@ val JKSSupportedDigestsTest by matrixSuite {
 
         "records raw input as null" {
             val (_, created) = ecKey(curve, digests, signerDigest = Digest.SHA256)
-            Certificate.fromAsn1(created.attestation.certificate).jksSupportedDigests()!! shouldContainExactly digests
+            created.attestation.certificate.jksSupportedDigests()!! shouldContainExactly digests
         }
         "gets a raw-input signer when configured with a null digest" {
             val (provider, _) = ecKey(curve, digests, signerDigest = Digest.SHA256)
@@ -178,7 +178,7 @@ val JKSSupportedDigestsTest by matrixSuite {
         "records only SHA-256, and its signer uses PSS with SHA-256 when loaded again" {
             val provider = JKSProvider.Ephemeral()
             val created = provider.createSigningKey(ALIAS) { rsa { bits = 2048 } }
-            Certificate.fromAsn1(created.attestation.certificate).jksSupportedDigests()!! shouldContainExactly setOf(Digest.SHA256)
+            created.attestation.certificate.jksSupportedDigests()!! shouldContainExactly setOf(Digest.SHA256)
             provider.getSignerForKey(ALIAS).signatureAlgorithm shouldBe
                     RsaAlgorithm(RsaAlgorithm.Padding.PSS, Digest.SHA256)
         }

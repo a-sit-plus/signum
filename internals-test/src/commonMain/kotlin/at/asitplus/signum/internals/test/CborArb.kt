@@ -9,7 +9,8 @@ import kotlin.random.Random
  * complete encoding of exactly one item, with definite lengths only and no trailing bytes.
  *
  * Covered: unsigned and negative integers over the full 64-bit argument range, byte strings, text strings (valid
- * UTF-8, up to four-byte sequences), arrays, maps with arbitrary keys (duplicates possible), tags (single and nested),
+ * UTF-8, up to four-byte sequences), arrays, maps with distinct keys (RFC 8949, Section 5.6; an integer, text string
+ * or byte string derived from the entry's position), tags (single and nested),
  * `false`, `true`, `null`, and half-, single- and double-precision floats with arbitrary bit patterns. Every head
  * (integer value, length, count or tag number) is written in its preferred (shortest) form or, one time in four, in a
  * longer non-preferred form.
@@ -17,7 +18,7 @@ import kotlin.random.Random
  * Excluded: indefinite lengths (see [cborIndefiniteLengthVariant] for those), `undefined` and all other simple values,
  * since kotlinx-serialization-cbor cannot consume them.
  *
- * Map keys are arbitrary items, so use these only as the value of a raw CBOR field, never as a class map key.
+ * Map keys are not class element names, so use these only as the value of a raw CBOR field, never as a class map.
  *
  * @param maxDepth how deeply arrays, maps and tags nest (at depth 0 an item is a scalar), at most 4
  * @param maxCount maximum number of items of an array, and of entries of a map
@@ -248,8 +249,8 @@ private class CborItemWriter(private val random: Random, private val maxCount: I
 
             1 -> random.nextInt(maxCount + 1).let { count ->
                 head(MAJOR_MAP, count.toULong())
-                repeat(count) {
-                    item(depth - 1)
+                repeat(count) { index ->
+                    key(index)
                     item(depth - 1)
                 }
             }
@@ -297,6 +298,16 @@ private class CborItemWriter(private val random: Random, private val maxCount: I
     }
 
     /** Writes a head, one time in four with a longer argument than needed (if there is one). */
+    /** A map key whose value differs for every [index]: an integer, a text string or a byte string. */
+    private fun key(index: Int) {
+        val content = when (random.nextInt(3)) {
+            0 -> return head(MAJOR_UNSIGNED, index.toULong())
+            1 -> "k$index".encodeToByteArray().also { head(MAJOR_TEXT, it.size.toULong()) }
+            else -> "b$index".encodeToByteArray().also { head(MAJOR_BYTES, it.size.toULong()) }
+        }
+        content.forEach { bytes += it }
+    }
+
     private fun head(majorType: Int, argument: ULong) {
         val preferred = when {
             argument < 24uL -> 0

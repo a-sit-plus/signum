@@ -176,6 +176,9 @@ class HPKE<SecretKey,PublicKey>(val kem: KEM<PublicKey,SecretKey>, override val 
         /**
          * Parse a byte string of length [Npk] to recover a public key. This function can raise a DeserializeError
          * error upon [pkXm] deserialization failure.
+         *
+         * More lenient than RFC 9180 Section 7.1.1: the DHKEMs also accept a compressed point. [SerializePublicKey] and
+         * [Encap] always produce the uncompressed encoding.
          */
         fun DeserializePublicKey(pkXm: ByteArray): PublicKey
 
@@ -327,8 +330,8 @@ class HPKE<SecretKey,PublicKey>(val kem: KEM<PublicKey,SecretKey>, override val 
 
         override val Nsecret get() = dhGroup.nativeDigest.outputLength
         override val Nenc get() = Npk
-        // encoding length uncompressed
-        override val Npk get() = curve.coordinateLength + curve.coordinateLength + 1.bytes
+        // uncompressed encoding 0x04 || x || y, each coordinate in whole bytes (133 for P-521, RFC 9180 Section 7.1)
+        override val Npk get() = (2u * curve.coordinateLength.bytes + 1u).bytes
         override val Nsk get() = dhGroup.scalarLength
 
         override suspend fun GenerateKeyPair(): KeyPair<KeyAgreementPrivateValue.ECDH, KeyAgreementPublicValue.ECDH> {

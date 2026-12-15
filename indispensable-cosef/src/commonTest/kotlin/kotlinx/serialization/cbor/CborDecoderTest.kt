@@ -612,7 +612,9 @@ val CborDecoderTest by matrixSuite(matrixConfig { execution = ExecutionMode.Sequ
 
         assertEquals(0x2A, format.decodeFromHexString<ShortHolder>(singleByteValue).v)
         assertEquals(0xC0DE.toShort(), format.decodeFromHexString<ShortHolder>(twoByteValue).v)
-        assertEquals(0xC0DE.toShort(), format.decodeFromHexString<ShortHolder>(twoByteValueWithShortOverflow).v)
+        // Signum diverges from upstream, which wraps 49374 to the Short 0xC0DE: StructuredCose rejects values outside
+        // the range of the signed type that reads them. Keep this when re-porting.
+        assertFailsWith<SerializationException> { format.decodeFromHexString<ShortHolder>(twoByteValueWithShortOverflow) }
         assertFailsWith<SerializationException> { format.decodeFromHexString<ShortHolder>(fourByteValue) }
         assertFailsWith<SerializationException> { format.decodeFromHexString<ShortHolder>(fourByteValueSlightlyOutOfShort) }
         assertFailsWith<SerializationException> { format.decodeFromHexString<ShortHolder>(negativeFourByteValueSlightlyOutOfShort) }

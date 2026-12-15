@@ -499,17 +499,19 @@ val TbsCertificate.asn1 get() = asn1Encoders<X509TbsCertificate,_> {
     )
 }
 
-/** Decoding accepts serial numbers beyond RFC 5280's 20 octets, up to this many. */
-private const val MAX_DECODED_SERIAL_OCTETS = 128
+/**
+ * The longest INTEGER, in octets, that certificate decoding converts where RFC 5280 uses one to identify or count
+ * something: the serial number, and in extensions the authority's certificate serial number, `BaseDistance` and notice
+ * numbers. Longer ones fail to decode, an extension falls back to unknown.
+ */
+@SignumInternals
+const val MAX_DECODED_SERIAL_OCTETS: Int = 128
 
 val TbsCertificate.Companion.fromAsn1 get() = asn1Decoders<X509TbsCertificate,_> { src ->
-    // RFC 5280 Section 4.1.2.2 caps serial numbers at 20 octets, but real certificates exceed that, so decoding is
-    // lenient. It still rejects absurd lengths before the bignum conversion.
-    require(src.serialNumber.magnitude.size <= MAX_DECODED_SERIAL_OCTETS) {
-        "Serial number has ${src.serialNumber.magnitude.size} octets, decoding accepts at most $MAX_DECODED_SERIAL_OCTETS"
-    }
     TbsCertificate(
-        serialNumber = src.serialNumber.toBigInteger(),
+        // RFC 5280 Section 4.1.2.2 caps serial numbers at 20 octets, but real certificates exceed that, so decoding is
+        // lenient. It still rejects absurd lengths before the bignum conversion.
+        serialNumber = src.serialNumber.toBigInteger(MAX_DECODED_SERIAL_OCTETS),
         signatureAlgorithm = SignatureAlgorithm.fromAsn1(src.signatureAlgorithm),
         issuerName = Name.fromAsn1(src.issuerName),
         validFrom = src.validity.validFrom.instant,

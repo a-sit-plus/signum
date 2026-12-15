@@ -58,9 +58,15 @@ class CoseSign<out H : CoseHeader, out S : CoseHeader, out P> internal construct
     /** Labels of the parameters in the unprotected bucket of each signature, in signature order. */
     val signerUnprotectedLabels: List<Set<CoseIdentifier>> = wrappedSignerHeaders.map { it.unprotectedLabels }
 
-    /** The signatures, in order, each decoded for the algorithm of its header (or of the body header). */
+    /**
+     * The signatures, in order, each decoded for the algorithm of its header, or else of the body's protected bucket.
+     * An algorithm in the body's unprotected bucket is not authenticated by any signature, so it is never used.
+     */
     val signatures: List<Signature> = raw.signatures.zip(signerHeaders) { signature, signerHeader ->
-        COSE.getSignature(signerHeader.algorithm ?: header.algorithm, signature.plainSignature)
+        COSE.getSignature(
+            signerHeader.algorithm ?: header.algorithm.takeIf { ALG in wrappedHeader.protectedLabels },
+            signature.plainSignature,
+        )
     }
 
     /** `true` if the payload is not part of the message (`nil` on the wire). */
@@ -258,9 +264,12 @@ inline fun <reified H : CoseHeader, reified S : CoseHeader, reified P> CoseSign.
 /**
  * Decodes a [CoseSign] view using explicit serializers, retaining this raw message.
  *
- * @throws SerializationException if a header bucket is malformed or violates RFC 9052, body and signature
- * buckets share a parameter, a header or the payload does not decode, or a signature does not decode for its
- * algorithm (see [COSE.getSignature])
+ * Body and signatures are separate layers (RFC 9052 Section 3), so a parameter may occur on both; each layer's
+ * buckets are checked on their own. A signature without `alg` takes the `alg` of the body's protected bucket, never one
+ * from the body's unprotected bucket, which no signature covers.
+ *
+ * @throws SerializationException if a header bucket is malformed or violates RFC 9052, a header or the payload does
+ * not decode, or a signature does not decode for its algorithm (see [COSE.getSignature])
  */
 @Throws(SerializationException::class, UnsupportedCryptoException::class)
 fun <H : CoseHeader, S : CoseHeader, P> CoseSign.Raw.typed(

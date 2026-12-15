@@ -58,7 +58,8 @@ internal class JcaPlatformCipher<out E: SymmetricEncryptionAlgorithm<*, *>>(
         val (ciphertext, authTag) = when (algorithm.isAuthenticated()) {
             true -> {
                 val tagSize = algorithm.authTagSize.bytes.toInt()
-                Pair(jcaCiphertext.dropLast(tagSize).toByteArray(), jcaCiphertext.takeLast(tagSize).toByteArray())
+                val split = jcaCiphertext.size - tagSize
+                Pair(jcaCiphertext.copyOfRange(0, split), jcaCiphertext.copyOfRange(split, jcaCiphertext.size))
             }
             false -> Pair(jcaCiphertext, null)
         }

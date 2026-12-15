@@ -11,7 +11,10 @@ class EphemeralEcdsaConfiguration : EphemeralSignerConfiguration.AlgorithmSpecif
     var curve: ECCurve = ECCurve.SECP_256_R_1
     /** The digest to sign over. Explicit `null` to sign over raw input. Omit to derive from curve. */
     internal var _digestSpecified = false
-    /** The digest to sign over. Explicit `null` to sign over raw input. Omit to derive from curve. */
+    /**
+     * The digest to sign over. Omit to derive from curve. Explicit `null` signs the raw input as the digest: it must
+     * already be a digest, at most as long as the curve's native digest, or signing throws [IllegalArgumentException].
+     */
     var digest: WellKnownDigest? = null
         get() = if (_digestSpecified) field else curve.nativeDigest
         set(value) { field = value; _digestSpecified = true }

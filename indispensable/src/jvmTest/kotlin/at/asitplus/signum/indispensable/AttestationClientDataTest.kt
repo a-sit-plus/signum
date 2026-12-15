@@ -119,6 +119,13 @@ val AttestationClientDataTest by matrixSuite {
         attestation.parsedClientData.publicKey shouldBe legacyKey
         attestation.clientDataJSON shouldBe raw
     }
+
+    "client data with invalid UTF-8 is malformed, not repaired" {
+        val key = legacyKey.iosEncoded.let { java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(it) }
+        val raw = """{"purpose":"${IosHomebrewAttestation.THE_PURPOSE}","publicKey":"$key","challenge":"AQI","x":"""".encodeToByteArray() +
+                byteArrayOf(0xFF.toByte()) + "\"}".encodeToByteArray()
+        shouldThrow<SerializationException> { IosHomebrewAttestation(byteArrayOf(9), raw).parsedClientData }
+    }
 }
 
 private data class ExternalProviderPublicKey(val value: UByte) : PublicKey {

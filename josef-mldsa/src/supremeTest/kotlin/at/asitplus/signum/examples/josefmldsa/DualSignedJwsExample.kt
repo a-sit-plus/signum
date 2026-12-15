@@ -57,6 +57,7 @@ data class ReleaseManifest(
 data class KidHeader(
     @SerialName("alg") override val algorithm: JwsAlgorithm,
     @SerialName("kid") override val keyId: String,
+    @SerialName("crit") override val crit: List<String>? = null,
 ) : JwsHeader {
     @Transient override val type: String? = null
     @Transient override val contentType: String? = null
@@ -66,7 +67,6 @@ data class KidHeader(
     @Transient override val certificateUrl: String? = null
     @Transient override val certificateSha1Thumbprint: ByteArray? = null
     @Transient override val certificateSha256Thumbprint: ByteArray? = null
-    @Transient override val crit: List<String>? = null
 }
 
 /** The RFC 7638 thumbprint, as in the JWKS rotation example of `indispensable-josef`. */

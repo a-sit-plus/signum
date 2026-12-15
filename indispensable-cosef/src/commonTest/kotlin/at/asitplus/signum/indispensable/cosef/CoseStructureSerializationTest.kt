@@ -168,12 +168,15 @@ val CoseStructureSerializationTest by matrixSuite {
         detached.signatureInput(0, detachedPayload = byteArrayOf()) shouldBe raw.signatureInput(0)
         for (wire in listOf(
             "8445A101390100A040818340A043626172",
-            "8440A10139010040818340A043626172",
             "8440A040818345A101390100A043626172",
             "8440A040818340A10139010043626172",
         )) {
             val decoded = CoseSign.Raw(wire.hexBytes()).typed<TestCoseHeader, TestCoseHeader, ByteArray>()
             decoded.signatures[0] shouldBe RsaSignature("bar".encodeToByteArray())
+        }
+        // an algorithm in the body's unprotected bucket is covered by no signature, so it is never used
+        shouldThrowAny {
+            CoseSign.Raw("8440A10139010040818340A043626172".hexBytes()).typed<TestCoseHeader, TestCoseHeader, ByteArray>()
         }
     }
 

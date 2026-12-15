@@ -81,6 +81,14 @@ You can convert explicitly through the concrete type, or let the providers dispa
 2. The companion of the semantic interface dispatches through the registered providers and returns an equal value.
 3. The awesn1 wire model (here: `SubjectPublicKeyInfo`). `toTlv()` gives you its TLV form, and `toDer()` the DER bytes.
 
+!!! warning "Work with semantic types, not wire models"
+    A wire model such as awesn1's `X509Certificate` holds what the bytes say, and nothing more. awesn1 checks that the
+    encoding is well-formed, not what it means, and it verifies nothing.
+
+    **Decode received data into the semantic type** (`Certificate.fromAsn1(…)`) and pass that around. Its decoding
+    checks the content against the specification, and it is what signing, verification and validation take. Reach for
+    a wire model only to read or write the encoding itself.
+
 JWK and COSE_Key are representations of public keys as well, and they retain their source as ASN.1 does
 ([JSON Web Keys](indispensable-josef.md#json-web-keys), [COSE_Key](indispensable-cosef.md#cose_key)). Conversions to
 and from platform types (JCA, `SecKey`) retain nothing and are computed on demand.
@@ -192,6 +200,15 @@ Got nothing but the private scalar? _Indispensable_ derives the public key for y
 
 1. The private scalar of an EC private key. Reading it requires the `SecretExposure` opt-in.
 2. Constructing `EcdsaPrivateKey.WithPublicKey` from the scalar and the curve computes the public key.
+
+!!! warning "Deriving the public key is not constant-time"
+    _Indispensable_ computes the public point in pure Kotlin, with a double-and-add whose running time depends on the
+    private scalar: roughly its number of set bits and its bit length. That happens whenever an EC private key is
+    built without its public key, which includes decoding PKCS#8 or SEC1 without one. Someone who can time that
+    precisely learns a little about the key, not the key.
+
+    So derive in a place where nobody can measure it, and keep the public key with the private key, so that it is
+    derived once. Signing and key agreement with _Supreme_ run on the platform and are not affected.
 
 #### Signatures and Algorithm Identifiers
 
@@ -327,6 +344,9 @@ and it is the most effective protection you have.
     modulus or exponent, but a well-formed key from an attacker is still the attacker's key. Validate the binding, for
     example the certificate chain, before you rely on it.
 
+    A JWK with an `x5c` converts to a public key only if its leaf certificate holds that key (RFC 7517 Section 4.7),
+    so validating the chain covers the key you get.
+
 ##  Conversion from/to Platform Types
 
 There is a world outside _Signum_, and it speaks JCA and Security framework. These conversions let you talk to it:
@@ -431,6 +451,8 @@ For [Kotlin MP BigNum](https://github.com/ionspin/kotlin-multiplatform-bignum), 
 * `encodeToAsn1Primitive()` encodes a `BigInteger` as an ASN.1 primitive
 * `encodeToAsn1ContentBytes()` produces the content bytes of an `Asn1Primitive` for a `BigInteger`
 * `Asn1Integer.toBigInteger()` and `BigInteger.toAsn1Integer()` convert between awesn1's `Asn1Integer` and `BigInteger`
+* `Asn1Integer.toBigInteger(maxOctets)` rejects a magnitude longer than `maxOctets` before it converts: use it for
+  received integers whose length is up to the sender, since the conversion costs more than linear time
 
 
 ### Object Identifiers

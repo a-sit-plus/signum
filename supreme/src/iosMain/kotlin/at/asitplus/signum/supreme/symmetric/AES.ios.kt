@@ -20,13 +20,26 @@ private fun BlockCipher<*, *>.addPKCS7Padding(plain: ByteArray): ByteArray {
 }
 
 
+/**
+ * Strips PKCS #7 padding (RFC 5652 Section 6.3). The check takes the same time for every padding value: it reads the
+ * whole last block and branches only on the combined result. It cannot hide whether the padding was valid, so
+ * unauthenticated CBC remains a padding oracle wherever the caller reveals the failure.
+ * @throws IllegalArgumentException if the input is empty, not a multiple of the block size, or not padded correctly
+ */
 private fun BlockCipher<*, *>.removePKCS7Padding(plainWithPadding: ByteArray): ByteArray {
-    val paddingBytes = plainWithPadding.last().toInt()
-    require(paddingBytes > 0) { "Illegal padding: $paddingBytes" }
-    require(paddingBytes <= blockSize.bytes.toInt()) { "Illegal padding: $paddingBytes" }
-    require(plainWithPadding.takeLast(paddingBytes).all { it.toInt() == paddingBytes }) { "Padding not consistent" }
-    require(plainWithPadding.size - paddingBytes >= 0) { "Illegal padding: $paddingBytes" }
-    return plainWithPadding.sliceArray(0..<(plainWithPadding.size - paddingBytes))
+    val blockBytes = blockSize.bytes.toInt()
+    val size = plainWithPadding.size
+    require(size > 0 && size % blockBytes == 0) { "Padded plaintext of $size bytes is not a whole number of blocks" }
+    val paddingBytes = plainWithPadding[size - 1].toInt() and 0xFF
+    // nonzero if the padding length is outside 1..blockBytes
+    var bad = ((paddingBytes - 1) or (blockBytes - paddingBytes)) ushr 31
+    for (i in 1..blockBytes) {
+        // 1 for the bytes the padding claims (i <= paddingBytes), 0 for the rest of the block
+        val inPadding = ((paddingBytes - i) ushr 31) xor 1
+        bad = bad or (inPadding * ((plainWithPadding[size - i].toInt() and 0xFF) xor paddingBytes))
+    }
+    require(bad == 0) { "Invalid PKCS #7 padding" }
+    return plainWithPadding.copyOf(size - paddingBytes)
 }
 
 
@@ -134,7 +147,8 @@ internal object AESIOS {
                                     algorithm.iosOptions,
                                     secretKey.addressOf(0), keySize.toULong(),
                                     nonce?.refTo(0),
-                                    input.addressOf(0), input.get().size.toULong(),
+                                    // an empty array has no address; CommonCrypto takes no pointer for no input
+                                    if (input.get().isEmpty()) null else input.addressOf(0), input.get().size.toULong(),
                                     output.addressOf(0), output.get().size.toULong(),
                                     bytesEncrypted.addressOf(0)
                                 )

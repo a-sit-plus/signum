@@ -98,36 +98,37 @@ class PolicyNode(
     ): Set<PolicyNode> = if (expectedOID == KnownOIDs.anyPolicy) {
         getPolicyNodes(depth)
     } else {
-        getPolicyNodesExpectedHelper(depth, expectedOID, matchAny)
+        buildSet { getPolicyNodesExpected(depth, expectedOID, matchAny, this) }
     }
 
-    private fun getPolicyNodesExpectedHelper(
+    /** Collects into [acc], so that every node is visited once and no set is built per level. */
+    private fun getPolicyNodesExpected(
         depth: Int,
         expectedOID: ObjectIdentifier,
-        matchAny: Boolean
-    ): Set<PolicyNode> = buildSet {
-        if (this@PolicyNode.depth < depth) {
-            children.forEach {
-                addAll(it.getPolicyNodesExpectedHelper(depth, expectedOID, matchAny))
-            }
-        } else {
-            if (
-                (matchAny && KnownOIDs.anyPolicy in expectedPolicySet) ||
-                (!matchAny && expectedOID in expectedPolicySet)
-            ) {
-                add(this@PolicyNode)
-            }
+        matchAny: Boolean,
+        acc: MutableSet<PolicyNode>,
+    ) {
+        if (this.depth < depth) {
+            children.forEach { it.getPolicyNodesExpected(depth, expectedOID, matchAny, acc) }
+        } else if (
+            (matchAny && KnownOIDs.anyPolicy in expectedPolicySet) ||
+            (!matchAny && expectedOID in expectedPolicySet)
+        ) {
+            acc += this
         }
     }
 
     fun getPolicyNodesValid(depth: Int, validOID: ObjectIdentifier): Set<PolicyNode> =
-        buildSet {
-            if (this@PolicyNode.depth < depth) {
-                children.forEach { addAll(it.getPolicyNodesValid(depth, validOID)) }
-            } else if (validPolicy == validOID) {
-                add(this@PolicyNode)
-            }
+        buildSet { getPolicyNodesValid(depth, validOID, this) }
+
+    /** Collects into [acc], so that every node is visited once and no set is built per level. */
+    private fun getPolicyNodesValid(depth: Int, validOID: ObjectIdentifier, acc: MutableSet<PolicyNode>) {
+        if (this.depth < depth) {
+            children.forEach { it.getPolicyNodesValid(depth, validOID, acc) }
+        } else if (validPolicy == validOID) {
+            acc += this
         }
+    }
 
     fun getAllSubtreeQualifiers(): Set<PolicyQualifierInfo> {
         val result = mutableSetOf<PolicyQualifierInfo>()

@@ -463,22 +463,6 @@ val StructuredCoseEncodingTest by matrixSuite {
                 cborHex("A3", "01 01", "02 C1190001", "03 6178"),
             ),
             EncRoundTrip(
-                "name and label keys mixed",
-                EncLabeledRawBetweenFields.serializer(),
-                // {"before": 1, 2: 1(1_1), "after": "x"}
-                cborHex("A3", "66 6265666F7265 01", "02 C1190001", "65 6166746572 6178"),
-                // {1: 1, 2: 1(1_1), 3: "x"}
-                cborHex("A3", "01 01", "02 C1190001", "03 6178"),
-            ),
-            EncRoundTrip(
-                "a name key for the CborRaw field among label keys and an unknown name key",
-                EncLabeledRawBetweenFields.serializer(),
-                // {1: 1, "zzz": 0, "raw": 1(1_1), 3: "x"}
-                cborHex("A4", "01 01", "63 7A7A7A 00", "63 726177 C1190001", "03 6178"),
-                // {1: 1, 2: 1(1_1), 3: "x"}
-                cborHex("A3", "01 01", "02 C1190001", "03 6178"),
-            ),
-            EncRoundTrip(
                 "several CborRaw fields in a different order",
                 EncSeveralRaws.serializer(),
                 // {"third": [24(h'00')], "second": 0_0, "middle": 5, "first": 1(1)}

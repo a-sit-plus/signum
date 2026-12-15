@@ -2,7 +2,6 @@
 
 package at.asitplus.signum.supreme.sign.mldsa
 
-import at.asitplus.signum.indispensable.pki.CertificateChain
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.test.platform.app.InstrumentationRegistry
@@ -164,7 +163,7 @@ val MlDsaAndroidDeviceTest by matrixSuite {
             "attest the ML-DSA key in the leaf certificate (the chain above it is EC)" {
                 withAttestedKey(set) { signer ->
                     signer.attestation.shouldBeInstanceOf<AndroidKeystoreAttestation>()
-                        .certificateChain.let(::CertificateChain).first().publicKey shouldBe signer.publicKey
+                        .certificateChain.first().publicKey shouldBe signer.publicKey
                 }
             }
             "sign verifiably with Signum" {

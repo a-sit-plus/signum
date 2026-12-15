@@ -73,7 +73,9 @@ the `demoapp` composite build when it was applied to every module.
 * Android device tests run on the `pixelAVD` managed device (`pixelAVDAndroidDeviceTest`); they need KVM or a Mac
   with virtualization and are slow. `pixelAVD` runs API 35 (`aosp-atd`); a module can raise the level with
   `android(…, deviceApiLevel = …)`. `supreme-mldsa` uses API 37, the first level with Android Keystore ML-DSA.
-  iOS tests (`iosSimulatorArm64Test`) need macOS.
+  iOS tests (`iosSimulatorArm64Test`) need macOS. CI runs one managed device at a time
+  (`-Pandroid.experimental.testOptions.managedDevices.maxConcurrentDevices=1` and `deviceLockTimeoutMinutes=0` in
+  `.github/config/test-strategy-matrix.json`), so that parallel emulators cannot exhaust the `ubuntu-latest` runner.
 * The API 37 emulator has KeyMint 4, but Android Keystore ML-DSA needs KeyMint 5, so `supreme-mldsa`'s Keystore tests
   skip there. The workflow `.github/workflows/supreme-mldsa-cuttlefish.yml` boots an Android 17 Cuttlefish device on
   GitHub and runs `:supreme-mldsa:connectedAndroidDeviceTest` with
@@ -85,6 +87,14 @@ the `demoapp` composite build when it was applied to every module.
   expected outcomes). They are generated on the JVM by `:supreme-mldsa:generateMlDsaFixtures` (sources in
   `supreme-mldsa/src/jvmFixtureGen`, Bouncy Castle cross-checked by Supreme) into
   `build/generated/mldsaFixtures/commonTest`, which every test compilation of the module depends on.
+* Raw ECDSA (`EcdsaAlgorithm` with `digest = null`) is checked against Bouncy Castle on every target, because a
+  platform that hashed anyway would still verify its own signatures. `:supreme:generateRawEcdsaFixtures` (sources in
+  `supreme/src/jvmFixtureGen`, Bouncy Castle only, cross-checked by SunEC) generates raw signatures into
+  `build/generated/rawEcdsaFixtures/commonTest`. `RawEcdsaCrossCheckTest` checks a pure-Kotlin reference verifier
+  (`RawEcdsaReference.kt`) and Supreme's verifier against them, then checks ephemeral signers with the reference
+  verifier. `RawEcdsaKeystoreTest` (Android Keystore, StrongBox on devices that have it) and `RawEcdsaKeychainTest`
+  (iOS Keychain, Secure Enclave on a device) do the same for platform keys. To run only these on a connected phone:
+  `./gradlew :supreme:connectedAndroidDeviceTest -Pandroid.testInstrumentationRunnerArguments.TESTBALLOON_INCLUDE_PATTERNS='*RawEcdsa*'`.
 * Never combine full test runs with docs tasks in one Gradle invocation: docs tasks filter *all* test tasks to the
   examples (see [Documentation Examples](#documentation-examples)), and the build refuses the combination.
 
@@ -119,7 +129,9 @@ override it. A new member with a default implementation that calls back into `th
 member, always needs an override. `StructuredCoseDelegationGuardTest` (`indispensable-cosef` jvmTest) pins the members
 of the six delegated interfaces and fails on an upgrade that changes them; after the review, update its pinned lists.
 Then run the ported kotlinx tests (`indispensable-cosef`, package `kotlinx.serialization`) and re-port them from the
-new tag if upstream changed them.
+new tag if upstream changed them. Keep the assertions that are marked as Signum's divergence from upstream (a signed
+integer read rejects values that kotlinx wraps, and an element with a `@CborLabel` does not decode from its serial
+name).
 
 `coseCompliantSerializer` promises in its KDoc that decoding untrusted CBOR rejects oversized declared lengths and
 nesting deeper than 256 levels before kotlinx allocates anything, and stays linear in the input size. Today this

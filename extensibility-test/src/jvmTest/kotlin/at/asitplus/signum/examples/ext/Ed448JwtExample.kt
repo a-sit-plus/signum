@@ -173,6 +173,7 @@ data class IdTokenHeader(
     @SerialName("alg") override val algorithm: JwsAlgorithm,
     @SerialName("kid") override val keyId: String? = null,
     @SerialName("typ") override val type: String? = null,
+    @SerialName("crit") override val crit: List<String>? = null,
 ) : JwsHeader {
     @Transient override val contentType: String? = null
     @Transient override val certificateChain: List<ByteArray>? = null
@@ -181,7 +182,6 @@ data class IdTokenHeader(
     @Transient override val certificateUrl: String? = null
     @Transient override val certificateSha1Thumbprint: ByteArray? = null
     @Transient override val certificateSha256Thumbprint: ByteArray? = null
-    @Transient override val crit: List<String>? = null
 }
 
 /** The registered claims of an ID token that the relying party checks. */

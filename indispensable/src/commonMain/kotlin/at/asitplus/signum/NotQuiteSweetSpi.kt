@@ -5,19 +5,31 @@ package at.asitplus.signum
 import at.asitplus.nonFatalOrThrow
 import at.asitplus.signum.indispensable.SourceRepresentationStorage
 import at.asitplus.signum.indispensable.WithSourceRepresentation
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.reflect.KClass
 
-/** Registry of service provider instances by service interface. Providers registered later take precedence over earlier ones. */
+/**
+ * Registry of service provider instances by service interface. Providers registered later take precedence over earlier
+ * ones.
+ *
+ * The registry is copy-on-write: a registration publishes a new, immutable map, and a lookup reads whichever map is
+ * current, without locking and without writing. So lookups and registrations on any number of threads never corrupt
+ * the registry, and a lookup sees each registration either completely or not at all.
+ */
+@OptIn(ExperimentalAtomicApi::class)
 object ServiceLoader {
-    private val THE_MAP = mutableMapOf<KClass<out Any>, ArrayDeque<*>>()
-    @Suppress("UNCHECKED_CAST")
-    private fun <T: Any> getStorageFromMap(clazz: KClass<T>): ArrayDeque<T> =
-        THE_MAP.getOrPut(clazz) { ArrayDeque<T>() } as ArrayDeque<T>
+    /** The providers of each service interface, newest first. */
+    private val registry = AtomicReference<Map<KClass<out Any>, List<Any>>>(emptyMap())
 
     // this is what sweetspi would do automatically; it's a bit of a pain right now
     @PublishedApi internal fun <T: Any> register(it: T, clazz: KClass<T>) {
         require(it::class != clazz) { "You should use register<ServiceInterface>(ServiceProviderInstantiation)"}
-        getStorageFromMap(clazz).addFirst(it)
+        while (true) {
+            val current = registry.load()
+            val updated = current + (clazz to (listOf<Any>(it) + current[clazz].orEmpty()))
+            if (registry.compareAndSet(current, updated)) return
+        }
     }
     /** This needs the same exact class as [get] will use. You cannot register for intermediate interfaces! */
     inline fun <reified T: Any> register(it: T) { register(it, T::class) }
@@ -102,8 +114,10 @@ object ServiceLoader {
             }
         }
     }
-    @PublishedApi internal fun <T: Any> load(clazz: KClass<T>): ServiceProviders<T> =
-        ServiceProviders(clazz.simpleName ?: "<anonymous>", getStorageFromMap(clazz))
+    /** The providers of [clazz] registered at the time of the call: later registrations do not show up in the result. */
     @Suppress("UNCHECKED_CAST")
+    @PublishedApi internal fun <T: Any> load(clazz: KClass<T>): ServiceProviders<T> =
+        ServiceProviders(clazz.simpleName ?: "<anonymous>", registry.load()[clazz].orEmpty() as List<T>)
+    /** The providers of [T] registered at the time of the call, newest first. Hold no result across registrations. */
     inline fun <reified T: Any> load(): ServiceProviders<T> = load(T::class)
 }

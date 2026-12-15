@@ -15,6 +15,7 @@ import io.matthewnelson.encoding.base64.Base64
 import io.matthewnelson.encoding.base64.Base64ConfigBuilder
 import io.matthewnelson.encoding.core.Decoder.Companion.decodeToByteArray
 import io.matthewnelson.encoding.core.Encoder.Companion.encodeToString
+import io.matthewnelson.encoding.core.EncodingException
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
@@ -25,13 +26,35 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
-/** Strict Base64 URL encode */
+/**
+ * Base64url (RFC 4648 Section 5) without padding. It encodes canonically, but its decoder also reads the standard
+ * alphabet's `+` and `/`, padding, and nonzero trailing bits. Decode received data with [decodeBase64UrlStrict].
+ */
 val Base64UrlStrict = Base64(config = Base64ConfigBuilder().apply {
     lineBreakInterval = 0
     encodeToUrlSafe = true
     isLenient = false
     padEncoded = false
 }.build())
+
+/**
+ * Decodes this string as unpadded base64url (RFC 4648 Section 5; JOSE omits the padding, RFC 7515 Section 2) and
+ * accepts only the canonical encoding: the URL-safe alphabet, no padding, and zero trailing bits. So every byte string
+ * has one encoding, which matters wherever signed or hashed data is compared by its decoded bytes.
+ *
+ * @throws IllegalArgumentException if this is not the canonical unpadded base64url encoding of any byte string
+ */
+fun String.decodeBase64UrlStrict(): ByteArray {
+    require(!endsWith('=')) { "Trailing = are not supported in unpadded base64url" }
+    val decoded = try {
+        decodeToByteArray(Base64UrlStrict)
+    } catch (e: EncodingException) {
+        throw IllegalArgumentException("Not base64url: ${e.message}", e)
+    }
+    // the encoder writes only the canonical form, so a round trip rejects every other spelling
+    require(decoded.encodeToString(Base64UrlStrict) == this) { "Not canonical unpadded base64url" }
+    return decoded
+}
 
 /** Strict Base64 encoder */
 val Base64Strict = Base64(config = Base64ConfigBuilder().apply {
@@ -78,21 +101,21 @@ object ByteArrayBase64Serializer : TransformingSerializerTemplate<ByteArray, Str
     decodeAs = { it.decodeToByteArray(Base64Strict) }
 )
 
-/** De-/serializes Base64Url strings to/from [ByteArray] */
+/** De-/serializes unpadded base64url strings to/from [ByteArray], decoding with [decodeBase64UrlStrict] */
 object ByteArrayBase64UrlSerializer : TransformingSerializerTemplate<ByteArray, String>(
     parent = String.serializer(),
     encodeAs = { it.encodeToString(Base64UrlStrict) },
-    decodeAs = { it.decodeToByteArray(Base64UrlStrict) }
+    decodeAs = { it.decodeBase64UrlStrict() }
 )
 
-/** De-/serializes Base64Url strings to/from [ByteArray] rejecting padded strings for protocols that require unpadded Base64Url such as RFC7515 */
+/**
+ * De-/serializes unpadded base64url strings to/from [ByteArray], decoding with [decodeBase64UrlStrict]. Behaves like
+ * [ByteArrayBase64UrlSerializer], which rejects padding as well.
+ */
 object ByteArrayBase64UrlNoPaddingSerializer : TransformingSerializerTemplate<ByteArray, String>(
     parent = String.serializer(),
     encodeAs = { it.encodeToString(Base64UrlStrict) },
-    decodeAs = {
-        require(!it.contains("=")) { "Trailing = are not supported" }
-        it.decodeToByteArray(Base64UrlStrict)
-    }
+    decodeAs = { it.decodeBase64UrlStrict() }
 )
 
 /** De-/serializes X509Certificate as Base64Url-encoded String */
@@ -132,25 +155,26 @@ object CertificateChainBase64Serializer :
     KSerializer<List<Certificate>> by ListSerializer(X509CertificateBase64Serializer)
 
 /**
- * De-/serializes the DER encodings of a certificate chain as an array of base64url strings, without parsing them.
- * Decoding rejects an empty array. [at.asitplus.signum.indispensable.pki.CertificateChain] parses the result.
+ * De-/serializes a non-empty list of byte arrays as an array of base64url strings. Decoding rejects an empty array.
+ * Attestations carry their certificate chains this way; [at.asitplus.signum.indispensable.pki.CertificateChain]
+ * parses one.
  */
-object EncodedCertificateChainBase64UrlSerializer : TransformingSerializerTemplate<List<ByteArray>, List<ByteArray>>(
+object NonEmptyByteArrayListBase64UrlSerializer : TransformingSerializerTemplate<List<ByteArray>, List<ByteArray>>(
     parent = ListSerializer(ByteArrayBase64UrlSerializer),
     encodeAs = { it },
-    decodeAs = { it.requireCertificates() }
+    decodeAs = { it.requireNotEmpty() }
 )
 
 /**
- * De-/serializes the DER encodings of a certificate chain as an array of base64 strings, as JOSE's `x5c` does
- * (RFC 7515 Section 4.1.6), without parsing them. Decoding rejects an empty array.
- * [at.asitplus.signum.indispensable.pki.CertificateChain] parses the result.
+ * De-/serializes a non-empty list of byte arrays as an array of base64 strings. Decoding rejects an empty array.
+ * JOSE's `x5c` carries a certificate chain this way (RFC 7515 Section 4.1.6);
+ * [at.asitplus.signum.indispensable.pki.CertificateChain] parses one.
  */
-object EncodedCertificateChainBase64Serializer : TransformingSerializerTemplate<List<ByteArray>, List<ByteArray>>(
+object NonEmptyByteArrayListBase64Serializer : TransformingSerializerTemplate<List<ByteArray>, List<ByteArray>>(
     parent = ListSerializer(ByteArrayBase64Serializer),
     encodeAs = { it },
-    decodeAs = { it.requireCertificates() }
+    decodeAs = { it.requireNotEmpty() }
 )
 
-private fun List<ByteArray>.requireCertificates(): List<ByteArray> =
-    if (isEmpty()) throw SerializationException("A certificate chain holds at least one certificate") else this
+private fun List<ByteArray>.requireNotEmpty(): List<ByteArray> =
+    if (isEmpty()) throw SerializationException("The array must not be empty") else this

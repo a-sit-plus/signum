@@ -164,25 +164,35 @@ sealed class EcdsaPrivateKey private constructor(
 
     override fun hashCode() = privateKey.hashCode()
 
-    class WithPublicKey(
+    class WithPublicKey private constructor(
         privateKey: BigInteger,
         override val publicKey: EcdsaPublicKey,
+        /** Whether [publicKey] was just derived from [privateKey], so that checking it would only derive it again. */
+        derived: Boolean,
     ) : EcdsaPrivateKey(privateKey),
         PrivateKey.WithPublicKey,
         KeyAgreementPrivateValue.ECDH {
 
         init {
-            require(publicKey.publicPoint == deriveEcdsaPublicPoint(curve, privateKey)) {
+            if (!derived) require(publicKey.publicPoint == deriveEcdsaPublicPoint(curve, privateKey)) {
                 "Public key must match the private key!"
             }
         }
 
+        /**
+         * A private key with its [publicKey], which must match. Checking it derives the public point once, which is not
+         * constant-time (see [at.asitplus.signum.ecmath.times]).
+         */
+        constructor(privateKey: BigInteger, publicKey: EcdsaPublicKey) : this(privateKey, publicKey, derived = false)
+
+        /** A private key on [curve], deriving its public key once, which is not constant-time (see [at.asitplus.signum.ecmath.times]). */
         constructor(
             privateKey: BigInteger,
             curve: ShortWeierstrassCurve,
         ) : this(
             privateKey,
             deriveEcdsaPublicPoint(curve, privateKey).asPublicKey(preferCompressed = curve.isBuiltIn),
+            derived = true,
         )
 
         val curve: ShortWeierstrassCurve get() = publicKey.curve

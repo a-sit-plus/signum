@@ -1,8 +1,11 @@
 package at.asitplus.signum.indispensable.josef
 
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.SerializationException
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
-import io.matthewnelson.encoding.core.Decoder.Companion.decodeToByteArray
+import at.asitplus.signum.indispensable.io.decodeBase64UrlStrict
 import io.matthewnelson.encoding.core.Encoder.Companion.encodeToString
 
 /**
@@ -67,17 +70,23 @@ data class JweEncrypted(
 
 
     companion object {
-        @Throws(Throwable::class)
-        fun deserialize(it: String): JweEncrypted {
-            val stringList = it.replace("[^A-Za-z0-9-_.]".toRegex(), "").split(".")
-            if (stringList.size != 5) throw IllegalArgumentException("not five parts in input: $it")
-            val headerAsParsed = stringList[0].decodeToByteArray(Base64UrlStrict)
-            val encryptedKey = stringList[1].decodeToByteArray(Base64UrlStrict)
-            val iv = stringList[2].decodeToByteArray(Base64UrlStrict)
-            val ciphertext = stringList[3].decodeToByteArray(Base64UrlStrict)
-            val authTag = stringList[4].decodeToByteArray(Base64UrlStrict)
-            val header = joseCompliantSerializer.decodeFromString<JweHeader>(headerAsParsed.decodeToString())
-            return JweEncrypted(header, headerAsParsed, encryptedKey, iv, ciphertext, authTag)
+        /**
+         * @throws SerializationException if [it] is no compact JWE (each part canonical unpadded base64url), if its header does not decode, or if the header's
+         * `crit` is empty, holds a name twice, or names a parameter the header lacks (RFC 7516 Section 4.1.13)
+         */
+        @Throws(SerializationException::class)
+        fun deserialize(it: String): JweEncrypted = joseDecodingStep("JWE") {
+            val stringList = it.split(".")
+            if (stringList.size != 5) throw IllegalArgumentException("not five parts but ${stringList.size}")
+            val headerAsParsed = stringList[0].decodeBase64UrlStrict()
+            val encryptedKey = stringList[1].decodeBase64UrlStrict()
+            val iv = stringList[2].decodeBase64UrlStrict()
+            val ciphertext = stringList[3].decodeBase64UrlStrict()
+            val authTag = stringList[4].decodeBase64UrlStrict()
+            val headerJson = joseCompliantSerializer.decodeFromString<JsonObject>(headerAsParsed.decodeUtf8())
+            val _ = validateJwsCriticalHeaders(headerJson, null)
+            val header = joseCompliantSerializer.decodeFromJsonElement<JweHeader>(headerJson)
+            JweEncrypted(header, headerAsParsed, encryptedKey, iv, ciphertext, authTag)
         }
     }
 }

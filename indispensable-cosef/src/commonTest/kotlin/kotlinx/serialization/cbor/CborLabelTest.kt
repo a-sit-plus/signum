@@ -81,7 +81,11 @@ val CborLabelTest by matrixSuite(matrixConfig { execution = ExecutionMode.Sequen
 
     test("writeReadVerifySerialName") {
         // dropped: encoding with names (our configuration has preferCborLabelsOverNames = true)
-        assertEquals(reference, format.decodeFromHexString(ClassWithCborLabel.serializer(), referenceHexNameString))
+        // Signum diverges from upstream, which decodes a labelled element by its name too: a text key is a different
+        // COSE label (RFC 9052 Section 3.1), so StructuredCose rejects it. Keep this when re-porting.
+        assertFailsWith<SerializationException> {
+            format.decodeFromHexString(ClassWithCborLabel.serializer(), referenceHexNameString)
+        }
     }
 
     test("writeReadVerifyCborLabelWithTags") {

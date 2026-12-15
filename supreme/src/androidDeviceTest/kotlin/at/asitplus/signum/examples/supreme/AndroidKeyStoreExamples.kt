@@ -1,6 +1,5 @@
 package at.asitplus.signum.examples.supreme
 
-import at.asitplus.signum.indispensable.pki.CertificateChain
 import android.app.KeyguardManager
 import android.content.pm.PackageManager
 import android.os.Build
@@ -262,7 +261,7 @@ val AndroidKeyStoreExamples by matrixSuite(matrixConfig { execution = ExecutionM
             withAlias("docs-attest") { alias ->
                 val signer = createAttestedKey(alias)
                 signer.attestation.shouldBeInstanceOf<AndroidKeystoreAttestation>()
-                    .certificateChain.let(::CertificateChain).leaf.publicKey shouldBe signer.publicKey
+                    .certificateChain.leaf.publicKey shouldBe signer.publicKey
             }
         }
     }

@@ -47,8 +47,32 @@ val iosTestEntitlementsFile = layout.buildDirectory.file("tmp/iosSimTest.entitle
     )
 }
 
+// Cross-target raw ECDSA fixtures. A JVM-only compilation (`fixtureGen`, sources in src/jvmFixtureGen) signs raw input
+// with Bouncy Castle into a Kotlin source file that is part of commonTest, so every target's tests (JVM, Android device,
+// iOS) check the same Bouncy Castle signatures. The generator sees neither Supreme nor commonTest: it is the ground
+// truth that Supreme is checked against. Its output is stable (fixed seeds, RFC 6979 nonces).
+val rawEcdsaFixturesDir = layout.buildDirectory.dir("generated/rawEcdsaFixtures/commonTest/kotlin")
+
+val generateRawEcdsaFixtures = tasks.register<JavaExec>("generateRawEcdsaFixtures") {
+    group = "verification"
+    description = "Generates the cross-target raw ECDSA test fixtures (Kotlin source for commonTest)"
+    val fixtureGen = kotlin.jvm().compilations.getByName("fixtureGen")
+    classpath = files(fixtureGen.output.allOutputs, fixtureGen.runtimeDependencyFiles)
+    mainClass.set("at.asitplus.signum.supreme.sign.fixtures.GenerateRawEcdsaFixturesKt")
+    val outputDir = rawEcdsaFixturesDir
+    outputs.dir(outputDir)
+    argumentProviders.add(CommandLineArgumentProvider { listOf(outputDir.get().asFile.absolutePath) })
+    doFirst { outputDir.get().asFile.deleteRecursively() }
+}
+
 kotlin {
-    jvm()
+    jvm {
+        compilations.create("fixtureGen") {
+            defaultSourceSet.dependencies {
+                implementation(bouncycastle("bcprov", "jdk18on"))
+            }
+        }
+    }
 
     val iosTargets = if (disableAppleTargets) listOf() else listOf(iosArm64(), iosSimulatorArm64())
     // Adapted from https://github.com/openwallet-foundation/multipaz
@@ -95,8 +119,11 @@ kotlin {
             implementation(libs.securerandom) //fix composite build
         }
 
-        commonTest.dependencies {
-            implementation(project(":supreme-mldsa"))
+        commonTest {
+            kotlin.srcDir(generateRawEcdsaFixtures)
+            dependencies {
+                implementation(project(":supreme-mldsa"))
+            }
         }
 
         if(hasAndroidSdk()) androidMain.dependencies {

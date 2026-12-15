@@ -17,8 +17,8 @@ import at.asitplus.signum.indispensable.SelfAttestation
  * Null if there is nothing ASN.1 to show.
  */
 fun attestationDer(attestation: Attestation): ByteArray? = when (attestation) {
-    is AndroidKeystoreAttestation -> attestation.certificateChain.reduce(ByteArray::plus)
-    is SelfAttestation -> attestation.certificate
+    is AndroidKeystoreAttestation -> attestation.rawCertificateChain.reduce(ByteArray::plus)
+    is SelfAttestation -> attestation.rawCertificate
     is IosHomebrewAttestation -> catchingUnwrapped { appAttestDer(attestation.attestation) }.getOrNull()
 }
 

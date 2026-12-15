@@ -152,7 +152,7 @@ private fun decodingFailure(message: String): Nothing = throw SerializationExcep
 
 private fun misuse(message: String): Nothing = throw IllegalArgumentException(message)
 
-private val ALG = CoseIdentifier.Numeric(CoseHeader.Labels.ALGORITHM.toInt())
+internal val ALG = CoseIdentifier.Numeric(CoseHeader.Labels.ALGORITHM.toInt())
 private val CRIT = CoseIdentifier.Numeric(CoseHeader.Labels.CRIT.toInt())
 private val KID = CoseIdentifier.Numeric(CoseHeader.Labels.KEY_ID.toInt())
 private val IV = CoseIdentifier.Numeric(CoseHeader.Labels.IV.toInt())

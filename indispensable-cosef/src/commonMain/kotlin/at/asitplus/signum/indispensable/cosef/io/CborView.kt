@@ -169,12 +169,7 @@ internal class CborView private constructor(
         when (type) {
             CborRaw.Type.UNSIGNED_INT, CborRaw.Type.NEGATIVE_INT -> sb.append(diagnosticInteger())
             CborRaw.Type.BYTE_STRING -> if (indefinite) appendChunks(sb) else {
-                sb.append("h'")
-                for (i in contentStart until end) {
-                    val b = buffer[i].toInt() and 0xFF
-                    sb.append(HEX[b ushr 4]).append(HEX[b and 0xF])
-                }
-                sb.append('\'')
+                sb.append("h'").append(buffer.toHexString(contentStart, end)).append('\'')
             }
 
             CborRaw.Type.TEXT_STRING -> if (indefinite) appendChunks(sb) else {
@@ -183,7 +178,7 @@ internal class CborView private constructor(
                     when {
                         c == '"' -> sb.append("\\\"")
                         c == '\\' -> sb.append("\\\\")
-                        c < ' ' -> sb.append("\\u").append(c.code.toString(16).padStart(4, '0'))
+                        c < ' ' -> sb.append("\\u").append(c.code.toShort().toHexString())
                         else -> sb.append(c)
                     }
                 }
@@ -247,16 +242,17 @@ internal class CborView private constructor(
     }
 
     companion object {
-        private const val HEX = "0123456789abcdef"
 
         /**
          * Validates [bytes] as exactly one well-formed data item and views it **in place**, without a copy. The view
          * reads [bytes] as long as it lives, so use it only for the duration of one decode. See
          * [CborRaw.deserialize] for what is rejected.
+         * Maps with duplicate keys count as malformed unless [checkKeys] is `false`, which is only for bytes that
+         * Signum produced itself and that hold placeholders (see `StructuredCoseEncoding.splice`).
          * @throws SerializationException if [bytes] is not exactly one complete, well-formed data item
          */
-        fun parse(bytes: ByteArray): CborView {
-            val end = CborRawParser.scan(bytes, 0, bytes.size)
+        fun parse(bytes: ByteArray, checkKeys: Boolean = true): CborView {
+            val end = CborRawParser.scan(bytes, 0, bytes.size, checkKeys = checkKeys)
             if (end != bytes.size)
                 throw SerializationException("Malformed CBOR: ${bytes.size - end} trailing bytes after the data item")
             return at(bytes, 0, end)

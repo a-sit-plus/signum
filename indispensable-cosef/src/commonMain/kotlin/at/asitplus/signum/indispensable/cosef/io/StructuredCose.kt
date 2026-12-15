@@ -173,7 +173,11 @@ internal class StructuredCoseTrampoline<T>(
  * * [decodeLong]: kotlinx reads a CBOR unsigned integer of 2^63 or more as a negative [Long], so that `ULong` can take
  *   the bits back. Everywhere else that silently changes the value (a COSE algorithm of 2^64 - 7 would read as -7), so
  *   it checks [currentView] first, without consuming input, and rejects such integers unless this decoder reads a
- *   `ULong` ([unsigned64]). kotlinx range-checks `decodeInt`, `decodeShort` and `decodeByte` itself.
+ *   `ULong` ([unsigned]).
+ * * [decodeInt], [decodeShort], [decodeByte]: kotlinx accepts the signed and the unsigned range for these, so that the
+ *   unsigned types can take their bits back, and truncates, so 2^32 - 7 would read as -7 and 0xFFFF as -1. They check
+ *   [currentView] against the signed range, unless this decoder reads an unsigned type ([unsigned]), for which
+ *   kotlinx's own range check is right.
  *
  * Audit of the remaining members (kotlinx-serialization 1.13.0): every other member of [Decoder] and [CborDecoder]
  * (`cbor`, `serializersModule`, `decodeNotNullMark`, `decodeNull`, the other primitive reads, `decodeEnum`) is abstract in
@@ -187,15 +191,15 @@ internal class StructuredCoseDecoderImpl(
     private val kx: CborDecoder,
     override val currentView: CborView,
     override val format: StructuredCose,
-    /** Whether this decoder reads a `ULong`, which takes CBOR unsigned integers up to 2^64 - 1. */
-    private val unsigned64: Boolean = false,
+    /** The unsigned type this decoder reads (an inline value), whose read kotlinx range-checks itself; `null` if none. */
+    private val unsigned: Unsigned? = null,
 ) : StructuredCoseDecoder, CborDecoder by kx {
 
     override fun beginStructure(descriptor: SerialDescriptor): CompositeDecoder =
         StructuredCoseCompositeDecoder(kx.beginStructure(descriptor), currentView, format, descriptor)
 
     override fun decodeInline(descriptor: SerialDescriptor): Decoder =
-        StructuredCoseDecoderImpl(kx.decodeInline(descriptor).asCborDecoder(), currentView, format, descriptor.isULong)
+        StructuredCoseDecoderImpl(kx.decodeInline(descriptor).asCborDecoder(), currentView, format, descriptor.unsigned)
 
     override fun <T> decodeSerializableValue(deserializer: DeserializationStrategy<T>): T =
         kx.decodeSerializableValue(StructuredCoseTrampoline(deserializer, currentView, format))
@@ -204,8 +208,23 @@ internal class StructuredCoseDecoderImpl(
         kx.decodeNullableSerializableValue(StructuredCoseTrampoline(deserializer, currentView, format))
 
     override fun decodeLong(): Long {
-        if (!unsigned64) currentView.requireLongRange()
+        if (unsigned != Unsigned.U64) currentView.requireLongRange()
         return kx.decodeLong()
+    }
+
+    override fun decodeInt(): Int {
+        if (unsigned == null) currentView.requireIntegerIn(INT_RANGE)
+        return kx.decodeInt()
+    }
+
+    override fun decodeShort(): Short {
+        if (unsigned == null) currentView.requireIntegerIn(SHORT_RANGE)
+        return kx.decodeShort()
+    }
+
+    override fun decodeByte(): Byte {
+        if (unsigned == null) currentView.requireIntegerIn(BYTE_RANGE)
+        return kx.decodeByte()
     }
 
     /** Consumes the current integer item, whatever its value. */
@@ -214,7 +233,24 @@ internal class StructuredCoseDecoderImpl(
     }
 }
 
-private val SerialDescriptor.isULong: Boolean get() = isInline && serialName == ULong.serializer().descriptor.serialName
+/**
+ * The unsigned integer types, which kotlinx decodes through the signed read of their width. kotlinx accepts both the
+ * signed and the unsigned range there (old kotlinx versions wrote unsigned values in their signed encoding).
+ */
+internal enum class Unsigned(val serialName: String) {
+    U8(UByte.serializer().descriptor.serialName),
+    U16(UShort.serializer().descriptor.serialName),
+    U32(UInt.serializer().descriptor.serialName),
+    U64(ULong.serializer().descriptor.serialName),
+}
+
+private val INT_RANGE = Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()
+private val SHORT_RANGE = Short.MIN_VALUE.toLong()..Short.MAX_VALUE.toLong()
+private val BYTE_RANGE = Byte.MIN_VALUE.toLong()..Byte.MAX_VALUE.toLong()
+
+/** The unsigned type this inline descriptor stands for, or `null`. */
+private val SerialDescriptor.unsigned: Unsigned?
+    get() = if (!isInline) null else Unsigned.entries.firstOrNull { it.serialName == serialName }
 
 /**
  * Wraps kotlinx's composite decoder [kxComposite] for the structure [node] (decoded with [structureDescriptor]) and
@@ -224,10 +260,13 @@ private val SerialDescriptor.isULong: Boolean get() = isInline && serialName == 
  * Index matching follows kotlinx's `CborReader.beginStructure` dispatch:
  * * `@CborArray` classes, [StructureKind.LIST] and [PolymorphicKind]: by position, item `index`;
  * * [StructureKind.MAP]: entry `index / 2`, its key for even, its value for odd indices;
- * * any other kind (a class or object, encoded as a map): by key, exactly as kotlinx matches keys. An entry matches
- *   element `index` if its (untagged) key is a text string equal to the element name, or an integer equal to the
- *   element's [CborLabel]. kotlinx skips unknown keys internally, so a cursor moves past each matched entry and the
- *   next match is searched from there.
+ * * any other kind (a class or object, encoded as a map): by key. An entry matches element `index` if its
+ *   (untagged) key is an integer equal to the element's [CborLabel], or, for an element without a label, a text
+ *   string equal to the element name. kotlinx also matches a labelled element by its name, so a text key could
+ *   override what its label said (COSE treats `16` and `"typ"` as different labels, RFC 9052 Section 3.1); such an
+ *   entry matches nothing here, and decoding fails. kotlinx skips unknown keys internally, so a cursor moves past each
+ *   matched entry and the next match is searched from there. An element that kotlinx returns twice (two keys of one
+ *   element) fails decoding instead of letting the last one win.
  *
  * Anything that does not resolve throws a [SerializationException].
  *
@@ -237,7 +276,8 @@ private val SerialDescriptor.isULong: Boolean get() = isInline && serialName == 
  * * [decodeSerializableElement], [decodeNullableSerializableElement]: delegate with a [StructuredCoseTrampoline] for
  *   the child slice, so that the child serializer receives a [StructuredCoseDecoder];
  * * [decodeInlineElement]: wraps kotlinx's decoder for the child slice.
- * * [decodeLongElement]: checks the child slice first, as [StructuredCoseDecoderImpl.decodeLong] does, then delegates.
+ * * [decodeLongElement], [decodeIntElement], [decodeShortElement], [decodeByteElement]: check the child slice first, as
+ *   the reads of [StructuredCoseDecoderImpl] do, then delegate.
  *
  * Audit of the remaining members (kotlinx-serialization 1.13.0): [CompositeDecoder] has default implementations
  * only for `decodeSequentially` (returns `false`) and `decodeCollectionSize` (returns `-1`). Neither calls back into
@@ -262,6 +302,9 @@ internal class StructuredCoseCompositeDecoder(
     /** Class maps: the next entry to search from. */
     private var cursor = 0
 
+    /** Class maps: the element indices already returned, so that no element is decoded twice. */
+    private val returned = if (matching == Matching.CLASS_KEYS) BooleanArray(structureDescriptor.elementsCount) else null
+
     /** Class maps: the element index last returned by [decodeElementIndex] and its value slice. */
     private var matchedIndex = -1
     private var matchedValue: CborView? = null
@@ -269,6 +312,10 @@ internal class StructuredCoseCompositeDecoder(
     override fun decodeElementIndex(descriptor: SerialDescriptor): Int {
         val index = kxComposite.decodeElementIndex(descriptor)
         if (index >= 0 && matching == Matching.CLASS_KEYS) {
+            if (returned!![index]) throw SerializationException(
+                "StructuredCose found element $index (${descriptor.getElementName(index)}) of ${descriptor.serialName} twice"
+            )
+            returned[index] = true
             val position = (cursor until entries.size).firstOrNull { keyMatches(entries[it].first, descriptor, index) }
                 ?: throw SerializationException(
                     "StructuredCose found no map entry for element $index (${descriptor.getElementName(index)}) " +
@@ -282,7 +329,7 @@ internal class StructuredCoseCompositeDecoder(
     }
 
     private fun keyMatches(key: CborView, descriptor: SerialDescriptor, index: Int): Boolean = when (key.type) {
-        CborRaw.Type.TEXT_STRING -> key.text() == descriptor.getElementName(index)
+        CborRaw.Type.TEXT_STRING -> descriptor.cborLabel(index) == null && key.text() == descriptor.getElementName(index)
         CborRaw.Type.UNSIGNED_INT, CborRaw.Type.NEGATIVE_INT -> {
             val label = descriptor.cborLabel(index)
             label != null && key.longOrNull() == label
@@ -330,12 +377,27 @@ internal class StructuredCoseCompositeDecoder(
     override fun decodeInlineElement(descriptor: SerialDescriptor, index: Int): Decoder =
         StructuredCoseDecoderImpl(
             kxComposite.decodeInlineElement(descriptor, index).asCborDecoder(), child(descriptor, index), format,
-            descriptor.getElementDescriptor(index).isULong,
+            descriptor.getElementDescriptor(index).unsigned,
         )
 
     override fun decodeLongElement(descriptor: SerialDescriptor, index: Int): Long {
         child(descriptor, index).requireLongRange()
         return kxComposite.decodeLongElement(descriptor, index)
+    }
+
+    override fun decodeIntElement(descriptor: SerialDescriptor, index: Int): Int {
+        child(descriptor, index).requireIntegerIn(INT_RANGE)
+        return kxComposite.decodeIntElement(descriptor, index)
+    }
+
+    override fun decodeShortElement(descriptor: SerialDescriptor, index: Int): Short {
+        child(descriptor, index).requireIntegerIn(SHORT_RANGE)
+        return kxComposite.decodeShortElement(descriptor, index)
+    }
+
+    override fun decodeByteElement(descriptor: SerialDescriptor, index: Int): Byte {
+        child(descriptor, index).requireIntegerIn(BYTE_RANGE)
+        return kxComposite.decodeByteElement(descriptor, index)
     }
 }
 
@@ -408,9 +470,11 @@ internal class StructuredCoseEncoding(val format: StructuredCose) {
     fun splice(output: ByteArray): ByteArray {
         if (raws.isEmpty()) return output
         raws[emptyList()]?.let { return it.encoded }
-        val root = CborView.parse(output)
+        // stand-ins for raw map keys are equal to each other, so the keys are not checked here
+        val root = CborView.parse(output, checkKeys = false)
+        val children = ChildCache()
         val spans = raws.map { (path, raw) ->
-            val standIn = resolve(root, path)
+            val standIn = resolve(root, path, children)
             // kotlinx wrote null ({} where the element is a class), after the field's value tags
             val untaggedStandIn = standIn.untagged
             val isStandIn = untaggedStandIn.isNull ||
@@ -438,12 +502,23 @@ internal class StructuredCoseEncoding(val format: StructuredCose) {
         return result
     }
 
-    private fun resolve(root: CborView, path: List<Int>): CborView = path.indices.fold(root) { node, depth ->
+    /**
+     * The items and entries of the nodes [splice] passes through, each read once: reading them scans the node's whole
+     * content, so reading them again for every raw value among many siblings would take quadratic time.
+     */
+    private class ChildCache {
+        private val items = HashMap<Int, List<CborView>>()
+        private val entries = HashMap<Int, List<Pair<CborView, CborView>>>()
+        fun items(node: CborView) = items.getOrPut(node.start) { node.items() }
+        fun entries(node: CborView) = entries.getOrPut(node.start) { node.entries() }
+    }
+
+    private fun resolve(root: CborView, path: List<Int>, children: ChildCache): CborView = path.indices.fold(root) { node, depth ->
         val n = path[depth]
         val child = when (structures[path.take(depth)]) {
-            Matching.POSITION -> node.items().getOrNull(n)
-            Matching.MAP_ENTRIES -> node.entries().getOrNull(n / 2)?.let { if (n % 2 == 0) it.first else it.second }
-            Matching.CLASS_KEYS -> node.entries().getOrNull(n)?.second
+            Matching.POSITION -> children.items(node).getOrNull(n)
+            Matching.MAP_ENTRIES -> children.entries(node).getOrNull(n / 2)?.let { if (n % 2 == 0) it.first else it.second }
+            Matching.CLASS_KEYS -> children.entries(node).getOrNull(n)?.second
             null -> null
         }
         child ?: throw SerializationException("StructuredCose cannot splice the raw value at path $path")
@@ -673,6 +748,17 @@ private fun Encoder.asCborEncoder(): CborEncoder = this as? CborEncoder
 private fun CborView.requireLongRange() {
     if (type == CborRaw.Type.UNSIGNED_INT || type == CborRaw.Type.NEGATIVE_INT) {
         val _ = long()
+    }
+}
+
+/**
+ * Throws a [SerializationException] if this item is an integer outside [range]. Other item types are left to kotlinx
+ * to reject.
+ */
+private fun CborView.requireIntegerIn(range: LongRange) {
+    if (type == CborRaw.Type.UNSIGNED_INT || type == CborRaw.Type.NEGATIVE_INT) {
+        val value = long()
+        if (value !in range) throw SerializationException("CBOR integer $value is outside $range")
     }
 }
 

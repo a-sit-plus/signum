@@ -41,6 +41,6 @@ val HeaderBucketScalingTest by matrixSuite {
 
     "A duplicate among many labels is still detected" {
         shouldThrow<SerializationException> { fromBuckets(unprotectedWithLabels(1_000, duplicateLast = true)) }
-            .message shouldContain "Duplicate"
+            .message?.lowercase() shouldContain "duplicate"
     }
 }
