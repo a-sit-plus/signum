@@ -73,7 +73,9 @@ the `demoapp` composite build when it was applied to every module.
 * Android device tests run on the `pixelAVD` managed device (`pixelAVDAndroidDeviceTest`); they need KVM or a Mac
   with virtualization and are slow. `pixelAVD` runs API 35 (`aosp-atd`); a module can raise the level with
   `android(…, deviceApiLevel = …)`. `supreme-mldsa` uses API 37, the first level with Android Keystore ML-DSA.
-  iOS tests (`iosSimulatorArm64Test`) need macOS.
+  iOS tests (`iosSimulatorArm64Test`) need macOS. CI runs one managed device at a time
+  (`-Pandroid.experimental.testOptions.managedDevices.maxConcurrentDevices=1` and `deviceLockTimeoutMinutes=0` in
+  `.github/config/test-strategy-matrix.json`), so that parallel emulators cannot exhaust the `ubuntu-latest` runner.
 * The API 37 emulator has KeyMint 4, but Android Keystore ML-DSA needs KeyMint 5, so `supreme-mldsa`'s Keystore tests
   skip there. The workflow `.github/workflows/supreme-mldsa-cuttlefish.yml` boots an Android 17 Cuttlefish device on
   GitHub and runs `:supreme-mldsa:connectedAndroidDeviceTest` with
