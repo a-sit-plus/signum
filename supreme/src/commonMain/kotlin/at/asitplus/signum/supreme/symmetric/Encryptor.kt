@@ -1,3 +1,5 @@
+@file:OptIn(at.asitplus.signum.HazardousMaterials::class)
+
 package at.asitplus.signum.supreme.symmetric
 
 import at.asitplus.signum.HazardousMaterials

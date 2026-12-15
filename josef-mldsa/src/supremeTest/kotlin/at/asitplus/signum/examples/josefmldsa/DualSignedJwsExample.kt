@@ -21,7 +21,6 @@ import at.asitplus.signum.indispensable.josef.toFlattened
 import at.asitplus.signum.indispensable.josef.toGeneral
 import at.asitplus.signum.indispensable.josef.toJwsAlgorithm
 import at.asitplus.signum.indispensable.josef.typed
-import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.signum.indispensable.sign.InvalidSignature
 import at.asitplus.signum.indispensable.sign.SignatureVerifier
 import at.asitplus.signum.indispensable.sign.Signer
@@ -61,7 +60,7 @@ data class KidHeader(
 ) : JwsHeader {
     @Transient override val type: String? = null
     @Transient override val contentType: String? = null
-    @Transient override val certificateChain: CertificateChain? = null
+    @Transient override val certificateChain: List<ByteArray>? = null
     @Transient override val jsonWebKey: JsonWebKey? = null
     @Transient override val jsonWebKeySetUrl: String? = null
     @Transient override val certificateUrl: String? = null

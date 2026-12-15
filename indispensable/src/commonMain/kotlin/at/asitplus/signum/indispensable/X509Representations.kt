@@ -2,6 +2,7 @@
 
 package at.asitplus.signum.indispensable
 
+import at.asitplus.signum.rethrowingAs
 import at.asitplus.nonFatalOrThrow
 import at.asitplus.awesn1.*
 import at.asitplus.awesn1.crypto.*
@@ -85,11 +86,19 @@ interface Asn1Encoders<out Asn1Type: Any> {
     }
 }
 
+/**
+ * The ASN.1 conversion boundary: an [Asn1Exception] and an [UnsupportedCryptoException] pass unchanged, fatal errors
+ * propagate, and every other failure becomes an [Asn1Exception] with the original as its cause.
+ */
+@OptIn(SignumInternals::class)
+internal inline fun <R> asn1Boundary(block: () -> R): R =
+    rethrowingAs<Asn1Exception, R>({ Asn1Exception(it.message, it) }, block)
+
 open class Asn1EncodersImpl<Asn1Type: Any> @SignumInternals constructor (
     private val convertingBuilder: ()->Asn1Type,
     protected val serializer: KSerializer<Asn1Type>,
 ) : Asn1Encoders<Asn1Type> {
-    override fun toRepresentation(): Asn1Type = runRethrowing { convertingBuilder() }
+    override fun toRepresentation(): Asn1Type = asn1Boundary { convertingBuilder() }
     override fun toTlv(): Asn1Element = Signum.Der.encodeToTlv(serializer, toRepresentation())
     override fun toDer(): ByteArray = Signum.Der.encodeToByteArray(serializer, toRepresentation())
     override fun toDer(sink: Sink) = Signum.Der.encodeToSink(serializer, toRepresentation(), sink)
@@ -187,6 +196,8 @@ interface Asn1Decoders<in Asn1Type: Any, out AbstractType: WithSourceRepresentat
         operator fun invoke(pemEncoded: String): AbstractType
         /** Parses multiple instances of the type from their PEM encoding. */
         fun list(pemEncoded: String): Iterable<AbstractType>
+        /** Whether a PEM block labelled [pemLabel] is one this decoder reads. */
+        fun acceptsPemLabel(pemLabel: String): Boolean
     }
 }
 
@@ -196,7 +207,7 @@ open class Asn1DecodersImpl<Asn1Type : Any, AbstractType : WithSourceRepresentat
 ) : Asn1Decoders<Asn1Type, AbstractType> {
 
     override operator fun invoke(asn1Representation: Asn1Type): AbstractType =
-        runRethrowing { convertingBuilder(asn1Representation) }
+        asn1Boundary { convertingBuilder(asn1Representation) }
 
     override operator fun invoke(asn1Element: Asn1Element): AbstractType =
         invoke(Signum.Der.decodeFromTlv(serializer, asn1Element))
@@ -224,6 +235,9 @@ open class Asn1DecodersImpl<Asn1Type : Any, AbstractType : WithSourceRepresentat
 
         override fun list(pemEncoded: String): Iterable<AbstractType> =
             pemSpec.decodeAllFromPem(serializer, pemEncoded, Signum.Der).map(::invoke)
+
+        override fun acceptsPemLabel(pemLabel: String): Boolean =
+            pemLabel == pemSpec.canonicalPemLabel || pemLabel in pemSpec.alternativePemLabels
     }
 }
 
@@ -259,15 +273,15 @@ inline fun <
 > Asn1Decoders.WithPEM<OriginalAsn1Type, AbstractType>.withAlternativePemDecoder(
     crossinline alternateDecoder: ()->Asn1Decoders.WithPEM<AlternateAsn1Type, AbstractType>
 ) = object : Asn1Decoders.WithPEM<OriginalAsn1Type, AbstractType> by this {
+    // Dispatches on the PEM label, not on the text of a failure.
     override fun invoke(pemEncoded: String): AbstractType {
-        return try {
-            alternateDecoder()(pemEncoded)
-        } catch (x: IllegalArgumentException) {
-            if (x.message?.contains("Unexpected PEM label") == true) {
-                this@withAlternativePemDecoder(pemEncoded)
-            } else throw x
-        }
+        val alternate = alternateDecoder()
+        val label = PemBlock.decodeFromPem(pemEncoded).pemLabel
+        return if (alternate.acceptsPemLabel(label)) alternate(pemEncoded) else this@withAlternativePemDecoder(pemEncoded)
     }
+
+    override fun acceptsPemLabel(pemLabel: String): Boolean =
+        alternateDecoder().acceptsPemLabel(pemLabel) || this@withAlternativePemDecoder.acceptsPemLabel(pemLabel)
 
     override fun list(pemEncoded: String): Iterable<AbstractType> =
         PemBlock.decodeAllFromPem(pemEncoded).map {
@@ -284,7 +298,7 @@ inline fun <
     UnknownType
 > asn1DecodersWith(
     crossinline fn: ProviderType.(Asn1Type)->AbstractType?,
-    crossinline unknownCtor: (UnsupportedCryptoException)->UnknownType
+    crossinline unknownCtor: (() -> UnsupportedCryptoException)->UnknownType
 ) : Asn1Decoders<Asn1Type, AbstractType> where UnknownType : AbstractType, UnknownType : ServiceLoader.UnknownShim =
     Asn1DecodersImpl(
         decodeWith(fn, unknownCtor),
@@ -300,7 +314,7 @@ inline fun <
     UnknownType
 > asn1DecodersWith(
     crossinline fn: ProviderType.(Asn1Type)->AbstractType?,
-    crossinline unknownCtor: (Asn1Type, UnsupportedCryptoException)->UnknownType
+    crossinline unknownCtor: (Asn1Type, () -> UnsupportedCryptoException)->UnknownType
 ) : Asn1Decoders<Asn1Type, AbstractType> where UnknownType : AbstractType, UnknownType : ServiceLoader.UnknownShim =
     Asn1DecodersImpl(
         decodeWith(fn, unknownCtor),
@@ -317,7 +331,7 @@ inline fun <
 > asn1DecodersWith(
     companion: PemDeserializable<Asn1Type>,
     crossinline fn: ProviderType.(Asn1Type)->AbstractType?,
-    crossinline unknownCtor: (UnsupportedCryptoException)->UnknownType
+    crossinline unknownCtor: (() -> UnsupportedCryptoException)->UnknownType
 ) : Asn1Decoders.WithPEM<Asn1Type, AbstractType> where UnknownType : AbstractType, UnknownType : ServiceLoader.UnknownShim =
     Asn1DecodersImpl.WithPEM(
         decodeWith(fn, unknownCtor),
@@ -335,7 +349,7 @@ inline fun <
 > asn1DecodersWith(
     companion: PemDeserializable<Asn1Type>,
     crossinline fn: ProviderType.(Asn1Type)->AbstractType?,
-    crossinline unknownCtor: (Asn1Type, UnsupportedCryptoException)->UnknownType
+    crossinline unknownCtor: (Asn1Type, () -> UnsupportedCryptoException)->UnknownType
 ) : Asn1Decoders.WithPEM<Asn1Type, AbstractType> where UnknownType : AbstractType, UnknownType : ServiceLoader.UnknownShim =
     Asn1DecodersImpl.WithPEM(
         decodeWith(fn, unknownCtor),
@@ -386,6 +400,8 @@ val KeyAgreementPublicValue.Companion.fromAsn1 get() =
             ?: throw UnsupportedCryptoException("Decoded public key does not support key agreement: ${publicKey::class.simpleName}")
     }
 
+/** The PKCS#8 encoding of this key. It contains the private key. */
+@SecretExposure
 val PrivateKey.asn1 get() =
     asn1EncodersWith(Asn1PrivateKeyFormatProvider::encodeToAsn1)
 
@@ -411,6 +427,12 @@ private object PrivateKeyAsn1Decoder : Asn1EncodingHelpers.Asn1Decoders.WithPEM<
 
     override fun list(pemEncoded: String): Iterable<PrivateKey> =
         readPem(pemEncoded).map(::decodePem)
+
+    override fun acceptsPemLabel(pemLabel: String): Boolean = pemLabel in setOf(
+        Pkcs8PrivateKeyInfo.PEM_LABEL_PRIVATE_KEY,
+        Pkcs8PrivateKeyInfo.PEM_LABEL_RSA_PRIVATE_KEY,
+        Pkcs8PrivateKeyInfo.PEM_LABEL_EC_PRIVATE_KEY,
+    )
 
     private fun readPem(pemEncoded: String): List<PemBlock> =
         redactProviderFailure("Malformed private key PEM") { PemBlock.decodeAllFromPem(pemEncoded) }
@@ -477,7 +499,15 @@ val TbsCertificate.asn1 get() = asn1Encoders<X509TbsCertificate,_> {
     )
 }
 
+/** Decoding accepts serial numbers beyond RFC 5280's 20 octets, up to this many. */
+private const val MAX_DECODED_SERIAL_OCTETS = 128
+
 val TbsCertificate.Companion.fromAsn1 get() = asn1Decoders<X509TbsCertificate,_> { src ->
+    // RFC 5280 Section 4.1.2.2 caps serial numbers at 20 octets, but real certificates exceed that, so decoding is
+    // lenient. It still rejects absurd lengths before the bignum conversion.
+    require(src.serialNumber.magnitude.size <= MAX_DECODED_SERIAL_OCTETS) {
+        "Serial number has ${src.serialNumber.magnitude.size} octets, decoding accepts at most $MAX_DECODED_SERIAL_OCTETS"
+    }
     TbsCertificate(
         serialNumber = src.serialNumber.toBigInteger(),
         signatureAlgorithm = SignatureAlgorithm.fromAsn1(src.signatureAlgorithm),
@@ -494,10 +524,28 @@ val TbsCertificate.Companion.fromAsn1 get() = asn1Decoders<X509TbsCertificate,_>
 }
 
 val CertificateExtension.asn1 get() =
-    asn1EncodersWith(CertificateExtensionProvider::encodeToAsn1)
+    asn1EncodersWith<CertificateExtensionProvider, X509CertificateExtension, CertificateExtension> { extension ->
+        encodeToAsn1(extension)?.also { encoded ->
+            if (encoded.oid != extension.oid || encoded.critical != extension.critical) throw IllegalStateException(
+                "The provider encoded ${extension.oid} (critical=${extension.critical}) as ${encoded.oid} " +
+                    "(critical=${encoded.critical})"
+            )
+        }
+    }
 
 val CertificateExtension.Companion.fromAsn1 get() =
-    asn1DecodersWith(CertificateExtensionProvider::decodeFromAsn1, CertificateExtension::Unknown)
+    asn1DecodersWith<CertificateExtensionProvider, X509CertificateExtension, CertificateExtension, CertificateExtension.Unknown>(
+        { wire ->
+            decodeFromAsn1(wire)?.also { decoded ->
+                // A provider's result must carry the wire's oid and critical; see CertificateExtensionProvider.
+                if (decoded.oid != wire.oid || decoded.critical != wire.critical) throw IllegalStateException(
+                    "The provider decoded ${wire.oid} (critical=${wire.critical}) as ${decoded.oid} " +
+                        "(critical=${decoded.critical})"
+                )
+            }
+        },
+        CertificateExtension::Unknown,
+    )
 
 val Certificate.asn1 get() =
     asn1Encoders<X509Certificate, _> { src ->

@@ -2,6 +2,7 @@
 
 package at.asitplus.signum.indispensable.cosef.io
 
+import kotlinx.serialization.builtins.serializer
 import at.asitplus.signum.SignumInternals
 import kotlinx.serialization.BinaryFormat
 import kotlinx.serialization.DeserializationStrategy
@@ -169,9 +170,13 @@ internal class StructuredCoseTrampoline<T>(
  * * [decodeSerializableValue], [decodeNullableSerializableValue]: their default implementations in [Decoder] call
  *   `deserializer.deserialize(this)`. Delegated, `this` would be [kx], so the serializer would never see the wrapper.
  *   They go through [StructuredCoseTrampoline] instead.
+ * * [decodeLong]: kotlinx reads a CBOR unsigned integer of 2^63 or more as a negative [Long], so that `ULong` can take
+ *   the bits back. Everywhere else that silently changes the value (a COSE algorithm of 2^64 - 7 would read as -7), so
+ *   it checks [currentView] first, without consuming input, and rejects such integers unless this decoder reads a
+ *   `ULong` ([unsigned64]). kotlinx range-checks `decodeInt`, `decodeShort` and `decodeByte` itself.
  *
  * Audit of the remaining members (kotlinx-serialization 1.13.0): every other member of [Decoder] and [CborDecoder]
- * (`cbor`, `serializersModule`, `decodeNotNullMark`, `decodeNull`, the primitive reads, `decodeEnum`) is abstract in
+ * (`cbor`, `serializersModule`, `decodeNotNullMark`, `decodeNull`, the other primitive reads, `decodeEnum`) is abstract in
  * the interface, so delegation calls kotlinx's own implementation, which never calls back into a decoder it was not
  * given. No other member has a default implementation. **Review this list on every kotlinx upgrade:** a new member
  * with a default implementation that calls back into `this` would run on [kx] and bypass the wrapper.
@@ -182,20 +187,34 @@ internal class StructuredCoseDecoderImpl(
     private val kx: CborDecoder,
     override val currentView: CborView,
     override val format: StructuredCose,
+    /** Whether this decoder reads a `ULong`, which takes CBOR unsigned integers up to 2^64 - 1. */
+    private val unsigned64: Boolean = false,
 ) : StructuredCoseDecoder, CborDecoder by kx {
 
     override fun beginStructure(descriptor: SerialDescriptor): CompositeDecoder =
         StructuredCoseCompositeDecoder(kx.beginStructure(descriptor), currentView, format, descriptor)
 
     override fun decodeInline(descriptor: SerialDescriptor): Decoder =
-        StructuredCoseDecoderImpl(kx.decodeInline(descriptor).asCborDecoder(), currentView, format)
+        StructuredCoseDecoderImpl(kx.decodeInline(descriptor).asCborDecoder(), currentView, format, descriptor.isULong)
 
     override fun <T> decodeSerializableValue(deserializer: DeserializationStrategy<T>): T =
         kx.decodeSerializableValue(StructuredCoseTrampoline(deserializer, currentView, format))
 
     override fun <T : Any> decodeNullableSerializableValue(deserializer: DeserializationStrategy<T?>): T? =
         kx.decodeNullableSerializableValue(StructuredCoseTrampoline(deserializer, currentView, format))
+
+    override fun decodeLong(): Long {
+        if (!unsigned64) currentView.requireLongRange()
+        return kx.decodeLong()
+    }
+
+    /** Consumes the current integer item, whatever its value. */
+    internal fun skipInteger() {
+        val _ = kx.decodeLong()
+    }
 }
+
+private val SerialDescriptor.isULong: Boolean get() = isInline && serialName == ULong.serializer().descriptor.serialName
 
 /**
  * Wraps kotlinx's composite decoder [kxComposite] for the structure [node] (decoded with [structureDescriptor]) and
@@ -218,11 +237,12 @@ internal class StructuredCoseDecoderImpl(
  * * [decodeSerializableElement], [decodeNullableSerializableElement]: delegate with a [StructuredCoseTrampoline] for
  *   the child slice, so that the child serializer receives a [StructuredCoseDecoder];
  * * [decodeInlineElement]: wraps kotlinx's decoder for the child slice.
+ * * [decodeLongElement]: checks the child slice first, as [StructuredCoseDecoderImpl.decodeLong] does, then delegates.
  *
  * Audit of the remaining members (kotlinx-serialization 1.13.0): [CompositeDecoder] has default implementations
  * only for `decodeSequentially` (returns `false`) and `decodeCollectionSize` (returns `-1`). Neither calls back into
  * `this`, and kotlinx's composite overrides them anyway, which delegation forwards to. `endStructure`,
- * `serializersModule` and the primitive `decode*Element` reads are abstract and delegated; they consume a primitive
+ * `serializersModule` and the other primitive `decode*Element` reads are abstract and delegated; they consume a primitive
  * item without involving a child serializer. **Review this list on every kotlinx upgrade.**
  * `StructuredCoseDelegationGuardTest` (JVM) fails when the members of the delegated interfaces change; then follow
  * `DEVELOPMENT.md`, "Upgrading kotlinx-serialization".
@@ -309,8 +329,14 @@ internal class StructuredCoseCompositeDecoder(
 
     override fun decodeInlineElement(descriptor: SerialDescriptor, index: Int): Decoder =
         StructuredCoseDecoderImpl(
-            kxComposite.decodeInlineElement(descriptor, index).asCborDecoder(), child(descriptor, index), format
+            kxComposite.decodeInlineElement(descriptor, index).asCborDecoder(), child(descriptor, index), format,
+            descriptor.getElementDescriptor(index).isULong,
         )
+
+    override fun decodeLongElement(descriptor: SerialDescriptor, index: Int): Long {
+        child(descriptor, index).requireLongRange()
+        return kxComposite.decodeLongElement(descriptor, index)
+    }
 }
 
 /**
@@ -640,6 +666,16 @@ private fun Decoder.asCborDecoder(): CborDecoder = this as? CborDecoder
 private fun Encoder.asCborEncoder(): CborEncoder = this as? CborEncoder
     ?: throw SerializationException("StructuredCose expected a CborEncoder from kotlinx, got ${this::class}")
 
+/**
+ * Throws a [SerializationException] if this item is an integer beyond the [Long] range. Reads only the already parsed
+ * head; other item types are left to kotlinx to reject.
+ */
+private fun CborView.requireLongRange() {
+    if (type == CborRaw.Type.UNSIGNED_INT || type == CborRaw.Type.NEGATIVE_INT) {
+        val _ = long()
+    }
+}
+
 /** The value of an integer item, or `null` if it is no integer or does not fit into a [Long]. */
 private fun CborView.longOrNull(): Long? = try {
     long()
@@ -658,6 +694,9 @@ private fun SerialDescriptor.cborLabel(index: Int): Long? =
  * the first read. Byte strings are read as such because [coseCompliantSerializer] sets `alwaysUseByteString`.
  *
  * kotlinx cannot consume `undefined` or other simple values, so those throw.
+ *
+ * This recurses through kotlinx once per nesting level. [CborRawParser.MAX_DEPTH] levels can therefore overflow small
+ * thread stacks (512 KB on Apple dispatch threads); [coseCompliantSerializer]'s KDoc names the depth we test.
  */
 internal object CborRawSkipSerializer : KSerializer<Unit> {
     override val descriptor: SerialDescriptor get() = cborRawInlineDescriptor
@@ -669,9 +708,9 @@ internal object CborRawSkipSerializer : KSerializer<Unit> {
         val structured = decoder as? StructuredCoseDecoder
             ?: throw SerializationException("CborRawSkipSerializer needs a StructuredCoseDecoder")
         when (structured.currentView.type) {
-            CborRaw.Type.UNSIGNED_INT, CborRaw.Type.NEGATIVE_INT -> {
-                val _ = structured.decodeLong()
-            }
+            CborRaw.Type.UNSIGNED_INT, CborRaw.Type.NEGATIVE_INT ->
+                (structured as? StructuredCoseDecoderImpl)?.skipInteger()
+                    ?: throw SerializationException("CborRawSkipSerializer needs StructuredCose's own decoder")
 
             CborRaw.Type.BYTE_STRING -> {
                 val _ = structured.decodeSerializableValue(ByteArraySerializer())

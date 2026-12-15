@@ -19,7 +19,8 @@ import kotlinx.serialization.encoding.Encoder
  * the item, so the fallback starts at the same item.
  *
  * Decoding throws a [SerializationException] for an item that is neither, and for an empty array. Encoding an empty
- * list throws an [IllegalArgumentException].
+ * list throws an [IllegalArgumentException]. Neither parses the certificates;
+ * [at.asitplus.signum.indispensable.pki.CertificateChain] does.
  */
 object X5ChainSerializer : KSerializer<List<ByteArray>> {
     private val chain = ListSerializer(ByteArraySerializer())

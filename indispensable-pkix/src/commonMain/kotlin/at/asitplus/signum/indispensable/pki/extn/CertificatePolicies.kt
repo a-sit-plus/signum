@@ -46,7 +46,7 @@ interface PolicyQualifierInfo : Identifiable, WithSourceRepresentation {
     @OptIn(SignumInternals::class)
     class Unknown internal constructor(
         source: Asn1PolicyQualifier,
-        lookupResult: UnsupportedCryptoException,
+        lookupResult: () -> UnsupportedCryptoException,
     ) : PolicyQualifierInfo, ServiceLoader.UnknownShim(source, lookupResult) {
         override val oid = source.oid
     }

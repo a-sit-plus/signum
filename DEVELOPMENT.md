@@ -119,7 +119,13 @@ override it. A new member with a default implementation that calls back into `th
 member, always needs an override. `StructuredCoseDelegationGuardTest` (`indispensable-cosef` jvmTest) pins the members
 of the six delegated interfaces and fails on an upgrade that changes them; after the review, update its pinned lists.
 Then run the ported kotlinx tests (`indispensable-cosef`, package `kotlinx.serialization`) and re-port them from the
-new tag if upstream changed them. A re-ported test drops upstream's `import kotlin.test.*`: the assertions come from
+new tag if upstream changed them.
+
+`coseCompliantSerializer` promises in its KDoc that decoding untrusted CBOR rejects oversized declared lengths and
+nesting deeper than 256 levels before kotlinx allocates anything, and stays linear in the input size. Today this
+comes from `CborRawParser`'s pre-scan in `StructuredCose`, not from kotlinx. Keep that promise across upgrades, and
+in particular when switching to kotlinx's own structured CBOR: if kotlinx does not provide it, keep the pre-scan.
+`CborBombTest` and `HeaderBucketScalingTest` (`indispensable-cosef`) guard it. A re-ported test drops upstream's `import kotlin.test.*`: the assertions come from
 `KotlinTestAssertions.kt` in the same package (kotlin.test's signatures, delegating to Kotest), and one that is missing
 goes there. Never add kotlin-test as a
 dependency. On Kotlin/Wasm it makes the compiler emit a second `startUnitTests` export next to TestBalloon's, and Node

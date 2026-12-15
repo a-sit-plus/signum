@@ -22,12 +22,23 @@ object ServiceLoader {
     /** This needs the same exact class as [get] will use. You cannot register for intermediate interfaces! */
     inline fun <reified T: Any> register(it: T) { register(it, T::class) }
 
-    /** Base for a module's own opaque values, retaining the complete input and the failed lookup. */
+    /**
+     * Base for a module's own opaque values, retaining the complete input and the failed lookup.
+     *
+     * [lookupResult] is built on first access, not when the value is decoded: a document can carry many unknown
+     * elements, and each failure would otherwise retain every provider's exception for as long as the value lives.
+     */
     @SignumInternals
     abstract class UnknownShim protected constructor(
         source: Any,
-        val lookupResult: UnsupportedCryptoException
+        lookup: () -> UnsupportedCryptoException,
     ) : WithSourceRepresentation {
+        /** Creates the shim with an already built [lookupResult]. */
+        protected constructor(source: Any, lookupResult: UnsupportedCryptoException) : this(source, { lookupResult })
+
+        /** Why no provider could interpret this value. */
+        val lookupResult: UnsupportedCryptoException by lazy(lookup)
+
         final override val sourceRepresentation = SourceRepresentationStorage().also { it.x = source }
         final override fun equals(other: Any?) = (other is UnknownShim) && (this::class == other::class) && (sourceRepresentation == other.sourceRepresentation)
         final override fun hashCode() = this::class.hashCode() * 31 + sourceRepresentation.hashCode()
@@ -71,11 +82,24 @@ object ServiceLoader {
 
         @Suppress("BOUNDS_NOT_ALLOWED_IF_BOUNDED_BY_TYPE_PARAMETER")
         inline fun <reified KeyT: Any, ResultT, UnsupportedT> getWithUnknown(
-            what: KeyT, unknownCtor: (KeyT, UnsupportedCryptoException)->UnsupportedT, loadBlock: T.(KeyT)->(ResultT?)
-        ) where UnsupportedT : ResultT, UnsupportedT : UnknownShim = try {
-            get(what, loadBlock)
-        } catch (x: UnsupportedCryptoException) {
-            unknownCtor(what, x)
+            what: KeyT,
+            unknownCtor: (KeyT, () -> UnsupportedCryptoException)->UnsupportedT,
+            crossinline loadBlock: T.(KeyT)->(ResultT?)
+        ): ResultT where UnsupportedT : ResultT, UnsupportedT : UnknownShim {
+            if (what is UnknownShim) throw what.lookupResult
+            for (provider in this) {
+                val result = try { provider.loadBlock(what) } catch (e: Throwable) { val _ = e.nonFatalOrThrow(); null }
+                if (result != null) return result
+            }
+            // The diagnostic repeats the lookup, only if someone asks for it.
+            return unknownCtor(what) {
+                try {
+                    get(what) { loadBlock(it) }
+                    UnsupportedCryptoException("A provider registered after decoding supports this value; decode it again")
+                } catch (x: UnsupportedCryptoException) {
+                    x
+                }
+            }
         }
     }
     @PublishedApi internal fun <T: Any> load(clazz: KClass<T>): ServiceProviders<T> =

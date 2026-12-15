@@ -59,8 +59,9 @@ internal fun encodeCoseMessage(tag: ULong, tagged: Boolean, items: List<ByteArra
  * [UnsupportedCryptoException] (missing semantics: an algorithm no provider claims) pass unchanged; fatal errors and
  * cancellation propagate.
  */
+@OptIn(at.asitplus.signum.SignumInternals::class)
 internal inline fun <T> decodingStep(what: String, block: () -> T): T =
-    catchingUnwrapped(block).getOrElse { throw it.asDecodingFailure(what) }
+    at.asitplus.signum.rethrowingAs<SerializationException, T>({ SerializationException("Malformed $what: ${it.message}", it) }, block)
 
 /** This failure as a decoding failure of [what], see [decodingStep]. */
 internal fun Throwable.asDecodingFailure(what: String): Throwable = when (this) {

@@ -1,5 +1,8 @@
 package at.asitplus.signum.indispensable.pki
 
+import at.asitplus.signum.UnsupportedCryptoException
+import at.asitplus.signum.SignumInternals
+import at.asitplus.signum.ServiceLoader
 import at.asitplus.awesn1.Asn1StructuralException
 import at.asitplus.awesn1.allDistinctByOids
 import at.asitplus.signum.indispensable.*
@@ -47,12 +50,19 @@ class TbsCertificationRequest(
 
     val attributesWithoutExtensions: List<CsrAttribute> by lazy { attributes.filterNot { it.oid == CsrAttribute.EXTENSION_REQUEST_OID } }
 
+    @OptIn(SignumInternals::class)
     val extensions: List<CertificateExtension> by lazy {
         attributes.filter { it.oid == CsrAttribute.EXTENSION_REQUEST_OID }.let { extensionAttributes ->
             when (extensionAttributes.size) {
                 0 -> emptyList()
-                1 -> (extensionAttributes.single() as? ExtensionRequest)?.extensions
-                    ?: throw UnsupportedOperationException("Cannot interpret the extensionRequest attribute in its source representation")
+                1 -> when (val attribute = extensionAttributes.single()) {
+                    is ExtensionRequest -> attribute.extensions
+                    // The shim carries the reason why no provider could interpret the attribute.
+                    is ServiceLoader.UnknownShim -> throw attribute.lookupResult
+                    else -> throw UnsupportedCryptoException(
+                        "Cannot interpret the extensionRequest attribute in its source representation"
+                    )
+                }
 
                 else -> throw Asn1StructuralException("Multiple extensionRequest attributes found")
             }

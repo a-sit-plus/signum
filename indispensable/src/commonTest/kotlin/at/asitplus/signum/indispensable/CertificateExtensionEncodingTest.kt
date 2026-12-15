@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable
 
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.awesn1.Asn1Exception
 import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.signum.indispensable.pki.Certificate
@@ -22,7 +23,7 @@ val CertificateExtensionEncodingTest by matrixSuite {
             override val critical = true
             override val sourceRepresentation = SourceRepresentationStorage()
         }
-        shouldThrow<Asn1Exception> { extension.asn1.toRepresentation() }
+        shouldThrow<UnsupportedCryptoException> { extension.asn1.toRepresentation() }
         val tbs = TbsCertificate(
             serialNumber = BigInteger.ONE,
             signatureAlgorithm = EcdsaAlgorithm.withSHA256,
@@ -35,7 +36,7 @@ val CertificateExtensionEncodingTest by matrixSuite {
         )
         val certificate = Certificate(tbs, EcdsaSignature.fromRS(BigInteger.ONE, BigInteger.TWO))
         certificate.tbsCertificate.extensions.single() shouldBeSameInstanceAs extension
-        shouldThrow<Asn1Exception> { tbs.asn1.toDer() }
-        shouldThrow<Asn1Exception> { certificate.asn1.toDer() }
+        shouldThrow<UnsupportedCryptoException> { tbs.asn1.toDer() }
+        shouldThrow<UnsupportedCryptoException> { certificate.asn1.toDer() }
     }
 }

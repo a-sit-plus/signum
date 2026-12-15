@@ -11,11 +11,12 @@ import at.asitplus.signum.indispensable.requireBuiltIn
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.io.Base64UrlStrict
 import at.asitplus.signum.indispensable.io.ByteArrayBase64UrlSerializer
-import at.asitplus.signum.indispensable.io.CertificateChainBase64Serializer
+import at.asitplus.signum.indispensable.io.EncodedCertificateChainBase64Serializer
 import at.asitplus.signum.indispensable.josef.io.JwsCertificateSerializer
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
+import at.asitplus.signum.internals.contentDeepEquals
+import at.asitplus.signum.internals.contentDeepHashCode
 import at.asitplus.signum.internals.sha256
-import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.indispensable.symmetric.*
 import io.matthewnelson.encoding.core.Encoder.Companion.encodeToString
@@ -153,8 +154,8 @@ data class JsonWebKey(
      * OPTIONAL.
      */
     @SerialName("x5c")
-    @Serializable(with = CertificateChainBase64Serializer::class)
-    val certificateChain: CertificateChain? = null,
+    @Serializable(with = EncodedCertificateChainBase64Serializer::class)
+    val certificateChain: List<ByteArray>? = null,
 
     /**
      * The "x5t" (X.509 certificate SHA-1 thumbprint) parameter is a
@@ -211,7 +212,8 @@ data class JsonWebKey(
      * by the base64url-encoded digest. It hashes the required members only ([toMinimalJsonWebKey]).
      *
      * Throws [IllegalArgumentException] for a key type without a defined set of required members (an unknown or
-     * missing `kty`), for an OKP key without `crv` or `x`, and for an AKP key without `alg` or `pub`.
+     * missing `kty`) and for a key that lacks one of its required members (RFC 7638 Section 3.2): `crv`, `x` and `y`
+     * for EC, `n` and `e` for RSA, `k` for oct, `crv` and `x` for OKP, `alg` and `pub` for AKP.
      */
     val jwkThumbprint: String by lazy {
         val thumbprint = Json.encodeToString(toMinimalJsonWebKey())
@@ -237,12 +239,12 @@ data class JsonWebKey(
                 " n=${n?.encodeToString(Base64UrlStrict)}," +
                 " e=${e?.encodeToString(Base64UrlStrict)}," +
                 " pub=${pub?.encodeToString(Base64UrlStrict)}," +
-                " k=${k?.encodeToString(Base64UrlStrict)}," +
+                " k=${k?.let { "<${it.size} bytes redacted>" }}," +
                 " publicKeyUse=$publicKeyUse," +
                 " keyOperations=$keyOperations," +
                 " algorithm=$algorithm," +
                 " certificateUrl=$certificateUrl," +
-                " certificateChain=${certificateChain}," +
+                " certificateChain=${certificateChain?.map { it.encodeToString(Base64UrlStrict) }}," +
                 " certificateSha1Thumbprint=${certificateSha1Thumbprint?.encodeToString(Base64UrlStrict)}," +
                 " certificateSha256Thumbprint=${certificateSha256Thumbprint?.encodeToString(Base64UrlStrict)})"
     }
@@ -284,7 +286,7 @@ data class JsonWebKey(
         if (keyOperations != other.keyOperations) return false
         if (algorithm != other.algorithm) return false
         if (certificateUrl != other.certificateUrl) return false
-        if (certificateChain != other.certificateChain) return false
+        if (!certificateChain.contentDeepEquals(other.certificateChain)) return false
         if (certificateSha1Thumbprint != null) {
             if (other.certificateSha1Thumbprint == null) return false
             if (!certificateSha1Thumbprint.contentEquals(other.certificateSha1Thumbprint)) return false
@@ -311,7 +313,7 @@ data class JsonWebKey(
         result = 31 * result + (keyOperations?.hashCode() ?: 0)
         result = 31 * result + (algorithm?.hashCode() ?: 0)
         result = 31 * result + (certificateUrl?.hashCode() ?: 0)
-        result = 31 * result + (certificateChain?.hashCode() ?: 0)
+        result = 31 * result + certificateChain.contentDeepHashCode()
         result = 31 * result + (certificateSha1Thumbprint?.contentHashCode() ?: 0)
         result = 31 * result + (certificateSha256Thumbprint?.contentHashCode() ?: 0)
         return result
@@ -337,9 +339,18 @@ data class JsonWebKey(
     @Throws(Throwable::class)
     fun toMinimalJsonWebKey(): JsonWebKey =
         when (type) {
-            JwkType.EC -> JsonWebKey(type = JwkType.EC, curve = curve, x = x, y = y)
-            JwkType.RSA -> JsonWebKey(type = JwkType.RSA, n = n, e = e)
-            JwkType.SYM -> JsonWebKey(type = JwkType.SYM, k = k)
+            JwkType.EC -> JsonWebKey(
+                type = JwkType.EC,
+                curve = requireNotNull(curve) { "An EC key requires crv" },
+                x = requireNotNull(x) { "An EC key requires x" },
+                y = requireNotNull(y) { "An EC key requires y" },
+            )
+            JwkType.RSA -> JsonWebKey(
+                type = JwkType.RSA,
+                n = requireNotNull(n) { "An RSA key requires n" },
+                e = requireNotNull(e) { "An RSA key requires e" },
+            )
+            JwkType.SYM -> JsonWebKey(type = JwkType.SYM, k = requireNotNull(k) { "A symmetric key requires k" })
             JwkType.OKP -> JsonWebKey(
                 type = JwkType.OKP,
                 curve = requireNotNull(curve) { "An OKP key requires crv" },
@@ -410,6 +421,7 @@ data class JsonWebKey(
  * @throws UnsupportedCryptoException if no [algorithm] is passed and the key's algorithm has no built-in JWE key
  * wrapping identifier
  */
+@SecretExposure
 @Throws(Throwable::class)
 fun SymmetricKey<*>.toJsonWebKey(
     keyId: String? = this.jwkId,
@@ -425,9 +437,10 @@ fun SymmetricKey<*>.toJsonWebKey(
     )
 
 /**
- * converts a symmetric key to its JWE serializable form (i.e. a single bytearray)
+ * The secret bytes of this symmetric key as a JWK `k` member: the MAC key followed by the encryption key for keys with
+ * a dedicated MAC key, the secret key otherwise.
  */
-@OptIn(SecretExposure::class)
+@SecretExposure
 val SymmetricKey<*>.jsonWebKeyBytes
     get() =
         when (hasDedicatedMacKey()) {

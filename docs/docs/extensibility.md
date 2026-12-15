@@ -135,6 +135,15 @@ Lookups walk the providers newest first, by these rules:
 - **Digest and MAC providers can decline until they start consuming input.** After that, a failure ends the operation, because the input may be one-shot or stream-backed.
 - **Signing and verification factories are `suspend`.** `verifierFor`, `createSignerForKey` and `makeEphemeralSigner` can await asynchronous work such as a key import or a call to a remote key service.
 - **Verification through a selected verifier fails with `InvalidSignature` when the signature does not match.** Use `at.asitplus.signum.indispensable.sign.InvalidSignature` from _Indispensable_ so that providers without _Supreme_ can report it.
+- **A result must answer the request.** A signer or verifier for another key or algorithm, and a certificate extension whose OID or criticality differs from the one decoded, count as a failure of the provider that returned them, so the next one is tried. A digest or MAC of the wrong length fails the operation.
+
+!!! warning "Signum's checks guard against bugs, not malice"
+    A registered provider is trusted code. It sees every input of its operation type: private keys, MAC keys, the data
+    you sign or digest. Its answers are used as they are: what a value means, the name it decodes, the wire
+    serializers it contributes.
+
+    The checks above catch a provider that answers the wrong question by mistake. They cannot catch one that lies on
+    purpose, so **register only providers you trust**.
 
 ### Cancellation
 
@@ -253,6 +262,12 @@ and companion `fromAsn1(...)` overloads for models, TLVs, DER and streams.
 All of _Signum_'s ASN.1 and PEM helpers use `Signum.Der`. Its `maxInputLength` limits DER byte input, nested byte
 decoding included. It does not limit encoded output, and it does not re-check the byte size of an already-parsed TLV
 element.
+
+!!! warning "Your representation decodes untrusted input"
+    Whatever your codec decodes may come from an attacker. Keep its cost linear in the input, bound what it allocates
+    up front by what the input actually holds, and throw for input you recognise but cannot decode.
+    [Decoding Untrusted Input](indispensable.md#decoding-untrusted-input) describes what _Signum_ itself guarantees and
+    what it leaves to the application.
 
 A decoded value retains its source wire model, and encoding it to the same model type returns that model.
 Encoding to any other format is computed fresh, never cached, and leaves the retained source alone. Constructed values

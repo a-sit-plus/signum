@@ -157,7 +157,7 @@ internal object X500AttributeProviderScenarios {
             }
         })
 
-        val attribute = AttributeTypeAndValue.Unknown(Nickname.oid, "Alice", UnsupportedCryptoException("No semantic interpretation"))
+        val attribute = AttributeTypeAndValue.Unknown(Nickname.oid, "Alice") { UnsupportedCryptoException("No semantic interpretation") }
         RelativeDistinguishedName(attribute).toString() shouldBe "NICK=Alice"
     }
 }

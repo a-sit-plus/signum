@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.sign.mldsa
 
+import at.asitplus.signum.indispensable.SecretExposure
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.indispensable.PrivateKey
 import at.asitplus.signum.indispensable.SourceRepresentationStorage
@@ -44,9 +45,11 @@ sealed class MlDsaPrivateKey private constructor(
     }
 
     /** A copy of the 32-byte seed ξ (FIPS 204 Algorithm 1), or `null` if this key holds only the expanded key. */
+    @SecretExposure
     val seed: ByteArray? get() = seedBytes?.copyOf()
 
     /** A copy of the FIPS 204 private key encoding, or `null` if this key holds only the seed. */
+    @SecretExposure
     val expandedKey: ByteArray? get() = expandedKeyBytes?.copyOf()
 
     override val sourceRepresentation = SourceRepresentationStorage()

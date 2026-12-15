@@ -163,6 +163,7 @@ object IndispensableJcaExtensionProvider : JcaMappingProvider {
         return EcdsaPublicKey.fromUncompressed(curve, w.affineX.toByteArray(), w.affineY.toByteArray())
     }
 
+    @OptIn(SecretExposure::class)
     private fun EcdsaPrivateKey.toBuiltInJcaPrivateKey(): ECPrivateKey {
         val factory = KeyFactory.getInstance("EC")
         return redactProviderFailure("Cannot import JCA EC private key") {

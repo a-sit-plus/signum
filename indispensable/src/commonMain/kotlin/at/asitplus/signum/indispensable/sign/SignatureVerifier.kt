@@ -1,5 +1,8 @@
 package at.asitplus.signum.indispensable.sign
 
+import at.asitplus.signum.rethrowingAs
+import at.asitplus.signum.SignumInternals
+import at.asitplus.signum.indispensable.equalsCryptographically
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.dsl.DSL
 import at.asitplus.signum.dsl.DSLConfigureFn
@@ -57,14 +60,26 @@ suspend fun SignatureVerifier.verify(data: Sequence<ByteArray>, sig: AbstractSig
 suspend fun SignatureVerifier.verify(input: TbsCertificate, signature: Signature) =
     verify(input.asn1.toDer(), signature)
 
-/** Verifies the signature of [input] over its TBS certificate. Throws [IllegalArgumentException] if this verifier's signature algorithm does not match the certificate's, and [InvalidSignature] if the signature does not verify. */
+/**
+ * Verifies the signature of [input] over its TBS certificate. Throws [IllegalArgumentException] if this verifier's
+ * signature algorithm does not match the certificate's, and [InvalidSignature] if the signature does not verify,
+ * including a signature value that cannot be parsed.
+ */
 @IgnorableReturnValue
 suspend fun SignatureVerifier.verify(input: Certificate): SignatureVerifier.Success {
     require(this.signatureAlgorithm.equalsCryptographically(input.signatureAlgorithm)) {
         "The verifier's signature algorithm ${this.signatureAlgorithm} does not match ${input.signatureAlgorithm}"
     }
-    return verify(input.tbsCertificate.asn1.toDer(), input.signature)
+    return verify(input.tbsCertificate.asn1.toDer(), parsedSignature("certificate") { input.signature })
 }
+
+/**
+ * Parses a signature value for verification: a malformed value is an [InvalidSignature], an unsupported algorithm
+ * stays an [at.asitplus.signum.UnsupportedCryptoException].
+ */
+@OptIn(SignumInternals::class)
+private inline fun parsedSignature(of: String, parse: () -> Signature): Signature =
+    rethrowingAs<InvalidSignature, Signature>({ InvalidSignature("The $of's signature value cannot be parsed", it) }, parse)
 
 /** Creates a verifier for this request, using the request's own public key. */
 suspend fun CertificationRequest.verifier() =
@@ -77,13 +92,14 @@ suspend fun CertificationRequest.verify() =
 
 @IgnorableReturnValue
 /** Verify the proof of possession of the contained public key. Asserts that [this] matches the encoded [CertificationRequest.publicKey].
+ * Throws [InvalidSignature] if the signature does not verify, including a signature value that cannot be parsed.
  * @see SignatureVerifier.verify */
 suspend fun SignatureVerifier.verify(input: CertificationRequest): SignatureVerifier.Success {
     require(this.signatureAlgorithm.equalsCryptographically(input.signatureAlgorithm)) {
         "The verifier's signature algorithm ${this.signatureAlgorithm} does not match ${input.signatureAlgorithm}"
     }
     require(this.publicKey == input.publicKey)
-    return verify(input.tbsCsr.asn1.toDer(), input.signature)
+    return verify(input.tbsCsr.asn1.toDer(), parsedSignature("certification request") { input.signature })
 }
 
 // @Service
@@ -100,7 +116,15 @@ interface SignatureVerifierProvider {
 /** Creates a [SignatureVerifier] for [key] from the loaded [SignatureVerifierProvider]s. [configure] adjusts the [VerifierConfiguration]. */
 suspend fun SignatureAlgorithm.verifierFor(key: PublicKey, configure: DSLConfigureFn<VerifierConfiguration> = null): SignatureVerifier {
     val config = DSL.resolve(::VerifierConfiguration, configure)
-    return ServiceLoader.load<SignatureVerifierProvider>().get(this) { verifierFor(it, key, config) }
+    return ServiceLoader.load<SignatureVerifierProvider>().get(this) { algorithm ->
+        // A verifier for another algorithm or key counts as a failure of its provider; the next one is tried.
+        verifierFor(algorithm, key, config)?.also { verifier ->
+            check(verifier.signatureAlgorithm.equalsCryptographically(algorithm)) {
+                "The provider returned a verifier for ${verifier.signatureAlgorithm}, not $algorithm"
+            }
+            check(verifier.publicKey.equalsCryptographically(key)) { "The provider returned a verifier for a different key" }
+        }
+    }
 }
 
 /** Creates a [SignatureVerifier] for [key] using `algorithm`. */

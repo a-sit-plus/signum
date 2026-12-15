@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.pki
 
+import at.asitplus.awesn1.Asn1Exception
 import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.awesn1.allDistinctByOids
 import at.asitplus.catchingUnwrapped
@@ -96,6 +97,24 @@ class Certificate(
 
 /** A list of [Certificate]s. [leaf] is the first and [root] the last element. */
 typealias CertificateChain = List<Certificate>
+
+/**
+ * Parses [encoded], the DER encodings of a certificate chain, leaf first, as JOSE `x5c`, COSE `x5chain` and
+ * [at.asitplus.signum.indispensable.AndroidKeystoreAttestation] carry it. Each certificate is decoded by
+ * [Certificate.fromAsn1], so every registered provider takes part.
+ *
+ * Wire models keep received chains as bytes, so that decoding a message never parses certificates from its sender.
+ * Parsing establishes no trust either: validate the chain against your trust anchors before you rely on it.
+ *
+ * @throws IllegalArgumentException if [encoded] is empty, or a certificate is no valid certificate (a
+ * [kotlinx.serialization.SerializationException] is one)
+ * @throws Asn1Exception if a certificate is malformed DER
+ */
+@Throws(IllegalArgumentException::class, Asn1Exception::class)
+fun CertificateChain(encoded: List<ByteArray>): CertificateChain {
+    require(encoded.isNotEmpty()) { "A certificate chain holds at least one certificate" }
+    return encoded.map { Certificate.fromAsn1(it) }
+}
 
 /** The first certificate of the chain. */
 val CertificateChain.leaf: Certificate get() = first()

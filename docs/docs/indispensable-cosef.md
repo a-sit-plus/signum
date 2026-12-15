@@ -165,7 +165,8 @@ Symmetric keys, say for HMAC, are COSE_Keys too:
 
 Encryption keys convert with `toCoseKey()`, which names the COSE algorithm of AES-GCM and ChaCha20-Poly1305 keys as
 `alg`. For any other `SymmetricKey`, pass the `alg` you want as the named `algorithm` argument; without it,
-`toCoseKey()` throws an `UnsupportedCryptoException`.
+`toCoseKey()` throws an `UnsupportedCryptoException`. The COSE key carries the secret key, so the conversion requires
+the `SecretExposure` opt-in.
 
 `operations` is a set, so a key operation listed twice counts once. COSE allows text strings next to the registered
 integers, and a value we do not know survives decoding as a `CoseKeyOperation.UNKNOWN` with its `identifier`.
@@ -475,7 +476,9 @@ A few parameters deserve a closer look.
 ### x5chain
 
 `x5chain` carries an ordered list of DER-encoded X.509 certificates, typically the signer's certificate and its
-issuers:
+issuers. The header holds them as DER bytes, and `CertificateChain(chain)` parses them when you need them. So a
+malformed certificate does not stop you from decoding the message, and you pay for parsing only when you need the
+chain.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/cosef/CoseHeaders.kt:cose-header-x5chain-model"

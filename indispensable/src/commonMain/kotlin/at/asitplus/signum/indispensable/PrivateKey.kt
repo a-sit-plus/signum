@@ -20,7 +20,7 @@ interface PrivateKey : WithSourceRepresentation {
     @SignumInternals
     class Unknown internal constructor(
         source: Pkcs8PrivateKeyInfo,
-        lookupResult: UnsupportedCryptoException,
+        lookupResult: () -> UnsupportedCryptoException,
     ) : PrivateKey, ServiceLoader.UnknownShim(source, lookupResult)
 
     companion object {

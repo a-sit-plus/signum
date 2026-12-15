@@ -152,6 +152,7 @@ object IndispensableIosExtensionProvider : IosMappingProvider {
         }
     }
 
+    @OptIn(SecretExposure::class)
     override fun privateKeyToSecKey(key: PrivateKey.WithPublicKey): OwnedCFValue<SecKeyRef>? {
         memScoped {
             val (keyType, keySize, keyBytes) = when (key) {

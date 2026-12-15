@@ -142,7 +142,7 @@ fun <H : JwsHeader, P> JwsCompact.Raw.typed(
     payloadSerializer: KSerializer<P>,
     headerSerializer: KSerializer<H>,
     serialFormat: Json = joseCompliantSerializer,
-): JwsCompact<H, P> =
+): JwsCompact<H, P> = joseDecodingStep("JWS") {
     JwsHeaderWrapped.fromParts(
         serializer = headerSerializer,
         protectedHeader = plainProtectedHeader,
@@ -155,6 +155,7 @@ fun <H : JwsHeader, P> JwsCompact.Raw.typed(
             JwsRaw.getSignature(wrapped.header.algorithm, plainSignature)
         )
     }
+}
 
 /** Converts to a [JwsFlattened] view, retaining the decoded payload, header, and signature. */
 fun <H : JwsHeader, P> JwsCompact<H, P>.toFlattened() =

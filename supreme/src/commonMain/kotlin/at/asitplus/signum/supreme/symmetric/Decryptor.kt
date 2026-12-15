@@ -1,5 +1,8 @@
+@file:OptIn(at.asitplus.signum.HazardousMaterials::class)
+
 package at.asitplus.signum.supreme.symmetric
 
+import at.asitplus.signum.internals.contentEqualsConstantTime
 import at.asitplus.signum.indispensable.symmetric.*
 import at.asitplus.signum.indispensable.mac.mac
 
@@ -39,7 +42,7 @@ internal class Decryptor<out I: NonceTrait<*>, out E: SymmetricEncryptionAlgorit
                 platformCipher.aad!!
             )
             val macAuthTagTransform = algorithm.macAuthTagTransform
-            if (!algorithm.macAuthTagTransform(algorithm.mac.mac(macKey!!, hmacInput)).contentEquals(authTag))
+            if (!algorithm.macAuthTagTransform(algorithm.mac.mac(macKey!!, hmacInput)).contentEqualsConstantTime(authTag ?: throw IllegalArgumentException("Auth Tag missing!")))
                 throw IllegalArgumentException("Auth Tag mismatch!")
         }
         return platformCipher.doDecrypt(encryptedData, authTag)

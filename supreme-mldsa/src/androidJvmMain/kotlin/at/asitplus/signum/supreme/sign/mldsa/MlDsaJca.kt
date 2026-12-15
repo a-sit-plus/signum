@@ -1,5 +1,6 @@
 package at.asitplus.signum.supreme.sign.mldsa
 
+import at.asitplus.signum.indispensable.SecretExposure
 import at.asitplus.awesn1.crypto.Pkcs8PrivateKeyInfo
 import at.asitplus.awesn1.crypto.SubjectPublicKeyInfo
 import at.asitplus.catchingUnwrapped
@@ -93,7 +94,7 @@ internal fun JcaPrivateKey.toBcMlDsaKey(): MLDSAPrivateKey? {
 }
 
 /** Imports [this] into Bouncy Castle. */
-@OptIn(SignumInternals::class)
+@OptIn(SignumInternals::class, SecretExposure::class)
 internal fun MlDsaPrivateKey.toBcMlDsaKey(): MLDSAPrivateKey =
     redactProviderFailure("Cannot import ML-DSA private key") {
         KeyFactory.getInstance("ML-DSA", mlDsaBouncyCastleProvider)

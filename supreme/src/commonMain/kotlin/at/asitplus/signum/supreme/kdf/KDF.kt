@@ -162,7 +162,11 @@ internal class SCryptMixer(private val sCrypt: SCrypt) {
         }
     }
 
-    private val v = ByteArray(128 * sCrypt.blockSize * sCrypt.cost)
+    private val v = run {
+        val size = 128L * sCrypt.blockSize * sCrypt.cost
+        require(size <= Int.MAX_VALUE) { "scrypt needs $size bytes of memory (128 * blockSize * cost), at most ${Int.MAX_VALUE} are possible" }
+        ByteArray(size.toInt())
+    }
     private val x = ByteArrayView(ByteArray(128 * sCrypt.blockSize))
     fun scryptROMix(bytes: ByteArrayView) {
         check(bytes.size == 128 * sCrypt.blockSize)

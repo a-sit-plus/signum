@@ -139,3 +139,23 @@ fun UIntArray.toLEByteArray(buf: ByteArrayView) {
 }
 
 fun Int.isPowerOfTwo() = this == 1 /*2^0=1*/ || ((this > 0) && ((this and (this - 1)) == 0))
+
+/** Whether both lists are `null`, or hold arrays with equal contents in the same order. */
+fun List<ByteArray>?.contentDeepEquals(other: List<ByteArray>?): Boolean = when {
+    this == null || other == null -> this === other
+    else -> size == other.size && indices.all { this[it].contentEquals(other[it]) }
+}
+
+/** A hash code of the contents of the arrays, consistent with [contentDeepEquals]. `0` for `null`. */
+fun List<ByteArray>?.contentDeepHashCode(): Int = this?.fold(1) { hash, bytes -> 31 * hash + bytes.contentHashCode() } ?: 0
+
+/**
+ * Compares two byte arrays in time that depends only on their lengths, not on where they differ.
+ * Use it for secrets and authentication tags. Lengths are not secret and are compared first.
+ */
+fun ByteArray.contentEqualsConstantTime(other: ByteArray): Boolean {
+    if (size != other.size) return false
+    var diff = 0
+    for (i in indices) diff = diff or (this[i].toInt() xor other[i].toInt())
+    return diff == 0
+}

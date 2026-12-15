@@ -51,7 +51,8 @@ interface CoseHeader {
 
     /**
      * `x5chain`: DER-encoded X.509 certificates, end-entity certificate first (RFC 9360, Section 2). Serialize it with
-     * [X5ChainSerializer], which writes a single certificate as a byte string.
+     * [X5ChainSerializer], which writes a single certificate as a byte string. Decoding keeps the certificates as
+     * bytes; [at.asitplus.signum.indispensable.pki.CertificateChain] parses them.
      */
     @CborLabel(Labels.CERTIFICATE_CHAIN)
     val certificateChain: List<ByteArray>? get() = null

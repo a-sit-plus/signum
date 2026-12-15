@@ -344,6 +344,108 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Remove `ECCurve.jwkName`, `ECCurveSerializer` and `ECPointSerializer`; curves and points are no longer kotlinx-serializable. `indispensable-josef` serializes the JWK `crv` member itself
     * Make the constructors of the AES algorithm families internal; use the constants
     * `BlockCipher.ModeOfOperation` no longer exposes enum-like API (`entries`, `values()`, `valueOf()`, `ordinal`, `name`)
+* Harden decoding of untrusted input:
+    * Reject EC coordinates that do not fit the curve's coordinate length or are not smaller than the field modulus in
+      `fromUncompressed` and `fromCompressed`, instead of reducing them. Leading zero bytes up to twice the coordinate
+      length still decode
+    * Reject ECDSA signature scalars longer than `EcdsaSignature.MAX_SCALAR_BYTES` (128) in DER and curve-less P1363
+      decoding, before bignum conversion
+    * Reject EC private scalars outside `[1, n)` on every curve, built-in ones included, and SEC1 private keys longer
+      than the curve's order
+    * Range-check RSA private key components before the CRT consistency checks
+    * Reject certificate serial numbers longer than 128 octets when decoding (construction keeps the RFC 5280 limit of
+      20 octets)
+    * HPKE: `DHKEM.DeserializePrivateKey` requires exactly `Nsk` bytes
+    * Check nonce and authentication tag lengths when loading a sealed box with `sealedBox.withNonce(…).from(…)`.
+      On iOS, a malformed GCM or ChaCha20-Poly1305 nonce no longer aborts the process
+* Symmetric encryption:
+    * Reject a zero-length authentication tag in `CBC.HMAC.Custom` (**breaking**)
+    * Require dedicated MAC keys of at least 128 bits (`MIN_MAC_KEY_BYTES`) in `keyFrom` and `randomKey(macKeyLength)`
+      (**breaking**)
+    * Compare encrypt-then-MAC authentication tags in constant time
+* HPKE: document that `HPKE.Context` is not thread-safe, and keep the sequence number unchanged when the message limit
+  is reached
+* JOSE: build the signing inputs of a `JwsGeneral` per index on access instead of copying the payload for every
+  signature on decoding
+* JOSE: every failure while decoding a typed JWS (`typed()`, `JwsCompact<H, P>(…)` and friends) or a JOSE structure is
+  a `SerializationException`; `UnsupportedCryptoException` passes unchanged. `JwsGeneral.Raw` without signatures
+  fails with `SerializationException`
+* JOSE: `JweHeader.equals` and `hashCode` no longer use the derived `publicKey`, so comparing headers never decodes a
+  did:key `kid`
+* did:key: reject input longer than `PublicKey.MAX_DID_KEY_LENGTH` (8192 characters) before base58 decoding
+* did:key: drop the non-standard multicodec prefixes `0x1290`, `0x1291`, `0x1292` and `8`, which Signum 2.x/3.x wrote
+  for EC keys (**breaking**). Such keys no longer decode; the official P-256/P-384/P-521 codecs accept compressed and
+  uncompressed points
+* ASN.1 conversion boundary: an `UnsupportedCryptoException` raised while converting to or from an ASN.1 model passes
+  unchanged instead of becoming an `Asn1Exception` (**breaking**). Fatal errors are no longer wrapped
+* `TransformingSerializerTemplate` wraps failures of the parent serializer, too, and passes fatal errors and
+  `UnsupportedCryptoException` unchanged
+* COSE: reject CBOR integers beyond the `Long` range wherever a `Long` is read, instead of letting kotlinx wrap them
+  to negative values (a COSE algorithm of 2^64 - 7 read as ES256, a NumericDate of 2^63 as the distant past); `ULong`
+  keeps its full range
+* COSE: check header labels with hash sets, so that validating a header with many labels takes linear time
+* PKIX: decode `keyUsage` only from a canonical BIT STRING (at most 7 unused bits, zero padding); otherwise the
+  extension stays `CertificateExtension.Unknown`
+* PKIX: reject duplicate extension OIDs in a CSR `ExtensionRequest`, as certificates do
+* PKIX: cap `DNSName` at `DNSName.MAX_LENGTH` (2048) characters and labels at `DNSName.MAX_LABEL_LENGTH` (255), and
+  probe only short names for being an IP address
+* PKIX: an `iPAddress` in `SubjectAlternativeName` and `IssuerAlternativeName` must be a plain 4- or 16-octet address
+  (**breaking**); the address-plus-mask form remains valid in name constraints
+* PKIX: a `CertificateExtensionProvider` result must carry the wire's `oid` and `critical`; a mismatch falls through to
+  the next provider and finally to `CertificateExtension.Unknown`, and the encoder checks the same (**breaking** for
+  providers that normalize OIDs or drop `critical`)
+* PKIX: `TbsCertificationRequest.extensions` rethrows why no provider could interpret the extension request, as an
+  `UnsupportedCryptoException`
+* PKIX: `EDIPartyName(X509GeneralName.EdiParty)` throws `Asn1Exception` instead of `ClassCastException` when no
+  decoder accepts the name
+* `RsaPublicKey` requires an odd modulus, an odd exponent and `3 ≤ e < n`, and its `Asn1Integer` constructor throws
+  `IllegalArgumentException` for non-positive values instead of `ClassCastException` (**breaking**)
+* RSA-PSS parameters require the trailer field 1 and a salt of at most `PssPadded.MAX_SALT_LENGTH` (1024) bytes
+* `AndroidKeystoreAttestation` requires a non-empty certificate chain
+* PEM decoders with an alternative format (RSA and EC public keys, private keys) dispatch on the PEM label instead of
+  the text of an exception; `Asn1Decoders.WithPEM` gains `acceptsPemLabel` (**breaking** for own implementations)
+* JOSE: `JsonWebKey.jwkThumbprint` throws `IllegalArgumentException` when a required member is missing, instead of
+  hashing an incomplete key
+* COSE: reject tagged values in a `COSE_Key`, as tagged labels already are
+* Providers: a signer from `signerFor`, the signer used for in-memory key agreement and a verifier from `verifierFor`
+  must hold the requested key and algorithm; otherwise it counts as a failure of its provider, and the next one is
+  tried. The typed `EcdsaAlgorithm.signerFor` and `RsaAlgorithm.signerFor` throw `UnsupportedCryptoException` instead of
+  `ClassCastException`
+* Providers: `digest()` and `mac()` throw `IllegalStateException` when a provider returns a value that is not
+  `outputLength` long
+* Unknown values (`CertificateExtension.Unknown` and friends) build their lookup failure only when it is accessed, so
+  they no longer retain every provider's exception
+    * `decodeWith` and `asn1DecodersWith` hand the unknown-value constructor the lookup failure as a function,
+      `() -> UnsupportedCryptoException` (**breaking** for representation providers that build unknown values)
+* Verification: a JCA `SignatureException` and a signature value of a certificate or CSR that cannot be parsed are
+  reported as `InvalidSignature`
+* `Signer.sign(TbsCertificate)` and `Signer.sign(TbsCertificationRequest)` throw `IllegalArgumentException` instead of
+  `Asn1StructuralException` for a mismatched algorithm, curve or key (**breaking**)
+* iOS: a cancelled or failed unlock during key agreement and `trySetupUninterruptedSigning` throws `UnlockFailed`, as
+  signing already did
+* Decoding no longer parses received certificates: JOSE `x5c` (`JwsHeader`, `JweHeader`, `JsonWebKey`) and
+  `AndroidKeystoreAttestation.certificateChain` are `List<ByteArray>`, `SelfAttestation.certificate` is a `ByteArray`,
+  all DER as received. Equality compares the bytes (**breaking**)
+    * Add `CertificateChain(encoded)`, which parses a chain through the registered providers
+    * Add `EncodedCertificateChainBase64Serializer` and `EncodedCertificateChainBase64UrlSerializer`
+    * `SelfAttestation` and `AndroidKeystoreAttestation` are no longer data classes; `AndroidKeystoreAttestation` no
+      longer takes a `CertificateChain` (**breaking**)
+* Manual: document what decoding and verification throw ("Failures"), what decoding guarantees for untrusted input and
+  what is left to the application ("Decoding Untrusted Input"), where PKIX decoding is strict and where it is lenient,
+  that registered providers are trusted code, that JOSE decodes base64url leniently, and that HPKE contexts are not
+  thread-safe. `coseCompliantSerializer` states its protection against CBOR bombs as a contract
+* scrypt: reject parameters whose `128 * blockSize * parallelization` or `128 * blockSize * cost` overflows an `Int`,
+  instead of silently deriving a weaker key
+* Keep secrets out of `toString()`: `RsaPrivateKey.Parameters`, `RsaPrivateKey.PrimeInfo`, `CoseKeyParams.SymmKeyParams`
+  and the `k` member of `JsonWebKey` render redacted
+* Require the `SecretExposure` opt-in wherever private or secret key material leaves a key (**breaking**):
+  `PrivateKey.asn1`, `RsaPrivateKey.asn1`, `EcdsaPrivateKey.asn1`, the raw components of `RsaPrivateKey` and
+  `EcdsaPrivateKey` (`privateKey`, `privateKeyBytes`, `prime1`, …), `MlDsaPrivateKey.seed` and `expandedKey`,
+  `MlDsaPrivateKeyChoice.of`, `jsonWebKeyBytes`, and `toJsonWebKey` / `toCoseKey` on a `SymmetricKey`. Add
+  `@OptIn(SecretExposure::class)` at the call site; decoding needs no opt-in
+* Require the `HazardousMaterials` opt-in for `innerCipher` of encrypt-then-MAC algorithms and for
+  `RSAPadding.entries` / `RSAPadding.fromString`, which hand out unauthenticated CBC and PKCS#1 v1.5 or unpadded RSA
+  (**breaking**)
 * Dependency Updates:
     * Kotlin 2.4.21
     * KmmResult 2.0.0

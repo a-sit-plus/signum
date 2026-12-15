@@ -40,7 +40,7 @@ interface SignatureAlgorithm : WithSourceRepresentation {
     @OptIn(SignumInternals::class)
     class Unknown internal constructor(
         source: X509AlgorithmIdentifier,
-        lookupResult: UnsupportedCryptoException,
+        lookupResult: () -> UnsupportedCryptoException,
     ) : SignatureAlgorithm, ServiceLoader.UnknownShim(source, lookupResult) {
         override val preHashedSignatureFormat get() = fails
     }

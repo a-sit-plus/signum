@@ -1,7 +1,8 @@
-@file:OptIn(at.asitplus.signum.SignumInternals::class)
+@file:OptIn(at.asitplus.signum.SignumInternals::class, SecretExposure::class)
 
 package at.asitplus.signum.indispensable.sign
 
+import at.asitplus.signum.indispensable.SecretExposure
 import at.asitplus.awesn1.*
 import at.asitplus.awesn1.crypto.Pkcs8PrivateKeyInfo
 import at.asitplus.signum.ServiceLoader
@@ -39,19 +40,29 @@ class RsaPrivateKey(
             val primeInfo2 =
                 RsaPrivateKey.PrimeInfo(prime = prime1, exponent = prime1exponent, coefficient = crtCoefficient)
 
+            // Range checks come first, so that oversized components fail before any modular arithmetic.
+            require(privateKey.isPositive && privateKey < n) { "d is outside (0, n)" }
+            val nBits = n.bitLength()
             var product = BigInteger.ONE
             (sequenceOf(primeInfo1, primeInfo2) + (otherPrimeInfos?.asSequence() ?: sequenceOf()))
                 .forEachIndexed { i, info ->
+                    require(info.prime > BigInteger.ONE && info.prime.bitLength() <= nBits) { "r_$i is out of range" }
+                    require(!info.exponent.isNegative && info.exponent < info.prime) { "d_$i is out of range" }
+                    require(!info.coefficient.isNegative && info.coefficient < info.prime) { "t_$i is out of range" }
                     val pminusone = info.prime - BigInteger.ONE
                     require(product.times(info.coefficient).mod(info.prime) == BigInteger.ONE) {
                         "t_$i != (r_0 * ... * r_${i - 1})^(-1) mod r_$i"
                     }
                     product *= info.prime
+                    require(product <= n) { "p1 * p2 * ... * pk != n" }
                     require(info.exponent == privateKey.mod(pminusone)) { "d_$i != d mod (p_$i - 1)" }
                     require(e.multiply(info.exponent).mod(pminusone) == BigInteger.ONE)
                 }
             require(product == n) { "p1 * p2 * ... * pk != n" }
         }
+
+        /** Renders the public key only, never a private component. */
+        override fun toString() = "RsaPrivateKey.Parameters(publicKey=$publicKey, private components redacted)"
     }
 
     constructor(
@@ -76,12 +87,19 @@ class RsaPrivateKey(
     )
 
     override val publicKey: RsaPublicKey get() = parameters.publicKey
+    @SecretExposure
     val privateKey: BigInteger get() = parameters.privateKey
+    @SecretExposure
     val prime1: BigInteger get() = parameters.prime1
+    @SecretExposure
     val prime2: BigInteger get() = parameters.prime2
+    @SecretExposure
     val prime1exponent: BigInteger get() = parameters.prime1exponent
+    @SecretExposure
     val prime2exponent: BigInteger get() = parameters.prime2exponent
+    @SecretExposure
     val crtCoefficient: BigInteger get() = parameters.crtCoefficient
+    @SecretExposure
     val otherPrimeInfos: List<PrimeInfo>? get() = parameters.otherPrimeInfos
 
     override fun equals(other: Any?): Boolean {
@@ -99,6 +117,10 @@ class RsaPrivateKey(
         val coefficient: BigInteger,
     ) : WithSourceRepresentation {
         override val sourceRepresentation = SourceRepresentationStorage()
+
+        /** Renders nothing of the prime, exponent or coefficient. */
+        override fun toString() = "RsaPrivateKey.PrimeInfo(redacted)"
+
         companion object
     }
 
@@ -115,8 +137,8 @@ interface EcdsaPublicKeyDerivationProvider {
 }
 
 private fun deriveEcdsaPublicPoint(curve: ShortWeierstrassCurve, privateKey: BigInteger): ShortWeierstrassCurve.Point {
-    if (curve.isBuiltIn) return privateKey * curve.generator
     require(privateKey > BigInteger.ZERO && privateKey < curve.order) { "EC private scalar is out of range" }
+    if (curve.isBuiltIn) return privateKey * curve.generator
     return ServiceLoader.load<EcdsaPublicKeyDerivationProvider>().get(curve) {
         derivePublicPoint(it, privateKey)?.also { point ->
             require(point.curve === curve) { "Derived public point uses a different curve" }
@@ -125,11 +147,14 @@ private fun deriveEcdsaPublicPoint(curve: ShortWeierstrassCurve, privateKey: Big
 }
 
 sealed class EcdsaPrivateKey private constructor(
+    @property:SecretExposure
     val privateKey: BigInteger
 ) : PrivateKey {
 
     override val sourceRepresentation = SourceRepresentationStorage()
 
+    /** The private scalar as big-endian bytes, padded to the curve's order length. */
+    @SecretExposure
     abstract val privateKeyBytes: ByteArray
 
     override fun equals(other: Any?): Boolean {
@@ -162,6 +187,7 @@ sealed class EcdsaPrivateKey private constructor(
 
         val curve: ShortWeierstrassCurve get() = publicKey.curve
 
+        @SecretExposure
         override val privateKeyBytes: ByteArray
             get() = privateKey.toByteArray().ensureSize(curve.scalarLength.bytes)
 
@@ -201,6 +227,7 @@ sealed class EcdsaPrivateKey private constructor(
 
         override fun hashCode(): Int = 31 * super.hashCode() + curveOrderLengthInBytes
 
+        @SecretExposure
         override val privateKeyBytes: ByteArray
             get() = privateKey.toByteArray().ensureSize(curveOrderLengthInBytes)
 

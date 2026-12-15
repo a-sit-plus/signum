@@ -1,5 +1,6 @@
 package at.asitplus.signum.supreme.asymmetric
 
+import at.asitplus.signum.indispensable.SecretExposure
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.agree.KeyAgreementPrivateValue
@@ -215,7 +216,8 @@ class HPKE<SecretKey,PublicKey>(val kem: KEM<PublicKey,SecretKey>, override val 
             fun SerializePrivateKey(skX: SecretKey): ByteArray
             /**
              * Parse a byte string of length [Nsk] to recover a private key.
-             * This function can raise a DeserializeError error upon [skXm] deserialization failure.
+             * @throws IllegalArgumentException if [skXm] is not [Nsk] long or does not encode a valid private key
+             * (RFC 9180 DeserializeError)
              */
             fun DeserializePrivateKey(skXm: ByteArray): SecretKey
         }
@@ -353,8 +355,12 @@ class HPKE<SecretKey,PublicKey>(val kem: KEM<PublicKey,SecretKey>, override val 
 
         override fun SerializePublicKey(pkX: KeyAgreementPublicValue.ECDH) = pkX.asPublicKey().toAnsiX963Encoded(useCompressed = false)
         override fun DeserializePublicKey(pkXm: ByteArray): KeyAgreementPublicValue.ECDH = EcdsaPublicKey.fromAnsiX963Bytes(curve, pkXm)
+        @OptIn(SecretExposure::class)
         override fun SerializePrivateKey(skX: KeyAgreementPrivateValue.ECDH) = (skX as EcdsaPrivateKey.WithPublicKey).privateKeyBytes
-        override fun DeserializePrivateKey(skXm: ByteArray): KeyAgreementPrivateValue.ECDH = EcdsaPrivateKey.WithPublicKey(BigInteger.fromByteArray(skXm, Sign.POSITIVE), curve)
+        override fun DeserializePrivateKey(skXm: ByteArray): KeyAgreementPrivateValue.ECDH {
+            require(skXm.size == Nsk.bytes.toInt()) { "DHKEM private key must be ${Nsk.bytes} bytes, is ${skXm.size}" }
+            return EcdsaPrivateKey.WithPublicKey(BigInteger.fromByteArray(skXm, Sign.POSITIVE), curve)
+        }
 
         private suspend fun ExtractAndExpand(dh: ByteArray, kem_context: ByteArray): ByteArray {
             val eae_prk = LabeledExtract(byteArrayOf(), "eae_prk".encodeToByteArray(), dh)
@@ -435,6 +441,11 @@ class HPKE<SecretKey,PublicKey>(val kem: KEM<PublicKey,SecretKey>, override val 
         suspend fun Export(exporter_context: ByteArray, L: BitLength): ByteArray
     }
 
+    /**
+     * An HPKE encryption context (RFC 9180 Section 5.2). It is stateful: every message advances its sequence number.
+     * It is **not thread-safe**. Concurrent `Seal` or `Open` calls on one context can reuse a nonce, so use a context
+     * from one coroutine at a time.
+     */
     class Context internal constructor(
         private val suite: HPKE<*, *>,
         private val key: ByteArray,
@@ -445,6 +456,8 @@ class HPKE<SecretKey,PublicKey>(val kem: KEM<PublicKey,SecretKey>, override val 
 
         fun ComputeNonce() = this.base_nonce xor this.seq
         private fun IncrementSeq() {
+            // Check before mutating: a context at the limit keeps its counter, so it can never wrap to a used nonce.
+            if (seq.all { it == 0xff.toByte() }) throw MessageLimitReachedError()
             this.seq.indices.reversed().forEach { i ->
                 val v = seq[i].toUByte()
                 if (v != 0xff.toUByte()) {

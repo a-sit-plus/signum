@@ -1,5 +1,7 @@
 package at.asitplus.signum.indispensable.io
 
+import at.asitplus.signum.rethrowingAs
+import at.asitplus.signum.SignumInternals
 import at.asitplus.awesn1.BERTags
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.asn1
@@ -56,17 +58,17 @@ open class TransformingSerializerTemplate<ValueT, EncodedT>
             else -> SerialDescriptor(realSerialName, parent.descriptor)
         }
 
-    override fun serialize(encoder: Encoder, value: ValueT) {
-        val v = try { encodeAs(value) }
-        catch (x: Throwable) { throw SerializationException("Encoding failed", x) }
-        encoder.encodeSerializableValue(parent, v)
-    }
+    @OptIn(SignumInternals::class)
+    override fun serialize(encoder: Encoder, value: ValueT) =
+        rethrowingAs<SerializationException, Unit>({ SerializationException("Encoding failed: ${it.message}", it) }) {
+            encoder.encodeSerializableValue(parent, encodeAs(value))
+        }
 
-    override fun deserialize(decoder: Decoder): ValueT {
-        val v = decoder.decodeSerializableValue(parent)
-        try { return decodeAs(v) }
-        catch (x: Throwable) { throw SerializationException("Decoding failed", x) }
-    }
+    @OptIn(SignumInternals::class)
+    override fun deserialize(decoder: Decoder): ValueT =
+        rethrowingAs<SerializationException, ValueT>({ SerializationException("Decoding failed: ${it.message}", it) }) {
+            decodeAs(decoder.decodeSerializableValue(parent))
+        }
 }
 
 /** De-/serializes Base64 strings to/from [ByteArray] */
@@ -128,3 +130,27 @@ object CertificateChainBase64UrlSerializer :
 /** De-/serializes X509Certificate as collection of Base64-encoded Strings */
 object CertificateChainBase64Serializer :
     KSerializer<List<Certificate>> by ListSerializer(X509CertificateBase64Serializer)
+
+/**
+ * De-/serializes the DER encodings of a certificate chain as an array of base64url strings, without parsing them.
+ * Decoding rejects an empty array. [at.asitplus.signum.indispensable.pki.CertificateChain] parses the result.
+ */
+object EncodedCertificateChainBase64UrlSerializer : TransformingSerializerTemplate<List<ByteArray>, List<ByteArray>>(
+    parent = ListSerializer(ByteArrayBase64UrlSerializer),
+    encodeAs = { it },
+    decodeAs = { it.requireCertificates() }
+)
+
+/**
+ * De-/serializes the DER encodings of a certificate chain as an array of base64 strings, as JOSE's `x5c` does
+ * (RFC 7515 Section 4.1.6), without parsing them. Decoding rejects an empty array.
+ * [at.asitplus.signum.indispensable.pki.CertificateChain] parses the result.
+ */
+object EncodedCertificateChainBase64Serializer : TransformingSerializerTemplate<List<ByteArray>, List<ByteArray>>(
+    parent = ListSerializer(ByteArrayBase64Serializer),
+    encodeAs = { it },
+    decodeAs = { it.requireCertificates() }
+)
+
+private fun List<ByteArray>.requireCertificates(): List<ByteArray> =
+    if (isEmpty()) throw SerializationException("A certificate chain holds at least one certificate") else this

@@ -36,7 +36,7 @@ interface PublicKey : WithSourceRepresentation {
     @SignumInternals
     class Unknown internal constructor(
         source: SubjectPublicKeyInfo,
-        lookupResult: UnsupportedCryptoException,
+        lookupResult: () -> UnsupportedCryptoException,
     ) : PublicKey, ServiceLoader.UnknownShim(source, lookupResult) {
         override val didKeyBytes get() = fails
         override val didCodec get() = fails
@@ -47,12 +47,23 @@ interface PublicKey : WithSourceRepresentation {
         init { Signum.installIndispensable() }
 
         /**
+         * The longest did:key [fromDid] decodes, in characters. The largest keys in practice (ML-DSA-87, 16384-bit
+         * RSA) take about 3.5k characters; longer input is rejected before base58 decoding, whose cost grows
+         * quadratically with the length.
+         */
+        const val MAX_DID_KEY_LENGTH: Int = 8192
+
+        /**
          * Parses a DID representation of a public key and
          * reconstructs the corresponding [PublicKey] from it
+         * @throws IllegalArgumentException if [input] is longer than [MAX_DID_KEY_LENGTH]
          * @throws Throwable all sorts of exception on invalid input
          */
         @Throws(Throwable::class)
         fun fromDid(input: String): PublicKey {
+            require(input.length <= MAX_DID_KEY_LENGTH) {
+                "did:key is ${input.length} characters long, decoding accepts at most $MAX_DID_KEY_LENGTH"
+            }
             val bytes = multiKeyRemovePrefix(input).substringBefore("#")
             val decoded = bytes.multibaseDecode()
                 ?: throw IndexOutOfBoundsException("Unsupported multibase encoding")

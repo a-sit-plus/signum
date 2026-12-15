@@ -106,6 +106,11 @@ val TbsCertificateEncodingTest by matrixSuite {
         }
     }
 
+    "Decoding rejects serial numbers beyond 128 magnitude octets before converting them" {
+        val bytes = Signum.Der.encodeToTlv(tbsModel(BigInteger.ONE shl (8 * 128))).derEncoded
+        shouldThrowAny { TbsCertificate.fromAsn1(bytes) }
+    }
+
     "Tolerant serial decoding still rejects duplicate extension OIDs" {
         val extension = CertificateExtension(ObjectIdentifier("1.2.3.4"), value = "0500".hexToByteArray())
             .asn1.toRepresentation()

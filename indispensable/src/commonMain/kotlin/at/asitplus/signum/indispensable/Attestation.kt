@@ -1,10 +1,11 @@
 package at.asitplus.signum.indispensable
 
 import at.asitplus.signum.SignumInternals
+import at.asitplus.signum.internals.contentDeepEquals
+import at.asitplus.signum.internals.contentDeepHashCode
 import at.asitplus.signum.indispensable.io.ByteArrayBase64UrlSerializer
-import at.asitplus.signum.indispensable.io.CertificateChainBase64UrlSerializer
+import at.asitplus.signum.indispensable.io.EncodedCertificateChainBase64UrlSerializer
 import at.asitplus.signum.indispensable.io.IosPublicKeySerializer
-import at.asitplus.signum.indispensable.io.X509CertificateBase64UrlSerializer
 import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
@@ -34,19 +35,53 @@ sealed interface Attestation {
     }
 }
 
+/**
+ * A self-signed certificate for the key, which attests nothing beyond possession of the key. Decoding keeps the
+ * certificate as DER bytes; `Certificate.fromAsn1(certificate)` parses it.
+ */
 @Serializable
 @SerialName("self")
-data class SelfAttestation (
-    @Serializable(with=X509CertificateBase64UrlSerializer::class)
+class SelfAttestation(
+    /** The DER encoding of the certificate. */
+    @Serializable(with=ByteArrayBase64UrlSerializer::class)
     @SerialName("x5c")
-    val certificate: Certificate) : Attestation
+    val certificate: ByteArray,
+) : Attestation {
 
+    /** Creates the attestation from the DER encoding of [certificate]. */
+    constructor(certificate: Certificate) : this(certificate.asn1.toDer())
+
+    override fun equals(other: Any?): Boolean =
+        this === other || (other is SelfAttestation && certificate.contentEquals(other.certificate))
+
+    override fun hashCode(): Int = certificate.contentHashCode()
+
+    override fun toString(): String = "SelfAttestation(${certificate.size} bytes)"
+}
+
+/**
+ * An Android Key Attestation: the DER encodings of the attestation certificate chain, leaf first. Decoding keeps the
+ * certificates as bytes; [CertificateChain] parses them.
+ *
+ * @throws kotlinx.serialization.SerializationException (an [IllegalArgumentException]) if [certificateChain] is empty
+ */
 @Serializable
 @SerialName("android-key")
-data class AndroidKeystoreAttestation (
-    @Serializable(with=CertificateChainBase64UrlSerializer::class)
+class AndroidKeystoreAttestation (
+    @Serializable(with=EncodedCertificateChainBase64UrlSerializer::class)
     @SerialName("x5c")
-    val certificateChain: CertificateChain) : Attestation
+    val certificateChain: List<ByteArray>) : Attestation {
+    init {
+        if (certificateChain.isEmpty()) throw SerializationException("An Android key attestation needs a certificate chain")
+    }
+
+    override fun equals(other: Any?): Boolean =
+        this === other || (other is AndroidKeystoreAttestation && certificateChain.contentDeepEquals(other.certificateChain))
+
+    override fun hashCode(): Int = certificateChain.contentDeepHashCode()
+
+    override fun toString(): String = "AndroidKeystoreAttestation(${certificateChain.size} certificates)"
+}
 
 val StrictJson = Json { ignoreUnknownKeys = true; isLenient = false }
 

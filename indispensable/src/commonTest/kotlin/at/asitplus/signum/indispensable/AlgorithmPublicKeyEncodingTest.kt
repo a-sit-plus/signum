@@ -145,7 +145,7 @@ val AlgorithmPublicKeyEncodingTest by matrixSuite {
         val original = SubjectPublicKeyInfo.from(Sec1EcPublicKeyInfo.Compressed(ec.curve.oid, ec.xBytes, true))
         val key: PublicKey = PublicKey.fromAsn1(original)
         key.asn1.toRepresentation() shouldBeSameInstanceAs original
-        val rsa = RsaPublicKey(Asn1Integer.fromUnsignedByteArray(ByteArray(64).apply { this[0] = 0x80.toByte() }), Asn1Integer(65537))
+        val rsa = RsaPublicKey(Asn1Integer.fromUnsignedByteArray(ByteArray(64).apply { this[0] = 0x80.toByte(); this[lastIndex] = 1 }), Asn1Integer(65537))
 
         RsaPublicKey.fromAsn1(rsa.asn1.toDer()) shouldBe rsa
         val rsaInterface: PublicKey = rsa

@@ -1,12 +1,12 @@
 package at.asitplus.signum.examples.josef
 
+import at.asitplus.signum.indispensable.SecretExposure
 import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.josef.*
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
-import at.asitplus.signum.indispensable.pki.CertificateChain
 import at.asitplus.signum.indispensable.sign.SignatureVerifier
 import at.asitplus.signum.indispensable.sign.Signer
 import at.asitplus.signum.indispensable.sign.verifierFor
@@ -35,7 +35,7 @@ data class AppHeader(
 ) : JwsHeader {
     /* (2)! */
     @Transient override val contentType: String? = null
-    @Transient override val certificateChain: CertificateChain? = null
+    @Transient override val certificateChain: List<ByteArray>? = null
     @Transient override val jsonWebKey: JsonWebKey? = null
     @Transient override val jsonWebKeySetUrl: String? = null
     @Transient override val certificateUrl: String? = null
@@ -65,6 +65,7 @@ private suspend fun es384PublicKey(): PublicKey = es384Signer().publicKey
 
 private fun receivedKey(): JsonWebKey = joseCompliantSerializer.decodeFromString(receivedJwk)
 
+@OptIn(SecretExposure::class)
 private suspend fun wrapKeyJwk(): JsonWebKey =
     SymmetricEncryptionAlgorithm.AES_128.WRAP.RFC3394.randomKey().toJsonWebKey("wrap-key-1", "wrapKey", "unwrapKey")
 
@@ -176,11 +177,11 @@ val JoseExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequent
         "converts back to a key with the same algorithm and key bytes" {
             // --8<-- [start:josef-jwk-symmetric]
             val key = SymmetricEncryptionAlgorithm.AES_128.WRAP.RFC3394.randomKey()
-        /* (1)! */ val jwk: JsonWebKey = key.toJsonWebKey("wrap-key-1", "wrapKey", "unwrapKey")
+        /* (1)! */ val jwk: JsonWebKey = @OptIn(SecretExposure::class) key.toJsonWebKey("wrap-key-1", "wrapKey", "unwrapKey")
             val restored = jwk.toSymmetricKey()
             // --8<-- [end:josef-jwk-symmetric]
             restored.algorithm shouldBe key.algorithm
-            restored.toJsonWebKey("wrap-key-1", "wrapKey", "unwrapKey").k shouldBe jwk.k
+            (@OptIn(SecretExposure::class) restored.toJsonWebKey("wrap-key-1", "wrapKey", "unwrapKey")).k shouldBe jwk.k
         }
         "has the symmetric key type" { wrapKeyJwk().type shouldBe JwkType.SYM }
         "names the A128KW algorithm" { wrapKeyJwk().algorithm shouldBe JweAlgorithm.A128KW }

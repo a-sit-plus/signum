@@ -188,6 +188,9 @@ abstract class CoseKeyParams internal constructor() : SpecializedPublicKey {
         override fun hashCode(): Int {
             return k.contentHashCode()
         }
+
+        /** Renders the length of [k], never its value. */
+        override fun toString() = "SymmKeyParams(k=<${k.size} bytes redacted>)"
     }
 
     /**

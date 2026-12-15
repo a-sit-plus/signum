@@ -12,7 +12,7 @@ interface GeneralName : WithSourceRepresentation {
     @SignumInternals
     class Unknown internal constructor(
         source: X509GeneralName,
-        lookupResult: UnsupportedCryptoException,
+        lookupResult: () -> UnsupportedCryptoException,
     ) : GeneralName, ServiceLoader.UnknownShim(source, lookupResult)
 
     companion object
@@ -54,6 +54,6 @@ internal fun decodeAsn1GeneralName(source: X509GeneralName): GeneralName {
             }
         }
     } catch (failure: UnsupportedCryptoException) {
-        opaque?.invoke(failure) ?: GeneralName.Unknown(source, failure)
+        opaque?.invoke(failure) ?: GeneralName.Unknown(source) { failure }
     }
 }

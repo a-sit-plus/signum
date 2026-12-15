@@ -1,3 +1,5 @@
+@file:OptIn(at.asitplus.signum.indispensable.SecretExposure::class)
+
 package at.asitplus.signum.supreme.sign
 
 import at.asitplus.awesn1.Asn1BitString
@@ -381,7 +383,7 @@ private object CertificateAddon : InMemoryKeysProvider, SignatureVerifierProvide
         config: JKSSignerConfiguration,
         attestation: SelfAttestation,
     ): JKSSigner? {
-        val key = attestation.certificate.publicKey as? MlDsaPublicKey ?: return null
+        val key = Certificate.fromAsn1(attestation.certificate).publicKey as? MlDsaPublicKey ?: return null
         // JKS can return a key from the JDK's provider or a generic PKCS#8 key.
         val privateKey = KeyFactory.getInstance(ML_DSA_87, bc)
             .generatePrivate(PKCS8EncodedKeySpec(jcaPrivateKey.encoded))

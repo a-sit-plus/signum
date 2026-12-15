@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.agree
 
+import at.asitplus.signum.indispensable.equalsCryptographically
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
 import at.asitplus.signum.indispensable.sign.EcdsaPrivateKey
 import at.asitplus.signum.indispensable.sign.InMemoryKeysProvider
@@ -39,8 +40,14 @@ suspend fun KeyAgreementPrivateValue.keyAgreement(publicValue: KeyAgreementPubli
             // Select on the agreement capability rather than on a concrete signer type, so that a provider returning
             // any signer that can perform ECDH for this key is usable.
             val config = DSL.resolve(::InMemorySignerConfiguration, null)
-            ServiceLoader.load<InMemoryKeysProvider>().get(this) {
-                createSignerForKey(EcdsaAlgorithm.withSHA256, it, config) as? UsableECDHPrivateValue
+            ServiceLoader.load<InMemoryKeysProvider>().get(this) { key ->
+                createSignerForKey(EcdsaAlgorithm.withSHA256, key, config)?.let { signer ->
+                    // A provider's signer must hold this key; otherwise the next provider is tried.
+                    check(signer.publicKey.equalsCryptographically(key.publicKey)) {
+                        "The provider returned a signer for a different key"
+                    }
+                    signer as? UsableECDHPrivateValue
+                }
             }.keyAgreement(peer)
         }
 

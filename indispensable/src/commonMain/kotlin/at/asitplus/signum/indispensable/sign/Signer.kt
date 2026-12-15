@@ -1,6 +1,5 @@
 package at.asitplus.signum.indispensable.sign
 
-import at.asitplus.awesn1.Asn1StructuralException
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.dsl.*
 import at.asitplus.signum.indispensable.*
@@ -135,24 +134,31 @@ fun Signer.isCompatibleWith(algorithm: SignatureAlgorithm): Boolean {
     }
 }
 
-/** Shorthand helper to create an [Certificate] by signing [tbsCertificate] */
+/**
+ * Shorthand helper to create an [Certificate] by signing [tbsCertificate].
+ * @throws IllegalArgumentException if this signer's algorithm or curve does not match [tbsCertificate]'s algorithm
+ */
 suspend fun Signer.sign(tbsCertificate: TbsCertificate): Certificate {
     val tbsAlgorithm = tbsCertificate.signatureAlgorithm
-    if (!signatureAlgorithm.equalsCryptographically(tbsAlgorithm))
-        throw Asn1StructuralException("The signer's signature algorithm does not match the TbsCertificate's.")
+    require(signatureAlgorithm.equalsCryptographically(tbsAlgorithm)) {
+        "The signer's signature algorithm does not match the TbsCertificate's."
+    }
     val signingKey = publicKey
-    if (tbsAlgorithm is EcdsaAlgorithm && signingKey is EcdsaPublicKey && !tbsAlgorithm.matchesRequiredCurve(signingKey.curve))
-        throw Asn1StructuralException("The TbsCertificate's signature algorithm requires ${tbsAlgorithm.requiredCurve}, the signer uses ${signingKey.curve}.")
+    require(!(tbsAlgorithm is EcdsaAlgorithm && signingKey is EcdsaPublicKey && !tbsAlgorithm.matchesRequiredCurve(signingKey.curve))) {
+        "The TbsCertificate's signature algorithm requires ${(tbsAlgorithm as EcdsaAlgorithm).requiredCurve}, the signer uses ${(signingKey as EcdsaPublicKey).curve}."
+    }
     return Certificate(
         tbsCertificate = tbsCertificate,
         signatureValue = sign(tbsCertificate.asn1.toDer()).signature
     )
 }
 
-/** Shorthand helper to create a [CertificationRequest] by signing [tbsCsr] */
+/**
+ * Shorthand helper to create a [CertificationRequest] by signing [tbsCsr].
+ * @throws IllegalArgumentException if this signer's public key does not match [tbsCsr]'s
+ */
 suspend fun Signer.sign(tbsCsr: TbsCertificationRequest): CertificationRequest {
-    if (!tbsCsr.publicKey.equalsCryptographically(this.publicKey))
-        throw Asn1StructuralException("The signer's public key does not match the TbsCSR's.")
+    require(tbsCsr.publicKey.equalsCryptographically(this.publicKey)) { "The signer's public key does not match the TbsCSR's." }
     return CertificationRequest(
         tbsCsr = tbsCsr, signatureAlgorithm = signatureAlgorithm,
         signatureValue = sign(tbsCsr.asn1.toDer()).signature)
@@ -160,6 +166,9 @@ suspend fun Signer.sign(tbsCsr: TbsCertificationRequest): CertificationRequest {
 
 /**
  * Creates a signer for the specified [privateKey]. Fails if the key type does not match the signature algorithm type (EC/RSA)
+ *
+ * A provider's signer must use [privateKey]'s public key and be [compatible][isCompatibleWith] with this algorithm;
+ * otherwise it counts as a failure of that provider, and the next one is tried.
  */
 suspend fun SignatureAlgorithm.signerFor(
     privateKey: PrivateKey.WithPublicKey,
@@ -167,7 +176,18 @@ suspend fun SignatureAlgorithm.signerFor(
 : Signer.WithExportableKey {
     val config = DSL.resolve(::InMemorySignerConfiguration, configure)
     return ServiceLoader.load<InMemoryKeysProvider>().get(privateKey)
-        { createSignerForKey(this@signerFor, it, config) }
+        { createSignerForKey(this@signerFor, it, config)?.requireBoundTo(this@signerFor, it.publicKey) }
+}
+
+/**
+ * Returns this signer if it uses [publicKey] and is [compatible][isCompatibleWith] with [algorithm], and throws
+ * [IllegalStateException] otherwise. Applied to every signer a provider returns, so that a provider that answers for
+ * the wrong key or algorithm fails instead of signing.
+ */
+internal fun <S : Signer> S.requireBoundTo(algorithm: SignatureAlgorithm, publicKey: PublicKey): S {
+    check(this.publicKey.equalsCryptographically(publicKey)) { "The provider returned a signer for a different key" }
+    check(isCompatibleWith(algorithm)) { "The provider returned a signer for $signatureAlgorithm, not $algorithm" }
+    return this
 }
 
 /**

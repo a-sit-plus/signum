@@ -89,7 +89,7 @@ inline fun <
     UnknownType
 > decodeWith(
     crossinline fn: ProviderType.(EncodedType)->AbstractType?,
-    crossinline unknownCtor: (EncodedType, UnsupportedCryptoException)->UnknownType = { _,x -> throw x }
+    crossinline unknownCtor: (EncodedType, () -> UnsupportedCryptoException)->UnknownType = { _,x -> throw x() }
 ) : (EncodedType)->AbstractType where UnknownType : AbstractType, UnknownType : ServiceLoader.UnknownShim = decodeFrom {
     ServiceLoader.load<ProviderType>().getWithUnknown(it, unknownCtor, fn)
 }
@@ -105,7 +105,7 @@ inline fun <
         UnknownType
         > decodeWith(
     crossinline fn: ProviderType.(EncodedType)->AbstractType?,
-    crossinline unknownCtor: (UnsupportedCryptoException)->UnknownType = { x -> throw x }
+    crossinline unknownCtor: (() -> UnsupportedCryptoException)->UnknownType = { x -> throw x() }
 ) : (EncodedType)->AbstractType where UnknownType : AbstractType, UnknownType : ServiceLoader.UnknownShim =
     decodeWith(fn, { _, x -> unknownCtor(x) })
 

@@ -3,6 +3,7 @@ package at.asitplus.signum.indispensable.pki
 import at.asitplus.awesn1.*
 import at.asitplus.awesn1.crypto.pki.X509CertificateExtension
 import at.asitplus.awesn1.crypto.pki.X509GeneralName
+import at.asitplus.awesn1.encoding.parse
 import at.asitplus.awesn1.serialization.ExplicitlyTagged
 import at.asitplus.signum.Signum
 import at.asitplus.signum.SignumInternals
@@ -31,7 +32,7 @@ object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvide
                         require(length in 0..UInt.MAX_VALUE.toLong()) { "Invalid path length constraint" }
                     }?.toUInt(), critical)
                 }
-                KeyUsage.oid -> KeyUsage(UsageBit.parseExtension(Signum.Der.decodeFromByteArray<Asn1BitString>(value)), critical)
+                KeyUsage.oid -> KeyUsage(UsageBit.parseExtension(decodeCanonicalBitString(value)), critical)
                 SubjectKeyIdentifier.oid -> SubjectKeyIdentifier(Signum.Der.decodeFromByteArray<ByteArray>(value), critical)
                 AuthorityKeyIdentifier.oid -> Signum.Der.decodeFromByteArray<AuthorityKeyIdentifier.Asn1Representation>(value).let {
                     AuthorityKeyIdentifier(it.keyIdentifier, it.authorityCertIssuer?.map { name -> GeneralName.fromAsn1(name) }.orEmpty(), it.authorityCertSerialNumber?.toBigInteger(), critical)
@@ -94,7 +95,7 @@ object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvide
             is X509GeneralName.Other -> try {
                 decodeFrom<X509GeneralName, OtherName> { decodeOtherName(generalName) }(generalName)
             } catch (failure: UnsupportedCryptoException) {
-                OtherName.Unknown(generalName, failure)
+                OtherName.Unknown(generalName) { failure }
             }
             is X509GeneralName.EdiParty -> Signum.Der.decodeFromTlv(EDIPartyName.Asn1Representation.serializer(), Asn1Sequence(generalName.elements)).let {
                 EDIPartyName(it.partyName.value.value, it.nameAssigner?.value?.value)
@@ -111,7 +112,7 @@ object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvide
     ): OtherName = try {
         decodeOtherName(source)
     } catch (failure: UnsupportedCryptoException) {
-        defer(failure) { OtherName.Unknown(source, it) }
+        defer(failure) { lookupFailure -> OtherName.Unknown(source) { lookupFailure } }
     }
 
     override fun encodeToAsn1(generalName: GeneralName): X509GeneralName? = when (generalName) {
@@ -130,4 +131,22 @@ object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvide
         else -> null
     }
 
+}
+
+/**
+ * Decodes a DER BIT STRING and rejects what awesn1 tolerates: an unused-bits octet above 7, unused bits in an empty
+ * string, and non-zero padding bits (X.690 Sections 8.6.2.2, 8.6.2.3 and 11.2.1). Otherwise padding could carry bits
+ * that a reader takes for set flags, such as key usages.
+ */
+private fun decodeCanonicalBitString(der: ByteArray): Asn1BitString {
+    val element = Asn1Element.parse(der)
+    if (element.tag != Asn1Element.Tag.BIT_STRING) throw Asn1Exception("Expected a BIT STRING, found ${element.tag}")
+    val content = element.asPrimitive().content
+    if (content.isEmpty()) throw Asn1Exception("A BIT STRING needs its unused-bits octet")
+    val unused = content[0].toInt() and 0xff
+    if (unused > 7) throw Asn1Exception("A BIT STRING cannot have $unused unused bits")
+    if (content.size == 1 && unused != 0) throw Asn1Exception("An empty BIT STRING cannot have unused bits")
+    if (unused != 0 && (content.last().toInt() and ((1 shl unused) - 1)) != 0)
+        throw Asn1Exception("The padding bits of a DER BIT STRING must be zero")
+    return Signum.Der.decodeFromByteArray<Asn1BitString>(der)
 }

@@ -507,7 +507,7 @@ The recipient parses the bytes, verifies the signature and inspects claims and c
 3. `publicKey` is the sensor's public key. Whether to trust it is the application's call.
 4. The signature input is built from the **received** protected-header bytes. Throws `InvalidSignature` if the signature does not match.
 5. As with JWT, a valid signature says nothing about time. Check `exp` yourself. `now` is the current time.
-6. _Signum_ hands you the certificates; whether to trust them is up to you. See the [validation interfaces](indispensable-pkix.md#validation-interfaces).
+6. _Signum_ hands you the certificates as DER bytes, and `CertificateChain(it)` parses them; whether to trust them is up to you. See the [validation interfaces](indispensable-pkix.md#validation-interfaces).
 
 Protected headers are signed as bytes, and another implementation may well encode the same header differently
 than _Signum_ would. CBOR leaves room for that. This is why _Signum_ keeps the received bytes:

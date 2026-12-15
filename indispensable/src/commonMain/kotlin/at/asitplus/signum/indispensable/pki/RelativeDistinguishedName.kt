@@ -167,7 +167,7 @@ interface AttributeTypeAndValue : Identifiable, WithSourceRepresentation {
     class Unknown internal constructor(
         override val oid: ObjectIdentifier,
         source: Any,
-        lookupResult: UnsupportedCryptoException,
+        lookupResult: () -> UnsupportedCryptoException,
     ) : AttributeTypeAndValue, ServiceLoader.UnknownShim(source, lookupResult)
 
     object OID {

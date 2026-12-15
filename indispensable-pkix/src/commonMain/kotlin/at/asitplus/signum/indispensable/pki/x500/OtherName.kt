@@ -17,7 +17,7 @@ import at.asitplus.signum.indispensable.pki.GeneralName
 interface OtherName : GeneralName, Identifiable {
     class Unknown internal constructor(
         source: X509GeneralName,
-        lookupResult: UnsupportedCryptoException,
+        lookupResult: () -> UnsupportedCryptoException,
     ) : OtherName, ServiceLoader.UnknownShim(source, lookupResult) {
         override val oid = (source as X509GeneralName.Other).value.oid
     }
@@ -26,7 +26,7 @@ interface OtherName : GeneralName, Identifiable {
         operator fun invoke(value: X509GeneralName.Other): OtherName =
             when (val decoded = GeneralName.fromAsn1(value)) {
                 is OtherName -> decoded
-                is GeneralName.Unknown -> Unknown(value, decoded.lookupResult)
+                is GeneralName.Unknown -> Unknown(value) { decoded.lookupResult }
                 else -> throw UnsupportedCryptoException(
                     "Expected OtherName for OID ${value.value.oid}, received ${decoded::class.simpleName}",
                 )

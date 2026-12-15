@@ -10,6 +10,10 @@ import kotlinx.serialization.json.Json
  * classDiscriminator = "type"
  * ignoreUnknownKeys = true
  * ```
+ *
+ * It caps neither the input size nor anything but kotlinx.serialization's nesting depth: cap untrusted input yourself
+ * before decoding it (see "Decoding Untrusted Input" in the _Indispensable_ manual,
+ * <https://a-sit-plus.github.io/signum/indispensable/#decoding-untrusted-input>).
  */
 val joseCompliantSerializer by lazy {
     Json {

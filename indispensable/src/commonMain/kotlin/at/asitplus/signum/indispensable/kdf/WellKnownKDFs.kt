@@ -103,11 +103,17 @@ data class PBKDF2(val prf: HMAC) {
  *     * affects: final key derivation
  * - [blockSize] factor; must be >=1; fine-tunes sequential memory read size and performance. Defaults to `8`, which is commonly used.
  *     * affects: `scryptBlockMix` and `scryptROMix`
+ *
+ * `128 * blockSize * parallelization` is the length of the intermediate key in bytes and must fit into an [Int];
+ * larger parameters are rejected rather than silently overflowing. Deriving a key also needs `128 * blockSize * cost`
+ * bytes of memory, which must fit into an [Int] as well.
  */
 data class SCrypt(val cost: Int, val parallelization: Int, val blockSize: Int = 8) : KDF {
     init {
         require((cost > 1) && cost.isPowerOfTwo()) { "cost must be a positive power of two" }
         require(parallelization >= 1) { "parallelization must be >=1" }
         require(blockSize >= 1) { "blockSize must be >=1" }
+        // The intermediate key is 128·r·p bytes long. An Int overflow would silently shorten it.
+        require(128L * blockSize * parallelization <= Int.MAX_VALUE) { "128 * blockSize * parallelization exceeds ${Int.MAX_VALUE} bytes" }
     }
 }

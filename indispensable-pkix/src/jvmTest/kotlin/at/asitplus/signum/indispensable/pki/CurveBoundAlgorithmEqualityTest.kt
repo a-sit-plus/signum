@@ -100,10 +100,10 @@ val CurveBoundAlgorithmEqualityTest by matrixSuite {
 
     "A TbsCertificate requiring a different curve is still rejected" {
         val signer = p256Signer()
-        shouldThrow<Asn1StructuralException> {
+        shouldThrow<IllegalArgumentException> {
             signer.sign(tbs(signer, EcdsaAlgorithm(Digest.SHA256, ECCurve.SECP_384_R_1)))
         }
-        shouldThrow<Asn1StructuralException> {
+        shouldThrow<IllegalArgumentException> {
             signer.sign(tbs(signer, EcdsaAlgorithm.withSHA384))
         }
     }

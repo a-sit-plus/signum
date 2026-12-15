@@ -1,5 +1,7 @@
 package at.asitplus.signum.supreme.sign.mldsa
 
+import at.asitplus.signum.indispensable.fromAsn1
+import at.asitplus.signum.indispensable.pki.Certificate
 import at.asitplus.signum.dsl.JCAProviderRef
 import at.asitplus.signum.dsl.mlDsa
 import at.asitplus.signum.indispensable.SelfAttestation
@@ -34,7 +36,7 @@ internal object MlDsaJksOperations : JavaKeyStoreOperationsProvider {
         config: JKSSignerConfiguration,
         attestation: SelfAttestation,
     ): JKSSigner? {
-        val key = attestation.certificate.publicKey as? MlDsaPublicKey ?: return null
+        val key = Certificate.fromAsn1(attestation.certificate).publicKey as? MlDsaPublicKey ?: return null
         val signingKey = if (config.provider == JCAProviderRef.None) {
             // The keystore may hand back a provider-neutral key; Bouncy Castle signs with its own key type.
             val converted = jcaPrivateKey.toBcMlDsaKey() ?: return null

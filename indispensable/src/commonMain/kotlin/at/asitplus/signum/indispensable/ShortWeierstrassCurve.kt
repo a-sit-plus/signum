@@ -10,8 +10,27 @@ import com.ionspin.kotlin.bignum.integer.Sign
 import com.ionspin.kotlin.bignum.modular.ModularBigInteger
 import kotlin.jvm.JvmSynthetic
 
-private fun BigNumber.Creator<ModularBigInteger>.fromByteArray(v: ByteArray) =
-    fromBigInteger(BigInteger.fromByteArray(v, Sign.POSITIVE))
+/**
+ * Converts a big-endian, unsigned [coordinate] to an integer in `[0, p)` of [curve]'s field, before any arithmetic.
+ *
+ * Encoders are not always canonical: JCA's two's complement adds a sign byte, others pad to a fixed width. So leading
+ * zero bytes are tolerated, up to twice the curve's coordinate length in total. The value itself must fit the
+ * coordinate length and be smaller than the field modulus; anything else is rejected rather than reduced, so that one
+ * point has one accepted encoding and oversized input never reaches bignum arithmetic.
+ */
+private fun boundedCoordinate(curve: ShortWeierstrassCurve, coordinate: ByteArray, name: String): BigInteger {
+    val coordinateBytes = curve.coordinateLength.bytes.toInt()
+    require(coordinate.size <= 2 * coordinateBytes) {
+        "EC $name coordinate is ${coordinate.size} bytes long, expected at most $coordinateBytes bytes"
+    }
+    val firstNonZero = coordinate.indexOfFirst { it != 0.toByte() }.let { if (it < 0) coordinate.size else it }
+    require(coordinate.size - firstNonZero <= coordinateBytes) {
+        "EC $name coordinate is ${coordinate.size - firstNonZero} bytes long, expected at most $coordinateBytes bytes"
+    }
+    return BigInteger.fromByteArray(coordinate, Sign.POSITIVE).also {
+        require(it < curve.modulus) { "EC $name coordinate is not smaller than the field modulus" }
+    }
+}
 
 /** A short-Weierstrass curve over a prime field, with equation y² = x³ + ax + b. */
 interface ShortWeierstrassCurve : ECCurve {
@@ -140,6 +159,12 @@ interface ShortWeierstrassCurve : ECCurve {
                 return Normalized.unsafeFromXY(curve, x, y)
             }
 
+            /**
+             * Creates the point ([x], [y]) on [curve], reducing both coordinates modulo the field modulus.
+             * This is for programmatic use; to decode untrusted bytes, use [fromUncompressed] or [fromCompressed],
+             * which reject out-of-range coordinates instead of reducing them.
+             * @throws IllegalArgumentException if the point is not on [curve]
+             */
             fun fromXY(curve: ShortWeierstrassCurve, x: BigInteger, y: BigInteger): Normalized {
                 val x = curve.coordinateCreator.fromBigInteger(x)
                 val y = curve.coordinateCreator.fromBigInteger(y)
@@ -147,14 +172,26 @@ interface ShortWeierstrassCurve : ECCurve {
                 return Normalized.unsafeFromXY(curve, x, y)
             }
 
+            /**
+             * Decodes the point from big-endian, unsigned coordinates [x] and [y].
+             * Leading zero bytes are tolerated, up to twice the coordinate length; the values must be smaller than the
+             * field modulus.
+             * @throws IllegalArgumentException if a coordinate is too long or out of range, or the point is not on [curve]
+             */
             fun fromUncompressed(curve: ShortWeierstrassCurve, x: ByteArray, y: ByteArray): Normalized {
-                val x = BigInteger.fromByteArray(x, Sign.POSITIVE)
-                val y = BigInteger.fromByteArray(y, Sign.POSITIVE)
+                val x = boundedCoordinate(curve, x, "x")
+                val y = boundedCoordinate(curve, y, "y")
                 return fromXY(curve, x, y)
             }
 
+            /**
+             * Decodes the point from its big-endian, unsigned [x] coordinate and the [root] of y.
+             * Leading zero bytes are tolerated, up to twice the coordinate length; the value must be smaller than the
+             * field modulus.
+             * @throws IllegalArgumentException if [x] is too long or out of range, or no point on [curve] has it
+             */
             fun fromCompressed(curve: ShortWeierstrassCurve, x: ByteArray, root: Sign): Normalized {
-                val x = curve.coordinateCreator.fromByteArray(x)
+                val x = curve.coordinateCreator.fromBigInteger(boundedCoordinate(curve, x, "x"))
                 val y = decompressY(curve, x, root)
                 return Normalized.unsafeFromXY(curve, x, y)
             }
