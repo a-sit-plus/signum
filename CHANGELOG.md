@@ -52,6 +52,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Add `IosKeychainOperationsProvider.generateOpaqueKey` for keys that are no `SecKey`, and `preAuthenticateOpaque`
     * Keep `null` (digest-less ECDSA) in an EC key's `digests` instead of dropping it
     * Add `IosSigner.authenticationTimeout`
+    * Add `IosSigner.isSecureEnclaveBacked()`, which asks the Keychain or CryptoKit about the stored key
     * Roll back persisted items when key creation fails
     * Fix retrieving signers while the device is locked
       ([#498](https://github.com/a-sit-plus/signum/issues/498)): new public keys get the configured `availability`

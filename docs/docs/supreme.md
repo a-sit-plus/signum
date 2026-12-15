@@ -204,8 +204,8 @@ Here is key generation on each platform:
     3. `signing` defaults to `true`, `keyAgreement` to `false`. One key can do both.
     4. The `hardware` block configures the Secure Enclave. `PREFERRED` uses it if present and falls back to a software
        key in the Keychain otherwise; `REQUIRED` fails if the Secure Enclave cannot be used. On iOS, `backing`
-       defaults to `DISCOURAGED`, so unless you set it, the Secure Enclave stays out of it. `allowBackup` defaults to
-       `false`.
+       defaults to `DISCOURAGED`, so unless you set it, the Secure Enclave stays out of it. `isSecureEnclaveBacked()` on
+       the resulting `IosSigner` tells you where the key ended up. `allowBackup` defaults to `false`.
     5. When the key is accessible: `ALWAYS`, `AFTER_FIRST_UNLOCK` or `WHILE_UNLOCKED`. Here, only while the device is
        unlocked.
     6. `protection` makes the key require user authentication, after which it stays usable for `timeout`. Without a
@@ -219,7 +219,9 @@ Here is key generation on each platform:
     ("Secure lock screen must be enabled"). The iOS simulator cannot create access-control-protected keys at all; the
     Keychain rejects them. Biometrics are no different: neither emulator nor simulator can authenticate you.
     So on an emulator or simulator, the configurations above fail, while the same configurations without `protection { }` work.
-    Without an authentication requirement, hardware backing falls back to software on both (no StrongBox, no Secure Enclave), just as `PREFERRED` promises.
+    Without an authentication requirement, the emulator has no StrongBox and falls back, just as `PREFERRED` promises.
+    The iOS simulator emulates a Secure Enclave instead: even `REQUIRED` succeeds, and `isSecureEnclaveBacked()` returns
+    `true`. That is handy for tests, but the emulated keys carry the private key in plaintext.
 
 !!! warning "The Secure Enclave knows few algorithms"
     Officially, P-256 for EC keys, plus ML-DSA-65 and ML-DSA-87 on iOS 26 and later through the [ML-DSA add-on](mldsa.md). That's it.

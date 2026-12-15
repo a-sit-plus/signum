@@ -859,6 +859,10 @@ rules. This holds for an application-owned remote HSM store, too.
     the existing `IosMappingProvider` signature parser. The superclass takes care of private-key retrieval,
     authentication prompts and their reuse, signing permission, native signing and unlock errors.
 
+    Your signer must also implement `isSecureEnclaveBacked()`. Only you know how to ask about your key type, so there is
+    no default. For a key that is a Keychain `SecKey`, return `isSecKeySecureEnclaveBacked()`, which asks the Keychain. Find
+    out from the key on every call rather than recording the answer when you create it, and never prompt the user.
+
     ```kotlin
     --8<-- "at/asitplus/signum/examples/ext/IosKeychainProviderExamples.kt:ext-keystore-ios"
     ```
@@ -897,6 +901,8 @@ rules. This holds for an application-owned remote HSM store, too.
     inside `withUnlockContext`, which supplies the `LAContext` the native key must use (`null` if no unlock is needed)
     and records the authentication for timed reuse only after the operation succeeds. The signer must check that the
     restored key matches `publicKey`, and it must throw `UnlockFailed` for cancelled or failed authentication.
+    For `isSecureEnclaveBacked()`, ask the framework that restores the key: our ML-DSA signer checks whether CryptoKit loads
+    the stored bytes as a Secure Enclave key.
     Opaque signers never take the Keychain `SecKey` path; if one does, it fails with `UnsupportedCryptoException`. For keys with a reuse timeout, `trySetupUninterruptedSigning` evaluates the
     device-owner authentication policy on the context through `preAuthenticateOpaque`. Override `preAuthenticateOpaque`
     (or `trySetupUninterruptedSigning`) to perform an authenticated native operation instead.
