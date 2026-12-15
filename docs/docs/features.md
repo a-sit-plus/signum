@@ -135,7 +135,7 @@ configuration can do.
 
 | Primitive                 | Details                                                                                                          | Platform differences                                                    |
 |---------------------------|------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| Signatures                | ECDSA with SHA-256, SHA-384 and SHA-512; RSA PKCS1 and PSS with SHA-256, SHA-384 and SHA-512; raw signatures on pre-hashed data | iOS: ECDSA digests are SHA-2 only. Secure Enclave: see [†](#ios-secure-enclave-keys) |
+| Signatures                | ECDSA with SHA-256, SHA-384 and SHA-512; RSA PKCS1 and PSS with SHA-256, SHA-384 and SHA-512; raw signatures on pre-hashed data; [raw ECDSA](supreme.md#raw-ecdsa) | iOS: ECDSA digests are SHA-2 only. Secure Enclave: see [†](#ios-secure-enclave-keys) |
 | RSA Key Sizes             | 512 (useful for faster tests) up to 4096                                                                         | larger keys may not work on all platforms                               |
 | Elliptic Curves           | NIST curves P-256, P-384, P-521                                                                                  | Secure Enclave: P-256, P-384 unofficially, see [†](#ios-secure-enclave-keys). External curves via providers: see [Extensibility](extensibility.md#curves) |
 | Digests                   | SHA-1, SHA-256, SHA-384, SHA-512                                                                                 |                                                                         |

@@ -392,6 +392,27 @@ unlock prompt:
 On Android and iOS, `sign` also takes a configuration block, for example an `unlockPrompt` with the same options as in
 [Key Loading](#key-loading).
 
+### Raw ECDSA
+
+An `EcdsaAlgorithm` without a digest (`digest = null`) signs its input as it is: the input is the digest, and nobody
+hashes it. Use it when the hash is computed elsewhere, or when a protocol defines its own. A key that should sign raw
+needs `null` among its `digests`, and its signer needs `digest = null`.
+
+The input may be at most as long as the curve's native digest: 32, 48 or 64 bytes for P-256, P-384 and P-521. The
+platforms would cut longer input and ignore the rest, so a signature would also cover any bytes appended to it.
+_Supreme_ throws `IllegalArgumentException` instead.
+
+The JVM and Android sign raw with `NONEwithECDSA`, and Android Keystore keys with `DIGEST_NONE`. iOS has no raw ECDSA
+algorithm at all. Its pre-hashed algorithms perform only the EC operation, though, on a digest of their own length. So
+_Supreme_ pads the input with leading zeros to the native digest length and signs that through the pre-hashed
+algorithm. Leading zeros do not change the number that ECDSA computes from its input, so the result is the raw
+signature. This works with ephemeral, Keychain and Secure Enclave keys alike.
+
+"Signs raw" is easy to claim and hard to check: a platform that hashed anyway would still verify its own signatures.
+So we check every target against Bouncy Castle. Each target verifies Bouncy Castle's raw signatures. Then an ECDSA
+verifier in pure Kotlin, itself checked against those signatures, confirms that each target's raw signatures verify
+over the input and not over its hash.
+
 ## Signature Verification
 
 A verifier comes from `verifierFor(publicKey)`, called on a `SignatureAlgorithm` or on one of the specialized

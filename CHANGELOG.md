@@ -46,11 +46,15 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * _Indispensable_ exposes `kotlinx-coroutines-core` as an API dependency
     * Cancelling dismisses an open Android biometric or iOS unlock prompt; iOS throws `CancellationException` instead of
       `UnlockFailed`
+* Sign digest-less ECDSA (`EcdsaAlgorithm` with `digest = null`) on iOS, with ephemeral, Keychain and Secure Enclave
+  keys: the input is zero-padded to the curve's native digest and signed with the pre-hashed algorithm
 * iOS Keychain:
     * Add `IosKeychainOperationsProvider.generateOpaqueKey` for keys that are no `SecKey`, and `preAuthenticateOpaque`
+    * Keep `null` (digest-less ECDSA) in an EC key's `digests` instead of dropping it
     * Add `IosSigner.authenticationTimeout`
     * Roll back persisted items when key creation fails
 * Android Keystore:
+    * Fix signers for digest-less ECDSA (`digest = null`), which failed with `UnsupportedCryptoException`
     * StrongBox `PREFERRED` uses StrongBox only for keys every StrongBox supports (EC P-256, RSA 2048 with F4, SHA-256);
       use `REQUIRED` to force it
     * Roll back entries left by failed key creation

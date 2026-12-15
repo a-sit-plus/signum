@@ -265,7 +265,7 @@ object SupremeAndroidKeyStoreOperationsProvider : AndroidKeyStoreOperationsProvi
     ): AndroidKeystoreSigner? = when (publicKey) {
         is EcdsaPublicKey -> if (!publicKey.curve.isBuiltIn) null else {
             val ecConfig = config.ec.v
-            val digest = resolveOption("digest", keyInfo.digests, WellKnownDigest.entries.asSequence() + sequenceOf<WellKnownDigest?>(null), ecConfig.digestSpecified, { ecConfig.digest as WellKnownDigest }, ::keyProperty)
+            val digest = resolveOption("digest", keyInfo.digests, WellKnownDigest.entries.asSequence() + sequenceOf<WellKnownDigest?>(null), ecConfig.digestSpecified, { ecConfig.digest as WellKnownDigest? }, ::keyProperty)
             AndroidKeystoreSigner.ECDSA(
                 jcaPrivateKey, alias, keyInfo, "${jcaComponent(digest)}withECDSA",
                 config, publicKey, attestation,

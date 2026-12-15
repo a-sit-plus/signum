@@ -88,17 +88,10 @@ abstract class SupremeCCVerifier: SignatureVerifier {
             require(signatureAlgorithm.matchesRequiredCurve(publicKey.curve)) { "ECDSA requires ${signatureAlgorithm.requiredCurve}, key uses ${publicKey.curve}" }
             require(signatureAlgorithm.digest == null)
         }
-        private val targetDigest = publicKey.curve.nativeDigest
-        private val inner = Ecdsa(EcdsaAlgorithm(targetDigest, null), publicKey)
+        private val inner = Ecdsa(EcdsaAlgorithm(publicKey.curve.nativeDigest, null), publicKey)
 
-        override suspend fun verify(data: SignatureInput, sig: Signature): SignatureVerifier.Success {
-            @OptIn(HazardousMaterials::class)
-            val fakeInput = SignatureInput.unsafeCreate(
-                data.checkedForDigestlessEcdsa(signatureAlgorithm, publicKey).asECDSABigInteger(targetDigest.outputLength).toByteArray().ensureSize(targetDigest.outputLength.bytes),
-                targetDigest
-            )
-            return inner.verify(fakeInput, sig)
-        }
+        override suspend fun verify(data: SignatureInput, sig: Signature): SignatureVerifier.Success =
+            inner.verify(data.asNativeDigestForDigestlessEcdsa(signatureAlgorithm, publicKey).second, sig)
     }
 
     class Rsa(override val signatureAlgorithm: RsaAlgorithm, override val publicKey: RsaPublicKey)

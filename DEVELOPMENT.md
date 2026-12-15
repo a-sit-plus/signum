@@ -85,6 +85,14 @@ the `demoapp` composite build when it was applied to every module.
   expected outcomes). They are generated on the JVM by `:supreme-mldsa:generateMlDsaFixtures` (sources in
   `supreme-mldsa/src/jvmFixtureGen`, Bouncy Castle cross-checked by Supreme) into
   `build/generated/mldsaFixtures/commonTest`, which every test compilation of the module depends on.
+* Raw ECDSA (`EcdsaAlgorithm` with `digest = null`) is checked against Bouncy Castle on every target, because a
+  platform that hashed anyway would still verify its own signatures. `:supreme:generateRawEcdsaFixtures` (sources in
+  `supreme/src/jvmFixtureGen`, Bouncy Castle only, cross-checked by SunEC) generates raw signatures into
+  `build/generated/rawEcdsaFixtures/commonTest`. `RawEcdsaCrossCheckTest` checks a pure-Kotlin reference verifier
+  (`RawEcdsaReference.kt`) and Supreme's verifier against them, then checks ephemeral signers with the reference
+  verifier. `RawEcdsaKeystoreTest` (Android Keystore, StrongBox on devices that have it) and `RawEcdsaKeychainTest`
+  (iOS Keychain, Secure Enclave on a device) do the same for platform keys. To run only these on a connected phone:
+  `./gradlew :supreme:connectedAndroidDeviceTest -Pandroid.testInstrumentationRunnerArguments.TESTBALLOON_INCLUDE_PATTERNS='*RawEcdsa*'`.
 * Never combine full test runs with docs tasks in one Gradle invocation: docs tasks filter *all* test tasks to the
   examples (see [Documentation Examples](#documentation-examples)), and the build refuses the combination.
 

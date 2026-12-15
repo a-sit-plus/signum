@@ -1,7 +1,7 @@
 @file:OptIn(ExperimentalForeignApi::class)
 package at.asitplus.signum.supreme.os
 
-import at.asitplus.signum.supreme.sign.checkedForDigestlessEcdsa
+import at.asitplus.signum.supreme.sign.secKeySigningInput
 import at.asitplus.awesn1.crypto.X509SignatureValue
 import at.asitplus.nonFatalOrThrow
 import at.asitplus.signum.CryptoOperationFailed
@@ -329,8 +329,10 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
                 Napier.v { "Going to record successful LAContext after retrieving key $alias" }
                 // record the successful unlock timestamp and LAContext for reuse
                 // produce a dummy signature to ensure that the unlock has succeeded; this is required by secure enclave keys, which do not prompt for unlock until signing time
-                corecall { SecKeyCreateSignature(newPrivateKey.value, signatureAlgorithm.secKeyAlgorithm,
-                    byteArrayOf(0x0).toNSData().giveToCF(), error)?.let(::CFRelease) }
+                val (probeAlgorithm, probeInput) =
+                    secKeySigningInput(signatureAlgorithm, publicKey, SignatureInput(byteArrayOf(0x0)))
+                corecall { SecKeyCreateSignature(newPrivateKey.value, probeAlgorithm,
+                    probeInput.giveToCF(), error)?.let(::CFRelease) }
 
                 // if we have reached this point, the unlock operation has definitively succeeded
                 recordSuccessfulAuthentication(ctx)
@@ -387,9 +389,7 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
      */
     @SignumInternals
     protected open suspend fun signNative(data: SignatureInput, signingConfig: IosSignerSigningConfiguration): ByteArray {
-        val (algorithm, inputFormat) = signatureAlgorithm.suitableSecKeyAlgAndFormat
-        val plaintext = data.checkedForDigestlessEcdsa(signatureAlgorithm, publicKey)
-            .convertTo(inputFormat).collapsed().data.single().toNSData()
+        val (algorithm, plaintext) = secKeySigningInput(signatureAlgorithm, publicKey, data)
         val key = privateKeyManager.get(kSecKeyOperationTypeSign, algorithm, signingConfig).value
         return corecall {
             SecKeyCreateSignature(key, algorithm, plaintext.giveToCF(), error)
@@ -417,7 +417,8 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
             signatureAlgorithm = when (
                 val digest = resolveOption("digest", algMetadata.supportedDigests, config.ec.v.digestSpecified, { config.ec.v.digest })
             ){
-                Digest.SHA256, Digest.SHA384, Digest.SHA512 -> EcdsaAlgorithm(digest, publicKey.curve)
+                // null: digest-less ECDSA, signed through the pre-hashed algorithm of the curve's native digest
+                null, Digest.SHA256, Digest.SHA384, Digest.SHA512 -> EcdsaAlgorithm(digest, publicKey.curve)
                 else -> throw UnsupportedCryptoException("ECDSA with $digest is not supported on iOS")
             }
         }
@@ -646,7 +647,10 @@ object SupremeIosKeychainOperationsProvider: IosKeychainOperationsProvider {
         )
 
         override fun GetAlgSpecificMetadata() =
-            Json.encodeToJsonElement(IosKeyAlgSpecificMetadata.ECDSA(config.digests.filterIsInstance<WellKnownDigest>().toSet()))
+            Json.encodeToJsonElement(IosKeyAlgSpecificMetadata.ECDSA(
+                // null (digest-less ECDSA) is kept: the signer restores it from this set
+                config.digests.filter { it == null || it is WellKnownDigest }.mapTo(mutableSetOf()) { it as WellKnownDigest? }
+            ))
     }
 
     private class RSAOps(val config: PlatformSigningKeyConfigurationBase.RSAConfiguration) : IosKeychainOperationsProvider.OperationsBundle {
