@@ -59,8 +59,11 @@ either through extra properties or through an environment variable.
 
 The bridge modules `josef-mldsa` and `cosef-mldsa` are built with [modulator](https://github.com/a-sit-plus/modulator)
 (`signumConventions { modulatedBridge(…) }`), which records each bridge in the published metadata of its carriers.
-modulator is applied to the bridges only: it resolves dependencies eagerly while projects are evaluated, which broke
-the `demoapp` composite build when it was applied to every module.
+modulator's Gradle plugin is not applied to any module, not even to the bridges: in modulator 0.1.0 it only serves
+consumers, and on a bridge it can pick up previously published carriers and make the bridge depend on itself. It also
+resolves dependencies eagerly while projects are evaluated, which broke the `demoapp` composite build when it was
+applied to every module. modulator 0.2.0 needs the plugin on bridges, so read the KDoc of `modulatedBridge` before
+upgrading.
 
 > [!WARNING]  
 > When including Signum as part of a composite build and not using environment variables to setup an Android SDK(NDK) or to enable/disable apple targets,
