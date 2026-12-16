@@ -44,4 +44,3 @@ Run the cheapest checks that cover what you touched:
 
 * Don't commit, push or publish unless asked. Never push to `main` or `development` directly.
 * Leave untracked files you didn't create alone (local configuration, planning notes, caches).
-* Don't add AI co-author trailers to commits.
