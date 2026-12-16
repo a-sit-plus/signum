@@ -14,7 +14,7 @@
       "os": "ubuntu-latest",
       "name": "androidRunner",
       "enableKvm": true,
-      "testCommand": "./gradlew pixelAVDAndroidDeviceTest -Pandroid.experimental.testOptions.managedDevices.maxConcurrentDevices=1 -Pandroid.experimental.testOptions.managedDevices.deviceLockTimeoutMinutes=0 --scan"
+      "testCommand": "bash .github/scripts/run-android-device-tests.sh"
     },
     {
       "os": "ubuntu-latest",

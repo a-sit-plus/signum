@@ -407,7 +407,7 @@ val SymmetricTest by matrixSuite {
         }
     }
 
-    "CBC+HMAC" - {
+    compact("CBC+HMAC") - {
         data(
             listOf(
                 "Default" to DefaultMacInputCalculation,
@@ -862,7 +862,7 @@ val SymmetricTest by matrixSuite {
     }
 
 
-    "Edge Cases " - {
+    compact("Edge Cases") - {
         "all good" - {
             data(
                 listOf(

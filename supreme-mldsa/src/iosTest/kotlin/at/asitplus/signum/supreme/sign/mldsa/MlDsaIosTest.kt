@@ -93,11 +93,10 @@ val MlDsaIosTest by matrixSuite {
         val metadata = buildJsonObject {
             put("kind", "ml-dsa")
             put("parameterSet", "ML-DSA-65")
-            put("secureEnclave", false)
         }
         "restores with the ML-DSA kind" {
             MlDsaIosKeyMetadata.from(metadata) shouldBe
-                    MlDsaIosKeyMetadata(parameterSet = MlDsaParameterSet.ML_DSA_65, secureEnclave = false)
+                    MlDsaIosKeyMetadata(parameterSet = MlDsaParameterSet.ML_DSA_65)
         }
         "of another kind is ignored" {
             MlDsaIosKeyMetadata.from(JsonObject(metadata + ("kind" to JsonPrimitive("rsa")))) shouldBe null
@@ -137,6 +136,11 @@ val MlDsaIosTest by matrixSuite {
                 cryptoKitVerify(signer.publicKey as MlDsaPublicKey, message, reloaded.sign(message).signature as MlDsaSignature) shouldBe true
             }
         }
+        "are not recognized as Secure Enclave keys" {
+            withSoftwareKey(set) { _, signer ->
+                signer.shouldBeInstanceOf<IosMlDsaSigner>().isSecureEnclaveBacked() shouldBe false
+            }
+        }
         "are gone after deletion" {
             withSoftwareKey(set) { alias, _ ->
                 IosKeychainProvider.deleteSigningKey(alias)
@@ -145,7 +149,48 @@ val MlDsaIosTest by matrixSuite {
         }
     }
 
-    "PREFERRED falls back to a software key without a Secure Enclave" - {
+    // The simulator emulates a Secure Enclave, so these run there as well. They ask CryptoKit about the stored key.
+    data("Secure Enclave keys", iosSets, nameFn = { it.jcaName }) - { set ->
+        suspend fun withEnclaveKey(block: suspend (String, IosMlDsaSigner) -> Unit) = withAlias { alias ->
+            block(alias, IosKeychainProvider.createSigningKey(alias) {
+                mlDsa { parameterSet = set }
+                hardware { backing = REQUIRED }
+            }.shouldBeInstanceOf<IosMlDsaSigner>())
+        }
+        if (!set.isSupportedByCryptoKit(secureEnclave = true)) {
+            "are refused with REQUIRED" {
+                shouldThrow<UnsupportedCryptoException> { withEnclaveKey { _, _ -> } }
+            }
+            skipped("are recognized by CryptoKit", "no Secure Enclave")
+            skipped("are still recognized after reloading", "no Secure Enclave")
+            skipped("sign so that CryptoKit verifies", "no Secure Enclave")
+            skipped("are created with PREFERRED", "no Secure Enclave")
+        } else {
+            "are recognized by CryptoKit" {
+                withEnclaveKey { _, signer -> signer.isSecureEnclaveBacked() shouldBe true }
+            }
+            "are still recognized after reloading" {
+                withEnclaveKey { alias, _ ->
+                    IosKeychainProvider.getSignerForKey(alias).shouldBeInstanceOf<IosMlDsaSigner>().isSecureEnclaveBacked() shouldBe true
+                }
+            }
+            "sign so that CryptoKit verifies" {
+                withEnclaveKey { _, signer ->
+                    cryptoKitVerify(signer.publicKey, message, signer.sign(message).signature as MlDsaSignature) shouldBe true
+                }
+            }
+            "are created with PREFERRED" {
+                withAlias { alias ->
+                    IosKeychainProvider.createSigningKey(alias) {
+                        mlDsa { parameterSet = set }
+                        hardware { backing = PREFERRED }
+                    }.shouldBeInstanceOf<IosMlDsaSigner>().isSecureEnclaveBacked() shouldBe true
+                }
+            }
+        }
+    }
+
+    "PREFERRED creates a key" - {
         suspend fun withPreferredKey(block: suspend (IosSigner) -> Unit) = withAlias { alias ->
             block(IosKeychainProvider.createSigningKey(alias) { mlDsa { }; hardware { backing = PREFERRED } })
         }
@@ -154,16 +199,6 @@ val MlDsaIosTest by matrixSuite {
         }
         "that signs" {
             withPreferredKey { it.sign(message).signature.shouldBeInstanceOf<MlDsaSignature>() }
-        }
-    }
-
-    if (MlDsaParameterSet.ML_DSA_65.isSupportedByCryptoKit(secureEnclave = true))
-        skipped("REQUIRED needs a Secure Enclave", "this device has one")
-    else "REQUIRED needs a Secure Enclave" {
-        withAlias { alias ->
-            shouldThrow<UnsupportedCryptoException> {
-                IosKeychainProvider.createSigningKey(alias) { mlDsa { }; hardware { backing = REQUIRED } }
-            }
         }
     }
 

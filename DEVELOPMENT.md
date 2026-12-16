@@ -40,6 +40,7 @@ Each pull request will result in a single squashed feature commit on `developmen
 | `internals-test` | Test helpers |
 | `buildlogic` | Convention plugin (`SignumConventionsPlugin.kt`) and docs wiring (`DocsExamples.kt`) |
 | `docs` | The manual (`docs/docs/*.md`, `docs/mkdocs.yml`), snippet checker (`docs/tools`), legacy build for the migration guide (`docs/migration-legacy`) |
+| `se-probe` | Manual check that Signum's ML-DSA Secure Enclave keys cannot be exported (see [Proving Secure Enclave Backing](#proving-secure-enclave-backing)) |
 | `demoapp` | The CMP showcase app (see [`demoapp/DEVELOPMENT.md`](demoapp/DEVELOPMENT.md)) |
 
 ASN.1 lives in the external [awesn1](https://github.com/a-sit-plus/awesn1) project. `indispensable-oids` is a stale
@@ -73,9 +74,11 @@ the `demoapp` composite build when it was applied to every module.
 * Android device tests run on the `pixelAVD` managed device (`pixelAVDAndroidDeviceTest`); they need KVM or a Mac
   with virtualization and are slow. `pixelAVD` runs API 35 (`aosp-atd`); a module can raise the level with
   `android(…, deviceApiLevel = …)`. `supreme-mldsa` uses API 37, the first level with Android Keystore ML-DSA.
-  iOS tests (`iosSimulatorArm64Test`) need macOS. CI runs one managed device at a time
-  (`-Pandroid.experimental.testOptions.managedDevices.maxConcurrentDevices=1` and `deviceLockTimeoutMinutes=0` in
-  `.github/config/test-strategy-matrix.json`), so that parallel emulators cannot exhaust the `ubuntu-latest` runner.
+  iOS tests (`iosSimulatorArm64Test`) need macOS. CI runs the managed device tests
+  through `.github/scripts/run-android-device-tests.sh`: it packages all device tests first, stops the Gradle and Kotlin
+  daemons, and then runs one managed device at a time with a small Gradle heap, because the daemons' heap limits in
+  `gradle.properties` leave no room for an emulator on the 16 GB `ubuntu-latest` runner. It also logs the available
+  memory and disk space.
 * The API 37 emulator has KeyMint 4, but Android Keystore ML-DSA needs KeyMint 5, so `supreme-mldsa`'s Keystore tests
   skip there. The workflow `.github/workflows/supreme-mldsa-cuttlefish.yml` boots an Android 17 Cuttlefish device on
   GitHub and runs `:supreme-mldsa:connectedAndroidDeviceTest` with
@@ -97,6 +100,41 @@ the `demoapp` composite build when it was applied to every module.
   `./gradlew :supreme:connectedAndroidDeviceTest -Pandroid.testInstrumentationRunnerArguments.TESTBALLOON_INCLUDE_PATTERNS='*RawEcdsa*'`.
 * Never combine full test runs with docs tasks in one Gradle invocation: docs tasks filter *all* test tasks to the
   examples (see [Documentation Examples](#documentation-examples)), and the build refuses the combination.
+
+### Proving Secure Enclave Backing
+
+A server can verify with App Attest (e.g. through Warden Supreme) that it talks to a genuine app on a genuine device.
+That the app's ML-DSA key lives in the Secure Enclave is then the app's own claim, and Signum's code makes that claim:
+`IosMlDsaSigner.isSecureEnclaveBacked()` asks CryptoKit whether it loads the stored key as a Secure Enclave key.
+`se-probe` checks the claim from outside. On a Mac with macOS 26 and OpenSSL 3.5 or later, run:
+
+```shell
+se-probe/run.sh
+```
+
+| Step | Source | What it does |
+|------|--------|--------------|
+| 1 | `create.swift` and Signum's `MlDsaSwift.swift` | Creates an ML-DSA-65 and an ML-DSA-87 key, each in software and in the Secure Enclave, and checks that `isSecureEnclaveBacked` tells them apart |
+| 2 | `sign.swift`, CryptoKit only | Signs with all four keys |
+| 3 | `openssl` | Verifies all four signatures |
+| 4 | `export.swift`, CryptoKit only | Tries to extract all four private keys, the same way for each |
+
+It prints `OK` if both software keys can be exported and both enclave keys cannot. The software keys show that the
+attempts work.
+
+"Exported" means in plaintext. Every key is a file that can be copied, the enclave keys too: CryptoKit hands out a Secure
+Enclave key as its `dataRepresentation`, which holds the private key encrypted, so that only the Secure Enclave that
+created it can load it again. Signum stores these bytes in the Keychain, and they are the `.key` files of the probe.
+
+Run it after changing `MlDsaSwift.swift`. What it does not show:
+
+* It runs the Swift code that iOS uses, but on macOS. Signum's Kotlin code, the Keychain and iOS are not involved.
+* It shows that the stored bytes do not contain the private key in plaintext. That they contain it encrypted, and that
+  only the same Secure Enclave can decrypt it, rests on Apple's documentation.
+
+It is not part of CI, because GitHub's macOS runners are virtual machines. The iOS simulator is no substitute either:
+it emulates a Secure Enclave well enough for our tests, `isSecureEnclaveBacked()` included, but stores the private key in
+plaintext.
 
 ### Writing Tests
 

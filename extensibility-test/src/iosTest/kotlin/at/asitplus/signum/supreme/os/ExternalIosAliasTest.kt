@@ -55,6 +55,7 @@ private class ExternalSha224Signer(
     config: IosSignerConfiguration,
 ) : IosSigner(alias, metadata, config) {
     override val secKeyType get() = kSecAttrKeyTypeEC
+    override suspend fun isSecureEnclaveBacked() = isSecKeySecureEnclaveBacked()
     override val signatureAlgorithm = ExternalSha224
     override fun bytesToSignature(sigBytes: ByteArray) = signatureAlgorithm.parseSecKeySignature(sigBytes)
 }
@@ -134,6 +135,8 @@ private class ExternalOpaqueSigner(
 ) : IosSigner(alias, metadata, config) {
     val seenContexts = mutableListOf<LAContext?>()
     override val secKeyType: CFStringRef? get() = null
+    /** The blob is a plain P-256 key, which only ever exists in software. */
+    override suspend fun isSecureEnclaveBacked() = false
     override val signatureAlgorithm = EcdsaAlgorithm.withSHA256
     override fun bytesToSignature(sigBytes: ByteArray) = signatureAlgorithm.parseSecKeySignature(sigBytes)
 
@@ -249,6 +252,7 @@ val ExternalIosAliasTest by matrixSuite {
             shouldThrow<NoSuchElementException> { provider.createSigningKey(alias) }
             val loaded = provider.getSignerForKey(alias)
             loaded.publicKey shouldBe original.publicKey
+            loaded.shouldBeInstanceOf<IosSigner>().isSecureEnclaveBacked() shouldBe false
             val data = byteArrayOf(1, 2, 3)
             loaded.signatureAlgorithm.verifierFor(loaded.publicKey).verify(data, loaded.sign(data).signature) shouldBe
                 SignatureVerifier.Success
@@ -288,6 +292,23 @@ val ExternalIosAliasTest by matrixSuite {
             provider.deleteSigningKey(alias)
         }
         shouldThrow<NoSuchElementException> { provider.getSignerForKey(alias) }
+    }
+
+    data(
+        "external SecKey signers tell Secure Enclave keys apart", listOf(true, false),
+        nameFn = { if (it) "Secure Enclave" else "software" },
+    ) test { enclave ->
+        val provider = PlatformSigningProvider
+        val alias = "external-ios-enclave-${Uuid.random()}"
+        try {
+            provider.createSigningKey(alias) {
+                sha224 {}
+                hardware { backing = if (enclave) REQUIRED else DISCOURAGED }
+            }
+            provider.getSignerForKey(alias).shouldBeInstanceOf<ExternalSha224Signer>().isSecureEnclaveBacked() shouldBe enclave
+        } finally {
+            provider.deleteSigningKey(alias)
+        }
     }
 
     "external signer preserves the native signing permission" {

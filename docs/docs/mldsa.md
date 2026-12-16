@@ -107,9 +107,15 @@ is new on both platforms, so both examples prefer hardware and accept a software
 
     1. `IosKeychainProvider` creates the key and stores it in the Keychain. ML-DSA needs iOS 26 or later.
     2. `PREFERRED` puts the key into the Secure Enclave where there is one, and creates a CryptoKit software key
-       otherwise, as on the simulator. Access control (`protection { }`) works inside the Secure Enclave only, so
-       creating a protected key fails on a device without one.
-    3. `isSecureEnclaveKey` tells you which one you got.
+       otherwise. Access control (`protection { }`) works inside the Secure Enclave only, so creating a protected key
+       fails without one.
+    3. `isSecureEnclaveBacked()` tells you which one you got. We do not take our own word for it: every call asks
+       CryptoKit about the stored key. It never prompts the user.
+
+    !!! warning "The simulator's Secure Enclave is an emulation"
+        The simulator behaves as if it had a Secure Enclave: `REQUIRED` succeeds and `isSecureEnclaveBacked()` returns
+        `true`. That is what you want for tests, but the emulated keys carry the private key in plaintext. Only a real
+        device protects them.
 
 The [Apple migration guide](migration-apple.md#example-se-key-protected-by-biometrics) creates a Secure Enclave key
 guarded by biometrics. [Key Generation](supreme.md#key-generation) lists all options.

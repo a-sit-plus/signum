@@ -152,6 +152,51 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
     override val attestation get() = metadata.attestation
 
     /**
+     * Whether the private key lives in the Secure Enclave.
+     *
+     * Signum does not record this when it creates a key. Implementations must find out from the stored key itself on
+     * every call, without prompting the user: signers of Keychain `SecKey`s return [isSecKeySecureEnclaveBacked], signers of
+     * other keys ask the framework that holds the key (see [IosKeychainOperationsProvider.generateOpaqueKey]).
+     *
+     * The simulator emulates a Secure Enclave, so keys created in it count here as well.
+     */
+    abstract suspend fun isSecureEnclaveBacked(): Boolean
+
+    /**
+     * [isSecureEnclaveBacked] for signers whose private key is a Keychain `SecKey` of type [secKeyType]: whether the
+     * Keychain attributes the key to the Secure Enclave (`kSecAttrTokenID`). Never prompts the user.
+     */
+    @SignumInternals
+    protected suspend fun isSecKeySecureEnclaveBacked(): Boolean = withContext(dispatcher) {
+        val keyType = requireSecKeyType()
+        memScoped {
+            // same tag order as the private key lookup for signing, so this looks at the key that signs
+            for (tag in KeychainTags.PRIVATE_KEY_LOOKUP) {
+                val attributes = alloc<CFDictionaryRefVar>()
+                val query = createCFDictionary {
+                    kSecClass mapsTo kSecClassKey
+                    kSecAttrKeyClass mapsTo kSecAttrKeyClassPrivate
+                    kSecAttrApplicationLabel mapsTo alias
+                    kSecAttrApplicationTag mapsTo tag
+                    kSecAttrKeyType mapsTo keyType
+                    kSecMatchLimit mapsTo kSecMatchLimitOne
+                    kSecReturnAttributes mapsTo true
+                    kSecUseAuthenticationUI mapsTo kSecUseAuthenticationUIFail
+                }
+                when (val status = SecItemCopyMatching(query, attributes.ptr.reinterpret())) {
+                    errSecSuccess -> {
+                        val found = attributes.value!!.also { defer { CFRelease(it) } }
+                        return@memScoped found.getAndTake<String?>(kSecAttrTokenID) == kSecAttrTokenIDSecureEnclave.toKotlinString()
+                    }
+                    errSecItemNotFound -> {/* try the next tag */}
+                    else -> throw CFCryptoOperationFailed(thing = "retrieve private key attributes", osStatus = status)
+                }
+            }
+            throw CFCryptoOperationFailed(thing = "retrieve private key attributes", osStatus = errSecItemNotFound)
+        }
+    }
+
+    /**
      * [UnlockFailed] for a failed or dismissed unlock, unless the calling coroutine was cancelled: then the prompt was
      * dismissed by [dismissingPromptOnCancellation], and this throws `CancellationException` instead.
      */
@@ -411,6 +456,7 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
             PlatformSigningProviderSigner.ECDSA<IosSignerSigningConfiguration, IosHomebrewAttestation>
     {
         override val secKeyType get() = kSecAttrKeyTypeEC
+        override suspend fun isSecureEnclaveBacked() = isSecKeySecureEnclaveBacked()
         override val signatureAlgorithm: EcdsaAlgorithm
         init {
             val algMetadata = Json.decodeFromJsonElement<IosKeyAlgSpecificMetadata.ECDSA>(metadata.algSpecific!!)
@@ -456,6 +502,7 @@ abstract class IosSigner @SignumInternals protected constructor(final override v
         : IosSigner(alias, metadata, config), at.asitplus.signum.indispensable.sign.RSASigner
     {
         override val secKeyType get() = kSecAttrKeyTypeRSA
+        override suspend fun isSecureEnclaveBacked() = isSecKeySecureEnclaveBacked()
         override val signatureAlgorithm: RsaAlgorithm
         init {
             val algMetadata = Json.decodeFromJsonElement<IosKeyAlgSpecificMetadata.RSA>(metadata.algSpecific!!)
@@ -545,6 +592,7 @@ interface IosKeychainOperationsProvider {
      * The [IosKeychainProvider] integrates the following after the fact:
      * - kSecAttrTokenID (to enable secure enclave)
      * - kSecAttrAccessControl (to enable access control)
+     * - kSecAttrAccessible of the public key (the availability configured for the private key)
      */
     context (scope: MemScope)
     fun makeKeyAttributes(alias: String, config: IosSigningKeyConfiguration): IosKeyAttributes? {
@@ -702,6 +750,11 @@ object SupremeIosKeychainOperationsProvider: IosKeychainOperationsProvider {
  * Supreme before 0.14.0 carry bundle-id-scoped tags; they are still found by [getSignerForKey] and
  * [createSigningKey] (as duplicates), and removed by [deleteSigningKey].
  * If [createSigningKey] fails, the Keychain items created so far are removed again.
+ *
+ * The public key and the metadata stored with it get the [availability][IosSecureEnclaveConfiguration.availability]
+ * configured for the private key, so that signers can be retrieved whenever the private key is usable. Keys created
+ * by Supreme 0.x have public keys that are only available while the device is unlocked, so their signers
+ * cannot be retrieved while the device is locked. Re-create such keys.
  */
 @OptIn(ExperimentalForeignApi::class, SignumInternals::class)
 object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfiguration, IosSigningKeyConfiguration> {
@@ -965,6 +1018,10 @@ object IosKeychainProvider: PlatformSigningProviderI<IosSigner, IosSignerConfigu
 
                     attr.get<CFMutableDictionaryRef>(kSecPrivateKeyAttrs).value[kSecAttrAccessControl] =
                         createAccessControl(config, useSecureEnclave)
+                    // without it, the public key (which carries the metadata) gets the default class
+                    // kSecAttrAccessibleWhenUnlocked and cannot be read while the device is locked
+                    attr.get<CFMutableDictionaryRef>(kSecPublicKeyAttrs).value[kSecAttrAccessible] =
+                        config.hardware.v.accessibility()
 
                     memScoped {
                         Napier.v { "Ready to generate iOS keypair for alias $alias (secure enclave? $useSecureEnclave)" }

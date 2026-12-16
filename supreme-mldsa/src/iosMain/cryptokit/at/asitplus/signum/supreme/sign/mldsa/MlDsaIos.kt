@@ -82,7 +82,10 @@ private val MlDsaParameterSet.cryptoKitId: Long
         MlDsaParameterSet.ML_DSA_87 -> 87L
     }
 
-/** Whether CryptoKit on this device supports [this] parameter set, optionally inside the Secure Enclave. */
+/**
+ * Whether CryptoKit on this device supports [this] parameter set, optionally inside the Secure Enclave.
+ * The simulator counts as having a Secure Enclave, which it emulates in software.
+ */
 fun MlDsaParameterSet.isSupportedByCryptoKit(secureEnclave: Boolean): Boolean =
     SignumMlDsa.isSupported(cryptoKitId, secureEnclave)
 
@@ -123,7 +126,6 @@ private class MlDsaIosEphemeralSigner(
             SignumMlDsa.sign(
                 publicKey.parameterSet.cryptoKitId,
                 keyBlob = keyBlob,
-                secureEnclave = false,
                 context = null,
                 message = data.collapsed().data.single().toNSData(),
                 error = error,
@@ -229,7 +231,6 @@ private object MlDsaIosSoftwareOperations : InMemoryKeysProvider, SignatureVerif
 internal data class MlDsaIosKeyMetadata(
     val kind: String = KIND,
     val parameterSet: MlDsaParameterSet,
-    val secureEnclave: Boolean,
 ) {
     companion object {
         const val KIND = "ml-dsa"
@@ -246,8 +247,6 @@ class IosMlDsaSigner internal constructor(
     override val publicKey: MlDsaPublicKey,
     metadata: IosKeyMetadata,
     config: IosSignerConfiguration,
-    /** Whether the key lives in the Secure Enclave. */
-    val isSecureEnclaveKey: Boolean,
 ) : IosSigner(alias, metadata, config) {
     override val signatureAlgorithm: MlDsaSignatureAlgorithm = publicKey.signatureAlgorithm
 
@@ -255,6 +254,14 @@ class IosMlDsaSigner internal constructor(
     override val secKeyType = null
 
     override fun bytesToSignature(sigBytes: ByteArray): Signature = MlDsaSignature(sigBytes)
+
+    /**
+     * Whether the private key lives in the Secure Enclave: reads the stored key and asks CryptoKit to load it as a Secure
+     * Enclave key, which it refuses for software keys. Never prompts the user. Keys in the simulator's emulated Secure
+     * Enclave count as well.
+     */
+    override suspend fun isSecureEnclaveBacked(): Boolean =
+        SignumMlDsa.isSecureEnclaveBacked(publicKey.parameterSet.cryptoKitId, keyBlob = loadOpaqueKeyBlob().toNSData())
 
     /**
      * Restores the key with [context] and signs [message] with it, checking that the restored key matches [publicKey].
@@ -269,7 +276,6 @@ class IosMlDsaSigner internal constructor(
             SignumMlDsa.sign(
                 publicKey.parameterSet.cryptoKitId,
                 keyBlob = blob.toNSData(),
-                secureEnclave = isSecureEnclaveKey,
                 context = shimContext,
                 message = message.toNSData(),
                 error = error,
@@ -329,8 +335,8 @@ internal object MlDsaIosOperations : IosKeychainOperationsProvider {
         return IosOpaqueKey(
             publicKey = MlDsaPublicKey(set, key.publicKey.toByteArray()),
             keyBlob = key.keyBlob.toByteArray(),
-            usedSecureEnclave = key.secureEnclave,
-            algSpecific = Json.encodeToJsonElement(MlDsaIosKeyMetadata(parameterSet = set, secureEnclave = key.secureEnclave)),
+            usedSecureEnclave = SignumMlDsa.isSecureEnclaveBacked(set.cryptoKitId, keyBlob = key.keyBlob),
+            algSpecific = Json.encodeToJsonElement(MlDsaIosKeyMetadata(parameterSet = set)),
         )
     }
 
@@ -338,7 +344,7 @@ internal object MlDsaIosOperations : IosKeychainOperationsProvider {
         if (publicKey !is MlDsaPublicKey) return null
         val stored = MlDsaIosKeyMetadata.from(metadata.algSpecific) ?: return null
         require(stored.parameterSet == publicKey.parameterSet) { "Stored ML-DSA metadata does not match the key of $alias" }
-        return IosMlDsaSigner(alias, publicKey, metadata, config, stored.secureEnclave)
+        return IosMlDsaSigner(alias, publicKey, metadata, config)
     }
 }
 

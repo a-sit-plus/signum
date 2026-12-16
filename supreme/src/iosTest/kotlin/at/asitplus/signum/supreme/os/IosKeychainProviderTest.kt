@@ -15,8 +15,26 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
+import at.asitplus.signum.dsl.IosSecureEnclaveConfiguration
+import at.asitplus.signum.dsl.DISCOURAGED
+import at.asitplus.signum.dsl.IosSigningKeyConfiguration
+import at.asitplus.signum.dsl.REQUIRED
+import at.asitplus.signum.dsl.ec
+import at.asitplus.signum.dsl.hardware
+import at.asitplus.signum.dsl.rsa
+import at.asitplus.signum.internals.cfDictionaryOf
+import at.asitplus.signum.internals.getAndTake
+import at.asitplus.signum.internals.toKotlinString
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.value
+import platform.CoreFoundation.CFDictionaryRefVar
+import platform.CoreFoundation.CFRelease
 import platform.CoreFoundation.CFStringRef
-import platform.Security.errSecUserCanceled
+import platform.Foundation.NSProcessInfo
+import platform.Security.*
 import at.asitplus.signum.dsl.signer
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.digest.Digest
@@ -120,6 +138,72 @@ val IosKeychainProviderTest by matrixSuite {
         }
     }
 
+    "Protection class of persisted keys" - {
+        data(
+            IosSecureEnclaveConfiguration.Availability.entries.flatMap { availability ->
+                listOf(false, true).map { allowBackup -> availability to allowBackup }
+            },
+            nameFn = { (availability, allowBackup) -> "$availability, ${if (allowBackup) "backup" else "this device only"}" },
+        ) - { (availability, allowBackup) ->
+            val expected = expectedAccessibility(availability, allowBackup)
+
+            // the simulator reports software private keys as Secure Enclave keys with kSecAttrAccessibleAlways, so
+            // this is checked on devices only
+            if (!isSimulator) "the private key gets the configured class" {
+                withKey(availability, allowBackup) { alias ->
+                    storedAccessibility(alias, kSecAttrKeyClassPrivate) shouldBe expected
+                }
+            }
+
+            "the public key gets the configured class" {
+                withKey(availability, allowBackup) { alias ->
+                    storedAccessibility(alias, kSecAttrKeyClassPublic) shouldBe expected
+                }
+            }
+        }
+    }
+
+    // The simulator emulates a Secure Enclave, so the Secure Enclave case runs there as well.
+    "Secure Enclave keys are told apart from software keys" - {
+        data(
+            listOf<Triple<String, Boolean, IosSigningKeyConfiguration.() -> Unit>>(
+                Triple("EC with REQUIRED", true) { ec { curve = ECCurve.SECP_256_R_1 }; hardware { backing = REQUIRED } },
+                Triple("EC with DISCOURAGED", false) { ec { curve = ECCurve.SECP_256_R_1 }; hardware { backing = DISCOURAGED } },
+                Triple("EC by default", false) { ec { curve = ECCurve.SECP_256_R_1 } },
+                Triple("RSA by default", false) { rsa { bits = 2048 } },
+            ) + IosSecureEnclaveConfiguration.Availability.entries.map {
+                Triple<String, Boolean, IosSigningKeyConfiguration.() -> Unit>("software EC, available $it", false) {
+                    ec { curve = ECCurve.SECP_256_R_1 }; hardware { backing = DISCOURAGED; availability = it }
+                }
+            },
+            nameFn = { (name, _, _) -> name },
+        ) - { (_, expected, configure) ->
+            suspend fun withConfiguredKey(block: suspend (String, IosSigner) -> Unit) {
+                val alias = Random.azString(32)
+                try {
+                    block(alias, IosKeychainProvider.createSigningKey(alias, configure))
+                } finally {
+                    IosKeychainProvider.deleteSigningKey(alias)
+                }
+            }
+            "after creation" {
+                withConfiguredKey { _, signer -> signer.isSecureEnclaveBacked() shouldBe expected }
+            }
+            "after reloading" {
+                withConfiguredKey { alias, _ ->
+                    IosKeychainProvider.getSignerForKey(alias).isSecureEnclaveBacked() shouldBe expected
+                }
+            }
+        }
+
+        "and a deleted key is an error, not a software key" {
+            val alias = Random.azString(32)
+            val signer = IosKeychainProvider.createSigningKey(alias)
+            IosKeychainProvider.deleteSigningKey(alias)
+            shouldThrow<CFCryptoOperationFailed> { signer.isSecureEnclaveBacked() }
+        }
+    }
+
     "An unlock that fails while signing" - {
         "is reported as UnlockFailed when the caller is still active" {
             val signer = UnlockFailingSigner(cancelCaller = null)
@@ -155,6 +239,7 @@ private class UnlockFailingSigner(private val cancelCaller: Job?) : IosSigner(
 ) {
     override val publicKey: EcdsaPublicKey = with(EcdsaPublicKey) { ECCurve.SECP_256_R_1.generator.asPublicKey() }
     override val secKeyType: CFStringRef? get() = null
+    override suspend fun isSecureEnclaveBacked() = false
     override val signatureAlgorithm = EcdsaAlgorithm.withSHA256
     override fun bytesToSignature(sigBytes: ByteArray) = signatureAlgorithm.parseSecKeySignature(sigBytes)
 
@@ -162,4 +247,51 @@ private class UnlockFailingSigner(private val cancelCaller: Job?) : IosSigner(
         cancelCaller?.cancel()
         throw CFCryptoOperationFailed("sign", errSecUserCanceled)
     }
+}
+
+@Suppress("DEPRECATION") // kSecAttrAccessibleAlways*, which Supreme still maps ALWAYS to
+private fun expectedAccessibility(availability: IosSecureEnclaveConfiguration.Availability, allowBackup: Boolean) =
+    when (availability) {
+        IosSecureEnclaveConfiguration.Availability.ALWAYS ->
+            if (allowBackup) kSecAttrAccessibleAlways else kSecAttrAccessibleAlwaysThisDeviceOnly
+        IosSecureEnclaveConfiguration.Availability.AFTER_FIRST_UNLOCK ->
+            if (allowBackup) kSecAttrAccessibleAfterFirstUnlock else kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        IosSecureEnclaveConfiguration.Availability.WHILE_UNLOCKED ->
+            if (allowBackup) kSecAttrAccessibleWhenUnlocked else kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+    }.toKotlinString()
+
+private val isSimulator = NSProcessInfo.processInfo.environment["SIMULATOR_UDID"] != null
+
+/** Creates a software key with the given availability under a fresh alias, runs [block] and deletes the key again. */
+private suspend fun withKey(
+    availability: IosSecureEnclaveConfiguration.Availability,
+    allowBackup: Boolean,
+    block: suspend (alias: String) -> Unit,
+) {
+    val alias = Random.azString(32)
+    try {
+        IosKeychainProvider.createSigningKey(alias) {
+            hardware {
+                this.availability = availability
+                this.allowBackup = allowBackup
+            }
+        }.alias shouldBe alias
+        block(alias)
+    } finally {
+        IosKeychainProvider.deleteSigningKey(alias)
+    }
+}
+
+/** Reads the protection class of the [keyClass] SecKey of [alias] straight from the Keychain. */
+private fun storedAccessibility(alias: String, keyClass: CFStringRef?): String? = memScoped {
+    val result = alloc<CFDictionaryRefVar>()
+    val status = SecItemCopyMatching(cfDictionaryOf(
+        kSecClass to kSecClassKey,
+        kSecAttrKeyClass to keyClass,
+        kSecAttrApplicationLabel to alias,
+        kSecReturnAttributes to true,
+        kSecMatchLimit to kSecMatchLimitOne,
+    ), result.ptr.reinterpret())
+    check(status == errSecSuccess) { "SecItemCopyMatching failed: $status" }
+    result.value!!.also { defer { CFRelease(it) } }.getAndTake<String?>(kSecAttrAccessible)
 }

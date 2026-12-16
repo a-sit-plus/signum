@@ -50,14 +50,12 @@ private func mapError(_ error: Error, _ operation: String) -> NSError {
   @objc public let publicKey: Data
   /// Secure Enclave `dataRepresentation`, or the software key's `integrityCheckedRepresentation`.
   @objc public let keyBlob: Data
-  @objc public let secureEnclave: Bool
   /// The 32-byte FIPS 204 seed (`seedRepresentation`) of a software key; `nil` for Secure Enclave keys.
   @objc public let seed: Data?
 
-  init(publicKey: Data, keyBlob: Data, secureEnclave: Bool, seed: Data?) {
+  init(publicKey: Data, keyBlob: Data, seed: Data?) {
     self.publicKey = publicKey
     self.keyBlob = keyBlob
-    self.secureEnclave = secureEnclave
     self.seed = seed
   }
 }
@@ -85,6 +83,16 @@ private func mapError(_ error: Error, _ operation: String) -> NSError {
     return false
   }
 
+  /// Whether CryptoKit loads `keyBlob` as a Secure Enclave key, which it refuses for software keys. Never prompts the user.
+  @objc public class func isSecureEnclaveBacked(_ parameterSet: Int, keyBlob: Data) -> Bool {
+    guard #available(iOS 26.0, macOS 26.0, *) else { return false }
+    switch parameterSet {
+    case 65: return (try? SecureEnclave.MLDSA65.PrivateKey(dataRepresentation: keyBlob)) != nil
+    case 87: return (try? SecureEnclave.MLDSA87.PrivateKey(dataRepresentation: keyBlob)) != nil
+    default: return false
+    }
+  }
+
   /// Generates a key. `accessControl` applies to Secure Enclave keys only.
   @objc public class func generate(
     _ parameterSet: Int, accessControl: SecAccessControl?, secureEnclave: Bool
@@ -98,20 +106,20 @@ private func mapError(_ error: Error, _ operation: String) -> NSError {
       case (65, true):
         let key = try accessControl.map { try SecureEnclave.MLDSA65.PrivateKey(accessControl: $0) }
           ?? SecureEnclave.MLDSA65.PrivateKey()
-        return SignumMlDsaKey(publicKey: key.publicKey.rawRepresentation, keyBlob: key.dataRepresentation, secureEnclave: true, seed: nil)
+        return SignumMlDsaKey(publicKey: key.publicKey.rawRepresentation, keyBlob: key.dataRepresentation, seed: nil)
       case (87, true):
         let key = try accessControl.map { try SecureEnclave.MLDSA87.PrivateKey(accessControl: $0) }
           ?? SecureEnclave.MLDSA87.PrivateKey()
-        return SignumMlDsaKey(publicKey: key.publicKey.rawRepresentation, keyBlob: key.dataRepresentation, secureEnclave: true, seed: nil)
+        return SignumMlDsaKey(publicKey: key.publicKey.rawRepresentation, keyBlob: key.dataRepresentation, seed: nil)
       case (65, false):
         let key = try MLDSA65.PrivateKey()
         return SignumMlDsaKey(
-          publicKey: key.publicKey.rawRepresentation, keyBlob: key.integrityCheckedRepresentation, secureEnclave: false,
+          publicKey: key.publicKey.rawRepresentation, keyBlob: key.integrityCheckedRepresentation,
           seed: key.seedRepresentation)
       case (87, false):
         let key = try MLDSA87.PrivateKey()
         return SignumMlDsaKey(
-          publicKey: key.publicKey.rawRepresentation, keyBlob: key.integrityCheckedRepresentation, secureEnclave: false,
+          publicKey: key.publicKey.rawRepresentation, keyBlob: key.integrityCheckedRepresentation,
           seed: key.seedRepresentation)
       default:
         throw mlDsaError(.unsupported, "ML-DSA-\(parameterSet) is not supported")
@@ -136,13 +144,13 @@ private func mapError(_ error: Error, _ operation: String) -> NSError {
         let key = try MLDSA65.PrivateKey(
           seedRepresentation: seed, publicKey: try publicKey.map { try MLDSA65.PublicKey(rawRepresentation: $0) })
         return SignumMlDsaKey(
-          publicKey: key.publicKey.rawRepresentation, keyBlob: key.integrityCheckedRepresentation, secureEnclave: false,
+          publicKey: key.publicKey.rawRepresentation, keyBlob: key.integrityCheckedRepresentation,
           seed: key.seedRepresentation)
       case 87:
         let key = try MLDSA87.PrivateKey(
           seedRepresentation: seed, publicKey: try publicKey.map { try MLDSA87.PublicKey(rawRepresentation: $0) })
         return SignumMlDsaKey(
-          publicKey: key.publicKey.rawRepresentation, keyBlob: key.integrityCheckedRepresentation, secureEnclave: false,
+          publicKey: key.publicKey.rawRepresentation, keyBlob: key.integrityCheckedRepresentation,
           seed: key.seedRepresentation)
       default:
         throw mlDsaError(.unsupported, "ML-DSA-\(parameterSet) is not supported")
@@ -156,24 +164,24 @@ private func mapError(_ error: Error, _ operation: String) -> NSError {
   }
 
   /// Signs `message` (pure ML-DSA, empty context) with the key restored from `keyBlob`.
-  /// `context` carries user authentication for protected Secure Enclave keys.
+  /// A blob that does not load as a software key is a Secure Enclave key, for which `context` carries user authentication.
   @objc public class func sign(
-    _ parameterSet: Int, keyBlob: Data, secureEnclave: Bool, context: LAContext?, message: Data
+    _ parameterSet: Int, keyBlob: Data, context: LAContext?, message: Data
   ) throws -> SignumMlDsaSignature {
     guard #available(iOS 26.0, macOS 26.0, *) else { throw mlDsaError(.unsupported, "requires iOS 26") }
     do {
-      switch (parameterSet, secureEnclave) {
-      case (65, true):
+      switch parameterSet {
+      case 65:
+        if let key = try? MLDSA65.PrivateKey(integrityCheckedRepresentation: keyBlob) {
+          return SignumMlDsaSignature(signature: try key.signature(for: message), publicKey: key.publicKey.rawRepresentation)
+        }
         let key = try SecureEnclave.MLDSA65.PrivateKey(dataRepresentation: keyBlob, authenticationContext: context)
         return SignumMlDsaSignature(signature: try key.signature(for: message), publicKey: key.publicKey.rawRepresentation)
-      case (87, true):
+      case 87:
+        if let key = try? MLDSA87.PrivateKey(integrityCheckedRepresentation: keyBlob) {
+          return SignumMlDsaSignature(signature: try key.signature(for: message), publicKey: key.publicKey.rawRepresentation)
+        }
         let key = try SecureEnclave.MLDSA87.PrivateKey(dataRepresentation: keyBlob, authenticationContext: context)
-        return SignumMlDsaSignature(signature: try key.signature(for: message), publicKey: key.publicKey.rawRepresentation)
-      case (65, false):
-        let key = try MLDSA65.PrivateKey(integrityCheckedRepresentation: keyBlob)
-        return SignumMlDsaSignature(signature: try key.signature(for: message), publicKey: key.publicKey.rawRepresentation)
-      case (87, false):
-        let key = try MLDSA87.PrivateKey(integrityCheckedRepresentation: keyBlob)
         return SignumMlDsaSignature(signature: try key.signature(for: message), publicKey: key.publicKey.rawRepresentation)
       default:
         throw mlDsaError(.unsupported, "ML-DSA-\(parameterSet) is not supported")

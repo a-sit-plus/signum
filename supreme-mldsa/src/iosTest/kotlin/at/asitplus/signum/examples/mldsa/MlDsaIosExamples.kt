@@ -47,8 +47,7 @@ private suspend fun withKeychainKey(block: suspend (alias: String, signer: IosMl
 }
 
 /**
- * The ML-DSA page: an iOS Keychain ML-DSA key that prefers the Secure Enclave. The simulator has none, so there the
- * example creates a software key.
+ * The ML-DSA page: an iOS Keychain ML-DSA key that prefers the Secure Enclave. On the simulator, that is an emulated one.
  */
 val MlDsaIosExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
     Signum.installSupremeMlDsa()
@@ -58,7 +57,7 @@ val MlDsaIosExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Seq
     "A Keychain ML-DSA-65 key" - {
         if (!supported) {
             skipped("signs verifiably", reason)
-            skipped("lives in the Secure Enclave exactly where CryptoKit supports it there", reason)
+            skipped("lives in the Secure Enclave where there is one", reason)
             skipped("is found again by its alias", reason)
         } else {
             "signs verifiably" {
@@ -69,7 +68,7 @@ val MlDsaIosExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Seq
                         mlDsa { parameterSet = MlDsaParameterSet.ML_DSA_65 }
                     /* (2)! */ hardware { backing = PREFERRED }
                     } as IosMlDsaSigner
-                /* (3)! */ val inSecureEnclave = signer.isSecureEnclaveKey
+                /* (3)! */ val inSecureEnclave = signer.isSecureEnclaveBacked()
                     val signature = signer.sign(document).signature
                     // --8<-- [end:mldsa-keychain-ios]
                     MlDsaSignatureAlgorithm.ML_DSA_65.verifierFor(signer.publicKey)
@@ -78,9 +77,9 @@ val MlDsaIosExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Seq
                     catchingUnwrapped { IosKeychainProvider.deleteSigningKey(alias) }.getOrDefault(Unit)
                 }
             }
-            "lives in the Secure Enclave exactly where CryptoKit supports it there" {
+            "lives in the Secure Enclave where there is one" {
                 withKeychainKey { _, signer ->
-                    signer.isSecureEnclaveKey shouldBe MlDsaParameterSet.ML_DSA_65.isSupportedByCryptoKit(secureEnclave = true)
+                    signer.isSecureEnclaveBacked() shouldBe MlDsaParameterSet.ML_DSA_65.isSupportedByCryptoKit(secureEnclave = true)
                 }
             }
             "is found again by its alias" {

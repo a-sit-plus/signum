@@ -558,6 +558,20 @@ now, so they need imports; see [DSL Imports](#dsl-imports).
     5. Availability controls when the key is usable.
     6. Authentication factors and timeout are configured here.
 
+!!! warning "Keychain keys from Supreme 0.x do not load while the device is locked"
+    Supreme 0.x stored the public key of every Keychain key with the default protection class,
+    `kSecAttrAccessibleWhenUnlocked`, whatever `availability` said. The private key followed `availability`, but
+    `getSignerForKey` reads the public key and its metadata first. So while the device is locked, it fails with
+    `errSecInteractionNotAllowed` (-25308), and signing in background tasks breaks
+    ([#498](https://github.com/a-sit-plus/signum/issues/498)).
+
+    Supreme 1 gives the public key the configured availability, but only for keys it creates. We do not convert
+    existing keys in place. **Re-create every Keychain key that must work while the device is locked.**
+
+    Old keys still load while the device is unlocked, so you can roll over: create the new key under a new alias,
+    register or certify it with the help of the old one where your protocol needs that, then delete the old key with
+    `deleteSigningKey`. Without such a step, delete the old key first and create the new one under its alias.
+
 ### EphemeralKey
 
 `EphemeralKey` is gone. In Supreme 0.x, one ephemeral key could hand out several signers with different digests
