@@ -10,7 +10,7 @@ import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.VerifierConfiguration
 import at.asitplus.signum.indispensable.Asn1PublicKeyFormatProvider
 import at.asitplus.signum.indispensable.PublicKey
-import at.asitplus.signum.indispensable.ShortWeierstrassCurve
+import at.asitplus.signum.indispensable.PrimeFieldWeierstrassCurve
 import at.asitplus.signum.indispensable.Signature
 import at.asitplus.signum.indispensable.asn1
 import at.asitplus.signum.indispensable.digest.Digest
@@ -44,7 +44,9 @@ import org.bouncycastle.asn1.sec.SECNamedCurves
 import org.bouncycastle.asn1.teletrust.TeleTrusTNamedCurves
 import org.bouncycastle.asn1.x500.X500Name
 import org.bouncycastle.asn1.x9.X9ECParameters
+import org.bouncycastle.asn1.x9.X9ECPoint
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder
+import org.bouncycastle.crypto.bls.BLS12_381G1
 import org.bouncycastle.crypto.params.ECDomainParameters
 import org.bouncycastle.crypto.params.ECPublicKeyParameters
 import org.bouncycastle.crypto.signers.ECDSASigner
@@ -61,21 +63,23 @@ import java.util.Date
         override val name: String,
         override val oid: ObjectIdentifier,
     /* (2)! */ val parameters: X9ECParameters,
-    ) : ShortWeierstrassCurve {
+    ) : PrimeFieldWeierstrassCurve {
     /* (3)! */ init {
             require(ECAlgorithms.isFpCurve(parameters.curve)) { "$name is not a curve over a prime field" }
         }
 
         override val modulus = parameters.curve.field.characteristic.toSignum()
         override val order = parameters.n.toSignum()
-        override val cofactor = parameters.h.intValueExact()
+        override val cofactor = parameters.h.toSignum()
         override val coordinateCreator = ModularBigInteger.creatorForModulo(modulus)
         override val scalarCreator = ModularBigInteger.creatorForModulo(order)
         override val a = coordinateCreator.fromBigInteger(parameters.curve.a.toBigInteger().toSignum())
         override val b = coordinateCreator.fromBigInteger(parameters.curve.b.toBigInteger().toSignum())
-    /* (4)! */ override val generator by lazy {
+    /* (4)! */ override fun isInSubgroupAssumingOnCurve(x: ModularBigInteger, y: ModularBigInteger) =
+            parameters.curve.createPoint(x.residue.toJavaBigInteger(), y.residue.toJavaBigInteger()).isValid
+    /* (5)! */ override val generator by lazy {
             val g = parameters.g.normalize()
-            ShortWeierstrassCurve.Point.fromXY(this, g.affineXCoord.toBigInteger().toSignum(), g.affineYCoord.toBigInteger().toSignum())
+            PrimeFieldWeierstrassCurve.Point.fromXY(this, g.affineXCoord.toBigInteger().toSignum(), g.affineYCoord.toBigInteger().toSignum())
         }
 
         override fun toString() = name
@@ -186,6 +190,24 @@ val BrainpoolCertificateExample by matrixSuite(matrixConfig { execution = Execut
         "is refused, because ECDSA keys need a prime field" {
             shouldThrow<IllegalArgumentException> {
                 BouncyCastleCurve("sect571r1", ObjectIdentifier("1.3.132.0.39"), SECNamedCurves.getByName("sect571r1"))
+            }
+        }
+    }
+
+    "A Bouncy Castle BLS12-381 G1 curve" - {
+        val bc = BLS12_381G1.createCurve()
+        val curve = BouncyCastleCurve(
+            "BLS12-381 G1",
+            ObjectIdentifier("1.3.6.1.4.1.55555.20.2"), // made up from a private test arc: BLS12-381 has no standardized OID
+            X9ECParameters(bc, X9ECPoint(BLS12_381G1.getGenerator(bc), false), BLS12_381G1.ORDER, BLS12_381G1.COFACTOR),
+        )
+
+        "accepts its generator" {
+            curve.generator.curve shouldBeSameInstanceAs curve
+        }
+        "rejects a point of order 3, which lies on the curve but outside the prime-order subgroup" {
+            shouldThrow<IllegalArgumentException> {
+                PrimeFieldWeierstrassCurve.Point.fromXY(curve, BigInteger.ZERO, BigInteger.TWO)
             }
         }
     }

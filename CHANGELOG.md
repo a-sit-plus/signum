@@ -178,7 +178,11 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * Compile with `-Xreturn-value-checker=full`: the API is must-use, ignorable results carry `@IgnorableReturnValue`.
   Enable `-Xreturn-value-checker=check` to get warnings for ignored results
 * `Base64Strict` and `Base64UrlStrict` reject whitespace (**breaking**)
+* `montgomeryMul` returns the identity for `k = 0`, and `straussShamir` for `u = v = 0`
 * Extend the provider contracts for custom curves, ECDH, verification and external encryption algorithms
+    * Every `PrimeFieldWeierstrassCurve.Point` lies in the curve's prime-order subgroup: the point factories check
+      the curve equation, then the new `PrimeFieldWeierstrassCurve.isInSubgroupAssumingOnCurve` (for cofactor 1,
+      return `true`)
 * Reshape the core data types (**breaking**):
     * Rename `CryptoPublicKey` -> `PublicKey`, `CryptoPrivateKey` -> `PrivateKey` and `CryptoSignature` -> `Signature`,
       with deprecated type aliases to ease migration. They are interfaces with `Ecdsa…` and `Rsa…` implementations
@@ -192,7 +196,10 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       `SignatureAlgorithm`
     * `Digest`, `HMAC`, `HKDF` and `PBKDF2` are no longer enums; their constants still compile. `Digest` is an
       interface with `WellKnownDigest` for the built-ins
-    * `ECCurve` is an interface; `ShortWeierstrassCurve.Point` replaces `ECPoint`
+    * `ECCurve` is an interface; `PrimeFieldWeierstrassCurve.Point` replaces `ECPoint`
+    * `ECCurve.cofactor` is a `BigInteger`, so that large cofactors (e.g. BLS12-381) fit
+    * `RFC9380.map_to_curve_simple_swu` returns `RFC9380.AffineCoordinates`, since its output need not lie in the
+      prime-order subgroup
     * `SymmetricEncryptionAlgorithm`, `SymmetricKey` and `SealedBox` lose type parameters, and `KeyType` is removed,
       from [#401](https://github.com/a-sit-plus/signum/pull/401) (thanks to [@kyay10](https://github.com/kyay10))
     * Remove `CryptoException`; `UnsupportedCryptoException` extends `UnsupportedOperationException`,

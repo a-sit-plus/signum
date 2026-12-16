@@ -2,7 +2,7 @@ package at.asitplus.signum.supreme.sign
 
 import at.asitplus.signum.dsl.*
 import at.asitplus.signum.indispensable.ECCurve
-import at.asitplus.signum.indispensable.ShortWeierstrassCurve
+import at.asitplus.signum.indispensable.PrimeFieldWeierstrassCurve
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.digest.WellKnownDigest
 import at.asitplus.signum.indispensable.digest.digest
@@ -19,7 +19,7 @@ import io.kotest.matchers.shouldBe
 import kotlin.random.Random
 
 /** Each curve with its native digest, whose length is the most raw input digest-less ECDSA takes. */
-private class RawEcdsaCase(val curve: ShortWeierstrassCurve, val digest: WellKnownDigest)
+private class RawEcdsaCase(val curve: PrimeFieldWeierstrassCurve, val digest: WellKnownDigest)
 
 private val rawEcdsaCases = listOf(
     RawEcdsaCase(ECCurve.SECP_256_R_1, Digest.SHA256),

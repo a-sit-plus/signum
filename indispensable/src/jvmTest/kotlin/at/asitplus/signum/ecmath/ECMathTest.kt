@@ -2,15 +2,18 @@ package at.asitplus.signum.ecmath
 
 import at.asitplus.signum.builtInCurves
 import at.asitplus.signum.indispensable.ECCurve
-import at.asitplus.signum.indispensable.ShortWeierstrassCurve
-import at.asitplus.signum.indispensable.ShortWeierstrassCurve.Point
+import at.asitplus.signum.indispensable.PrimeFieldWeierstrassCurve
+import at.asitplus.signum.indispensable.PrimeFieldWeierstrassCurve.Point
+import at.asitplus.signum.indispensable.arithmetic
 import com.ionspin.kotlin.bignum.integer.BigInteger
 import com.ionspin.kotlin.bignum.integer.Quadruple
 import com.ionspin.kotlin.bignum.integer.Sign
 import com.ionspin.kotlin.bignum.integer.util.fromTwosComplementByteArray
 import com.ionspin.kotlin.bignum.modular.ModularBigInteger
 import at.asitplus.testballoon.matrix.*
+import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.bouncycastle.jce.ECNamedCurveTable
 import org.bouncycastle.jce.provider.BouncyCastleProvider
 import java.security.KeyPairGenerator
@@ -18,26 +21,52 @@ import java.security.Security
 import java.security.interfaces.ECPrivateKey
 import java.security.interfaces.ECPublicKey
 import kotlin.random.Random
-import de.infix.testBalloon.framework.core.TestConfig
-import kotlin.time.Duration.Companion.minutes
-import de.infix.testBalloon.framework.core.testScope
 
-private fun ShortWeierstrassCurve.randomScalar(): ModularBigInteger =
+private fun PrimeFieldWeierstrassCurve.randomScalar(): ModularBigInteger =
     scalarCreator.fromBigInteger(BigInteger.fromByteArray(Random.nextBytes(scalarLength.bytes.toInt()), Sign.POSITIVE))
 
-private fun ShortWeierstrassCurve.randomPoint(): Point =
+private fun PrimeFieldWeierstrassCurve.randomPoint(): Point =
     generateSequence { runCatching {
         Point.fromCompressed(
             this, Random.nextBytes(coordinateLength.bytes.toInt()), Random.nextBoolean())
     }}.firstNotNullOf { it.getOrNull() }
 
 val ECMathTest  by matrixSuite {
-    "Assumption: All implemented curves are prime order Weierstrass curves with a = -3" - {
+    "Assumption: All implemented curves are prime order Weierstrass curves over p > 3 with a = -3" - {
         data(builtInCurves) test { curve ->
             // if new curves are ever added that violate this assumption,
-            //   the algorithms in ECMath must be revisited!
+            //   they need other arithmetic than RcbWeierstrassArithmetic.AMinus3!
             // the current algorithm only works on this particular class of curve
             curve.a shouldBe curve.coordinateCreator.fromInt(-3)
+            (curve.modulus > BigInteger.fromInt(3)) shouldBe true
+        }
+    }
+    "Built-in curves use the RCB a = -3 formulas" - {
+        data(builtInCurves, nameFn = { it.name }) test { curve ->
+            curve.arithmetic shouldBe RcbWeierstrassArithmetic.AMinus3
+        }
+    }
+    "Negating a normalized point" - {
+        data(builtInCurves, nameFn = { it.name }) - { curve ->
+            val g = curve.generator
+            "stays normalized" {
+                (-g).shouldBeInstanceOf<Point.Normalized>()
+            }
+            "negates y and keeps x" {
+                (-g).x shouldBe g.x
+                (-g).y shouldBe -g.y
+            }
+            "gives the inverse" {
+                g + (-g) shouldBe curve.IDENTITY
+            }
+        }
+    }
+    "Normalizing a point with Z = 1 keeps its coordinates" - {
+        data(builtInCurves, nameFn = { it.name }) test { curve ->
+            val g = curve.generator
+            val p = Point.General.unsafeFromXYZ(curve, g.x, g.y, curve.coordinateCreator.ONE).normalize()
+            p.x shouldBe g.x
+            p.y shouldBe g.y
         }
     }
     compact("Addition: group axioms") - {
@@ -738,6 +767,24 @@ val ECMathTest  by matrixSuite {
                 }.take(10), nameFn = { (a, b, x, y) -> "(a=$a, b=$b, x=$x, y=$y)" }) test { (a, b, x, y) ->
                 straussShamir(a.residue,x,b.residue,y).tryNormalize() shouldBe ((a*x)+(b*y)).tryNormalize()
             }
+        }
+    }
+    "Montgomery ladder: edge cases" - {
+        data(builtInCurves, nameFn = { it.name }) - { curve ->
+            val g = curve.generator
+            "agrees with double-and-add at the edges of the scalar range" {
+                val q = curve.order
+                val edges = listOf(BigInteger.ZERO, BigInteger.ONE, q - 1, q, q + 1, q * 2, (q * 2) + 1)
+                for (k in edges) withClue("k = $k") { montgomeryMul(k, g) shouldBe k * g }
+            }
+            "the identity stays the identity" {
+                montgomeryMul(curve.randomScalar().residue, curve.IDENTITY) shouldBe curve.IDENTITY
+            }
+        }
+    }
+    "Strauss-Shamir with both scalars zero gives the identity" - {
+        data(builtInCurves, nameFn = { it.name }) test { curve ->
+            straussShamir(BigInteger.ZERO, curve.generator, BigInteger.ZERO, curve.randomPoint()) shouldBe curve.IDENTITY
         }
     }
     compact("Multiplication: Montgomery ladder") - {

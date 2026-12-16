@@ -277,13 +277,15 @@ in `at.asitplus.signum.indispensable.sign`. Here are the most common renames sid
     | `KeyAgreementPrivateValue` / `KeyAgreementPublicValue` in `…indispensable` | Same names in `…indispensable.agree` | Deprecated aliases. Their nested `ECDH` types break: update the import |
     | Supreme `keyAgreement(…)` | `keyAgreement(…)` in `…indispensable.agree`, returning `ByteArray` directly | Breaks. Update the import |
     | `KeyAgreementPrivateValue.ECDH.Ephemeral(…)` returning `KmmResult` | Suspending factory returning the ECDH value directly, still in `…supreme.agree` | Breaks. Import `KeyAgreementPrivateValue` from `…indispensable.agree`, remove `getOrThrow()` and call it from a coroutine |
-    | `ECCurve` enum | Open `ECCurve` and `ShortWeierstrassCurve` interfaces | Compiles. Constants such as `ECCurve.SECP_256_R_1` remain. `modulus`, `a`, `b`, `generator` and `coordinateLength` are members of `ShortWeierstrassCurve` only, which is what the constants and `EcdsaPublicKey.curve` return |
+    | `ECCurve` enum | Open `ECCurve` and `PrimeFieldWeierstrassCurve` interfaces | Compiles. Constants such as `ECCurve.SECP_256_R_1` remain. `modulus`, `a`, `b`, `generator` and `coordinateLength` are members of `PrimeFieldWeierstrassCurve` only, which is what the constants and `EcdsaPublicKey.curve` return |
     | `ECCurve.entries` / `values()` / `valueOf()` / `ordinal` | Removed. Use the constants `ECCurve.SECP_256_R_1`, `SECP_384_R_1` and `SECP_521_R_1`. `name` remains | Breaks |
     | `ECCurve.withOid(oid)` | Removed: _Signum_ has no public curve lookup. Decode the key instead (`PublicKey.fromAsn1`), which yields its curve | Breaks |
     | `ECCurve.of(bits)` | Removed. Pick the constant with the `scalarLength` you need | Breaks |
     | `ECCurve.jwkName` | `JwkCurve` in _Indispensable Josef_, the JWK `crv` value (`JwkCurve.P256` and its siblings) | Breaks |
-    | `ECPoint` sealed class and its nested point classes | `ShortWeierstrassCurve.Point`. `ECPoint` itself is removed | Breaks |
-    | `ECPoint` arithmetic receivers | Same operations on `ShortWeierstrassCurve.Point` | Breaks |
+    | `ECCurve.cofactor: Int` | `ECCurve.cofactor: BigInteger`, so that large cofactors (e.g. of BLS12-381) fit. Compare with `BigInteger.ONE` instead of `1` | Breaks |
+    | `ECPoint` sealed class and its nested point classes | `PrimeFieldWeierstrassCurve.Point`. `ECPoint` itself is removed | Breaks |
+    | `ECPoint` arithmetic receivers | Same operations on `PrimeFieldWeierstrassCurve.Point` | Breaks |
+    | `RFC9380.map_to_curve_simple_swu(curve)` returning an `ECPoint` | Returns `RFC9380.AffineCoordinates` (`x`, `y`), since `map_to_curve` output need not lie in the prime-order subgroup. The hash-to-curve suites still return points | Breaks |
     | `AsymmetricEncryptionAlgorithm` and encryption `RSAPadding` | Same names. Provider-defined algorithms can implement `AsymmetricEncryptionAlgorithm`, and encryption `RSAPadding.entries`, a closed set, returns a `Set` | Compiles |
     | Attestation certificate chains and public keys using the old types | `Certificate` and `PublicKey`. The iOS client data uses a custom versioned serializer. Decoding keeps the DER bytes in `SelfAttestation.rawCertificate` and `AndroidKeystoreAttestation.rawCertificateChain`; `certificate` and `certificateChain` parse them on first access and throw there if they are malformed. `SelfAttestation` takes the DER bytes or a `Certificate`, `AndroidKeystoreAttestation` only the DER chain. Neither is a data class anymore, so `copy` and `componentN` are gone | Breaks |
     | `CryptoException` | `UnsupportedCryptoException` and `CryptoOperationFailed`, with standard exception superclasses | Breaks |
@@ -1553,7 +1555,7 @@ decoding.
     | `CoseAlgorithm` implemented `Enumerable`. | **Breaks.** `Enumerable` and all `entries` are gone, since providers add COSE signature algorithms. Decode an identifier with `CoseAlgorithmSerializer`, or use the constants. |
     | `CoseAlgorithm` and its families (`DataIntegrity`, `Signature`, `MAC`, `SymmetricEncryption`, `HPKE`, …) and `CoseKeyParams` were sealed, so `when` over them could be exhaustive. | They are open, since COSE signature algorithms come from providers (see [JOSE and COSE](extensibility.md#jose-and-cose)). Add an `else` branch to `when`. Values are compared by identity. |
     | `CoseKeyType`, `CoseEllipticCurve` and `CoseKeyOperation` were enums. | **Breaks** where you use enum API. They are classes. Their companions hold the same constants, and each value keeps its `name`. `entries`, `values()`, `valueOf()`, `ordinal`, `Comparable`, `EnumSet`/`EnumMap` and exhaustive `when` are gone. |
-    | `ECCurve.toCoseCurve()` | **Breaks.** Removed. `PublicKey.coseKey` sets the curve; `CoseEllipticCurve.toEcCurve()` goes the other way and returns an `ECCurve` (it returned a `ShortWeierstrassCurve`). `keyLengthBits`, `coordinateLengthBytes` and `signatureLengthBytes` are gone: use the `ECCurve`. |
+    | `ECCurve.toCoseCurve()` | **Breaks.** Removed. `PublicKey.coseKey` sets the curve; `CoseEllipticCurve.toEcCurve()` goes the other way and returns an `ECCurve`. `keyLengthBits`, `coordinateLengthBytes` and `signatureLengthBytes` are gone: use `scalarLength` of the `ECCurve` (a signature is twice as long), and `coordinateLength` after a cast to `PrimeFieldWeierstrassCurve`. |
     | `SpecializedCryptoPublicKey.toCryptoPublicKey()` and `SpecializedSymmetricKey.toSymmetricKey()`, implemented by `CoseKey` and `JsonWebKey`, returned `KmmResult`s. | `SpecializedPublicKey.toPublicKey()` and `SpecializedSymmetricKey.toSymmetricKey()` return the key and throw on invalid, missing or unsupported parameters. Cryptographic equality of a key that cannot be converted is `false`. |
     | ECDSA signatures were decoded independently of the curve. | The curve-specific ESP algorithms check the signature length against their curve. The generic ES algorithms do not, so verify with the curve of the key you trust. |
     | Typed payloads were decoded as they were or, failing that, unwrapped from a byte string. An empty payload decoded to `null`. | Typed payloads are unwrapped only from a byte string tagged with 24, and are otherwise decoded as they are. Trailing bytes are rejected. `null` only means a detached payload (`nil`): an empty `ByteArray` payload stays empty, and an empty typed payload fails to decode. |
@@ -1865,7 +1867,7 @@ encodings of EC keys no longer decode, and dedicated MAC keys must be at least 1
       at least 128 bits. `CBC.HMAC.Custom` rejects a zero-length authentication tag.
     * **RSA public keys** need an odd modulus, an odd exponent and `3 ≤ e < n`. Keys that violate this fail to decode.
       RSA-PSS parameters need the trailer field 1 and a salt of at most 1024 bytes.
-    * **EC input:** coordinates must be shorter than the field modulus, not reduced modulo it, and ECDSA signature
+    * **EC input:** coordinates must be smaller than the field modulus, not reduced modulo it, and ECDSA signature
       scalars longer than 128 bytes are rejected.
     * **Certificates:** serial numbers longer than 128 octets fail to decode, and so do the same integers in extensions
       (authority certificate serial number, `GeneralSubtree` minimum and maximum, notice numbers), whose extension or
@@ -1933,6 +1935,9 @@ encodings of EC keys no longer decode, and dedicated MAC keys must be at least 1
       `keyAgreement` or `trySetupUninterruptedSigning` on a Keychain key is cancelled, the unlock prompt is dismissed and
       the call throws `CancellationException`, not `UnlockFailed`. A failed or dismissed unlock of a running coroutine
       still throws `UnlockFailed`.
+    * **Multiplying a point by zero yields the identity.** `montgomeryMul(k, P)` returns the point at infinity for
+      `k = 0`, and `straussShamir(u, G, v, Q)` for `u = v = 0`. Signum 3.x returned `P` and `G + Q`. `normalize()`
+      throws for the point at infinity, so use `tryNormalize()` if your scalars can be zero.
 
 ## Dependency Notes
 

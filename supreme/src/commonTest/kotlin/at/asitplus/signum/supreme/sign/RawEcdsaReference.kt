@@ -5,7 +5,7 @@ package at.asitplus.signum.supreme.sign
 import at.asitplus.signum.ecmath.plus
 import at.asitplus.signum.ecmath.times
 import at.asitplus.signum.indispensable.ECCurve
-import at.asitplus.signum.indispensable.ShortWeierstrassCurve
+import at.asitplus.signum.indispensable.PrimeFieldWeierstrassCurve
 import at.asitplus.signum.indispensable.digest.digest
 import at.asitplus.signum.indispensable.nativeDigest
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
@@ -33,7 +33,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 
 /** A Bouncy Castle key and its raw ECDSA signatures (generated into `RawEcdsaFixtureData.kt`). */
 internal class RawEcdsaKeyFixture(
-    val curve: ShortWeierstrassCurve,
+    val curve: PrimeFieldWeierstrassCurve,
     publicKey: String,
     val signatures: List<RawEcdsaSignatureFixture>,
 ) {

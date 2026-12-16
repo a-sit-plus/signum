@@ -2,7 +2,7 @@ package at.asitplus.signum.ecmath
 
 import at.asitplus.signum.builtInCurves
 import at.asitplus.signum.indispensable.ECCurve
-import at.asitplus.signum.indispensable.ShortWeierstrassCurve
+import at.asitplus.signum.indispensable.PrimeFieldWeierstrassCurve
 import at.asitplus.signum.indispensable.nativeDigest
 import at.asitplus.signum.supreme.azString
 import com.ionspin.kotlin.bignum.integer.BigInteger
@@ -35,7 +35,7 @@ val RFC9380Test by matrixSuite {
     compact("RFC 9380 Appendix J. Test Vectors") - {
         data class SuiteTestInfo(
             val suiteName: String, val suiteRef: (ByteArray) -> RFC9380.HashToEllipticCurve,
-            val curve: ShortWeierstrassCurve, val dst: String, val tests: String
+            val curve: PrimeFieldWeierstrassCurve, val dst: String, val tests: String
         ) {
             val dstB get() = dst.encodeToByteArray()
         }
@@ -711,13 +711,13 @@ Q.y     = 0068889ea2e1442245fe42bfda9e58266828c0263119f35a61631a
                 test("map_to_curve"){
                     val mtc = RFC9380.map_to_curve_simple_swu(suiteInfo.curve)
                     val u0 = BigInteger.parseString(test.u0, 16).toModularBigInteger(suiteInfo.curve.modulus)
-                    val Q0 = mtc(u0).normalize()
+                    val Q0 = mtc(u0)
                     Q0.x.toString(16).padStart(test.Q0x.length, '0') shouldBe test.Q0x
                     Q0.y.toString(16).padStart(test.Q0y.length, '0') shouldBe test.Q0y
                     if (test.u1 != null) {
                         test.Q1x.shouldNotBeNull(); test.Q1y.shouldNotBeNull()
                         val u1 = BigInteger.parseString(test.u1, 16).toModularBigInteger(suiteInfo.curve.modulus)
-                        val Q1 = mtc(u1).normalize()
+                        val Q1 = mtc(u1)
                         Q1.x.toString(16).padStart(test.Q1x.length, '0') shouldBe test.Q1x
                         Q1.y.toString(16).padStart(test.Q1y.length, '0') shouldBe test.Q1y
                     }

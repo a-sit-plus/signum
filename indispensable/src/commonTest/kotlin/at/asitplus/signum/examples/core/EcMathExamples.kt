@@ -1,7 +1,7 @@
 package at.asitplus.signum.examples.core
 
 import at.asitplus.signum.indispensable.ECCurve
-import at.asitplus.signum.indispensable.ShortWeierstrassCurve.Point
+import at.asitplus.signum.indispensable.PrimeFieldWeierstrassCurve.Point
 import at.asitplus.signum.ecmath.plus
 import at.asitplus.signum.ecmath.times
 import at.asitplus.testballoon.matrix.ExecutionMode

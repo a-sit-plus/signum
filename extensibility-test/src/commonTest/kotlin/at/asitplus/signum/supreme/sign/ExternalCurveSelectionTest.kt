@@ -9,7 +9,7 @@ import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.ecmath.double
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.PublicKey
-import at.asitplus.signum.indispensable.ShortWeierstrassCurve
+import at.asitplus.signum.indispensable.PrimeFieldWeierstrassCurve
 import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.iosEncodedPublicKeyLength
 import at.asitplus.signum.indispensable.sign.*
@@ -20,7 +20,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 
 private val builtInCurve = ECCurve.SECP_256_R_1
-private val externalCurve = object : ShortWeierstrassCurve by builtInCurve {
+private val externalCurve = object : PrimeFieldWeierstrassCurve by builtInCurve {
     override val oid = ObjectIdentifier("1.3.6.1.4.1.55555.3")
 }
 

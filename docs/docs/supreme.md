@@ -508,12 +508,14 @@ and ciphertexts (`SealedBox`es) as well:
 |---|---|---|---|
 | `AuthCapability` | whether it is an authenticated cipher, and if so, how | `Unauthenticated` | Non-authenticated encryption algorithm |
 | | | `Authenticated` | AEAD algorithm |
-| | | `Authenticated.Integrated` | The cipher construction is inherently authenticated |
-| | | `Authenticated.WithDedicatedMac` | An encrypt-then-MAC cipher construction (e.g. AES-CBC-HMAC) |
+| | | `AuthenticatedIntegrated` | The cipher construction is inherently authenticated |
+| | | `WithDedicatedMac` | An encrypt-then-MAC cipher construction (e.g. AES-CBC-HMAC) |
 | `NonceTrait` | whether a nonce is required | `Without` | No nonce/IV may be fed into the encryption process |
 | | | `Required` | A nonce/IV of a cipher-specific length is required. By default, encryption generates one. |
-| `KeyType` | how the encryption key is structured | `Integrated` | A single byte array, from which the encryption key and, if the algorithm needs one, the MAC key are derived. |
-| | | `WithDedicatedMac` | An encryption key and a dedicated MAC key that computes the auth tag. |
+
+`AuthCapability` also settles how a key is structured. A key for a `WithDedicatedMac` algorithm holds an encryption key
+and a dedicated MAC key that computes the authentication tag. Every other key is a single byte array.
+`AuthCapability.Integrated` covers those other algorithms, `AuthenticatedIntegrated` and `Unauthenticated` alike.
 
 !!! warning "Never reuse a nonce"
     **Never reuse an IV or nonce under the same key.** Let _Supreme_ generate them for you, which is what it does by default.
@@ -530,9 +532,9 @@ properties step by step:
 | Contract | If `true`, smart-casts the object's | If `false`, smart-casts the object's |
 |---|---|---|
 | `isAuthenticated()` | AuthCapability to `AuthCapability.Authenticated` | AuthCapability to `AuthCapability.Unauthenticated` |
-| `hasDedicatedMac()` | KeyType to `KeyType.WithDedicatedMac`<br>AuthCapability to `AuthCapability.Authenticated.WithDedicatedMac` | AuthCapability to a union type of `SymmetricEncryptionAlgorithm<AuthCapability.Authenticated.Integrated>` and `AuthCapability.Unauthenticated`<br>KeyType to `KeyType.Integrated` |
-| `requiresNonce()` | NonceTrait to `NonceTrait.Required` | NonceTrait to `NonceTrait.Without` |
-| `isIntegrated()` (only defined for objects having the `Authenticated.Integrated` characteristic) | AuthCapability to `SymmetricEncryptionAlgorithm<AuthCapability.Authenticated.Integrated>`<br>KeyType to `KeyType.Integrated` | KeyType to `KeyType.WithDedicatedMac`<br>AuthCapability to `AuthCapability.Authenticated.WithDedicatedMac` |
+| `hasDedicatedMac()` (`hasDedicatedMacKey()` on keys, `hasMacKey()` on sealed boxes) | AuthCapability to `AuthCapability.WithDedicatedMac` | AuthCapability to `AuthCapability.Integrated` |
+| `requiresNonce()` (`hasNonce()` on sealed boxes) | NonceTrait to `NonceTrait.Required` | NonceTrait to `NonceTrait.Without` |
+| `isIntegrated()` (only defined for algorithms and keys already known to be `Authenticated`) | AuthCapability to `AuthCapability.AuthenticatedIntegrated`; on keys, to `AuthCapability.Integrated` | AuthCapability to `AuthCapability.WithDedicatedMac` |
 
 ### Algorithms
 

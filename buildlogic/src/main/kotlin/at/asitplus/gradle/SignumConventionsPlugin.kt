@@ -119,14 +119,18 @@ class SignumConventionsExtension(private val project: Project) {
 
     /**
      * Declares this module as a modulator bridge between [carriers] (at least two `project(...)`s), e.g.
-     * `modulatedBridge(project(":indispensable-josef"), project(":indispensable-mldsa"))`: applies the
-     * `at.asitplus.gradle.modulator` plugin and declares the carriers as `carrier(...)` dependencies of `commonMain`.
-     * They stay regular API dependencies of the bridge, and modulator adds the bridge to the Gradle module metadata of
-     * each carrier, so that consumers applying modulator pull the bridge in automatically.
+     * `modulatedBridge(project(":indispensable-josef"), project(":indispensable-mldsa"))`: declares the carriers as
+     * `carrier(...)` dependencies of `commonMain`. They stay regular API dependencies of the bridge, and modulator adds
+     * the bridge to the Gradle module metadata of each carrier, so that consumers applying modulator pull the bridge in
+     * automatically.
+     *
+     * This deliberately does not apply the `at.asitplus.gradle.modulator` plugin: in modulator 0.1.0 it only serves
+     * consumers. Applied to a bridge, it finds the metadata of carriers published earlier with the same version (e.g. in
+     * Maven local) and makes the bridge depend on itself. Modulator 0.2.0 needs the plugin on bridges, so apply it again
+     * when upgrading, once modulator skips the project itself.
      */
     fun modulatedBridge(vararg carriers: Project) {
         require(carriers.size >= 2) { "A modulated bridge needs at least two carriers, got ${carriers.size}" }
-        project.pluginManager.apply(MODULATOR_PLUGIN_ID)
         project.extensions.getByType<KotlinMultiplatformExtension>().sourceSets.getByName("commonMain")
             .dependencies { carriers.forEach { carrier(project(it.path)) } }
     }
@@ -309,8 +313,6 @@ private fun KotlinMultiplatformExtension.getBuildableTargets() =
             }.getOrElse { false }
         }
     }
-
-private const val MODULATOR_PLUGIN_ID = "at.asitplus.gradle.modulator"
 
 val Project.disableAppleTargets
     get() = ("true" == (System.getenv("disableAppleTargets")

@@ -38,7 +38,7 @@ internal object JcaCurveMappingScenarios {
             override val name = "test-montgomery"
             override val oid = ObjectIdentifier("1.3.6.1.4.1.55555.4")
             override val order = BigInteger.fromInt(5)
-            override val cofactor = 4
+            override val cofactor = BigInteger.fromInt(4)
         }
         val jcaAlias = "TestMontgomery"
         shouldThrow<UnsupportedCryptoException> { customCurve.jcaName }
