@@ -45,7 +45,5 @@ data class EDIPartyName(
                 ?: throw Asn1Exception("No EDIPartyName decoder accepted this ediPartyName")
 
         operator fun invoke(value: Asn1Sequence): EDIPartyName = invoke(X509GeneralName.EdiParty(value))
-
-        val tag = X509GeneralName.Tags.ediPartyName
     }
 }

@@ -45,8 +45,8 @@ interface JwsSignatureAlgorithmProvider {
      *
      * Claim the algorithms whose signers should emit one of your identifiers, and return a value that
      * [decodeFromJws] returns for its identifier, so that the emitted identifier decodes again. Decline an algorithm that you only add
-     * another identifier for, such as RFC 9864's `ESP256` for ECDSA with SHA-256 on P-256: claiming it changes the
-     * `alg` that its signers emit, since the newest provider claiming an algorithm wins.
+     * another identifier for, such as a private name that a deployment uses for `ES256`: claiming it changes the `alg`
+     * that its signers emit, since the newest provider claiming an algorithm wins.
      */
     fun encodeToJws(value: SignatureAlgorithm): JwsAlgorithm.Signature? = null
 

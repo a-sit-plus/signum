@@ -29,8 +29,6 @@ class DNSName(
         operator fun invoke(value: Asn1String.IA5, allowWildcard: Boolean = true): DNSName =
             DNSName(value.value, allowWildcard)
 
-        val tag = X509GeneralName.Tags.dnsName
-
         /** The longest name accepted, in characters. */
         const val MAX_LENGTH = 2048
 

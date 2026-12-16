@@ -50,8 +50,6 @@ class UriName(
     override fun toString(): String = host
 
     companion object {
-        val tag = X509GeneralName.Tags.uniformResourceIdentifier
-
         internal fun fromAsn1Model(src: X509GeneralName): UriName = runRethrowing {
             UriName(
                 (src as X509GeneralName.UniformResourceIdentifier).value,

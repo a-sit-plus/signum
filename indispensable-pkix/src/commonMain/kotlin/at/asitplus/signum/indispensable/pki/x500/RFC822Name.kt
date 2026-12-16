@@ -31,7 +31,6 @@ class RFC822Name(
     companion object {
         operator fun invoke(value: Asn1String.IA5): RFC822Name = RFC822Name(value.value)
 
-        val tag = X509GeneralName.Tags.rfc822Name
         internal fun fromAsn1Model(src: X509GeneralName): RFC822Name =
             RFC822Name((src as X509GeneralName.Rfc822).value)
     }

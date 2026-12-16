@@ -217,6 +217,8 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * `TbsCertificate` and `TbsCertificationRequest` take semantic types (`BigInteger`, `SignatureAlgorithm`, `Name`,
       `Instant`, `PublicKey`)
     * Add `Name.commonNames` and `Certificate.findExtension<T>()`
+    * Accept absent hash parameters in RSASSA-PSS like `NULL`
+      ([#505](https://github.com/a-sit-plus/signum/issues/505))
     * `toString()` of `Name`, `RelativeDistinguishedName` and text attributes returns RFC 4514 strings
     * Match names as RFC 5280 Section 7.1 and RFC 4518 prescribe, for every text attribute (Unicode 17,
       `NFKC_Casefold`): names that differ only in case or spacing are equal
@@ -502,7 +504,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
         * `RSAPadding`
         * `SymmetricEncryptionAlgorithm` and its nested implementations
 * Fix project setup on non-macOS build hosts
-* COSE: Add identifiers `-9`, `-51`, `-53` for fully-specified algorithms for ECDSA, see [RFC 9864](https://www.rfc-editor.org/rfc/rfc9864.html#name-elliptic-curve-digital-sign)
+* COSE: Add identifiers `-9`, `-51`, `-52` for fully-specified algorithms for ECDSA, see [RFC 9864](https://www.rfc-editor.org/rfc/rfc9864.html#name-elliptic-curve-digital-sign)
 * Fix Android project setup
 * Limit Keystore operations with `limitedParallelism` from `kotlinx.coroutines`
 

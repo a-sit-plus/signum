@@ -666,8 +666,9 @@ identifier. The built-ins claim their own values, and JOSE claims curveless ECDS
 digest (RFC 7518 Section 3.4).
 
 Decoding an identifier and claiming an algorithm are separate on purpose. A provider that adds another identifier for an
-existing algorithm (say, RFC 9864's `ESP256` in JOSE) decodes it but does not claim the algorithm, so the `alg` that
-existing signers emit stays the same. Claiming the algorithm switches its signers to the new identifier.
+existing algorithm (say, a private name that some deployment uses for `ES256`) decodes it but does not claim the
+algorithm, so the `alg` that existing signers emit stays the same. Claiming the algorithm switches its signers to the
+new identifier.
 
 The value returned is what decoding the claimed identifier yields, so encoding and decoding agree. It must be
 cryptographically equal to the algorithm and admit its required curve; otherwise, the mapping throws
