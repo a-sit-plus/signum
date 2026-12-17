@@ -148,10 +148,9 @@ tasks.register<Exec>("mkDocsBuild") {
     commandLine(System.getenv("MKDOCS")?.ifBlank { null } ?: "mkdocs", "build", "--clean", "--strict")
 }
 
-tasks.register<Copy>("mkDocsSite") {
+// The publishing workflow's entry point. The hand-made social cards are put in place by docs/tools/social_cards_hook.py.
+tasks.register("mkDocsSite") {
     dependsOn("mkDocsBuild")
-    into(rootDir.resolve("docs/site/assets/images/social"))
-    from(rootDir.resolve("docs/docs/assets/images/social"))
 }
 
 

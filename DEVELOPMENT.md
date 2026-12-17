@@ -39,7 +39,7 @@ Each pull request will result in a single squashed feature commit on `developmen
 | `examples-cryptography-kotlin` | A cryptography-kotlin based provider for the web (JS-only examples) |
 | `internals-test` | Test helpers |
 | `buildlogic` | Convention plugin (`SignumConventionsPlugin.kt`) and docs wiring (`DocsExamples.kt`) |
-| `docs` | The manual (`docs/docs/*.md`, `docs/mkdocs.yml`), snippet checker (`docs/tools`), legacy build for the migration guide (`docs/migration-legacy`) |
+| `docs` | The manual (`docs/docs/*.md`, `docs/mkdocs.yml`), snippet checker and social card hook (`docs/tools`), legacy build for the migration guide (`docs/migration-legacy`) |
 | `se-probe` | Manual check that Signum's ML-DSA Secure Enclave keys cannot be exported (see [Proving Secure Enclave Backing](#proving-secure-enclave-backing)) |
 | `demoapp` | The CMP showcase app (see [`demoapp/DEVELOPMENT.md`](demoapp/DEVELOPMENT.md)) |
 
@@ -310,7 +310,7 @@ Examples are ordinary [TestBalloon](https://github.com/infix-de/testBalloon) tes
 | `checkDocsSnippets` | Runs `docs/tools/check_docs_snippets.py --strict`: fails on verbatim fences, unknown or misplaced includes, unused regions, missing `base_path` entries, annotation count mismatches, and a stale README slice. `-Psignum.docs.strictSnippets=false` reports without failing (local use only). |
 | `mkDocsPrepare` | All of the above plus `dokkaGenerate`, copies the API docs and the changelog into `docs/docs`. |
 | `mkDocsBuild` | `mkDocsPrepare` plus `mkdocs build --strict`. This is what CI runs. |
-| `mkDocsSite` | `mkDocsBuild` plus social cards, for publishing. |
+| `mkDocsSite` | Alias of `mkDocsBuild`, used for publishing. |
 
 Requesting any `docsExamples*` or `mkDocs*` task switches the build into **docs mode**: all test tasks are filtered to
 `at.asitplus.signum.examples.*` and always re-run (never up to date). `-Psignum.docs.examplesOnly=true` does the same
@@ -410,6 +410,9 @@ The rules:
   gradients. A top-level heading gets a rounded underline unless the page opens with a module logo.
   A page may open with one lead paragraph, marked `{ .sg-lead }`, set slightly larger. Long introductions are split
   under `###` headings rather than packed into bold-led paragraphs.
+* Every new page needs a hand-made social card (1280 x 640), `docs/docs/assets/images/social/<page>.png`. Without one,
+  it gets a generated card in the theme's default look. `docs/tools/social_cards_hook.py` puts the hand-made cards in place
+  during the MkDocs build, so that they also survive the rebuild by `mike deploy`, whatever the social plugin's version.
 * The landing page `docs/docs/index.md` is not in the nav. It hides navigation and table of contents and loads
   `docs/docs/stylesheets/landing.css`. The manual starts at `overview.md`.
 

@@ -22,6 +22,10 @@ import at.asitplus.signum.indispensable.realSourceRepresentation
  * `L=a+L=a`, are valid there. Creating, parsing or decoding such an RDN throws an [Asn1Exception] instead, and so does
  * decoding a certificate or CSR whose names contain one. CAs practically never issue them, and they are ambiguous:
  * under RFC 5280, `L=a+L=a` does not match `L=a`, which a set of attributes cannot express.
+ *
+ * [equals] sorts the attributes by type and never hashes them, so its cost stays linear in the size of untrusted
+ * input. An RDN parsed or decoded by Signum holds [attrsAndValues] in a set that does not hash them either: it iterates
+ * in source order and finds an attribute by a binary search over the types.
  */
 class RelativeDistinguishedName(
     val attrsAndValues: Set<AttributeTypeAndValue>,
@@ -31,7 +35,14 @@ class RelativeDistinguishedName(
 
     constructor(singleItem: AttributeTypeAndValue) : this(setOf(singleItem))
 
-    internal fun hasValidStructure(): Boolean = attrsAndValues.isStructurallyValid()
+    /**
+     * [attrsAndValues] sorted by type. [equals] and [hashCode] work on this list and never put attributes into a
+     * hash-based collection: the hashes of decoded attributes are attacker-controlled, and a hash-based set of
+     * colliding attributes costs one `equals` call per pair.
+     */
+    private val byType: List<AttributeTypeAndValue> = attrsAndValues.sortedBy { it.oid }
+
+    internal fun hasValidStructure(): Boolean = attrsAndValues.isNotEmpty() && attrsAndValues.allDistinctByOids()
 
     init {
         if (performValidation && !hasValidStructure()) throw Asn1Exception("Invalid RelativeDistinguishedName structure!")
@@ -64,8 +75,11 @@ class RelativeDistinguishedName(
     /** Consistent with [equals]: hashes the prepared values. */
     override fun hashCode(): Int = matchKeys.hashCode()
 
-    /** The multiset of prepared attributes that [equals] compares. */
-    private val matchKeys: Map<Any, Int> by lazy { attrsAndValues.groupingBy(::matchKey).eachCount() }
+    /**
+     * The prepared attributes that [equals] compares, in the order of [byType]. An RDN holds one attribute per type,
+     * so this order is canonical; RDNs created without validation that repeat a type are not supported.
+     */
+    private val matchKeys: List<Any> by lazy { byType.map(::matchKey) }
 
     /**
      * The string representation of RFC 4514 Section 2.2, for example `CN=Alice+UID=alice`: the attributes as
@@ -74,7 +88,7 @@ class RelativeDistinguishedName(
      * into an equal RDN. Equal RDNs can have different strings (`CN=Alice` equals `CN=alice`), so compare them with
      * [equals].
      */
-    override fun toString(): String = attrsAndValues.sortedBy { it.oid }.joinToString("+") { it.rfc4514String() }
+    override fun toString(): String = byType.joinToString("+") { it.rfc4514String() }
 
     companion object {
         /** Creates a single-attribute RDN from its ASN.1 representation. */
@@ -93,7 +107,7 @@ class RelativeDistinguishedName(
          */
         internal fun ofDistinctTypes(attributes: List<AttributeTypeAndValue>): RelativeDistinguishedName {
             if (!attributes.allDistinctByOids()) throw Asn1Exception("RelativeDistinguishedName repeats an attribute type")
-            return RelativeDistinguishedName(attributes.toSet())
+            return RelativeDistinguishedName(AttributesOfDistinctTypes(attributes, attributes.sortedBy { it.oid }))
         }
 
         internal fun String.splitRespectingEscapeAndQuotes(vararg delimiters: Char): List<String> {
@@ -131,8 +145,21 @@ class RelativeDistinguishedName(
     }
 }
 
-private fun Set<AttributeTypeAndValue>.isStructurallyValid(): Boolean =
-    isNotEmpty() && allDistinctByOids()
+/**
+ * Attributes of distinct types as a [Set], without hashing them. Iterates in the order of [attributes];
+ * [contains] does a binary search over [byType], the same attributes sorted by type.
+ */
+private class AttributesOfDistinctTypes(
+    private val attributes: List<AttributeTypeAndValue>,
+    private val byType: List<AttributeTypeAndValue>,
+) : AbstractSet<AttributeTypeAndValue>() {
+    override val size get() = attributes.size
+    override fun iterator() = attributes.iterator()
+    override fun contains(element: AttributeTypeAndValue): Boolean {
+        val index = byType.binarySearch { it.oid.compareTo(element.oid) }
+        return index >= 0 && byType[index] == element
+    }
+}
 
 /** An attribute value prepared by RFC 4518. */
 private data class PreparedValue(val oid: ObjectIdentifier, val prepared: String)

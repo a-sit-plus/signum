@@ -223,6 +223,11 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Match names as RFC 5280 Section 7.1 and RFC 4518 prescribe, for every text attribute (Unicode 17,
       `NFKC_Casefold`): names that differ only in case or spacing are equal
     * Reject RDNs that repeat an attribute type, even with identical values
+    * RDNs never hash their attributes, whatever they were created from: validation and `equals` sort them by type,
+      and a parsed or decoded RDN keeps them in a set that iterates in source order and finds an attribute by binary
+      search. Crafted names with colliding hashes made decoding and comparison quadratic
+    * `TbsCertificationRequest.equals` and `hashCode` no longer hash the attributes: they sort them by type. Crafted
+      attributes with colliding hashes made comparison quadratic
     * Stop packaging `CaseFolding.txt`; ship `Unicode.LICENSE.txt`
     * Name strings: resolve hex-pair escapes, accept the `OID.` prefix, trim only SPACE, and keep every character in
       `toString()`
@@ -370,7 +375,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * kotlinx.serialization 1.13.0
     * kotlinx.io 0.9.3
     * bignum 0.4.0
-    * New: awesn1 0.11.0; cidre 0.4.0 and uri-kmp 0.0.21 (API dependencies of `indispensable-pkix`)
+    * New: awesn1 0.11.1; cidre 0.4.0 and uri-kmp 0.0.21 (API dependencies of `indispensable-pkix`)
 * COSE messages modelled after _Indispensable Josef_ (**breaking**), building on
   [#506](https://github.com/a-sit-plus/signum/pull/506) and [#507](https://github.com/a-sit-plus/signum/pull/507)
   (thanks to [@StjepanovicSrdjan](https://github.com/StjepanovicSrdjan)):

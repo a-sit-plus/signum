@@ -28,7 +28,7 @@ develocity {
 
 // Include the local build logic as a composite build
 includeBuild("buildlogic")
-/*
+
 // A local awesn1 checkout next to Signum replaces the published artifacts, if it is at least the catalog's version.
 val awesn1 = file("../awesn1")
 if (awesn1.resolve("build.gradle.kts").isFile) {
@@ -42,7 +42,7 @@ if (awesn1.resolve("build.gradle.kts").isFile) {
         logger.lifecycle("Including awesn1 $localVersion as composite build")
         includeBuild(awesn1)
     }
-}*/
+}
 /*
 val multibase = file("../multibase")
 if (multibase.resolve("build.gradle.kts").isFile) {
