@@ -463,9 +463,11 @@ the policy on the devices. [ML-DSA](mldsa.md) covers the add-on itself: keys, en
 !!! info "Modules"
     This example requires _Supreme_ and _Indispensable Cosef_.
 
-Where JSON is too chatty, CBOR steps in. A CWT is a COSE structure whose protected header carries CBOR Web Token
-claims. Here, a sensor signs a reading as `COSE_Sign1`. The claims and an `x5chain` holding the sensor's certificate
-go into the protected header, so the signature covers them. The reading itself is the payload:
+Where JSON is too chatty, CBOR steps in. A CWT ([RFC 8392](https://www.rfc-editor.org/rfc/rfc8392.html)) carries its
+claims as the payload of a COSE structure. If the payload is taken, the claims go into the protected header instead
+([RFC 9597](https://www.rfc-editor.org/rfc/rfc9597.html)), which is what we do here: a sensor signs a reading as
+`COSE_Sign1`. The claims and an `x5chain` holding the sensor's certificate go into the protected header, so the
+signature covers them. The reading itself is the payload:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/cosef/CwtSign1Example.kt:cose-cwt-payload"

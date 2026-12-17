@@ -48,6 +48,7 @@ only appear in that platform's source set, even though the call reads the same a
 
 !!! warning "Failures throw, cancellations don't"
     Operations return their result directly and throw on failure. Signing is the exception: it returns a `SignatureResult`, because a user cancelling an unlock prompt is an expected outcome, not an error.
+    Key agreement and `trySetupUninterruptedSigning` can show a prompt, too. They have no such result type, so there a cancelled prompt throws `UnlockFailed`.
     [Failures](indispensable.md#failures) lists what decoding and verification throw.
 
 ### Semantic Types and Representations
@@ -111,7 +112,7 @@ before that, the alias stays free for another try.
 
 !!! note "JKS keys are software keys"
     The JVM has no counterpart to `PlatformSigningProvider`: your keys live in whatever `KeyStore` you hand to the `JKSProvider`, and they are software keys.
-    `PREFERRED` hardware backing quietly falls back to software, while `REQUIRED` makes key creation fail. Attestation and biometric options are platform-specific.
+    `PREFERRED` hardware backing quietly falls back to software, while `REQUIRED` makes key creation fail. The `protection` and `attestation` options in a `hardware` block have no effect here: nobody has to authenticate, and the `attestation` of the signer is always the stored certificate, without your challenge.
 
 ### Android and iOS
 
@@ -119,7 +120,8 @@ On Android and iOS, there is nothing to set up: reference `PlatformSigningProvid
 On Android, the Android Keystore backs it; on iOS, the Keychain and, where available, the Secure Enclave.
 Both share the same key generation DSL, but the hardware underneath differs, as the following sections show.
 
-The Android provider finds the current `Activity` on its own whenever it needs to show an authentication prompt.
+The Android provider finds the current `Activity` on its own whenever it needs to show an authentication prompt. It has
+to be a `FragmentActivity`, such as `AppCompatActivity`. The `ComponentActivity` of a fresh Compose project is none.
 To choose the `FragmentActivity` or `Fragment` that hosts the prompt yourself, set it in the `unlockPrompt`
 configuration (see [Key Loading](#key-loading)).
 
@@ -206,9 +208,9 @@ Here is key generation on each platform:
        choice. ML-DSA signs and nothing more, so key agreement stays with EC.
     3. `signing` defaults to `true`, `keyAgreement` to `false`. One key can do both.
     4. The `hardware` block configures the Secure Enclave. `PREFERRED` uses it if present and falls back to a software
-       key in the Keychain otherwise; `REQUIRED` fails if the Secure Enclave cannot be used. On iOS, `backing`
-       defaults to `DISCOURAGED`, so unless you set it, the Secure Enclave stays out of it. `isSecureEnclaveBacked()` on
-       the resulting `IosSigner` tells you where the key ended up. `allowBackup` defaults to `false`.
+       key in the Keychain otherwise; `REQUIRED` fails if the Secure Enclave cannot be used. In a `hardware` block,
+       `backing` defaults to `PREFERRED`. Without the block, iOS does not use the Secure Enclave. `isSecureEnclaveBacked()`
+       on the resulting `IosSigner` tells you where the key ended up. `allowBackup` defaults to `false`.
     5. When the key is accessible: `ALWAYS`, `AFTER_FIRST_UNLOCK` or `WHILE_UNLOCKED`. Here, only while the device is
        unlocked.
     6. `protection` makes the key require user authentication, after which it stays usable for `timeout`. Without a
@@ -308,8 +310,8 @@ Ephemeral keys live in memory only. No provider backs them, but the platform's c
 behave the same everywhere. That makes them the right choice for tests, one-off signatures and key agreements that
 must not outlive the session.
 
-`Signer.Ephemeral { }` creates one, configured with the same `ec { }` and `rsa { }` options as a key in a signing
-provider:
+`Signer.Ephemeral { }` creates one. Its `ec { }` and `rsa { }` blocks look like those of a key in a signing provider, but
+they take a single `digest` (and, for RSA, a single `padding`) where a stored key takes a set:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/SignerExamples.kt:supreme-ephemeral"
@@ -359,6 +361,8 @@ An EC private key without its public key becomes an `EcdsaPrivateKey.WithPublicK
 ### Exporting Private Keys
 
 Ephemeral signers and signers created from a `PrivateKey` can export their key, typically to encode it as DER or PEM.
+So can the signers of a `JKSProvider`, because its keys are software keys. Keys in the Android Keystore and the iOS
+Keychain stay where they are.
 
 !!! warning "Exporting private keys is a security smell"
     Exported key material is no longer protected by the platform: whoever holds the bytes holds the key.
@@ -373,12 +377,12 @@ Ephemeral signers and signers created from a `PrivateKey` can export their key, 
 --8<-- "at/asitplus/signum/examples/supreme/SignerExamples.kt:supreme-privkey-export"
 ```
 
-1. An ephemeral EC signer. Its key exists in memory only, which is the only kind of key you can export here.
+1. An ephemeral EC signer. Its key exists in memory only.
 2. `exportPrivateKey()` returns the signer's `PrivateKey`, given the `SecretExposure` opt-in.
 3. The same key material, now signing with a different algorithm (ECDSA with SHA-512 instead of SHA-384).
 4. This example runs as part of _Signum_'s test suite, which is why it asserts (the new signer has the same public key). Production code has no use for this line.
 
-Signers implementing `Signer.WithExportableKey` offer `exportPrivateKey()`: ephemeral signers and signers created from a `PrivateKey`.
+Every signer that can export its key implements `Signer.WithExportableKey`, which is where `exportPrivateKey()` comes from.
 
 ## Signature Creation
 
@@ -401,7 +405,8 @@ On Android and iOS, `sign` also takes a configuration block, for example an `unl
 
 An `EcdsaAlgorithm` without a digest (`digest = null`) signs its input as it is: the input is the digest, and nobody
 hashes it. Use it when the hash is computed elsewhere, or when a protocol defines its own. A key that should sign raw
-needs `null` among its `digests`, and its signer needs `digest = null`.
+needs `null` among its `digests`, and its signer needs `digest = null`. In a Java key store, name a real digest next to
+`null`: the key store keeps a self-signed certificate with every key, and X.509 has no raw ECDSA.
 
 The input may be at most as long as the curve's native digest: 32, 48 or 64 bytes for P-256, P-384 and P-521. The
 platforms would cut longer input and ignore the rest, so a signature would also cover any bytes appended to it.
@@ -421,8 +426,8 @@ over the input and not over its hash.
 ## Signature Verification
 
 A verifier comes from `verifierFor(publicKey)`, called on a `SignatureAlgorithm` or on one of the specialized
-algorithms (`X509SignatureAlgorithm`, `CoseAlgorithm`, …). `SignatureAlgorithm`'s companion holds constants named after
-their well-known JCA counterparts.
+algorithms (`X509SignatureAlgorithm`, `CoseAlgorithm`, …). `EcdsaAlgorithm` and `RsaAlgorithm` have constants for the
+common ones, such as `EcdsaAlgorithm.withSHA256` and `RsaAlgorithm.withSHA256andPSSPadding`.
 
 `verify` returns `SignatureVerifier.Success` or throws `InvalidSignature` (`at.asitplus.signum.indispensable.sign.InvalidSignature`).
 Here is a signature that checks out, and a tampered message that doesn't:
@@ -438,7 +443,7 @@ Here is a signature that checks out, and a tampered message that doesn't:
 5. …is rejected, so this line is never reached.
 6. A failed verification throws `InvalidSignature`. Landing here means the tampering was caught.
 
-A DSL block passed to `verifierFor` configures the verifier further, for example to pick the JCA provider on the JVM.
+A DSL block passed to a `SignatureAlgorithm`'s `verifierFor` configures the verifier further, for example to pick the JCA provider on the JVM.
 
 That's all there is to it, and it works the same on every platform.
 Getting keys and signatures out of their encodings in the first place is covered in
@@ -446,7 +451,7 @@ Getting keys and signatures out of their encodings in the first place is covered
 
 ## Digest Calculation
 
-_Supreme_ adds a `digest()` extension to `Digest`:
+`digest()` hashes data with a `Digest`. The function belongs to _Indispensable_, _Supreme_ does the work:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/DigestMacExamples.kt:supreme-digest"
@@ -459,8 +464,8 @@ The [feature matrix](features.md#supported-algorithms) lists the supported algor
 
 ## HMAC Calculation
 
-_Supreme_ adds a `mac()` extension to HMAC algorithms such as `HMAC.SHA256`. It takes the MAC `key` and the message
-`msg` to compute a MAC for:
+`mac()` does the same for HMAC algorithms such as `HMAC.SHA256`. It takes the MAC `key` and the message `msg` to compute a
+MAC for:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/DigestMacExamples.kt:supreme-hmac"
@@ -611,7 +616,7 @@ parts (or hand the raw parts to `SymmetricKey.decrypt` directly):
 ### Custom AES-CBC-HMAC
 
 AES-CBC-HMAC goes further, on every _Supreme_ target: you decide which data feeds into the MAC, and the MAC key can
-have any length except zero:
+have any length from 128 bits up:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/SymmetricExamples.kt:supreme-sym-custom-cbc-hmac"
@@ -633,10 +638,12 @@ have any length except zero:
 Algorithms also come with a contract-powered pair that tells block ciphers from stream ciphers. Purely informational,
 but handy now and then:
 
-| Contract | If `true`, smart-casts the algorithm to | If `false`, smart-casts the algorithm to |
-|---|---|---|
-| `isBlockCipher()` | `BlockCipher` | `StreamCipher` |
-| `isStreamCipher()` | `StreamCipher` | `BlockCipher` |
+| Contract | If `true`, smart-casts the algorithm to |
+|---|---|
+| `isBlockCipher()` | `BlockCipher` |
+| `isStreamCipher()` | `StreamCipher` |
+
+`false` tells the compiler nothing: an algorithm of your own may be neither.
 
 ### Symmetric Keys
 
@@ -685,7 +692,7 @@ function or file:
 
 A sealed box is more than ciphertext bytes. It carries the nonce or IV for algorithms that need one, and the algorithm
 itself, so that characteristics can be matched. Sealed boxes are a little more relaxed than keys, though: they don't
-care whether an AEAD algorithm uses a dedicated MAC key, so there is no contract-backed `hasDedicatedMacKey()` for them.
+care whether an AEAD algorithm uses a dedicated MAC key. If you do, `hasMacKey()` tells you.
 
 !!! tip inline end
     To decrypt external data that you do not need to pass around as a `SealedBox`,
@@ -910,10 +917,11 @@ evidence shows up in the signer's `attestation` property.
        cannot provide one, just without attestation. Use `REQUIRED` if your protocol cannot live without it.
     2. The `attestation { … }` block requests key attestation for the new key.
     3. The challenge, chosen unpredictably by your back-end.
-    4. `null` if no attestation could be provided. Unlike on Android, you must check for it. Signing and everything else works regardless.
+    4. `null` if the device does not support App Attest, or if the key did not end up in the Secure Enclave. Unlike on Android, you must check for it. Signing and everything else works regardless.
 
-    This takes a physical device that supports App Attest, and an Internet connection.
-    **The iOS simulator cannot attest.** It has neither a Secure Enclave nor App Attest, so the snippet runs there,
+    This takes a physical device that supports App Attest, and an Internet connection. If the device supports it but
+    Apple's servers are out of reach, creating the key throws.
+    **The iOS simulator cannot attest.** It emulates a Secure Enclave but has no App Attest, so the snippet runs there,
     but `attestation` is `null`.
 
 The [feature matrix](features.md#operations) has more remarks on attestation, and the

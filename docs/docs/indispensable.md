@@ -154,10 +154,10 @@ The data classes live in `at.asitplus.signum.indispensable`. The essentials:
 * `SignatureAlgorithm` identifies a signature algorithm
     * `X509SignatureAlgorithm` enumerates the X.509 signature algorithms and maps to and from `SignatureAlgorithm`
 * `Attestation` carries attestation statements
-    * `AndroidKeystoreAttestation` holds the certificate chain from Google's root certificate down to the attested key
+    * `AndroidKeystoreAttestation` holds the certificate chain, leaf first: from the attested key up to Google's root certificate
     * `IosHomebrewAttestation` holds the key attestation _Supreme_ builds on top of App Attest, since iOS has none of its own (see [Attestation](supreme.md#attestation))
     * `SelfAttestation` is used on the JVM. It carries no particular meaning, but an HSM that supports attestation could fill it.
-* `KeyAgreementPrivateValue` and `KeyAgreementPublicValue` are exactly what their names say. ECDH is the only key agreement scheme, so each has a single subinterface, `ECDH`, implemented by `EcdsaPrivateKey` and `EcdsaPublicKey`, respectively.
+* `KeyAgreementPrivateValue` and `KeyAgreementPublicValue` are exactly what their names say. ECDH is the only key agreement scheme, so each has a single subinterface, `ECDH`, implemented by `EcdsaPrivateKey.WithPublicKey` and `EcdsaPublicKey`, respectively.
 * `MessageAuthenticationCode` is the interface for message authentication codes
     * `HMAC` defines HMAC for every supported `Digest`. The computation itself comes from an operation provider such as [_Supreme_](supreme.md).
 * `KDF` is the interface for key derivation functions
@@ -299,12 +299,14 @@ What you can expect, by operation:
 * **Decoding ASN.1** (`fromAsn1`, DER, TLV and PEM) throws a `SerializationException` or awesn1's `Asn1Exception` for
   input that is malformed or does not fit the type. Which of the two you get depends on where decoding stops, so
   handle both. Input that is well-formed but names something no installed provider supports, such as an unknown curve,
-  throws `UnsupportedCryptoException`.
+  depends on what you decode. A specific type (`EcdsaPublicKey.fromAsn1`) throws `UnsupportedCryptoException`. A
+  general type (`PublicKey.fromAsn1`) returns its `Unknown` variant, which keeps the encoded bytes.
 * **Decoding JOSE and COSE** throws a `SerializationException`, or `UnsupportedCryptoException` for an algorithm or
   key type that no provider supports.
 * **Nested values** that a provider recognises but cannot decode do not fail the enclosing structure. A certificate
-  extension, a name or an attribute like that decodes to its `Unknown` variant, and only reading its typed meaning
-  throws the provider's failure.
+  extension, a name or an attribute like that decodes to its `Unknown` variant, which keeps the encoded bytes.
+* **Using an unknown value** in an operation, such as verifying with an unknown key, throws
+  `UnsupportedCryptoException` with every provider's failure.
 * **Certificate chains** in JOSE `x5c`, attestations and COSE `x5chain` are kept as DER bytes. A malformed
   certificate throws when you parse the chain with `CertificateChain(…)`, not while decoding the message.
 * **Verification** throws `InvalidSignature` for a signature that does not match, including a signature value that

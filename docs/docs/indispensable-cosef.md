@@ -65,8 +65,7 @@ yourself: it does not come along transitively.
     [cursory signature scheme](examples.md#bring-your-own-signature-scheme) walks through a complete one.
     COSE signature algorithms come from providers, so a third-party scheme brings its own
     `CoseSignatureAlgorithmProvider` ([JOSE and COSE](extensibility.md#jose-and-cose)). The other COSE algorithms are a
-    fixed set **in this release**, and the COSE mapping rejects external curves
-    ([Current Limitations](extensibility.md#current-limitations)).
+    fixed set **in this release** ([Current Limitations](extensibility.md#current-limitations)).
 
 ## Semantic Types and Representations
 
@@ -164,9 +163,10 @@ Symmetric keys, say for HMAC, are COSE_Keys too:
 1. The key operations are optional and tell a recipient what the key may be used for.
 
 Encryption keys convert with `toCoseKey()`, which names the COSE algorithm of AES-GCM and ChaCha20-Poly1305 keys as
-`alg`. For any other `SymmetricKey`, pass the `alg` you want as the named `algorithm` argument; without it,
-`toCoseKey()` throws an `UnsupportedCryptoException`. The COSE key carries the secret key, so the conversion requires
-the `SecretExposure` opt-in.
+`alg`. For any other `SymmetricKey`, `toCoseKey()` throws an `UnsupportedCryptoException`, unless you pass one of these
+algorithms as the named `algorithm` argument. If your key is meant for something else, construct the `CoseKey` yourself,
+with `CoseKeyParams.SymmKeyParams` and the `alg` your protocol asks for. Keys with a dedicated MAC key do not convert at
+all. The COSE key carries the secret key, so the conversion requires the `SecretExposure` opt-in.
 
 `operations` is a set, so a key operation listed twice counts once. COSE allows text strings next to the registered
 integers, and a value we do not know survives decoding as a `CoseKeyOperation.UNKNOWN` with its `identifier`.
@@ -312,9 +312,13 @@ holds the payload bytes you transport separately in `detachedPayload`, and verif
 `signatureInput(detachedPayload = …)`. External AAD must be supplied for verification exactly as it was on creation.
 An attached empty byte string stays attached, and detached payload bytes for an attached message are rejected.
 
-!!! tip "A complete CWT: claims, certificate, signature and verification"
+!!! tip "CWT claims, certificate, signature and verification in one example"
     A full example, with CWT claims and a certificate in the protected header, can be found at
     [COSE_Sign1 as a CWT](examples.md#cose_sign1-as-a-cwt).
+
+A CWT in the sense of [RFC 8392](https://www.rfc-editor.org/rfc/rfc8392.html) carries its claims in the payload. The
+payload has to be the encoded claims map itself, so encode your claims model with `coseCompliantSerializer` and pass the
+resulting `ByteArray` to `sign1`. A model passed directly is wrapped in CBOR tag 24.
 
 `CwtClaims` defines the common CWT claims, like `JwtPayload` does in _Indispensable Josef_. We do not ship a claim set
 of our own: implement `CwtClaims` in your claims model, with the claims your protocol uses, and narrow the
@@ -604,7 +608,7 @@ turns into:
 | COSE_Key text `kty` or `crv` | `null`, and for `kty` the key parameters are dropped | **no** |
 | any other COSE_Key label, private key parameters included | dropped | **no** |
 | header `alg` | a `SerializationException` | — |
-| other header parameters | left out of the typed header | yes, in the received bytes |
+| other header parameters | left out of the typed header; an integer label beyond 32 bits is a `SerializationException` | yes, in the received bytes |
 | labels in `crit` | accepted, once their placement checks out | yes |
 
 </div>

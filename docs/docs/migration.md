@@ -305,6 +305,11 @@ boundaries below, so a search-and-replace on the imports gets you most of the wa
 * DSL configuration, from `FeaturePreference` to the platform signer configurations: `at.asitplus.signum.dsl`.
 * ASN.1 and OIDs: `at.asitplus.awesn1`.
 
+!!! warning "Star imports of old and new packages clash"
+    Some moved types keep a deprecated alias of the same name in their old package. If you import both packages with a
+    star, such as `at.asitplus.signum.supreme.sign.*` and `at.asitplus.signum.indispensable.sign.*`, names like `Signer`
+    and `InvalidSignature` are ambiguous and do not compile. Drop the old star import, or import these types by name.
+
 ??? abstract "Every moved type, from its old package to its new one"
     | Old package | New package | Types |
     | --- | --- | --- |

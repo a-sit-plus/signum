@@ -99,7 +99,7 @@ custom provider can extend, what it cannot, and which interfaces to implement.
 - **Platform mappings** cover keys, signature algorithms and signatures, and on the JVM and Android also digests and curve names. The mappings of MAC and encryption algorithms are fixed.
 - **Random numbers** do not come from providers. The symmetric keys and nonces _Signum_ generates draw on the platform's secure random number generator, unless you pass a `CryptoRand` of your own, which needs an opt-in to `@HazardousMaterials`.
 - **JOSE and COSE** take part in provider-based extension for signature algorithms and public keys. A custom signature scheme works in a JWS or a COSE structure once it brings a `JwsSignatureAlgorithmProvider` or a `CoseSignatureAlgorithmProvider`, and its public keys become JWKs and COSE_Keys once it brings a `JwkPublicKeyFormatProvider` or a `CosePublicKeyFormatProvider`; see [JOSE and COSE](#jose-and-cose). MAC, JWE, content encryption, hash and HPKE algorithms, JWE encryption identifiers and the JWK and COSE_Key types (`JwkType`, `CoseKeyType`, `CoseKeyParams`) are fixed sets, so keys of new schemes use the generic AKP key type of RFC 9964. The built-in providers convert EC keys on P-256, P-384 and P-521 only; keys on your own curves need a provider of yours. Private keys have no JWK or COSE_Key representation at all. The message types are fixed as well: compact, flattened and general JWS, compact JWE without encryption or decryption, and `COSE_Sign1`, `COSE_Sign` and `COSE_Mac0`. There is no `COSE_Encrypt`, `COSE_Encrypt0` or `COSE_Mac`.
-- **Custom curves** are types of your own: there is no curve registry and no lookup by OID or name. Your own verifier and key representation providers can use them. _Signum_'s built-in EC arithmetic and _Supreme_'s built-in operations support P-256, P-384 and P-521 only, so _Supreme_ cannot generate a key on a custom curve.
+- **Custom curves** are types of your own: there is no curve registry and no lookup by OID or name. Your own verifier and key representation providers can use them. _Signum_'s built-in EC arithmetic and _Supreme_'s built-in operations support P-256, P-384 and P-521 only, so _Supreme_ cannot generate a key on a custom curve. An `InMemoryKeysProvider` or `JavaKeyStoreOperationsProvider` of yours can. A custom curve has no default digest, so callers have to name one.
 - **Unknown key types and parameters** are partly lost on decoding. A JWK or COSE_Key with an unknown `kty` or `crv` keeps it as an `UNKNOWN` value, but the parameters of an unknown key type are dropped, and so are members or labels nobody models, so a key you decode and encode again is not the key you received. See [JOSE](indispensable-josef.md#unknown-members) and [COSE](indispensable-cosef.md#unknown-members).
 - **Certificate validation** has interfaces only. `CertificateValidator`, `CertificateChainValidator`, `ChainConstructor` and `TrustStore` are there for you to implement, but there is no built-in implementation in this release. `TrustAnchor` is sealed: an anchor is a certificate, or a public key with a name.
 - **iOS signers:** the constructor of `IosSigner` and `IosKeychainOperationsProvider.generateOpaqueKey` require `@OptIn(SignumInternals::class)`, so providers that bring their own iOS signer class need that opt-in. Android's `supportsStrongBox` is `@SignumInternals` as well.
@@ -618,6 +618,8 @@ public keys as JWKs and COSE_Keys, which have providers of their own
   `CoseSignatureValue`). Return `null` for algorithms that are not yours, and throw if the bytes are malformed for yours.
   Construct a fresh `Signature` directly from the bytes and check their length. Do not go through `X509SignatureValue`, whose
   content is DER for ECDSA: JOSE and COSE require the IEEE P1363 form.
+  For the same reason, an ECDSA signer of yours has to return an `EcdsaSignature.DefiniteLength`. A signature parsed from
+  DER does not know the size of its curve until you tell it with `withCurve`.
 - `encodeToJws(Signature)` and `encodeToCose(Signature)` encode your signature values and return `null` for any other
   signature. They default to `null`.
 
@@ -832,7 +834,8 @@ rules. The tabs below show how to take part in the three stores that come with _
 
 A remote HSM does not need a store. Run its operations through providers: `InMemoryKeysProvider` for keys and signing,
 `SignatureVerifierProvider`, `DigestOperationProvider` and `MessageAuthenticationCodeOperationProvider`. All of them
-suspend, so they can wait for the network. For a key that already exists on the HSM, implement `Signer` (or
+suspend, so they can wait for the network. The signers of an `InMemoryKeysProvider` are `Signer.WithExportableKey`, so if
+the HSM keeps the key, have `exportPrivateKey` throw. For a key that already exists on the HSM, implement `Signer` (or
 `ECDSASigner`) and hand it out from a function of your own.
 
 What you cannot do yet is put such an HSM behind the common `SigningProvider` interface, with aliases and its DSL; see

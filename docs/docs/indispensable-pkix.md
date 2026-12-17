@@ -204,7 +204,8 @@ one:
 * an `iPAddress` in a subject or issuer alternative name that is not a plain IPv4 or IPv6 address. Address ranges
   belong in name constraints only;
 * a key usage BIT STRING that is not canonical DER;
-* DNS names longer than 2048 characters, or with labels longer than 255;
+* DNS names that are empty, start or end with a dot, are longer than 2048 characters, or have labels longer than 255;
+* URIs without a host, such as `urn:uuid:…`;
 * RSA public keys with an even modulus or exponent, or an exponent below 3.
 
 _Signum_ accepts, and leaves to you:
@@ -256,10 +257,10 @@ else, implement the interface.
 * `CertificateChainValidator` has a single function, `validate`, which takes an `AnchoredCertificateChain` and a `CertificateValidationContext`.
   It returns the set of critical extension OIDs it processed for every certificate, or throws a `CertificateException`.
 * `CertificateValidator` is the stateless specialization. Implement `check` for a single certificate, and the default `validate`
-  applies it to each certificate on the path (from trust anchor to leaf) and tags a `CertificateException` with the index of the failing certificate.
+  applies it to each certificate on the path (from trust anchor to leaf) and tags a `CertificateException` with the index of the failing certificate, counted from the trust anchor's side.
 * `CertificateValidationContext` carries the validation date, the trust anchors, policy flags and the expected extended key usages.
 * `AnchoredCertificateChain` pairs a leaf-first certificate chain with the `TrustAnchor` it is anchored at. `ChainConstructor` builds such chains for a given chain and context.
-* `CertificateValidationResult` models the outcome of a validation run as `Success`, `Failure` (with `ValidatorFailure`s) or `BuildPathFailure` (one `Failure` per attempted chain).
+* `CertificateValidationResult` models the outcome of a validation run as `Success`, `Failure` (with `ValidatorFailure`s) or `BuildPathFailure` (one `Failure` per distinct chain; attempts that differ only in their trust anchor share one).
 
 Here is a deliberately tiny `CertificateValidator`. It rejects every certificate that lacks a chosen extension, and
 reports the extension as processed if it is critical. We run it through the default `validate` twice, once on a chain

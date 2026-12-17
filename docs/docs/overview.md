@@ -15,10 +15,10 @@ types, encodings and platform integration, _Signum_'s own included.
 
 A type-safe Kotlin DSL grows right along with them. Add a module, and its algorithms, operations and platform-specific
 options show up, like `mlDsa { … }` the moment the [ML-DSA add-on](mldsa.md) lands on your classpath. Your own
-signature schemes, digests, curves, key stores and encodings plug in the same way and work wherever the built-in
-ones do.
+signature schemes, digests, curves and encodings plug in the same way and work wherever the built-in ones do.
 
-Any algorithm, any provider, any platform. [Extensibility](extensibility.md) shows how.
+[Extensibility](extensibility.md) shows how, and
+[Current Limitations](extensibility.md#current-limitations) lists what is not open to providers yet, such as encryption.
 
 ### Meaning First, Bytes Second
 

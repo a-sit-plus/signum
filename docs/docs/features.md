@@ -52,7 +52,7 @@ What _Supreme_ does on each platform. [Supported Algorithms](#supported-algorith
 | Hardware-Backed Key Storage        |           ✗           |    ✔    | P-256, P-384†, ML-DSA |
 | Biometric / Authentication-Gated Keys |         ✗           |    ✔    |        ✔        |
 | Attestation                        |           ❋           |    ✔    |       ✔*        |
-| Private Key Export                 | ephemeral and imported keys | ephemeral and imported keys | ephemeral and imported keys |
+| Private Key Export                 | all keys              | ephemeral and imported keys | ephemeral and imported keys |
 | Key Persistence                    |  JKS `KeyStore`       | Android Keystore | Keychain |
 
 </div>
@@ -62,7 +62,8 @@ On Android and iOS, hardware-backed keys come from the `PlatformSigningProvider`
 [Android](#android-key-agreement) below).
 Everything else (symmetric and asymmetric encryption, HPKE, digests, MACs and KDFs) works on in-memory keys and data,
 not inside secure hardware.
-Keys in a platform key store stay there: they cannot be exported, and private keys cannot be imported into one either.
+Keys in the Android Keystore and the iOS Keychain stay there: they cannot be exported, and private keys cannot be
+imported either. A Java key store holds software keys, and their signers can export them.
 
 ### ❋ JVM Attestation
 On the JVM, the signer of a `JKSProvider` carries a `SelfAttestation`: the X.509 certificate stored with the key in
@@ -136,7 +137,7 @@ configuration can do.
 
 | Primitive                 | Details                                                                                                          | Platform differences                                                    |
 |---------------------------|------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| Signatures                | ECDSA with SHA-256, SHA-384 and SHA-512; RSA PKCS1 and PSS with SHA-256, SHA-384 and SHA-512; raw signatures on pre-hashed data; [raw ECDSA](supreme.md#raw-ecdsa) | iOS: ECDSA digests are SHA-2 only. Secure Enclave: see [†](#ios-secure-enclave-keys) |
+| Signatures                | ECDSA with SHA-256, SHA-384 and SHA-512; RSA PKCS1 and PSS with SHA-256, SHA-384 and SHA-512; raw signatures on pre-hashed data; [raw ECDSA](supreme.md#raw-ecdsa) | Keys in the Android Keystore and the iOS Keychain do not sign pre-hashed data. iOS: ECDSA digests are SHA-2 only. Secure Enclave: see [†](#ios-secure-enclave-keys) |
 | RSA Key Sizes             | 512 (useful for faster tests) up to 4096                                                                         | larger keys may not work on all platforms                               |
 | Elliptic Curves           | NIST curves P-256, P-384, P-521                                                                                  | Secure Enclave: P-256, P-384 unofficially, see [†](#ios-secure-enclave-keys). External curves via providers: see [Extensibility](extensibility.md#curves) |
 | Digests                   | SHA-1, SHA-256, SHA-384, SHA-512                                                                                 |                                                                         |
