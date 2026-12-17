@@ -105,7 +105,7 @@ internal object J509 {
             when (it) {
                 is DNSName -> obj("kind" to text("dns"), "value" to text(it.value))
                 is RFC822Name -> obj("kind" to text("email"), "value" to text(it.value))
-                is UriName -> obj("kind" to text("uri"), "value" to text(it.host))
+                is UriName -> obj("kind" to text("uri"), "value" to text(it.value))
                 is IPAddressName -> obj("kind" to text("ip"), "value" to text(it.toString()))
                 is RegisteredIDName -> obj("kind" to text("oid"), "value" to text(it.value))
                 is DirectoryName -> obj("kind" to text("directory"), "value" to name(it.name))

@@ -215,6 +215,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       `CryptoSignature.x509Encoded` and `fromX509Encoded`
     * Rename `toCryptoPublicKey()` -> `toPublicKey()` and `toCryptoPrivateKey()` -> `toPrivateKey()` on JCA keys, with
       deprecated aliases to ease migration; remove `getJcaPublicKey()` and `fromJcaPublicKey(…)`
+    * Rename `RsaPublicKey.Size.RSA_3027` -> `RSA_3072`, with a deprecated alias
 * Certificates and CSRs (**breaking**):
     * Add the module `indispensable-pkix` with typed extensions, general names, attributes, trust anchors and
       validation interfaces; call `Signum.installPkix()`
@@ -358,6 +359,11 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Decode `keyUsage` only from a canonical BIT STRING
     * Reject duplicate extension OIDs in a CSR `ExtensionRequest`
     * Cap `DNSName` at `MAX_LENGTH` (2048) and labels at `MAX_LABEL_LENGTH` (255) characters
+    * Compare DNS names, and the hosts of `RFC822Name` and `UriName`, case-insensitively
+    * `UriName` accepts URIs without an authority (`urn:uuid:…`); rename `UriName.host` -> `value`, with a deprecated
+      alias
+    * `TrustAnchor.Certificate` throws `UnsupportedCryptoException` for name constraints it cannot interpret
+    * Mark everything in `at.asitplus.signum.indispensable.pki.validate` and `TrustStore` as `@ExperimentalPkiApi`
     * A SAN or IAN `iPAddress` must be a plain 4- or 16-octet address (**breaking**)
     * A `CertificateExtensionProvider` result must keep the wire's `oid` and `critical` (**breaking** for providers)
     * `TbsCertificationRequest.extensions` rethrows the lookup failure as `UnsupportedCryptoException`

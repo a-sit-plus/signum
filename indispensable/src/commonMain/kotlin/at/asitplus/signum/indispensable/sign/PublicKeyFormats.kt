@@ -60,12 +60,15 @@ class RsaPublicKey(
         RSA_512(512u),
         RSA_1024(1024u),
         RSA_2048(2048u),
-        RSA_3027(3072u),
+        RSA_3072(3072u),
         RSA_4096(4096u),
         RSA_8192(8192u);
 
         companion object {
             fun of(numBits: UInt) = entries.find { it.number == numBits }
+
+            @Deprecated("Misspelled", ReplaceWith("RsaPublicKey.Size.RSA_3072", "at.asitplus.signum.indispensable.sign.RsaPublicKey"))
+            val RSA_3027 get() = RSA_3072
 
             val oid = KnownOIDs.rsaEncryption
         }

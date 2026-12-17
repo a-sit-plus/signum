@@ -152,8 +152,9 @@ of attributes cannot express that.
 4. Wraps the names in a `SubjectAlternativeName` extension.
 5. A round trip through DER. The decoded general names keep their types.
 
-Names that mean the same are equal, whether you built them or decoded them. Names that only look the same are not:
-a `DNSName` never equals an `RFC822Name` with the same text.
+Names that mean the same are equal, whether you built them or decoded them. So the case of a DNS name does not matter,
+nor does the case of the host in an email address or a URI. Names that only look the same are not equal: a `DNSName`
+never equals an `RFC822Name` with the same text.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-san-equality"
@@ -205,7 +206,8 @@ one:
   belong in name constraints only;
 * a key usage BIT STRING that is not canonical DER;
 * DNS names that are empty, start or end with a dot, are longer than 2048 characters, or have labels longer than 255;
-* URIs without a host, such as `urn:uuid:…`;
+* URIs with an authority but without a valid host in it, such as `ldap:///CN=…`. A URI that has no authority in the
+  first place, such as `urn:uuid:…`, is fine. Its `hostDNS` and `hostIP` are both `null`;
 * RSA public keys with an even modulus or exponent, or an exponent below 3.
 
 _Signum_ accepts, and leaves to you:
@@ -235,6 +237,10 @@ key and subject (key anchors). The snippet builds both kinds from the root of th
 4. Both anchors match the certificate they were created from.
 5. A certificate anchor does not match any other certificate.
 
+A certificate anchor also exposes the name constraints of its certificate. If it has some, but they are malformed or
+you forgot `Signum.installPkix()`, creating the anchor throws an `UnsupportedCryptoException`. Otherwise you would trust
+it without the limits it states.
+
 A `TrustStore` is a source of `TrustAnchor`s. `TrustStore(anchors)` wraps a fixed set. To back a store with anything
 else, implement the interface.
 
@@ -243,7 +249,7 @@ else, implement the interface.
 ```
 1. The second certificate of the foreign chain from above, which is its root.
 2. Turns it into an anchor.
-3. Wraps a fixed set of anchors into a `TrustStore`.
+3. Wraps a fixed set of anchors into a `TrustStore`, which is part of the experimental validation API and needs an opt-in.
 4. Reads the anchors back from the store.
 
 **Trust anchors and trust stores are data. Neither verifies a signature nor decides whether a chain is trustworthy.**
@@ -252,7 +258,7 @@ else, implement the interface.
 
 !!! warning "No certificate path validation included"
     _Signum_ ships **no certificate chain validator**. This module defines the interfaces below so that validators can plug in, but nothing in it validates a certificate path, building a `TrustStore` included.
-    The validation API is annotated `@ExperimentalPkiApi` and requires an opt-in.
+    All types below, `PolicyNode` and `TrustStore` are annotated `@ExperimentalPkiApi`: using them requires an opt-in, and they may change in any release.
 
 * `CertificateChainValidator` has a single function, `validate`, which takes an `AnchoredCertificateChain` and a `CertificateValidationContext`.
   It returns the set of critical extension OIDs it processed for every certificate, or throws a `CertificateException`.

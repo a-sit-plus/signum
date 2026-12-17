@@ -235,6 +235,7 @@ in `at.asitplus.signum.indispensable.sign`. Here are the most common renames sid
     | JCA conversions `toJcaPublicKey()` and `toJcaPrivateKey()` on the JVM and Android, returning `KmmResult`s | `PublicKey.toJcaPublicKey()`, `EcdsaPublicKey.toJcaPublicKey()`, `RsaPublicKey.toJcaPublicKey()` and the `toJcaPrivateKey()` counterparts in `at.asitplus.signum.indispensable`, returning the JCA key directly | Breaks where the result is unwrapped. Remove `getOrThrow()` |
     | `java.security.PublicKey.toCryptoPublicKey()` and `java.security.PrivateKey.toCryptoPrivateKey()` (and their EC and RSA variants), returning `KmmResult`s | `toPublicKey()` and `toPrivateKey()` on the JCA keys, in `at.asitplus.signum.indispensable`, returning the key directly | Deprecated aliases, which no longer return a `KmmResult` |
     | `getJcaPublicKey()` and `CryptoPublicKey[.EC/.RSA].fromJcaPublicKey(…)`, already errors in 3.26.0 | `toJcaPublicKey()` and `toPublicKey()`, as above | Breaks |
+    | `CryptoPublicKey.RSA.Size.RSA_3027` | `RsaPublicKey.Size.RSA_3072` | Breaks, like every nested old spelling. `RsaPublicKey.Size.RSA_3027` is a deprecated alias |
     | `EncryptedPrivateKey` | awesn1 `EncryptedPrivateKeyInfo` | Breaks |
     | `SignatureAlgorithm` in `…indispensable` | `SignatureAlgorithm` in `…indispensable.sign` | Breaks. Update the import |
     | `SignatureAlgorithm.ECDSA(digest, requiredCurve)` | `EcdsaAlgorithm(digest, requiredCurve = null)` | Deprecated alias `SignatureAlgorithm.ECDSA` |

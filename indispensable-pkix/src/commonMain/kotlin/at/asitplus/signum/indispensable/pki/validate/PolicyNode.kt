@@ -3,11 +3,10 @@ package at.asitplus.signum.indispensable.pki.validate
 import at.asitplus.signum.indispensable.pki.ExperimentalPkiApi
 import at.asitplus.awesn1.*
 import at.asitplus.awesn1.ObjectIdentifier
-import at.asitplus.signum.HazardousMaterials
 import at.asitplus.signum.indispensable.pki.extn.PolicyQualifierInfo
 
-/** A node of the valid policy tree used by certificate policy processing ([RFC 5280, Section 6.1](https://www.rfc-editor.org/rfc/rfc5280.html#section-6.1)). Experimental, as flagged by [HazardousMaterials]. */
-@HazardousMaterials("Experimental, subject to change, will eat your cat!")
+/** A node of the valid policy tree used by certificate policy processing ([RFC 5280, Section 6.1](https://www.rfc-editor.org/rfc/rfc5280.html#section-6.1)). */
+@ExperimentalPkiApi
 class PolicyNode(
     val parent: PolicyNode?,
     val validPolicy: ObjectIdentifier,
@@ -50,7 +49,6 @@ class PolicyNode(
         expectedPolicySet += expectedPolicy
     }
 
-    @ExperimentalPkiApi
     fun prune(minDepth: Int) {
         check(!isImmutable) { "PolicyNode is immutable" }
 

@@ -104,7 +104,7 @@ object PkixAsn1Provider : CertificateExtensionProvider, GeneralNameFormatProvide
     override fun encodeToAsn1(generalName: GeneralName): X509GeneralName? = when (generalName) {
         is DNSName -> X509GeneralName.Dns(generalName.value)
         is RFC822Name -> X509GeneralName.Rfc822(generalName.value)
-        is UriName -> X509GeneralName.UniformResourceIdentifier(generalName.host)
+        is UriName -> X509GeneralName.UniformResourceIdentifier(generalName.value)
         is IPAddressName -> X509GeneralName.IpAddress(generalName.rawBytes)
         is DirectoryName -> X509GeneralName.Directory(generalName.name.asn1.toRepresentation())
         is RegisteredIDName -> X509GeneralName.RegisteredId(generalName.value)
