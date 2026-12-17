@@ -1,6 +1,7 @@
 package at.asitplus.signum.dsl
 
 import at.asitplus.signum.indispensable.ECCurve
+import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.digest.WellKnownDigest
 import at.asitplus.signum.indispensable.nativeDigest
 import at.asitplus.signum.indispensable.sign.RsaAlgorithm
@@ -14,16 +15,22 @@ class EphemeralEcdsaConfiguration : EphemeralSignerConfiguration.AlgorithmSpecif
     /**
      * The digest to sign over. Omit to derive from curve. Explicit `null` signs the raw input as the digest: it must
      * already be a digest, at most as long as the curve's native digest, or signing throws [IllegalArgumentException].
+     * A digest of your own needs a registered
+     * [DigestOperationProvider][at.asitplus.signum.indispensable.digest.DigestOperationProvider].
      */
-    var digest: WellKnownDigest? = null
+    var digest: Digest? = null
         get() = if (_digestSpecified) field else curve.nativeDigest
         set(value) { field = value; _digestSpecified = true }
 }
 
 /** Configuration of an ephemeral RSA signer. Select it using [EphemeralSignerConfiguration.rsa]. */
 class EphemeralRsaConfiguration : EphemeralSignerConfiguration.AlgorithmSpecific() {
-    /** The digest to sign over. Defaults to [SHA256][WellKnownDigest.SHA256]. */
-    var digest : WellKnownDigest = WellKnownDigest.SHA256
+    /**
+     * The digest to sign over. Defaults to [SHA256][WellKnownDigest.SHA256]. _Supreme_'s own RSA signers support
+     * [WellKnownDigest]s only; any other digest needs an
+     * [InMemoryKeysProvider][at.asitplus.signum.indispensable.sign.InMemoryKeysProvider] that supports it.
+     */
+    var digest : Digest = WellKnownDigest.SHA256
     /** The padding algorithm to use. Defaults to [PSS][RsaAlgorithm.Padding.PSS]. */
     var padding : RsaAlgorithm.Padding = RsaAlgorithm.Padding.PSS
     /** The bit size of the generated key. Defaults to 3072 bits. */

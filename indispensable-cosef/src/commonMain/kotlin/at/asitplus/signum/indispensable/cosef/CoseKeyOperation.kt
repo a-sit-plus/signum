@@ -11,7 +11,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 /**
- * COSE key operation (`key_ops`), see RFC 9052 Section 7.1, Table 5. The known operations are compared by identity.
+ * COSE key operation (`key_ops`), see RFC 9052 Section 7.1, Table 5. Operations with the same [identifier] are equal.
  * A value outside Table 5 (an integer, or a text string) decodes to an [UNKNOWN] operation that keeps its
  * [identifier].
  */
@@ -42,15 +42,17 @@ open class CoseKeyOperation private constructor(
             is CoseIdentifier.Text -> throw UnsupportedCryptoException("COSE key operation $id has no integer value")
         }
 
+    final override fun equals(other: Any?) = (other is CoseKeyOperation) && (identifier == other.identifier)
+    final override fun hashCode() = identifier.hashCode()
     override fun toString(): String = name
 
     /**
-     * A key operation that is not in RFC 9052 Table 5, with the [identifier] it was received with. Equal to another
-     * [UNKNOWN] with the same [identifier], and to nothing else.
+     * A key operation that is not in RFC 9052 Table 5, with the [identifier] it was received with.
+     *
+     * Match it with `==` or by its [identifier], not with `is UNKNOWN`: a later release may add a constant for the
+     * operation, which equals the [UNKNOWN] with the same [identifier].
      */
     class UNKNOWN(identifier: CoseIdentifier) : CoseKeyOperation("UNKNOWN", identifier) {
-        override fun equals(other: Any?) = (other is UNKNOWN) && (identifier == other.identifier)
-        override fun hashCode() = identifier.hashCode()
         override fun toString() = "Unknown COSE key operation (identifier=$identifier)"
     }
 

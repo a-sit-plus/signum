@@ -57,9 +57,12 @@ interface CoseHeader {
     @CborLabel(Labels.CERTIFICATE_CHAIN)
     val certificateChain: List<ByteArray>? get() = null
 
-    /** `typ`: the type of the complete COSE object, as opposed to the payload's [contentType] (RFC 9596, Section 2). */
+    /**
+     * `typ`: the type of the complete COSE object, as opposed to the payload's [contentType]. Like that one, it is a
+     * media type or a CoAP content format ([RFC 9596, Section 2](https://www.rfc-editor.org/rfc/rfc9596.html#section-2)).
+     */
     @CborLabel(Labels.TYPE)
-    val type: String? get() = null
+    val type: CoseContentType? get() = null
 
     /** `x5t`: the hash of the end-entity certificate (RFC 9360, Section 2). */
     @CborLabel(Labels.CERTIFICATE_HASH)

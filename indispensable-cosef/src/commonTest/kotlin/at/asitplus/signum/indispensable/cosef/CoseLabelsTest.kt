@@ -17,7 +17,7 @@ import kotlinx.serialization.encodeToHexString
 private data class LabelledHeader(
     @CborLabel(CoseHeader.Labels.ALGORITHM) override val algorithm: CoseAlgorithm? = null,
     @CborLabel(CoseHeader.Labels.KEY_ID) @ByteString override val keyId: ByteArray? = null,
-    @CborLabel(CoseHeader.Labels.TYPE) override val type: String? = null,
+    @CborLabel(CoseHeader.Labels.TYPE) override val type: CoseContentType? = null,
     @CborLabel(CoseHeader.Labels.CERTIFICATE_URL) override val certificateUrl: String? = null,
 ) : CoseHeader
 
@@ -44,9 +44,9 @@ val CoseLabelsTest by matrixSuite {
     }
 
     "a header model labelled with CoseHeader.Labels encodes like one with literal labels" {
-        val labelled = LabelledHeader(CoseAlgorithm.Signature.ES256, byteArrayOf(1), "x", "https://a.b/c")
+        val labelled = LabelledHeader(CoseAlgorithm.Signature.ES256, byteArrayOf(1), CoseContentType.MediaType("x"), "https://a.b/c")
         val literal = TestCoseHeader(
-            algorithm = CoseAlgorithm.Signature.ES256, keyId = byteArrayOf(1), type = "x", certificateUrl = "https://a.b/c",
+            algorithm = CoseAlgorithm.Signature.ES256, keyId = byteArrayOf(1), type = CoseContentType.MediaType("x"), certificateUrl = "https://a.b/c",
         )
         coseCompliantSerializer.encodeToHexString(labelled) shouldBe coseCompliantSerializer.encodeToHexString(literal)
     }

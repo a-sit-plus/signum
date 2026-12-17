@@ -3,6 +3,7 @@ package at.asitplus.signum.examples.cosef
 import at.asitplus.signum.Signum
 import at.asitplus.signum.indispensable.cosef.COSE
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
+import at.asitplus.signum.indispensable.cosef.CoseContentType
 import at.asitplus.signum.indispensable.cosef.CoseMac0
 import at.asitplus.signum.indispensable.cosef.CoseMacCreator
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
@@ -25,7 +26,7 @@ private suspend fun sensorMac0(): CoseMac0<CwtHeader, SensorReading> {
     val issuedAt = Instant.fromEpochSeconds(1_700_000_000)
     val protectedHeader = CwtHeader(
         algorithm = CoseAlgorithm.MAC.HS256,
-        type = "application/example+cwt",
+        type = CoseContentType.MediaType("application/example+cwt"),
         cwtClaims = SensorClaims(subject = "sensor-42", issuedAt = issuedAt, expiration = issuedAt + 1.hours),
     )
     return CoseMacCreator(CoseAlgorithm.MAC.HS256, macKey).mac0(header = protectedHeader, payload = sensorReading)
@@ -55,7 +56,7 @@ val CoseMac0Example by matrixSuite(matrixConfig { execution = ExecutionMode.Sequ
         /* (1)! */ val algorithm = CoseAlgorithm.MAC.HS256
             val protectedHeader = CwtHeader(
                 algorithm = algorithm,
-                type = "application/example+cwt",
+                type = CoseContentType.MediaType("application/example+cwt"),
             /* (2)! */ cwtClaims = SensorClaims(subject = "sensor-42", issuedAt = issuedAt, expiration = issuedAt + 1.hours),
             )
             val reading = SensorReading(sensor = "sensor-42", celsius = 21)

@@ -80,7 +80,6 @@ inline fun <reified EncodedType: Any, reified AbstractType: WithSourceRepresenta
 /** A high-level decoding function using a Provider.
  * Delegates to ServiceLoader to perform decoding. [unknownCtor] receives the complete encoded value and its
  * lookup diagnostic to create a module-owned unknown leaf. This helper retains the exact encoded value on the result. */
-// with provider + unknown wants source type
 @Suppress("BOUNDS_NOT_ALLOWED_IF_BOUNDED_BY_TYPE_PARAMETER")
 inline fun <
     reified ProviderType: Any,
@@ -93,21 +92,6 @@ inline fun <
 ) : (EncodedType)->AbstractType where UnknownType : AbstractType, UnknownType : ServiceLoader.UnknownShim = decodeFrom {
     ServiceLoader.load<ProviderType>().getWithUnknown(it, unknownCtor, fn)
 }
-
-/** A high-level decoding function using a Provider.
- * Delegates to ServiceLoader to perform decoding. */
-// with provider + unknown does not want source type
-@Suppress("BOUNDS_NOT_ALLOWED_IF_BOUNDED_BY_TYPE_PARAMETER")
-inline fun <
-        reified ProviderType: Any,
-        reified EncodedType: Any,
-        reified AbstractType: WithSourceRepresentation,
-        UnknownType
-        > decodeWith(
-    crossinline fn: ProviderType.(EncodedType)->AbstractType?,
-    crossinline unknownCtor: (() -> UnsupportedCryptoException)->UnknownType = { x -> throw x() }
-) : (EncodedType)->AbstractType where UnknownType : AbstractType, UnknownType : ServiceLoader.UnknownShim =
-    decodeWith(fn, { _, x -> unknownCtor(x) })
 
 /** The low-level encoding function.
  * Uses the cached source representation if present and matching.

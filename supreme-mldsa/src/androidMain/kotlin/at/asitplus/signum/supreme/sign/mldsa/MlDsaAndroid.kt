@@ -50,7 +50,7 @@ internal object MlDsaAndroidKeyStoreOperations : AndroidKeyStoreOperationsProvid
     @SignumInternals
     override fun supportsStrongBox(algorithm: String): Boolean = false
 
-    override fun initKeyGenSpec(alias: String, config: AndroidSigningKeyConfiguration): Pair<String, KeyGenParameterSpec.Builder>? {
+    override suspend fun initKeyGenSpec(alias: String, config: AndroidSigningKeyConfiguration): Pair<String, KeyGenParameterSpec.Builder>? {
         val set = config.mlDsa.v?.parameterSet ?: return null
         if (!set.isSupportedByAndroidKeystore())
             throw UnsupportedCryptoException(
@@ -60,7 +60,7 @@ internal object MlDsaAndroidKeyStoreOperations : AndroidKeyStoreOperationsProvid
         return set.jcaName to KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
     }
 
-    override fun getAndroidKeystoreSigner(
+    override suspend fun getAndroidKeystoreSigner(
         jcaPrivateKey: PrivateKey,
         alias: String,
         keyInfo: KeyInfo,

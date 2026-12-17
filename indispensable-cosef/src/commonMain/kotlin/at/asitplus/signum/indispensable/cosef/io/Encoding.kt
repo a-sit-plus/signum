@@ -1,6 +1,5 @@
 package at.asitplus.signum.indispensable.cosef.io
 
-import at.asitplus.signum.SignumInternals
 import io.matthewnelson.encoding.base16.Base16
 import io.matthewnelson.encoding.base16.Base16ConfigBuilder
 import kotlinx.serialization.BinaryFormat
@@ -55,10 +54,9 @@ import kotlinx.serialization.encoding.Encoder
  * every kotlinx upgrade risks a breaking change that we must review by hand. A test pins the kotlinx members we
  * delegate, so an upgrade that adds one fails our build first.
  */
-val coseCompliantSerializer: BinaryFormat get() = @OptIn(SignumInternals::class) structuredCose
+val coseCompliantSerializer: BinaryFormat get() = structuredCose
 
 /** The implementation behind [coseCompliantSerializer]; [StructuredCose.cbor] is the plain [Cbor] it delegates to. */
-@OptIn(SignumInternals::class)
 internal val structuredCose: StructuredCose by lazy {
     StructuredCose(Cbor(from = Cbor.CoseCompliant) {
         ignoreUnknownKeys = true
@@ -188,7 +186,7 @@ class ByteStringWrapperSerializer<T>(private val dataSerializer: KSerializer<T>)
     override fun serialize(encoder: Encoder, value: ByteStringWrapper<T>) {
         val bytes = value.serialized.takeIf { it.isNotEmpty() }
             ?: when (encoder) {
-                is StructuredCoseEncoder -> @OptIn(SignumInternals::class)encoder.format
+                is StructuredCoseEncoder -> encoder.format
                 is CborEncoder -> encoder.cbor
                 else -> coseCompliantSerializer
             }.encodeToByteArray(dataSerializer, value.value)
@@ -198,7 +196,7 @@ class ByteStringWrapperSerializer<T>(private val dataSerializer: KSerializer<T>)
     override fun deserialize(decoder: Decoder): ByteStringWrapper<T> {
         val bytes = decoder.decodeSerializableValue(ByteArraySerializer())
         val format: BinaryFormat = when (decoder) {
-            is StructuredCoseDecoder -> @OptIn(SignumInternals::class)decoder.format
+            is StructuredCoseDecoder -> decoder.format
             is CborDecoder -> decoder.cbor
             else -> coseCompliantSerializer
         }

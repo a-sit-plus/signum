@@ -99,7 +99,7 @@ interface AndroidKeyStoreOperationsProvider {
      * created for [alias] before declining.
      */
     @OptIn(SignumInternals::class)
-    fun generateKeyPair(alias: String, config: AndroidSigningKeyConfiguration): KeyPair? {
+    suspend fun generateKeyPair(alias: String, config: AndroidSigningKeyConfiguration): KeyPair? {
         val (algorithm, builder) = initKeyGenSpec(alias, config) ?: return null
         val strongBoxSupported = supportsStrongBox(algorithm)
         val strongBoxPreference = config.hardware.v?.strongBox
@@ -167,7 +167,7 @@ interface AndroidKeyStoreOperationsProvider {
      * [generateKeyPair] and dummy this function out.
      * (This function is only used in [generateKeyPair]'s default implementation.)
      */
-    fun initKeyGenSpec(alias: String, config: AndroidSigningKeyConfiguration): Pair<String, KeyGenParameterSpec.Builder>?
+    suspend fun initKeyGenSpec(alias: String, config: AndroidSigningKeyConfiguration): Pair<String, KeyGenParameterSpec.Builder>?
 
     /**
      * Construct an [AndroidKeystoreSigner] for the given values.
@@ -178,7 +178,7 @@ interface AndroidKeyStoreOperationsProvider {
      * Independently of this provider, they also need to integrate with X.509 classes to ensure certificate/public key
      * parsing for their algorithm works, as the public key is retrieved from the key's key store certificate.
      */
-    fun getAndroidKeystoreSigner(jcaPrivateKey: PrivateKey, alias: String, keyInfo: KeyInfo,
+    suspend fun getAndroidKeystoreSigner(jcaPrivateKey: PrivateKey, alias: String, keyInfo: KeyInfo,
                                  config: AndroidSignerConfiguration, publicKey: PublicKey,
                                  attestation: AndroidKeystoreAttestation?): AndroidKeystoreSigner?
 }
@@ -208,7 +208,7 @@ private fun getAndroidKeystoreRSAParams(digest: Digest): RsaAlgorithm.Parameters
 /** Built-in [AndroidKeyStoreOperationsProvider]: handles EC keys on built-in curves and RSA keys. */
 object SupremeAndroidKeyStoreOperationsProvider : AndroidKeyStoreOperationsProvider {
     @SuppressLint("WrongConstant")
-    override fun initKeyGenSpec(
+    override suspend fun initKeyGenSpec(
         alias: String,
         config: AndroidSigningKeyConfiguration
     ): Pair<String, KeyGenParameterSpec.Builder>? {
@@ -259,7 +259,7 @@ object SupremeAndroidKeyStoreOperationsProvider : AndroidKeyStoreOperationsProvi
         RsaAlgorithm.Padding.PSS -> "RSA/PSS"
         RsaAlgorithm.Padding.PKCS1 -> "RSA"
     }
-    override fun getAndroidKeystoreSigner(
+    override suspend fun getAndroidKeystoreSigner(
         jcaPrivateKey: PrivateKey, alias: String, keyInfo: KeyInfo, config: AndroidSignerConfiguration,
         publicKey: PublicKey, attestation: AndroidKeystoreAttestation?
     ): AndroidKeystoreSigner? = when (publicKey) {

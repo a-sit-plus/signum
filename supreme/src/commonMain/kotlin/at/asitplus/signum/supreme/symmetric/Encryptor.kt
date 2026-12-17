@@ -45,8 +45,8 @@ internal sealed interface Encryptor<out E : SymmetricEncryptionAlgorithm<*, *>> 
 
 
     /**
-     * Encrypts [data] and returns a [at.asitplus.signum.indispensable.symmetric.Ciphertext] matching the algorithm type that was used to create this [Encryptor] object.
-     * E.g., an authenticated encryption algorithm causes this function to return a [at.asitplus.signum.indispensable.symmetric.Ciphertext.Authenticated].
+     * Encrypts [data] and returns a [SealedBox] matching the algorithm type that was used to create this [Encryptor]
+     * object. E.g., an authenticated encryption algorithm causes this function to return a [SealedBox.Authenticated].
      */
     suspend fun encrypt(data: ByteArray): SealedBox<E>
 

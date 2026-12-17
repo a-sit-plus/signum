@@ -42,14 +42,14 @@ import kotlinx.serialization.encodeToByteArray
     @Serializable
 /* (1)! */ data class ExampleHeader(
         @CborLabel(1) override val algorithm: CoseAlgorithm? = null,
-        @CborLabel(16) override val type: String? = null,
+        @CborLabel(16) override val type: CoseContentType? = null,
         @CborLabel(2) @Serializable(with = CriticalHeadersSerializer::class)
         override val crit: List<CoseIdentifier>? = null,
         @CborLabel(3) override val contentType: CoseContentType? = null,
     ) : CoseHeader
 
     private val header = ExampleHeader(
-        type = "application/example+cose",
+        type = CoseContentType.MediaType("application/example+cose"),
     /* (2)! */ crit = listOf(CoseIdentifier.Numeric(16)),
     /* (3)! */ contentType = CoseContentType.MediaType("application/cbor"),
     )

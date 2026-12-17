@@ -31,7 +31,7 @@ private val aliasCases = listOf(
 private const val FORGED_TYP_UNPROTECTED = "A1" + "63747970" + "66666F72676564"
 
 private suspend fun signedWithProtectedTyp() =
-    fakeRs256CoseSigner().sign1(TestCoseHeader(algorithm = CoseAlgorithm.Signature.RS256, type = "signed"), CONTENT)
+    fakeRs256CoseSigner().sign1(TestCoseHeader(algorithm = CoseAlgorithm.Signature.RS256, type = CoseContentType.MediaType("signed")), CONTENT)
 
 /** The signed message with an unprotected `{"typ": "forged"}` added: no signed byte changes. */
 private suspend fun forgedBytes(): ByteArray {

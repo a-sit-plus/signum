@@ -12,8 +12,8 @@ import kotlinx.serialization.encoding.Encoder
 
 /**
  * COSE key type (`kty`), see the [COSE Key Types registry](https://www.iana.org/assignments/cose/cose.xhtml#key-type)
- * and RFC 9053 Section 7. The known key types are compared by identity. A [CoseKey] keeps an integer `kty` that is
- * none of them as an [UNKNOWN] key type with its [value].
+ * and RFC 9053 Section 7. Key types with the same [value] are equal. A [CoseKey] keeps an integer `kty` that is none of
+ * the known ones as an [UNKNOWN] key type with its [value].
  */
 @Serializable(with = CoseKeyTypeSerializer::class)
 open class CoseKeyType private constructor(
@@ -22,15 +22,17 @@ open class CoseKeyType private constructor(
     /** The COSE `kty` value. */
     val value: Int,
 ) {
+    final override fun equals(other: Any?) = (other is CoseKeyType) && (value == other.value)
+    final override fun hashCode() = value
     override fun toString(): String = name
 
     /**
-     * A key type that is none of the known ones, with the integer `kty` [value] it was received with. Equal to another
-     * [UNKNOWN] with the same [value], and to nothing else.
+     * A key type that is none of the known ones, with the integer `kty` [value] it was received with.
+     *
+     * Match it with `==` or by its [value], not with `is UNKNOWN`: a later release may add a constant for the type,
+     * which equals the [UNKNOWN] with the same [value].
      */
     class UNKNOWN(value: Int) : CoseKeyType("UNKNOWN", value) {
-        override fun equals(other: Any?) = (other is UNKNOWN) && (value == other.value)
-        override fun hashCode() = value
         override fun toString() = "Unknown COSE key type (kty=$value)"
     }
 

@@ -6,6 +6,7 @@ import at.asitplus.awesn1.*
 import kotlinx.serialization.Serializable
 import at.asitplus.awesn1.crypto.pki.X509GeneralName
 import at.asitplus.signum.ServiceLoader
+import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.pki.GeneralName
@@ -15,6 +16,7 @@ import at.asitplus.signum.indispensable.pki.GeneralName
  * For other formats, define conversions with [SignumEncodingHelpers.decodeFrom] and [SignumEncodingHelpers.encodeTo].
  */
 interface OtherName : GeneralName, Identifiable {
+    @SignumInternals
     class Unknown internal constructor(
         source: X509GeneralName,
         lookupResult: () -> UnsupportedCryptoException,

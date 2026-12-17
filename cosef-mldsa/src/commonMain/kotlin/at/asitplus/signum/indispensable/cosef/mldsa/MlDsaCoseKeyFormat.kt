@@ -43,7 +43,7 @@ object MlDsaCoseKeyFormat : CosePublicKeyFormatProvider {
      * (FIPS 204 Section 4, Table 2)
      */
     override fun decodeFromCose(key: CoseKey): PublicKey? {
-        if (key.type !== CoseKeyType.AKP) return null
+        if (key.type != CoseKeyType.AKP) return null
         val algorithm = (key.algorithm as? CoseAlgorithm.Signature)?.algorithm as? MlDsaSignatureAlgorithm ?: return null
         val params = key.keyParams as? CoseKeyParams.AkpParams ?: throw IllegalArgumentException("An AKP key requires pub")
         return MlDsaPublicKey(algorithm.parameterSet, params.pub)

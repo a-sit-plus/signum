@@ -65,7 +65,7 @@ private object ExternalSha224Provider :
 
     private val algorithmMetadata = JsonPrimitive("external.ecdsa.sha224")
 
-    override fun getOperationsBundle(config: IosSigningKeyConfiguration): IosKeychainOperationsProvider.OperationsBundle? {
+    override suspend fun getOperationsBundle(config: IosSigningKeyConfiguration): IosKeychainOperationsProvider.OperationsBundle? {
         val options = config.sha224.v ?: return null
         return object : IosKeychainOperationsProvider.OperationsBundle {
             override fun CFDictionaryInitScope.initTopLevelDictionary() {
@@ -81,7 +81,7 @@ private object ExternalSha224Provider :
         }
     }
 
-    override fun makeIosSigner(
+    override suspend fun makeIosSigner(
         alias: String, publicKey: PublicKey, metadata: IosKeyMetadata, config: IosSignerConfiguration,
     ): IosSigner? {
         if (metadata.algSpecific != algorithmMetadata || publicKey !is EcdsaPublicKey) return null
@@ -160,9 +160,9 @@ private class ExternalOpaqueSigner(
 private object ExternalOpaqueProvider : IosKeychainOperationsProvider {
     var lastAccessControl: SecAccessControlRef? = null
 
-    override fun getOperationsBundle(config: IosSigningKeyConfiguration) = null
+    override suspend fun getOperationsBundle(config: IosSigningKeyConfiguration) = null
 
-    override fun generateOpaqueKey(
+    override suspend fun generateOpaqueKey(
         alias: String, config: IosSigningKeyConfiguration, accessControl: SecAccessControlRef,
     ): IosOpaqueKey? {
         config.opaqueP256.v ?: return null
@@ -185,7 +185,7 @@ private object ExternalOpaqueProvider : IosKeychainOperationsProvider {
         }
     }
 
-    override fun makeIosSigner(
+    override suspend fun makeIosSigner(
         alias: String, publicKey: PublicKey, metadata: IosKeyMetadata, config: IosSignerConfiguration,
     ): IosSigner? {
         if (metadata.algSpecific != opaqueAlgorithmMetadata || publicKey !is EcdsaPublicKey) return null

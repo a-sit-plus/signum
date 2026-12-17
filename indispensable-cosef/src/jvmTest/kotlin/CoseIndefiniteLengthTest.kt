@@ -1,8 +1,6 @@
-@file:OptIn(SignumInternals::class)
-
-import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
+import at.asitplus.signum.indispensable.cosef.CoseContentType
 import at.asitplus.signum.indispensable.cosef.typed
 import at.asitplus.signum.indispensable.cosef.CoseMac0
 import at.asitplus.signum.indispensable.cosef.CoseSign
@@ -111,7 +109,7 @@ val CoseIndefiniteLengthTest by matrixSuite {
         "decodes its header" {
             cose.header shouldBe TestCoseHeader(
                 algorithm = CoseAlgorithm.Signature.ES256,
-                type = "application/test",
+                type = CoseContentType.MediaType("application/test"),
                 keyId = "key-11".encodeToByteArray(),
             )
         }
@@ -288,7 +286,7 @@ val CoseIndefiniteLengthTest by matrixSuite {
 
         "decodes its body and signer headers" {
             listOf(cose.header, cose.signerHeaders) shouldBe listOf(
-                TestCoseHeader(type = "application/test"),
+                TestCoseHeader(type = CoseContentType.MediaType("application/test")),
                 listOf(TestCoseHeader(algorithm = CoseAlgorithm.Signature.ES256, keyId = "key-11".encodeToByteArray())),
             )
         }

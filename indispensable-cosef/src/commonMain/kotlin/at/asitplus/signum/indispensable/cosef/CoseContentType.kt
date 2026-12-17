@@ -11,9 +11,10 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 /**
- * Value of the `content type` header parameter, a text string or an unsigned integer (`tstr / uint`).
+ * Value of the `content type` and `typ` header parameters, a text string or an unsigned integer (`tstr / uint`).
  *
- * See [RFC 9052, Section 3.1](https://www.rfc-editor.org/rfc/rfc9052.html#section-3.1).
+ * See [RFC 9052, Section 3.1](https://www.rfc-editor.org/rfc/rfc9052.html#section-3.1) and
+ * [RFC 9596, Section 2](https://www.rfc-editor.org/rfc/rfc9596.html#section-2).
  */
 @Serializable(with = CoseContentTypeSerializer::class)
 sealed interface CoseContentType {

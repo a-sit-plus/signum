@@ -102,6 +102,8 @@ and writes it back after every change, and an in-memory one, whose keys live exa
 
 A pre-loaded `KeyStore` covers even custom `KeyStore` implementations that depend on a specific JCA provider. If you
 need more control than that, `customAccessor { accessor = … }` takes your own implementation of `JKSAccessor`.
+With `readOnly = true` in the `file { … }` block, the provider never writes to the file, and creating or deleting a key
+throws.
 Without any options, `JKSProvider()` is in-memory, just like `JKSProvider.Ephemeral()`.
 
 An alias becomes visible only once key creation and signer resolution have succeeded. If creation fails or is cancelled
@@ -154,6 +156,7 @@ Here is key generation on each platform:
     3. The digests the key may be used with. For EC keys, they are optional and default to the curve's native digest.
        A Java key store keeps no such metadata, so `JKSProvider` records them in the key's self-signed certificate,
        and every signer for the key picks its digest from them. With a single digest, as here, it needs no telling.
+       The `paddings` of an RSA key work the same way.
     4. The password protecting the private key inside the keystore. You need it again to load the key (see [Key Loading](#key-loading)).
     5. The validity of the self-signed certificate created along with the key. It defaults to 100 years, which should see you through.
     6. `rsa { … }` selects an RSA key instead: `bits` is the modulus size, `digests` and `paddings` are what the key may be used with.
@@ -725,7 +728,7 @@ Decryption mirrors it:
 On the JVM and Android, a configuration block selects a JCA provider, for example
 `alg.decryptorFor(key) { provider = "BC" }`. Encryptors take the same block.
 
-`encrypt` and `decrypt` are suspending functions that return byte arrays and throw on failure.
+`encryptorFor`, `decryptorFor`, `encrypt` and `decrypt` are suspending functions. `encrypt` and `decrypt` return byte arrays, and all four throw on failure.
 Textbook RSA (no padding, `RSAPadding.NONE`) and the vulnerable PKCS#1 v1.5 padding are available too, both behind the
 `HazardousMaterials` opt-in. Use PKCS#1 v1.5 only to decrypt what legacy systems produced, and textbook RSA only as a
 low-level primitive for experiments, never in production.

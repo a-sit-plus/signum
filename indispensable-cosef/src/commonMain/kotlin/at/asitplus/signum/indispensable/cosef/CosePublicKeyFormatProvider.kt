@@ -68,8 +68,8 @@ object IndispensableCoseKeyFormats : CosePublicKeyFormatProvider {
     }
 
     override fun decodeFromCose(key: CoseKey): PublicKey? = when (val params = key.keyParams) {
-        // An EC2 key on an unknown curve is declined, so that a newer provider can still decode it.
-        is CoseKeyParams.EcKeyParams<*> -> if (params.curve is CoseEllipticCurve.UNKNOWN) null else params.toPublicKey()
+        // Throws for an EC2 key on an unknown curve, so that another provider can still decode it.
+        is CoseKeyParams.EcKeyParams<*> -> params.toPublicKey()
         is CoseKeyParams.RsaParams -> params.toPublicKey()
 
         else -> null

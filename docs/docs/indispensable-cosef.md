@@ -183,7 +183,7 @@ member. Picking a key by `kid` is up to you. Encode and decode it with `coseComp
 
 1. `previousKey` and `currentKey` are public keys. Each goes in with its own `kid`, so that a recipient can tell them apart.
 2. A received set decodes every key as a `CoseKey` does, and fails as a whole if one of them is malformed.
-3. Skip keys of a type we do not know (their `type` is `null`), then pick by `kid`. COSE key IDs are byte strings, so compare them with `contentEquals`.
+3. Pick by `kid`. COSE key IDs are byte strings, so compare them with `contentEquals`. A key of a type we do not know stays in the set, and its `toPublicKey()` throws.
 
 !!! warning "A published key set is public"
     A key set you publish must only contain **public** keys. Symmetric COSE_Keys carry the secret key itself.
@@ -474,6 +474,7 @@ compares a supplied key ID with its own, if one is configured.
 
 Header parameters are properties of your header models. Content types, critical labels and certificate hashes have
 types of their own, `CoseContentType`, `CoseIdentifier` and `CoseCertificateHash`, which bring their serializers along.
+`typ` is a `CoseContentType`, too: both it and the content type are either a media type or a CoAP content format.
 A few parameters deserve a closer look.
 
 ### x5chain

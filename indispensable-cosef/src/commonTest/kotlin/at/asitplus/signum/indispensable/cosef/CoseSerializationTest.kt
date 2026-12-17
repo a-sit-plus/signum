@@ -120,7 +120,7 @@ private val messages3x = listOf(
     Message3x(
         "COSE_Sign1 with a protected header in foreign order", Structure.SIGN1,
         wire = "8448${REORDERED_RS256_HEX}A054${CONTENT_HEX}43626172",
-        header = RS256_HEADER.copy(type = "t"), payloadSerializer = ByteArraySerializer(), payload = CONTENT,
+        header = RS256_HEADER.copy(type = CoseContentType.MediaType("t")), payloadSerializer = ByteArraySerializer(), payload = CONTENT,
         plainPayload = CONTENT_HEX,
         toBeAuthenticated = "846A5369676E61747572653148${REORDERED_RS256_HEX}4054$CONTENT_HEX",
     ),
@@ -164,7 +164,7 @@ private val messages3x = listOf(
     Message3x(
         "COSE_Mac0 with a protected header in foreign order", Structure.MAC0,
         wire = "8446${REORDERED_HS256_HEX}A054${CONTENT_HEX}40",
-        header = HS256_HEADER.copy(type = "t"), payloadSerializer = ByteArraySerializer(), payload = CONTENT,
+        header = HS256_HEADER.copy(type = CoseContentType.MediaType("t")), payloadSerializer = ByteArraySerializer(), payload = CONTENT,
         plainPayload = CONTENT_HEX,
         toBeAuthenticated = "84644D41433046${REORDERED_HS256_HEX}4054$CONTENT_HEX",
     ),

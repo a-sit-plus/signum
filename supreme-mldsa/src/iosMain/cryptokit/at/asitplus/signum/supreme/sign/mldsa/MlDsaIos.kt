@@ -303,10 +303,10 @@ class IosMlDsaSigner internal constructor(
 }
 
 internal object MlDsaIosOperations : IosKeychainOperationsProvider {
-    override fun getOperationsBundle(config: IosSigningKeyConfiguration): IosKeychainOperationsProvider.OperationsBundle? = null
+    override suspend fun getOperationsBundle(config: IosSigningKeyConfiguration): IosKeychainOperationsProvider.OperationsBundle? = null
 
     @SignumInternals
-    override fun generateOpaqueKey(alias: String, config: IosSigningKeyConfiguration, accessControl: SecAccessControlRef): IosOpaqueKey? {
+    override suspend fun generateOpaqueKey(alias: String, config: IosSigningKeyConfiguration, accessControl: SecAccessControlRef): IosOpaqueKey? {
         val set = config.mlDsa.v?.parameterSet ?: return null
         val hardware = config.hardware.v
         val protectionRequested = hardware.protection.v != null
@@ -340,7 +340,7 @@ internal object MlDsaIosOperations : IosKeychainOperationsProvider {
         )
     }
 
-    override fun makeIosSigner(alias: String, publicKey: PublicKey, metadata: IosKeyMetadata, config: IosSignerConfiguration): IosSigner? {
+    override suspend fun makeIosSigner(alias: String, publicKey: PublicKey, metadata: IosKeyMetadata, config: IosSignerConfiguration): IosSigner? {
         if (publicKey !is MlDsaPublicKey) return null
         val stored = MlDsaIosKeyMetadata.from(metadata.algSpecific) ?: return null
         require(stored.parameterSet == publicKey.parameterSet) { "Stored ML-DSA metadata does not match the key of $alias" }

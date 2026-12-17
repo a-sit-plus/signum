@@ -1,6 +1,5 @@
 package at.asitplus.signum.supreme.symmetric
 
-import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.signum.HazardousMaterials
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.misc.bit
@@ -18,7 +17,6 @@ private object ExternalSymmetricAlgorithm :
     override val authenticationTagSize = 128.bit
     override val keySize = 128.bit
     override val name = "External test algorithm"
-    override val oid = ObjectIdentifier("1.3.6.1.4.1.55555.2")
     override fun toString() = name
 }
 

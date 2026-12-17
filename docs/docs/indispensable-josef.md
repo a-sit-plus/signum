@@ -101,8 +101,9 @@ brings it back. EC keys on P-256, P-384 and P-521 and RSA keys are built in, ML-
 ([Keys as JWK and COSE_Key](extensibility.md#keys-as-jwk-and-cose_key)). OKP keys (Ed25519, Ed448 and the like,
 [RFC 8037](https://www.rfc-editor.org/rfc/rfc8037)) are such a key type: `JsonWebKey` reads and writes them as
 `JwkType.OKP`, with their `crv` as a `JwkCurve.UNKNOWN`, but _Signum_ has no EdDSA, so only a provider turns them
-into public keys ([Verify Ed448 JWTs with Bouncy Castle](examples.md#verify-ed448-jwts-with-bouncy-castle)). Keys on external curves have no JWK form:
-`crv` only knows the three built-in curves. Symmetric `oct` keys have [a conversion of their own](#symmetric-keys).
+into public keys ([Verify Ed448 JWTs with Bouncy Castle](examples.md#verify-ed448-jwts-with-bouncy-castle)). EC keys on
+any other curve need a provider, too, and their `crv` is a `JwkCurve.UNKNOWN` as well. Symmetric `oct` keys have
+[a conversion of their own](#symmetric-keys).
 
 A JWK's `curve` is the `crv` wire value, a `JwkCurve` (`P256`, `P384`, `P521`, or an `UNKNOWN` that keeps the name),
 not the curve itself. `toEcCurve()` gives you the `ECCurve`. **Compare `curve` with `JwkCurve.P256`, never with

@@ -220,6 +220,25 @@ val CoseHeaderSerializationTest by matrixSuite {
         }
     }
 
+    "COSE header with typ (label 16)" - {
+        data(
+            listOf(
+                "a content format" to (CoseContentType.ContentFormat(60) to "183c"),
+                "a media type" to (CoseContentType.MediaType("application/statuslist+cwt") to
+                        "781a" + "application/statuslist+cwt".encodeToByteArray().toHexString()),
+            ),
+            nameFn = { "that is ${it.first}" },
+        ) - { (_, case) ->
+            val (type, encodedType) = case
+            val encoded = "a110$encodedType"
+            "encodes it" { coseCompliantSerializer.encodeToHexString(TestCoseHeader(type = type)) shouldBe encoded }
+            "decodes it" { coseCompliantSerializer.decodeFromHexString<TestCoseHeader>(encoded).type shouldBe type }
+        }
+        "that is a negative integer fails to decode with a SerializationException" {
+            shouldThrow<SerializationException> { coseCompliantSerializer.decodeFromHexString<TestCoseHeader>("a11020") }
+        }
+    }
+
     "COSE header with x5t of all hash algorithms" {
         CoseAlgorithm.Hash.entries.forEach { algorithm ->
             (algorithm.digest as WellKnownDigest).toCoseAlgorithm() shouldBe algorithm

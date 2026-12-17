@@ -6,7 +6,6 @@ import at.asitplus.io.multibaseEncode
 import at.asitplus.io.multibaseDecode
 import at.asitplus.io.MultiBase
 import at.asitplus.signum.HazardousMaterials
-import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
@@ -286,9 +285,6 @@ val CoseKeyParityTest by matrixSuite {
         "UNKNOWN is not part of the entries" {
             CoseKeyOperation.entries.none { it is CoseKeyOperation.UNKNOWN } shouldBe true
         }
-        "UNKNOWN differs from the known operation with the same identifier" {
-            CoseKeyOperation.UNKNOWN(CoseIdentifier.Numeric(1)) shouldNotBe CoseKeyOperation.SIGN
-        }
         "known operations have an integer identifier" {
             CoseKeyOperation.SIGN.identifier shouldBe CoseIdentifier.Numeric(1)
         }
@@ -414,7 +410,7 @@ val CoseKeyParityTest by matrixSuite {
     "plain kotlinx Cbor" - {
         "refuses to decode, naming coseCompliantSerializer" {
             shouldThrow<SerializationException> {
-                @OptIn(SignumInternals::class) structuredCose.cbor.decodeFromByteArray(CoseKey.serializer(), bytes(EC2_KEY))
+                structuredCose.cbor.decodeFromByteArray(CoseKey.serializer(), bytes(EC2_KEY))
             }.message shouldContain "coseCompliantSerializer"
         }
         data(

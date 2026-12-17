@@ -262,7 +262,7 @@ in `at.asitplus.signum.indispensable.sign`. Here are the most common renames sid
     | `Signer.makeVerifier` / `makePlatformVerifier` | Suspending `makeVerifier` with `VerifierConfiguration`. `makePlatformVerifier` was removed | Breaks. Update the import of `makeVerifier`, remove `getOrThrow()` and call it from a coroutine |
     | `SignatureResult` with `Success`, `Failure` and `Error` in `…supreme` | `SignatureResult` with `Success` and `Failure` in `…indispensable.sign`. Unexpected failures throw | Breaks. Update the import: the deprecated alias `…supreme.SignatureResult` does not reach `Success` and `Failure`. Branches on `Error` break |
     | `SignatureResult` helpers `signature`, `signatureOrNull`, `isSuccess`, `asKmmResult()`, `map`, `modify` and `FromException` in `…supreme` | `signature` and `map` in `…indispensable.sign`. The others were removed: use `catching { result.signature }`, or `is SignatureResult.Success` | Breaks. Update the import |
-    | `UserInitiatedCancellationReason` and `UnlockFailed` in `…supreme` | `UserInitiatedCancellation` and `UnlockFailed` in `…indispensable.sign` | `UserInitiatedCancellationReason` breaks. `UnlockFailed` in `…supreme` is a deprecated alias |
+    | `UserInitiatedCancellationReason` and `UnlockFailed` in `…supreme` | `UserInitiatedCancellation` and `UnlockFailed` in `…indispensable.sign` | Deprecated aliases in `…supreme`. `UserInitiatedCancellationReason` was renamed as well |
     | `InvalidSignature` in `…supreme.sign` | `InvalidSignature` in `…indispensable.sign` | Deprecated alias |
     | `SignatureInput` / `SignatureInputFormat` in `…supreme.sign` | Same names in `…indispensable.sign`. `SignatureInput.convertTo` suspends and returns `SignatureInput` directly | Breaks. Update the import |
     | `Signer.sign(TbsCertificate)` / `Signer.sign(TbsCertificationRequest)` in `…supreme` | Functions of the same name in `…indispensable.sign`, returning `Certificate` / `CertificationRequest` | Breaks. Update the import |
@@ -631,7 +631,7 @@ and `Signer.trySetupUninterruptedSigning` already were.
 * `SignatureVerifier.verify` and `SignatureInput.convertTo`.
 * `Digest.digest` and `MessageAuthenticationCode.mac`.
 * `KeyAgreementPrivateValue.ECDH.Ephemeral`.
-* Asymmetric `Encryptor.encrypt` (`Decryptor.decrypt` already was).
+* `encryptorFor` and `decryptorFor` for asymmetric encryption, and `Encryptor.encrypt` (`Decryptor.decrypt` already was).
 * The HPKE KDF, KEM, AEAD, context, setup, seal, open and export operations. Key serialization stays synchronous. Custom HPKE implementations must also add `suspend` to the affected methods.
 
 ## Algorithms, Curves and Known Values
@@ -719,9 +719,10 @@ So _Signum_ does not pretend there is a list. You decode what you receive and lo
 ## Encryption, MACs, Digests and Key Derivation
 
 Apart from losing `KmmResult`, these operations barely changed, so the examples below mostly show the same code with
-less noise. Two things need attention. `SymmetricEncryptionAlgorithm<A, I>` takes two type parameters now,
+less noise. Three things need attention. `SymmetricEncryptionAlgorithm<A, I>` takes two type parameters now,
 `SymmetricKey<E>` and `SealedBox<E>` take the algorithm type, and `KeyType` is gone, so update explicit generic
-signatures and star projections. And `secretKey` is a `@SecretExposure` extension property now (import
+signatures and star projections. `Ciphertext` is internal now; a `SealedBox` has everything it offered. `SymmetricEncryptionAlgorithm` itself has no `oid` anymore: read it from a built-in
+algorithm such as `SymmetricEncryptionAlgorithm.AES_256.GCM`, or cast to `Identifiable`. And `secretKey` is a `@SecretExposure` extension property now (import
 `at.asitplus.signum.indispensable.symmetric.secretKey`) that returns the bytes directly and throws if the key does not
 expose raw material. HPKE and asymmetric encryption are now `suspend`.
 
@@ -1527,13 +1528,13 @@ decoding.
     | `CoseSigned.serialize(…)` and `CoseSigned.deserialize(…)` | `encodeToByteArray()`, and `CoseSign1<H, P>(bytes)` or `CoseSign1.Raw(bytes).typed<H, P>()` to decode. A decoded message re-encodes to an equal message, its authenticated bytes unchanged; `encodeToByteArray(tagged = true)` adds the outer COSE tag. `typed` is an extension function, as in _Indispensable Josef_: import `at.asitplus.signum.indispensable.cosef.typed`. A message whose type you do not know decodes as a `CoseRaw`, by its outer tag. |
     | Decoding a message failed with whatever exception the failing step threw, wrapped in a `KmmResult`. | Every decoding failure throws a `SerializationException`, with the original exception as its cause, including those of your own header and payload serializers. An `UnsupportedCryptoException` passes unchanged. A `COSE_Sign` without signatures is rejected. |
     | `CoseSignedSerializer(payloadSerializer)` and `CoseMacSerializer(payloadSerializer)` embedded COSE messages in your own `@Serializable` classes. | `CoseTypedSerializerTemplate(headerSerializer, payloadSerializer)` creates the serializers with `coseSign1Serializer()`, `coseMac0Serializer()` and `coseSignSerializer(…)`. `CoseSign1.Raw`, `CoseMac0.Raw` and `CoseSign.Raw` are `@Serializable` themselves. Embedded messages keep their unprotected header byte-exact through `coseCompliantSerializer`; see [Raw and Typed Views](indispensable-cosef.md#raw-and-typed-views). |
-    | `coseCompliantSerializer` was a `Cbor`. | It is a `BinaryFormat` that keeps embedded `CborRaw` values byte-exact. Behind it sits our own format, `StructuredCose`, which is marked `@SignumInternals` and not part of the public API, so that we can switch to the structured CBOR of kotlinx.serialization once a release ships it. **Compiles** wherever you use it as a `BinaryFormat`: `encodeToByteArray`, `decodeFromByteArray`, the hex variants, and the reified extensions of kotlinx.serialization. **Breaks** where you need a `Cbor`, such as `Cbor(from = coseCompliantSerializer)`, `.configuration` or a `Cbor` parameter: configure a `Cbor` of your own for types without `CborRaw`, for instance from `Cbor.CoseCompliant` with `ignoreUnknownKeys` and `alwaysUseByteString`, as `coseCompliantSerializer` does. COSE messages, `CborRaw` values and the decoding of `CoseKey` and `CoseKeySet` **break at runtime** under any plain `Cbor`: they throw a `SerializationException` naming `coseCompliantSerializer`. In 3.x, any `Cbor` worked. Malformed input fails with a different message text than before (same `SerializationException`). |
+    | `coseCompliantSerializer` was a `Cbor`. | It is a `BinaryFormat` that keeps embedded `CborRaw` values byte-exact. Behind it sits our own format, `StructuredCose`, which is internal, so that we can switch to the structured CBOR of kotlinx.serialization once a release ships it. **Compiles** wherever you use it as a `BinaryFormat`: `encodeToByteArray`, `decodeFromByteArray`, the hex variants, and the reified extensions of kotlinx.serialization. **Breaks** where you need a `Cbor`, such as `Cbor(from = coseCompliantSerializer)`, `.configuration` or a `Cbor` parameter: configure a `Cbor` of your own for types without `CborRaw`, for instance from `Cbor.CoseCompliant` with `ignoreUnknownKeys` and `alwaysUseByteString`, as `coseCompliantSerializer` does. COSE messages, `CborRaw` values and the decoding of `CoseKey` and `CoseKeySet` **break at runtime** under any plain `Cbor`: they throw a `SerializationException` naming `coseCompliantSerializer`. In 3.x, any `Cbor` worked. Malformed input fails with a different message text than before (same `SerializationException`). |
     | `prepareCoseSignatureInput()` and `prepareCoseMacInput()` | `signatureInput()` and `macInput()`, built from the received protected-header bytes. |
     | `CoseBytes.protectedHeader` was the parsed header, re-encoded for the signature input. | `raw.plainProtectedHeader` holds the protected header bytes as received. `header` is the parsed model of both buckets, and `unprotectedLabels` names the parameters that came unprotected. |
     | `CoseHeader.criticalHeaders` was a `String?`. | **Breaks.** Renamed to `crit`, after `JwsHeader`, without an alias. It is a `List<CoseIdentifier>?`, serialized with `CriticalHeadersSerializer`. RFC 9052 requires it to be non-empty, and signing requires you to process every critical parameter. |
     | `CoseHeader.kid` | Renamed to `keyId`, after `JwsHeader`. Reading `header.kid` **compiles** through a **deprecated alias**, an extension property. A header model overrides `keyId`, the only key ID signing reads. |
     | `CoseHeader` had no label constants. | `CoseHeader.Labels` holds the labels of the header parameters `CoseHeader` defines, such as `CoseHeader.Labels.KEY_ID`. |
-    | `CoseHeader.contentType` was a `String?`. | `contentType` is a `CoseContentType?`: either a `MediaType` or a CoAP `ContentFormat`. |
+    | `CoseHeader.contentType` and `CoseHeader.type` were `String?`s. | **Breaks.** Each is a `CoseContentType?`: either a `MediaType` or a CoAP `ContentFormat`. |
     | `CoseHeader.certificateChain` was handled by `CoseHeaderSerializer`. | Annotate the property with `X5ChainSerializer`. |
     | `deserialize(…)` of `CoseHeader`, `CoseInput`, `CoseBytes`, `CoseKey` and `CborWebToken` returned a `KmmResult`. | Decoding returns the value and throws on failure. The `serialize()` and `deserialize()` functions of `CoseKey`, already deprecated in 3.x, remain deprecated: use `coseCompliantSerializer`. |
     | `CborWebToken`, with its `serialize()` and `deserialize()`, already deprecated in 3.x. `CborWebToken.audience` was a `String?`. | **Breaks.** Removed. Implement `CwtClaims` in your own claims class; `CwtClaimKeys` has the keys of the registered claims. `CwtClaims.audience` is a `List<String>?`: annotate it with `at.asitplus.signum.indispensable.cosef.CwtAudienceSerializer`, which reads both RFC 8392 forms of `aud`. See [CWT Claims](#cwt-claims). |
@@ -1655,7 +1656,7 @@ typed views have structural equality.
 
     1. `CoseHeader` is an interface: the header model is yours, with a label for every parameter it declares. Where a parameter goes is chosen when signing.
     2. `crit`, named after `JwsHeader` like `keyId`, is a non-empty list of `CoseIdentifier`s. Label 16 is `typ`.
-    3. `contentType` is a `CoseContentType`.
+    3. `type` and `contentType` are `CoseContentType`s.
 
 !!! tip "New in Signum 4"
     `CoseHeader` gained the `x5t` (`certificateHash`), `x5u` (`certificateUrl`) and `CWT Claims` (`cwtClaims`) header parameters. See [Headers](indispensable-cosef.md#headers).
@@ -1748,8 +1749,9 @@ meets four changes, and the compiler points out every one of them:
 
 * **`operations` is a `Set<CoseKeyOperation>?`**, no longer an `Array`, so duplicate operations merge. Code that
   passes an array or calls `contentEquals` **breaks**. Code that only iterates, maps or calls `contains` compiles.
-* **`type` is a `CoseKeyType?`.** It is `null` for a key type we do not know, and such a key has no `keyParams`.
-  Code that uses `type` as non-null **breaks**: treat `null` as a key you cannot use.
+* **`type` is a `CoseKeyType?`.** It is a `CoseKeyType.UNKNOWN` for an integer key type we do not know, `null` for a
+  missing or text one, and such a key has no `keyParams`. Code that uses `type` as non-null **breaks**: treat `null`
+  as a key you cannot use.
 * **`d` is gone** from `CoseKeyParams.EcKeyParams`, `EcYByteArrayParams`, `EcYBoolParams` and `RsaParams`, without a
   replacement, and decoding drops private key parameters. Keep private keys out of COSE_Keys. If you put an RSA
   private key into one, nobody else could read it anyway: 3.x wrote `d` under label -4, where
@@ -1927,6 +1929,12 @@ encodings of EC keys no longer decode, and dedicated MAC keys must be at least 1
       SHA-256 by default, whatever the curve. A configured digest that the key does not record fails, and a key that
       records several digests needs one configured. Keys created by Supreme 0.x carry no such extension, so their
       signers keep SHA-256 as the default and accept any digest.
+    * **New JKS RSA keys bind their signers to their paddings.** The same goes for the `paddings` of a new RSA key.
+      Without a configured `padding`, a signer uses the only recorded one. Supreme 0.x signed with RSA-PSS by default,
+      even if the key was created for PKCS#1 only. Keys created by Supreme 0.x keep that default and accept either
+      padding.
+    * **Read-only key store files stay as they are.** With `readOnly = true`, Supreme 0.x still wrote new and deleted
+      keys back to the file. Creating or deleting a key now throws an `UnsupportedOperationException`.
     * **StrongBox `PREFERRED` is stricter.** On Android, `PREFERRED` (the default inside `hardware { }`) only puts keys
       into StrongBox that every StrongBox supports: EC keys on P-256 with SHA-256 or no digest, and 2048-bit RSA keys
       with public exponent 65537 and SHA-256. Other keys, including RSA keys with the default configuration, go to the

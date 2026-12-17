@@ -19,10 +19,10 @@ sealed interface SealedBox<out E: SymmetricEncryptionAlgorithm<*, *>> {
 
     typealias WithNonce<A> = SealedBox<SymmetricEncryptionAlgorithm.RequiringNonce<A>>
     companion object {
-        fun< E: SymmetricEncryptionAlgorithm.WithoutNonce<*>> WithoutNonce(
+        internal fun <E: SymmetricEncryptionAlgorithm.WithoutNonce<*>> WithoutNonce(
             ciphertext: Ciphertext<E>
         ): SealedBox<E> = SealedBoxFromCiphertextWithoutNonce(ciphertext)
-        fun <E: SymmetricEncryptionAlgorithm.RequiringNonce<*>> WithNonce(
+        internal fun <E: SymmetricEncryptionAlgorithm.RequiringNonce<*>> WithNonce(
             nonce: ByteArray,
             ciphertext: Ciphertext<E>
         ): SealedBox<E> = SealedBoxFromCiphertextWithNonce(nonce, ciphertext)
@@ -103,7 +103,7 @@ private class SealedBoxFromCiphertextWithNonce<E: SymmetricEncryptionAlgorithm<*
 /**
  * A generic ciphertext object, referencing the algorithm it was created by.
  */
-sealed interface Ciphertext<out E : SymmetricEncryptionAlgorithm<*, *>> {
+internal sealed interface Ciphertext<out E : SymmetricEncryptionAlgorithm<*, *>> {
     val algorithm: E
     val encryptedData: ByteArray
 

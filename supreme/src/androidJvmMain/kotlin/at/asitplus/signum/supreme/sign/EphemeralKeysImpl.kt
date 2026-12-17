@@ -13,6 +13,7 @@ import at.asitplus.signum.dsl.jvm
 import at.asitplus.signum.dsl.rsa
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.SecretExposure
+import at.asitplus.signum.indispensable.digest.WellKnownDigest
 import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
 import at.asitplus.signum.indispensable.sign.SignatureInput
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
@@ -32,6 +33,7 @@ import at.asitplus.signum.indispensable.sign.SignatureResult
 import at.asitplus.signum.indispensable.sign.Signer
 import java.security.KeyPairGenerator
 import java.security.PrivateKey as JCAPrivateKey
+import java.security.Signature as JCASignature
 import java.security.interfaces.ECPrivateKey
 import java.security.interfaces.RSAPrivateKey
 import java.security.spec.ECGenParameterSpec
@@ -43,19 +45,30 @@ abstract class SupremeEphemeralJvmSigner (internal val privateKey: JCAPrivateKey
     override val mayRequireUserUnlock = false
     override suspend fun sign(data: SignatureInput) = SignatureResult.make {
         val input = data.checkedForDigestlessEcdsa(signatureAlgorithm, publicKey)
-        val preHashed = (input.format != null)
-        if (preHashed) {
+        if (input.format != null) {
             require (input.format == signatureAlgorithm.preHashedSignatureFormat)
             { "Pre-hashed data (format ${input.format}) unsupported for algorithm $signatureAlgorithm" }
         }
-        (if (preHashed)
-            signatureAlgorithm.getJCASignatureInstancePreHashed(provider = provider)
-        else
-            signatureAlgorithm.getJCASignatureInstance(provider = provider))
-        .run {
+        val (jcaSignature, toSign) = jcaSigningInput(input)
+        jcaSignature.run {
             initSign(privateKey)
-            input.data.forEach { update(it) }
+            toSign.data.forEach { update(it) }
             sign().let(::parseFromJca)
+        }
+    }
+
+    /**
+     * The JCA instance that signs [input], and what to pass to it. The JCA combines ECDSA with its own digests only, so
+     * ECDSA over any other digest hashes [input] through the digest providers and signs the result.
+     */
+    private suspend fun jcaSigningInput(input: SignatureInput): Pair<JCASignature, SignatureInput> {
+        if (input.format != null) return signatureAlgorithm.getJCASignatureInstancePreHashed(provider) to input
+        return try {
+            signatureAlgorithm.getJCASignatureInstance(provider) to input
+        } catch (x: UnsupportedCryptoException) {
+            val digest = (signatureAlgorithm as? EcdsaAlgorithm)?.digest
+            if (digest == null || digest is WellKnownDigest) throw x
+            signatureAlgorithm.getJCASignatureInstancePreHashed(provider) to input.convertTo(digest)
         }
     }
 
@@ -127,7 +140,10 @@ object SupremeJVMInMemoryKeysProvider : InMemoryKeysProvider {
                         publicKey = pair.public.toPublicKey() as EcdsaPublicKey,
                         signatureAlgorithm = EcdsaAlgorithm(alg.digest, alg.curve))
                 }
-            is EphemeralRsaConfiguration ->
+            is EphemeralRsaConfiguration -> {
+                val algorithm = RsaAlgorithm(alg.padding, alg.digest)
+                // fail before generating a key that cannot sign
+                if (alg.digest !is WellKnownDigest) { val _ = algorithm.getJCASignatureInstance(config.jvm.v.provider) }
                 getKPGInstance("RSA", config.jvm.v.provider).run {
                     initialize(RSAKeyGenParameterSpec(alg.bits, RSAKeyGenParameterSpec.F4))
                     generateKeyPair()
@@ -135,8 +151,9 @@ object SupremeJVMInMemoryKeysProvider : InMemoryKeysProvider {
                     SupremeEphemeralJvmSigner.RSA(
                         privateKey = pair.private, provider = config.jvm.v.provider,
                         publicKey = pair.public.toPublicKey() as RsaPublicKey,
-                        signatureAlgorithm = RsaAlgorithm(alg.padding, alg.digest))
+                        signatureAlgorithm = algorithm)
                 }
+            }
             else -> null
         }
 

@@ -28,7 +28,7 @@ class CoseHeaderWrapped<out H : CoseHeader> private constructor(
     /** Labels of the parameters in the unprotected bucket, including those [header] does not model. */
     val unprotectedLabels: Set<CoseIdentifier>,
     /** Labels of the parameters in the protected bucket, including those [header] does not model. */
-    val protectedLabels: Set<CoseIdentifier>,
+    internal val protectedLabels: Set<CoseIdentifier>,
     private val wireCriticalLabels: List<CoseIdentifier>,
     internal val plainProtectedHeader: ByteArray,
     internal val unprotectedHeader: CborRaw,

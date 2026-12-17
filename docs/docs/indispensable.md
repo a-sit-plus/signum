@@ -167,7 +167,7 @@ The data classes live in `at.asitplus.signum.indispensable`. The essentials:
     * `AuthCapability` and `NonceTrait` describe whether an algorithm is authenticated and whether it needs a nonce
     * `EncryptThenMAC` describes an authenticated encryption algorithm based on a non-authenticated one and a dedicated `MessageAuthenticationCode`
 * `SymmetricKey` holds key material for a `SymmetricEncryptionAlgorithm`
-* `SealedBox` stores the output of a symmetric cipher. `Ciphertext` provides accessors for its components, such as the encrypted data and, depending on the algorithm, nonce, authentication tag and AAD
+* `SealedBox` stores the output of a symmetric cipher and provides accessors for its components: the encrypted data and, depending on the algorithm, nonce and authentication tag
 * `AsymmetricEncryptionAlgorithm` describes asymmetric encryption algorithms (RSA with the supported paddings)
 
 #### Keys

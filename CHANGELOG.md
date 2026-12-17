@@ -40,7 +40,11 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
   deprecated type alias to ease migration
 * Publish `javadoc` jars that only link to the hosted API docs
 * Make signer and verifier lookup `suspend` (**breaking**): `signerFor`, `verifierFor`, `makeVerifier`, the provider
-  interfaces and the asymmetric `Encryptor.encrypt`
+  interfaces and the asymmetric `encryptorFor`, `decryptorFor` and `Encryptor.encrypt`
+* Sign ECDSA with third-party digests: ephemeral, in-memory and `JKSProvider` signers hash through
+  `DigestOperationProvider`s
+    * `digest` takes any `Digest` in the `ec` and `rsa` options of `Signer.Ephemeral`
+    * iOS verifies such signatures, too
 * Support coroutine cancellation when signing, from [#474](https://github.com/a-sit-plus/signum/pull/474) (thanks to
   [@AlonsoFloo](https://github.com/AlonsoFloo))
     * _Indispensable_ exposes `kotlinx-coroutines-core` as an API dependency
@@ -84,6 +88,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Merge the `SymmetricKey.toJsonWebKey` overloads; keys other than AES key wrap and AES-GCM need `algorithm`
     * Open `JwsAlgorithm`, `JweAlgorithm` and their families: `when` over them needs an `else`
     * `JweEncryption` and `JwkType` are classes instead of enums
+    * `JwkType` and `JwkCurve` compare by wire value: `JwkCurve.UNKNOWN("P-256") == JwkCurve.P256`
     * Algorithms compare by identity: `JweAlgorithm.UNKNOWN("A128KW") != JweAlgorithm.A128KW`
     * `SignatureAlgorithm.toJwsAlgorithm()` returns `JwsAlgorithm.Signature` and throws `UnsupportedCryptoException` for
       algorithms without a JWS identifier
@@ -146,6 +151,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * An unknown or text `alg` decodes to `CoseAlgorithm.UNKNOWN`; an `alg` of another family is kept
     * `CoseKey.operations` is a `Set<CoseKeyOperation>` instead of an `Array` (**breaking**)
     * An unknown `crv` decodes to `CoseEllipticCurve.UNKNOWN`, a text `crv` to `null`
+    * `CoseKeyType`, `CoseEllipticCurve` and `CoseKeyOperation` compare by wire value
     * Drop unknown labels instead of rejecting them
     * Drop private key parameters: remove `d` from the EC and RSA key parameters (**breaking**)
     * Decoding needs `coseCompliantSerializer` (**breaking**)
@@ -169,7 +175,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Add `CoseHeader.Labels`
     * `X5ChainSerializer`, `CriticalHeadersSerializer` and the content type throw `SerializationException`;
       `X5ChainSerializer` reads one certificate or a chain
-    * `CoseHeader.contentType` is a `CoseContentType` (**breaking**)
+    * `CoseHeader.contentType` and `CoseHeader.type` are `CoseContentType`s (**breaking**)
 * `InstantLongSerializer` decodes every NumericDate form of RFC 7519 and RFC 8392 (JSON fractions and exponents, CBOR
   floats), keeps fractional seconds and rejects non-finite and out-of-range values; the deprecated cosef variant
   delegates to it
@@ -202,6 +208,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       prime-order subgroup
     * `SymmetricEncryptionAlgorithm`, `SymmetricKey` and `SealedBox` lose type parameters, and `KeyType` is removed,
       from [#401](https://github.com/a-sit-plus/signum/pull/401) (thanks to [@kyay10](https://github.com/kyay10))
+    * `SymmetricEncryptionAlgorithm` has no `oid`; the built-in algorithms keep theirs
     * Remove `CryptoException`; `UnsupportedCryptoException` extends `UnsupportedOperationException`,
       `CryptoOperationFailed` extends `RuntimeException`
     * Move PKCS#1, SEC1 and PKCS#8 behind `.asn1` and `fromAsn1`; remove `fromPKCS1encoded`, `asSEC1` and friends,
@@ -253,8 +260,11 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       `ECDH.Ephemeral` and HPKE `suspend`
     * Move the DSL types to `at.asitplus.signum.dsl`, and import the accessors from there
     * Call `Signum.installSupreme()` before any _Supreme_ operation
-    * `JKSProvider` records a key's digests in its certificate (`SUPPORTED_DIGESTS_EXTENSION_OID`), and signers pick
-      their default from them; keys without the extension keep SHA-256
+    * `JKSProvider` records a key's digests in its certificate, and signers pick their default from them; keys without
+      the record keep SHA-256
+    * `JKSProvider` records an RSA key's paddings, too, and signers respect them; keys without the record keep PSS as
+      the default
+    * `JKSProvider` no longer writes to a key store file with `readOnly = true`: creating or deleting a key throws
     * `JKSProvider` publishes an alias only after key creation succeeds, and is available on Android
     * ECDSA verifiers reject scalars of the wrong length for the curve with `InvalidSignature`
     * RSA verifiers reject signatures not as long as the modulus with `InvalidSignature`
@@ -275,6 +285,8 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * `digest()` and `mac()` throw `IllegalStateException` for results of the wrong length
     * Unknown values build their lookup failure lazily; `decodeWith` and `asn1DecodersWith` pass it as
       `() -> UnsupportedCryptoException` (**breaking** for providers that build unknown values)
+    * Remove the `decodeWith` and `asn1DecodersWith` overloads whose `unknownCtor` takes no encoded value; use the ones
+      that pass it (**breaking** for providers that build unknown values)
     * PEM decoders dispatch on the PEM label; add `Asn1Decoders.WithPEM.acceptsPemLabel` (**breaking** for own
       implementations)
     * Pass `UnsupportedCryptoException` unchanged through the ASN.1 conversion boundary instead of wrapping it in an
@@ -297,12 +309,12 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * `AndroidKeystoreAttestation` requires a non-empty chain
 * Harden decoding of untrusted input:
     * Reject EC coordinates beyond the field in `fromUncompressed` and `fromCompressed` instead of reducing them
-    * Reject ECDSA scalars longer than `EcdsaSignature.MAX_SCALAR_BYTES` (128)
+    * Reject ECDSA scalars longer than 128 bytes
     * Reject EC private scalars outside `[1, n)` and oversized SEC1 keys
     * Range-check RSA private key components before the CRT checks
     * Reject certificate serial numbers over 128 octets
     * `RsaPublicKey` requires an odd modulus, an odd exponent and `3 ≤ e < n` (**breaking**)
-    * RSA-PSS requires trailer field 1 and a salt of at most `PssPadded.MAX_SALT_LENGTH` (1024) bytes
+    * RSA-PSS requires trailer field 1 and a salt of at most 1024 bytes
     * Reject raw input longer than the curve's digest size for digest-less ECDSA
     * Decode only canonical, unpadded base64url in compact JWS and JWE, `ByteArrayBase64UrlSerializer` and
       `ByteArrayBase64UrlNoPaddingSerializer` (**breaking**); add `String.decodeBase64UrlStrict()`
@@ -310,7 +322,8 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * scrypt: reject parameters whose memory size overflows an `Int`
 * Symmetric encryption:
     * Reject zero-length tags in `CBC.HMAC.Custom` (**breaking**)
-    * Require MAC keys of at least 128 bits (`MIN_MAC_KEY_BYTES`) (**breaking**)
+    * Require MAC keys of at least 128 bits (**breaking**)
+    * `Ciphertext` is internal; use `SealedBox`, which has the same properties (**breaking**)
     * Compare encrypt-then-MAC tags in constant time
     * Reject a sealed box whose algorithm differs from an encrypt-then-MAC key's
     * Check nonce and tag lengths in `sealedBox.withNonce(…).from(…)`; on iOS, a bad nonce no longer aborts the
@@ -330,7 +343,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * `JweHeader.equals` and `hashCode` no longer decode the `kid`
     * Build `JwsGeneral` and `JwsFlattened.Raw` signing inputs on access
 * did:key:
-    * Reject input over `PublicKey.MAX_DID_KEY_LENGTH` (8192) characters
+    * Reject input over 8192 characters
     * Drop the non-standard EC multicodecs `0x1290`–`0x1292` and `8` (**breaking**)
     * `PublicKey.fromDid` rejects fragments naming anything but the key; `JsonWebKey.fromDid` and `CoseKey.fromDid`
       set the canonical did:key as `kid`

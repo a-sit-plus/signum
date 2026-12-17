@@ -47,12 +47,12 @@ sealed interface RSAPadding {
 
 }
 
-/** An asymmetric encryption algorithm, identified by its OID. */
-interface AsymmetricEncryptionAlgorithm : Identifiable {
+/** An asymmetric encryption algorithm. It has no OID, because not every algorithm has one; [RSA] is [Identifiable]. */
+interface AsymmetricEncryptionAlgorithm {
     data class RSA(
         /** The padding to apply to the data. */
         val padding: RSAPadding
-    ) : AsymmetricEncryptionAlgorithm {
+    ) : AsymmetricEncryptionAlgorithm, Identifiable {
         override val oid = Companion.oid
 
         companion object : Identifiable {

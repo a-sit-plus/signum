@@ -27,7 +27,7 @@ import kotlin.reflect.KClass
 @Serializable
 private data class MessageHeader(
     @CborLabel(1) override val algorithm: CoseAlgorithm? = null,
-    @CborLabel(16) override val type: String? = null,
+    @CborLabel(16) override val type: CoseContentType? = null,
 ) : CoseHeader
 
 /** A header model whose defaults claim parameters that need not be on the wire. */
@@ -60,8 +60,8 @@ private fun throwFailureNamed(name: String?) {
 
 /** A header model that throws the failure named by its `typ` (label 16) parameter. */
 @Serializable
-private data class ThrowingHeader(@CborLabel(16) override val type: String? = null) : CoseHeader {
-    init { throwFailureNamed(type) }
+private data class ThrowingHeader(@CborLabel(16) override val type: CoseContentType? = null) : CoseHeader {
+    init { throwFailureNamed((type as? CoseContentType.MediaType)?.value) }
 }
 
 /** A payload model that throws the failure named by its [kind]. */

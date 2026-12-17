@@ -33,8 +33,8 @@ sealed class MlDsaPrivateKey private constructor(
     expandedKey: ByteArray?,
 ) : PrivateKey {
 
-    protected val seedBytes = seed?.copyOf()
-    protected val expandedKeyBytes = expandedKey?.copyOf()
+    internal val seedBytes = seed?.copyOf()
+    internal val expandedKeyBytes = expandedKey?.copyOf()
 
     init {
         require(seedBytes != null || expandedKeyBytes != null) { "An ML-DSA private key needs a seed, an expanded key, or both" }
@@ -61,7 +61,7 @@ sealed class MlDsaPrivateKey private constructor(
     override fun hashCode(): Int =
         31 * (31 * parameterSet.hashCode() + seedBytes.contentHashCode()) + expandedKeyBytes.contentHashCode()
 
-    protected val form: String
+    internal val form: String
         get() = when {
             seedBytes != null && expandedKeyBytes != null -> "seed and expanded key"
             seedBytes != null -> "seed"

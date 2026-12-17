@@ -3,7 +3,9 @@
 package at.asitplus.signum.supreme.sign
 
 import at.asitplus.signum.HazardousMaterials
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.PublicKey
+import at.asitplus.signum.indispensable.digest.WellKnownDigest
 import at.asitplus.signum.indispensable.nativeDigest
 import at.asitplus.signum.indispensable.secKeyAlgorithmPreHashed
 import at.asitplus.signum.indispensable.sign.EcdsaAlgorithm
@@ -41,8 +43,9 @@ internal suspend fun SignatureInput.asNativeDigestForDigestlessEcdsa(
 
 /**
  * The SecKey algorithm with which [algorithm] signs [data] under [key], and the bytes to pass to it. Digest-less ECDSA
- * signs through the pre-hashed algorithm of the curve's native digest (see [asNativeDigestForDigestlessEcdsa]); every
- * other algorithm uses [suitableSecKeyAlgAndFormat].
+ * signs through the pre-hashed algorithm of the curve's native digest (see [asNativeDigestForDigestlessEcdsa]), and so
+ * does ECDSA over a digest that iOS does not know, once the digest providers have computed it. Every other algorithm
+ * uses [suitableSecKeyAlgAndFormat].
  */
 internal suspend fun secKeySigningInput(
     algorithm: SignatureAlgorithm,
@@ -53,7 +56,16 @@ internal suspend fun secKeySigningInput(
         val (native, input) = data.asNativeDigestForDigestlessEcdsa(algorithm, key)
         return native.secKeyAlgorithmPreHashed to input.data.single().toNSData()
     }
-    val (secKeyAlgorithm, format) = algorithm.suitableSecKeyAlgAndFormat
+    val (secKeyAlgorithm, format) = try {
+        algorithm.suitableSecKeyAlgAndFormat
+    } catch (x: UnsupportedCryptoException) {
+        val digest = (algorithm as? EcdsaAlgorithm)?.digest
+        if (digest == null || digest is WellKnownDigest || key !is EcdsaPublicKey) throw x
+        // ECDSA uses the leftmost bits of a digest, as many as the curve's order has (SEC 1 Section 4.1.3, step 5).
+        val hash = data.convertTo(digest).collapsed().data.single()
+        val used = hash.copyOf(minOf(hash.size, key.curve.scalarLength.bytes.toInt()))
+        return secKeySigningInput(EcdsaAlgorithm(null, key.curve), key, SignatureInput(used))
+    }
     return secKeyAlgorithm to data.checkedForDigestlessEcdsa(algorithm, key)
         .convertTo(format).collapsed().data.single().toNSData()
 }

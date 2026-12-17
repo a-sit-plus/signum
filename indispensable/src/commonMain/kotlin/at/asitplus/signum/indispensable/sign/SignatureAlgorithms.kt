@@ -159,7 +159,7 @@ class RsaAlgorithm(
          * RSASSA-PSS parameters (RFC 4055 Section 3.1).
          *
          * @throws IllegalArgumentException if [trailerField] is not 1, the only value RFC 4055 allows, or
-         * [saltLength] exceeds [MAX_SALT_LENGTH]
+         * [saltLength] exceeds 1024 bytes
          */
         class PssPadded(
             override val digest: Digest,
@@ -209,7 +209,7 @@ class RsaAlgorithm(
                  * The longest salt accepted, in bytes: the encoded message of the largest supported RSA key
                  * (8192 bits, 1024 bytes) has no room for more.
                  */
-                const val MAX_SALT_LENGTH: UInt = 1024u
+                internal const val MAX_SALT_LENGTH: UInt = 1024u
 
                 val DEFAULT_SHA256 = PssPadded(digest = Digest.SHA256)
                 val DEFAULT_SHA384 = PssPadded(digest = Digest.SHA384)

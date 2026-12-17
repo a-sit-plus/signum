@@ -43,7 +43,7 @@ data class PolicyInformation(
 
 /** A policy qualifier of a certificate policy, identified by its [oid]. Qualifiers with an unrecognized OID are retained as [Unknown]. */
 interface PolicyQualifierInfo : Identifiable, WithSourceRepresentation {
-    @OptIn(SignumInternals::class)
+    @SignumInternals
     class Unknown internal constructor(
         source: Asn1PolicyQualifier,
         lookupResult: () -> UnsupportedCryptoException,
