@@ -30,8 +30,9 @@ in JOSE and COSE. The add-on consists of four modules, each a provider in the se
 
 ## Using it in your Projects
 
-The four ML-DSA modules share a version of their own, separate from _Indispensable_ and _Supreme_. Each ML-DSA release
-depends on the _Indispensable_ and _Supreme_ releases it was built against. What you declare depends on what you need:
+The four ML-DSA modules share a version of their own, separate from _Indispensable_ and _Supreme_. Their API is
+experimental: the add-on works, but we reserve the right to change its API. Each ML-DSA release depends on the
+_Indispensable_ and _Supreme_ releases it was built against. What you declare depends on what you need:
 
 * **Data types and formats only:** `at.asitplus.signum:indispensable-mldsa:<mldsaVersion>`, on all _Indispensable_
   targets.

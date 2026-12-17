@@ -121,9 +121,10 @@ which has the hooks and the details.
 | Symmetric encryption                          |                no                |
 | Asymmetric encryption                         |                no                |
 | Key agreement: other schemes                  |                no                |
-| HPKE                                          |                no                |
-| JOSE (`indispensable-josef`)                  |   JWS signature algorithms only  |
-| COSE (`indispensable-cosef`)                  |   signature algorithms only      |
+| Key encapsulation (KEMs)                      |                no                |
+| HPKE                                          |    own parts, no providers       |
+| JOSE (`indispensable-josef`)                  |  JWS signature algorithms, JWKs  |
+| COSE (`indispensable-cosef`)                  | signature algorithms, COSE_Keys  |
 
 </div>
 

@@ -9,10 +9,10 @@ and certification requests down to their extensions, names and attributes. It kn
 that apart from how the value is encoded.
 
 Encodings are representations, and a type can have as many of them as it needs. ASN.1 (DER and PEM) comes from
-[awesn1](migration.md#asn1-and-awesn1). Decoded values remember where they came from and re-encode to exactly the same
-bytes. They have to: a single flipped bit is enough to break a signature.
+[awesn1](migration.md#asn1-and-awesn1). Values decoded from ASN.1 remember where they came from and
+re-encode to the same bytes. They have to: a single flipped bit is enough to break a signature.
 
-Algorithms, curves, key formats, encodings and platform type mappings are all looked up through providers, so the ones
+Signature algorithms, digests, MACs, key formats and platform type mappings are looked up through providers, so the ones
 you add yourself are first-class citizens, too ([Extensibility](extensibility.md) shows how). Add EC math (curves,
 points, point arithmetic and point compression) and conversions to and from JCA types on the JVM and Android and
 `SecKey` on iOS, and you can work with keys, signatures, certificates, CSRs and their encodings on every Kotlin target
