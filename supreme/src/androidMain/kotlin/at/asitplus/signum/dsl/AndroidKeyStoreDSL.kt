@@ -55,7 +55,11 @@ class AndroidUnlockPromptConfiguration internal constructor(): UnlockPromptConfi
     var confirmationRequired by _confirmationRequired
 
     internal val _allowedAuthenticators = Stackable<Int?>()
-    /** @see [androidx.biometric.BiometricPrompt.PromptInfo.Builder.setAllowedAuthenticators] */
+    /**
+     * Which authenticators the prompt offers. By default, those that can unlock the key.
+     * [cancelText] has no effect if the device lock is among them: Android then shows no cancel button.
+     * @see [androidx.biometric.BiometricPrompt.PromptInfo.Builder.setAllowedAuthenticators]
+     */
     var allowedAuthenticators by _allowedAuthenticators
 
     /** Called if the provided fingerprint could not be matched, but the user will be allowed to retry. */

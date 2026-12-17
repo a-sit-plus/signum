@@ -1,5 +1,6 @@
 package at.asitplus.signum.supreme.asymmetric
 
+import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.indispensable.SecretExposure
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.ECCurve
@@ -13,6 +14,7 @@ import at.asitplus.signum.indispensable.nativeDigest
 import at.asitplus.signum.indispensable.requireBuiltIn
 import at.asitplus.signum.indispensable.sign.EcdsaPrivateKey
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
+import at.asitplus.signum.indispensable.sign.Signer
 import at.asitplus.signum.indispensable.symmetric.*
 import at.asitplus.signum.internals.xor
 import at.asitplus.signum.supreme.agree.Ephemeral
@@ -215,6 +217,7 @@ class HPKE<SecretKey,PublicKey>(val kem: KEM<PublicKey,SecretKey>, override val 
             val Nsk: BitLength
             /**
              * Produce a byte string of length [Nsk] encoding the private key [skX].
+             * @throws UnsupportedCryptoException if [skX] does not expose its private key, such as a key in a platform key store
              */
             fun SerializePrivateKey(skX: SecretKey): ByteArray
             /**
@@ -334,12 +337,20 @@ class HPKE<SecretKey,PublicKey>(val kem: KEM<PublicKey,SecretKey>, override val 
         override val Npk get() = (2u * curve.coordinateLength.bytes + 1u).bytes
         override val Nsk get() = dhGroup.scalarLength
 
+        /** Exports the generated key, so that [SerializePrivateKey] can encode it. A provider may keep its key to itself. */
+        @OptIn(SecretExposure::class)
         override suspend fun GenerateKeyPair(): KeyPair<KeyAgreementPrivateValue.ECDH, KeyAgreementPublicValue.ECDH> {
-            // ECDH.Ephemeral is suspend; bridge it the same way DH() does just above (runBlocking),
-            // rather than rippling `suspend` through the entire sender-side KEM/Seal public API.
-            val it =  KeyAgreementPrivateValue.ECDH.Ephemeral(curve = dhGroup)
-            return KeyPair(it, it.publicValue)
+            val generated = KeyAgreementPrivateValue.ECDH.Ephemeral(curve = dhGroup)
+            val exported = catchingUnwrapped {
+                (generated as? Signer.WithExportableKey)?.exportPrivateKey() as? KeyAgreementPrivateValue.ECDH
+            }.getOrNull()
+            return (exported ?: generated).let { KeyPair(it, it.publicValue) }
         }
+
+        /** The sender's ephemeral key is used once and never serialized, so it stays where it was generated. */
+        private suspend fun ephemeralKeyPair(ikm: ByteArray?) =
+            if (ikm != null) DeriveKeyPair(ikm)
+            else KeyAgreementPrivateValue.ECDH.Ephemeral(curve = dhGroup).let { KeyPair(it, it.publicValue) }
 
         override suspend fun DeriveKeyPair(ikm: ByteArray): KeyPair<KeyAgreementPrivateValue.ECDH, KeyAgreementPublicValue.ECDH> {
             val dkp_prk = LabeledExtract(byteArrayOf(), "dkp_prk".encodeToByteArray(), ikm)
@@ -359,7 +370,9 @@ class HPKE<SecretKey,PublicKey>(val kem: KEM<PublicKey,SecretKey>, override val 
         override fun SerializePublicKey(pkX: KeyAgreementPublicValue.ECDH) = pkX.asPublicKey().toAnsiX963Encoded(useCompressed = false)
         override fun DeserializePublicKey(pkXm: ByteArray): KeyAgreementPublicValue.ECDH = EcdsaPublicKey.fromAnsiX963Bytes(curve, pkXm)
         @OptIn(SecretExposure::class)
-        override fun SerializePrivateKey(skX: KeyAgreementPrivateValue.ECDH) = (skX as EcdsaPrivateKey.WithPublicKey).privateKeyBytes
+        override fun SerializePrivateKey(skX: KeyAgreementPrivateValue.ECDH) =
+            (skX as? EcdsaPrivateKey.WithPublicKey ?: throw UnsupportedCryptoException("This private key cannot be serialized"))
+                .privateKeyBytes
         override fun DeserializePrivateKey(skXm: ByteArray): KeyAgreementPrivateValue.ECDH {
             require(skXm.size == Nsk.bytes.toInt()) { "DHKEM private key must be ${Nsk.bytes} bytes, is ${skXm.size}" }
             return EcdsaPrivateKey.WithPublicKey(BigInteger.fromByteArray(skXm, Sign.POSITIVE), curve)
@@ -372,7 +385,7 @@ class HPKE<SecretKey,PublicKey>(val kem: KEM<PublicKey,SecretKey>, override val 
         }
 
         override suspend fun Encap(pkR: KeyAgreementPublicValue.ECDH, ikm: ByteArray?): EncapResult {
-            val (skE, pkE) = if(ikm!=null) DeriveKeyPair(ikm)else  GenerateKeyPair()
+            val (skE, pkE) = ephemeralKeyPair(ikm)
             val dh = DH(skE, pkR)
             val enc = SerializePublicKey(pkE)
             val pkRm = SerializePublicKey(pkR)
@@ -395,7 +408,7 @@ class HPKE<SecretKey,PublicKey>(val kem: KEM<PublicKey,SecretKey>, override val 
             skS: KeyAgreementPrivateValue.ECDH,
             ikm: ByteArray?
         ): EncapResult {
-            val (skE, pkE) = if (ikm != null) DeriveKeyPair(ikm) else GenerateKeyPair()
+            val (skE, pkE) = ephemeralKeyPair(ikm)
             val dh = concat(DH(skE, pkR), DH(skS, pkR))
             val enc = SerializePublicKey(pkE)
             val pkRm = SerializePublicKey(pkR)

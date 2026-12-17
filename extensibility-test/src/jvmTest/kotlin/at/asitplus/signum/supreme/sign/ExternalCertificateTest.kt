@@ -4,12 +4,16 @@ package at.asitplus.signum.supreme.sign
 
 import at.asitplus.awesn1.Asn1BitString
 import at.asitplus.awesn1.ObjectIdentifier
+import at.asitplus.awesn1.crypto.Pkcs8PrivateKeyInfo
+import at.asitplus.awesn1.crypto.Sec1EcPrivateKeyInfo
+import at.asitplus.awesn1.crypto.Sec1EcPrivateKeyInfo.Companion.invoke
 import at.asitplus.awesn1.crypto.SubjectPublicKeyInfo
 import at.asitplus.awesn1.crypto.X509AlgorithmIdentifier
 import at.asitplus.awesn1.crypto.X509SignatureValue
 import at.asitplus.io.UVarInt
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.dsl.EphemeralSignerConfiguration
 import at.asitplus.signum.dsl.InMemorySignerConfiguration
 import at.asitplus.signum.dsl.DSL
@@ -68,6 +72,9 @@ val ExternalCertificateTest by matrixSuite {
     "Brainpool self-signed certificate uses the add-on alongside Supreme NIST" {
         isolatedScenario(ExternalCertificateScenarios::class.java, "brainpoolCertificate")
     }
+    "The PKCS#8 coding of EcdsaPrivateKey reaches providers for external curves, as that of PrivateKey does" {
+        isolatedScenario(ExternalCertificateScenarios::class.java, "brainpoolPkcs8")
+    }
     "ML-DSA-87 self-signed certificate uses the add-on alongside Supreme NIST" {
         isolatedScenario(ExternalCertificateScenarios::class.java, "mlDsaCertificate")
     }
@@ -103,6 +110,27 @@ internal object ExternalCertificateScenarios {
         (certificate.publicKey.shouldBeInstanceOf<EcdsaPublicKey>().curve === brainpool) shouldBe true
         brainpool.IDENTITY.isPointAtInfinity shouldBe true
         verifyNistDispatch()
+    }
+
+    @JvmStatic
+    fun brainpoolPkcs8() {
+        installProviders()
+        ServiceLoader.register<EcdsaPublicKeyDerivationProvider>(BrainpoolPrivateKeyProvider)
+        val key = EcdsaPrivateKey.WithPublicKey(BigInteger.fromInt(42), brainpool)
+        val encoded = checkNotNull(BrainpoolPkcs8Provider.encodeToAsn1(key))
+        // Nobody knows the curve yet.
+        shouldThrow<UnsupportedCryptoException> { key.asn1.toDer() }
+        shouldThrow<UnsupportedCryptoException> { EcdsaPrivateKey.fromAsn1(encoded) }
+
+        ServiceLoader.register<Asn1PrivateKeyFormatProvider>(BrainpoolPkcs8Provider)
+        (key as PrivateKey).asn1.toDer() shouldBe Signum.Der.encodeToByteArray(Pkcs8PrivateKeyInfo.serializer(), encoded)
+        key.asn1.toDer() shouldBe (key as PrivateKey).asn1.toDer()
+        PrivateKey.fromAsn1(encoded) shouldBe key
+        EcdsaPrivateKey.fromAsn1(encoded) shouldBe key
+        EcdsaPrivateKey.fromAsn1(key.asn1.toPem()) shouldBe key
+
+        val builtIn = EcdsaPrivateKey.WithPublicKey(BigInteger.fromInt(42), ECCurve.SECP_256_R_1)
+        EcdsaPrivateKey.fromAsn1(builtIn.asn1.toDer()) shouldBe builtIn
     }
 
     @JvmStatic
@@ -280,6 +308,19 @@ private object BrainpoolPrivateKeyProvider : JcaMappingProvider, EcdsaPublicKeyD
         val params = with(brainpoolParameters) { ECNamedCurveSpec(BRAINPOOL_NAME, curve, g, n, h) }
         val spec = ECPrivateKeySpec(privateKey.privateKey.toJavaBigInteger(), params)
         return KeyFactory.getInstance("EC", bc).generatePrivate(spec) as ECPrivateKey
+    }
+}
+
+private object BrainpoolPkcs8Provider : Asn1PrivateKeyFormatProvider {
+    override fun encodeToAsn1(value: PrivateKey): Pkcs8PrivateKeyInfo? {
+        if (value !is EcdsaPrivateKey.WithPublicKey || value.curve !== brainpool) return null
+        return Pkcs8PrivateKeyInfo(Sec1EcPrivateKeyInfo(privateKey = value.privateKeyBytes, parameters = null, publicKey = null), brainpool.oid)
+    }
+
+    override fun decodeFromAsn1(privateKeyInfo: Pkcs8PrivateKeyInfo): PrivateKey? {
+        if (privateKeyInfo.privateKeyAlgorithm != brainpoolIdentifier) return null
+        val sec1 = Sec1EcPrivateKeyInfo.of(privateKeyInfo, Signum.Der)
+        return EcdsaPrivateKey.WithPublicKey(BigInteger.fromByteArray(sec1.privateKey, Sign.POSITIVE), brainpool)
     }
 }
 

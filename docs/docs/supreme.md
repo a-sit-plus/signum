@@ -271,6 +271,9 @@ Message and cancel button text apply on both platforms; subtitle, description an
 only.
 The signer uses this configuration for every signature it creates.
 
+On Android, the prompt offers whatever unlocks the key. If that includes the device lock, Android shows no cancel button,
+so your cancel text does not appear. To offer less, set `allowedAuthenticators`.
+
 ### Key Deletion
 
 `provider.deleteSigningKey(alias)` deletes a key. Deleting an alias that holds no key does nothing, and any other

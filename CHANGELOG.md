@@ -62,6 +62,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       ([#498](https://github.com/a-sit-plus/signum/issues/498)): new public keys get the configured `availability`
       instead of `kSecAttrAccessibleWhenUnlocked`. Keys created by Supreme 0.x keep the old class; re-create them
 * Android Keystore:
+    * The unlock prompt offers the device lock if the key accepts it; `cancelText` is not shown then
     * Fix signers for digest-less ECDSA (`digest = null`), which failed with `UnsupportedCryptoException`
     * StrongBox `PREFERRED` uses StrongBox only for keys every StrongBox supports (EC P-256, RSA 2048 with F4, SHA-256);
       use `REQUIRED` to force it
@@ -278,6 +279,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Route SPKI conversion for custom EC curves through registered codecs
     * Select ECDH-capable providers for key agreement, falling back to the built-in NIST JCA mapping
     * Add `SignatureAlgorithm.equalsCryptographically` and `cryptographicHashCode`
+    * The PKCS#8 coding of `EcdsaPrivateKey` uses providers for external curves
     * Keep unsupported PKCS#8 and SPKI as `PrivateKey.Unknown` and `PublicKey.Unknown` instead of throwing
       (**breaking**)
     * Add `JavaKeyStoreOperationsProvider` for further key types in `JKSProvider`
@@ -332,6 +334,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * iOS: check PKCS #7 padding in constant time and reject empty input with `IllegalArgumentException`
 * HPKE:
     * `DHKEM.DeserializePrivateKey` requires exactly `Nsk` bytes
+    * `DHKEM.SerializePrivateKey` accepts the key of `GenerateKeyPair`
     * `DHKEM_P521_HKDF_SHA512` reports `Npk` and `Nenc` as 133 bytes (was 132)
     * The sequence number stays unchanged at the message limit; `HPKE.Context` is not thread-safe
 * JOSE:
@@ -364,6 +367,8 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       alias
     * `TrustAnchor.Certificate` throws `UnsupportedCryptoException` for name constraints it cannot interpret
     * Mark everything in `at.asitplus.signum.indispensable.pki.validate` and `TrustStore` as `@ExperimentalPkiApi`
+    * `checkValidityAt` declares the exceptions it throws, so that Swift can catch them
+    * Add the constructor `TbsCertificationRequest(subjectName, publicKey)`
     * A SAN or IAN `iPAddress` must be a plain 4- or 16-octet address (**breaking**)
     * A `CertificateExtensionProvider` result must keep the wire's `oid` and `critical` (**breaking** for providers)
     * `TbsCertificationRequest.extensions` rethrows the lookup failure as `UnsupportedCryptoException`

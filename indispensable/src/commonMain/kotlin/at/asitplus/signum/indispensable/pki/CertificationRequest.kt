@@ -34,6 +34,9 @@ class TbsCertificationRequest(
         }
     }
 
+    /** A CSR without attributes. */
+    constructor(subjectName: Name, publicKey: PublicKey) : this(subjectName, publicKey, attributes = emptyList())
+
     /**
      * Convenience constructor for adding [CertificateExtension]`s` to a CSR in addition to generic attributes.
      *

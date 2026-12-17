@@ -8,7 +8,9 @@ import at.asitplus.awesn1.crypto.Pkcs1RsaPrivateKeyInfo.Companion.invoke
 import at.asitplus.awesn1.crypto.Sec1EcPrivateKeyInfo.Companion.invoke
 import at.asitplus.awesn1.encoding.Asn1
 import at.asitplus.awesn1.encoding.asAsn1BitString
+import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
+import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.ecmath.times
 import at.asitplus.signum.indispensable.*
@@ -90,7 +92,9 @@ class EcdsaPrivateKeyAsn1Converters(self: EcdsaPrivateKey) :
     Asn1EncodingHelpers.Asn1Encoders.WithPEM<Pkcs8PrivateKeyInfo> by
     (self.asn1Encoders {
         require (it is EcdsaPrivateKey.WithPublicKey) { "Curve information is missing, PKCS#8 encoding is not possible. Use withCurve()!" }
-        Pkcs8PrivateKeyInfo(it.asn1.sec1.toRepresentation(), it.curve.oid, null, Signum.Der)
+        // As for EcdsaPublicKey.asn1: built-in curves are encoded directly, all others by the installed providers.
+        if (it.curve.isBuiltIn) Pkcs8PrivateKeyInfo(it.asn1.sec1.toRepresentation(), it.curve.oid, null, Signum.Der)
+        else (it as PrivateKey).asn1.toRepresentation()
     })
 {
     val sec1 = self.asn1Encoders {
@@ -208,16 +212,28 @@ private fun ecPrivateKey(
     )
 }
 
+/** Whether the curve in these PKCS#8 [parameters] is left to third-party providers. */
+internal fun namesExternalCurve(parameters: Asn1Element?): Boolean = when (parameters) {
+    null -> false // SEC1 may name the curve inside the key body.
+    is Asn1Primitive -> ObjectIdentifier.decodeFromTlv(parameters).let { oid -> BuiltInECCurve.entries.none { it.oid == oid } }
+    else -> true // explicit curve parameters
+}
+
+@OptIn(SignumInternals::class)
 object EcdsaAsn1Constructors :
     Asn1EncodingHelpers.Asn1Decoders.WithPEM<Pkcs8PrivateKeyInfo, EcdsaPrivateKey> by
     (asn1Decoders(Pkcs8PrivateKeyInfo) { src ->
         require(src.algorithmOid == oid) { "Expected EC private key, got ${src.algorithmOid}" }
         require(src.version == Pkcs8PrivateKeyInfo.Version.V1) { "Unsupported PKCS8 private key version: ${src.version}" }
-        // Nested parsing uses the application-wide DER configuration (docs/docs/extensibility.md).
-        val parsed = Sec1EcPrivateKeyInfo.of(src, Signum.Der)
-        return@asn1Decoders ecPrivateKey(
-            parsed, src.algorithmParameters,
-        )
+        // As for EcdsaPublicKey.fromAsn1: built-in curves are decoded directly, all others by the installed providers.
+        if (!namesExternalCurve(src.algorithmParameters))
+            // Nested parsing uses the application-wide DER configuration (docs/docs/extensibility.md).
+            ecPrivateKey(Sec1EcPrivateKeyInfo.of(src, Signum.Der), src.algorithmParameters)
+        else when (val decoded = PrivateKey.fromAsn1(src)) {
+            is EcdsaPrivateKey -> decoded
+            is ServiceLoader.UnknownShim -> throw decoded.lookupResult
+            else -> throw UnsupportedCryptoException("Expected an EC private key, but the PKCS#8 decodes to ${decoded::class.simpleName}")
+        }
     }.withAlternativePemDecoder { EcdsaAsn1Constructors.SEC1 })
 {
 

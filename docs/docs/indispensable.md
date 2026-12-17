@@ -284,7 +284,7 @@ Points on the built-in curves come with arithmetic, normalization and conversion
 
 1. Every curve knows its generator.
 2. Points add up, and `normalize()` converts the result to affine coordinates.
-3. Scalar multiplication works from either side of the operator.
+3. Scalar multiplication, with the scalar on the left, as in the literature. `g * 2` does not compile, on purpose.
 4. Rebuilds a point from its uncompressed coordinates.
 
 ## Failures
