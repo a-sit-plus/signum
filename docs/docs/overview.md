@@ -137,7 +137,7 @@ A configuration DSL sets up signers and keys. Whatever you leave out gets a sens
 ```
 
 1. Everything the block leaves out falls back to a secure default.
-2. `ec { }` selects an elliptic curve key. EC is the default, so an empty `Signer.Ephemeral { }` gives you a P-384 signer with SHA-384.
+2. `ec { }` selects an elliptic curve key. EC is the default, so an empty `Signer.Ephemeral { }` gives you a P-256 signer with SHA-256 ([why P-256 and not P-384](supreme.md#ephemeral-keys-and-ephemeral-signers)).
 3. The curve to generate the key on.
 4. The signing digest. For EC keys, it defaults to the curve's native digest (SHA-384 for P-384), so this line only spells it out.
 5. Other key types are configured the same way.

@@ -131,7 +131,7 @@ overriding its operation providers.
 --8<-- "at/asitplus/signum/examples/ext/OperationProviderExamples.kt:ext-register-order"
 ```
 
-1. Install the built-ins first. Otherwise their lazy installation might run after your registration, and the built-ins would win.
+1. Install _Supreme_ first, because it brings the built-in KDF operations. Installed after your registration, its provider would be tried first and win.
 2. Registered last, so tried first.
 3. Throwing `UnsupportedCryptoException` declines the request and hands it to the next provider.
 
@@ -1133,7 +1133,7 @@ you to define algorithm-specific options:
   In your provider (for example in `InMemoryKeysProvider::makeEphemeralSigner`), read `.v` on the accessor to find out whether your algorithm was selected; it is `null` if not.
 - To **apply defaults when nothing was configured**, use `defaultOption(...)` instead of `option(...)`. It applies your defaults if no option was chosen at all, and yields `null` if a *different* provider's option was chosen, so that your provider declines.
   Read it with `DSL.options(config.yourBlock)`.
-  This is how a general-purpose provider can claim the unconfigured `Signer.Ephemeral()`. _Supreme_'s `ec` is such an option, with P-384 as its default. A provider registered after _Supreme_ is asked first, so register such a provider deliberately: it captures every unconfigured call.
+  This is how a general-purpose provider can claim the unconfigured `Signer.Ephemeral()`. _Supreme_'s `ec` is such an option, with P-256 as its default. A provider registered after _Supreme_ is asked first, so register such a provider deliberately: it captures every unconfigured call.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/ext/DslExtensionExamples.kt:ext-dsl"

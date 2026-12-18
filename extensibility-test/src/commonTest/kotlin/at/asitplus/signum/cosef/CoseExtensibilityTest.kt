@@ -83,7 +83,7 @@ val CoseExtensibilityTest by matrixSuite {
     Signum.installSupreme()
 
     "External required header models sign, decode, verify, and compose" {
-        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
+        val signer = Signer.Ephemeral { ec {} }
         val aad = byteArrayOf(7, 8)
         val sign = CoseSigner(signer).sign1(headers(CoseAlgorithm.Signature.ES256, route = "peer"), Payload("alice"), UNPROTECTED, externalAad = aad)
         val bytes = sign.encodeToByteArray()
@@ -110,7 +110,7 @@ val CoseExtensibilityTest by matrixSuite {
     }
 
     "Attached empty and detached payloads authenticate the same bytes but retain different envelopes" {
-        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
+        val signer = Signer.Ephemeral { ec {} }
         val coseSigner = CoseSigner(signer)
         val attached = coseSigner.sign1(headers(CoseAlgorithm.Signature.ES256), byteArrayOf())
         val detached = coseSigner.sign1(headers(CoseAlgorithm.Signature.ES256), byteArrayOf(), detached = true)
@@ -137,7 +137,7 @@ val CoseExtensibilityTest by matrixSuite {
     }
 
     "Both empty protected representations retain real signature and MAC validity" {
-        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
+        val signer = Signer.Ephemeral { ec {} }
         val payload = byteArrayOf(1, 2, 3)
         val key = ByteArray(32)
         for (protected in listOf(byteArrayOf(), byteArrayOf(0xA0.toByte()))) {
@@ -158,7 +158,7 @@ val CoseExtensibilityTest by matrixSuite {
     }
 
     "Mismatches, conflicts, and unprocessed critical parameters fail before signing" {
-        val signer = CountingSigner(Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } })
+        val signer = CountingSigner(Signer.Ephemeral { ec {} })
         val signing = CoseSigner(signer)
         shouldThrowAny { signing.sign1(headers(CoseAlgorithm.Signature.RS256), Payload("x")) }
         val wrongCurve = CountingSigner(Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } })
@@ -178,7 +178,7 @@ val CoseExtensibilityTest by matrixSuite {
     }
 
     "Multiple EC and RSA signatures share one payload serialization and preserve order" {
-        val signers = listOf(Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }, Signer.Ephemeral { rsa { bits = 2048; digest = Digest.SHA256; padding = RsaAlgorithm.Padding.PSS } })
+        val signers = listOf(Signer.Ephemeral { ec {} }, Signer.Ephemeral { rsa { bits = 2048; digest = Digest.SHA256; padding = RsaAlgorithm.Padding.PSS } })
         val parameters = listOf(CoseAlgorithm.Signature.ES256, CoseAlgorithm.Signature.PS256)
             .map { CoseHeaderWrapped(headers(it, route = "peer"), UNPROTECTED) }
         val serializer = CountingPayloadSerializer()
@@ -208,14 +208,14 @@ val CoseExtensibilityTest by matrixSuite {
     }
 
     "All multi-signature parameters are checked before the first signer runs" {
-        val signer = CountingSigner(Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } })
+        val signer = CountingSigner(Signer.Ephemeral { ec {} })
         val parameters = listOf(CoseAlgorithm.Signature.ES256, CoseAlgorithm.Signature.RS256).map { CoseHeaderWrapped(headers(it)) }
         shouldThrowAny { CoseSigner(signer).sign(CoseHeaderWrapped(EmptyCoseHeader), Payload("alice"), parameters) }
         signer.calls shouldBe 0
     }
 
     "Signer failures and cancellation propagate" {
-        val original = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
+        val original = Signer.Ephemeral { ec {} }
         val failure = CancellationException("cancel signing")
         val cancelling = object : Signer by original { override suspend fun sign(data: SignatureInput): SignatureResult<*> = throw failure }
         shouldThrow<CancellationException> { CoseSigner(cancelling).sign1(headers(CoseAlgorithm.Signature.ES256), Payload("x")) } shouldBe failure

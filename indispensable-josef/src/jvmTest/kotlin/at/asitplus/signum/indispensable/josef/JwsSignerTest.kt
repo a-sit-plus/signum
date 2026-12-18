@@ -19,7 +19,7 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
-private suspend fun newEcSigner(): Signer.WithExportableKey = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
+private suspend fun newEcSigner(): Signer.WithExportableKey = Signer.Ephemeral { ec {} }
 
 private suspend fun newRsaSigner(): Signer.WithExportableKey = Signer.Ephemeral {
     rsa {

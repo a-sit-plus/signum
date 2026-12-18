@@ -321,13 +321,20 @@ they take a single `digest` (and, for RSA, a single `padding`) where a stored ke
 ```
 
 1. `Signer.Ephemeral` creates a signer for a throwaway key pair in memory. Everything the block leaves out falls back to a secure default.
-2. `ec { }` selects an elliptic curve key. EC is the default, so an empty `Signer.Ephemeral { }` gives you a P-384 signer with SHA-384. Stored keys default to P-256, the curve that the Secure Enclave and StrongBox support.
+2. `ec { }` selects an elliptic curve key. EC is the default, so an empty `Signer.Ephemeral { }` gives you a P-256 signer with SHA-256.
 3. The curve to generate the key on.
 4. The signing digest. For EC keys, it defaults to the curve's native digest (SHA-384 for P-384), so this line only spells it out.
 5. Other key types are configured the same way.
 6. `rsa { }` selects an RSA key instead.
 7. The size of the RSA modulus in bits.
 8. PSS is the modern RSA signature padding and the default. PKCS#1 v1.5 is there for legacy systems.
+
+!!! info "P-256 is a default for compatibility, not a recommendation"
+    Ephemeral and stored EC keys default to P-256, because it is the curve that the secure hardware supports:
+    StrongBox supports no other curve, and the Secure Enclave officially supports no other either. With one default
+    for both, code keeps its algorithm when its key moves from memory into hardware.
+
+    Where no hardware forces P-256 on you, set `curve = ECCurve.SECP_384_R_1`, as the example above does.
 
 Want the same key with several algorithms? Export it (see [Exporting Private Keys](#exporting-private-keys), and mind
 the warning there) and call `signerFor(privateKey)` on each algorithm.

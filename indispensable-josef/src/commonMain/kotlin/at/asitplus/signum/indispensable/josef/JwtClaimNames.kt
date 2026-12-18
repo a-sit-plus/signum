@@ -19,9 +19,6 @@ object JwtClaimNames {
             const val CHALLENGE = "challenge"
         }
         object EudiTs3Claims {
-            @Deprecated("TS3 WUA 1.5 removed eudi_wallet_info")
-            const val WALLET_INFO = "eudi_wallet_info"
-
             const val WALLET_VERSION = "wallet_version"
             const val WALLET_SOLUTION_CERTIFICATION_INFORMATION = "wallet_solution_certification_information"
             const val CLIENT_STATUS = "client_status"

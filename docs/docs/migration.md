@@ -194,7 +194,7 @@ in `at.asitplus.signum.indispensable.sign`. Here are the most common renames sid
     1. `Signer` lives in `at.asitplus.signum.indispensable.sign`. An ephemeral ECDSA signer is an `ExportableECDSASigner`: an `ECDSASigner` whose private key can be exported.
     2. `CryptoPublicKey.EC` is now `EcdsaPublicKey`.
     3. `CryptoPrivateKey.EC.WithPublicKey` is now `EcdsaPrivateKey.WithPublicKey`.
-    4. `SignatureAlgorithm.ECDSA` is now `EcdsaAlgorithm`, with constants such as `EcdsaAlgorithm.withSHA384`. SHA-384, because an ephemeral EC key is on P-384 now ([Ephemeral Signers](#ephemeral-signers)).
+    4. `SignatureAlgorithm.ECDSA` is now `EcdsaAlgorithm`, with constants such as `EcdsaAlgorithm.withSHA256`.
     5. `CryptoSignature.EC` is now `EcdsaSignature`.
     6. `Verifier` is now `SignatureVerifier`.
 
@@ -346,8 +346,7 @@ boundaries below, so a search-and-replace on the imports gets you most of the wa
 `Signer.Ephemeral` is now `suspend` and returns a `Signer.WithExportableKey` directly.
 A signer's algorithm is fixed the moment it is created, so the EC and RSA configurations take a single `digest` (and,
 for RSA, a single `padding`) instead of a set of allowed values. Without them, an RSA signer still signs with SHA-256
-and PSS. An EC signer without a `curve` is on **P-384** now, and signs with SHA-384 unless you set a `digest`. Supreme
-0.x used P-256. Set `curve` if your code depends on P-256: the tabs below create keys on different curves.
+and PSS.
 
 === "Signum 3.x / Supreme 0.x"
 
@@ -1935,9 +1934,6 @@ encodings of EC keys no longer decode, and dedicated MAC keys must be at least 1
 
 !!! warning "Behaviour changes the compiler does not catch"
     Code that relies on any of these still compiles, but behaves differently:
-
-    * **Ephemeral EC keys default to P-384.** `Signer.Ephemeral { }` and an `ec { }` block without a `curve` generate a
-      P-384 key that signs with SHA-384. Supreme 0.x generated P-256 keys. Stored keys still default to P-256.
 
     * **JKS certificates follow the key configuration.** The self-signed certificate of a new JKS key is signed with an
       algorithm picked from the key's `digests` and `paddings`: ECDSA with the curve's native digest for a default EC

@@ -1,6 +1,5 @@
 package at.asitplus.signum.indispensable.josef
 
-import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.indispensable.installIndispensable
@@ -20,7 +19,7 @@ val NumericDateVerificationTest by matrixSuite {
     Signum.installIndispensable()
 
     "compact JWS with non-integer NumericDates decodes, verifies and round-trips" {
-        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
+        val signer = Signer.Ephemeral { ec {} }
         // Encoded differently than Signum would encode it, so verification must use the bytes as received
         val header = """{"alg":"ES256"}""".encodeToByteArray()
         val payload = """{"sub":"alice","nbf":17e8,"iat":1.7e9,"exp":1700000000.5}""".encodeToByteArray()

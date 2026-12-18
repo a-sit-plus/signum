@@ -73,12 +73,11 @@ jobs:
               done
 
   docs:
-    # Builds the docs as the publish workflows do, without deploying them. The called workflow requests contents: write
-    # for its deploy steps, which deploy: false skips.
+    # Builds the docs as Publish Pages does, without deploying them: without a docs_version, the called workflow skips
+    # its deploy steps. It still requests contents: write for them.
     permissions:
       contents: write
     uses: ./.github/workflows/publish-pages-only.yml
     with:
-      deploy: false
       kotlin-version: ${{ inputs.kotlin-version }}
       testballoon-version: ${{ inputs.testballoon-version }}

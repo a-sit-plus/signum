@@ -1,6 +1,5 @@
 package at.asitplus.signum.examples.migration
 
-import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.indispensable.fromAsn1
@@ -59,7 +58,7 @@ val MigrationPkixExamples by matrixSuite(matrixConfig { execution = ExecutionMod
     Signum.installPkix()
 
     "A certificate signed from a TbsCertificate carries its serial number and subject name" {
-        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
+        val signer = Signer.Ephemeral { ec { } }
         // --8<-- [start:migration-cert-create]
     /* (1)! */ val name = Name(listOf(
             RelativeDistinguishedName(CommonName("Example CA")),
@@ -80,7 +79,7 @@ val MigrationPkixExamples by matrixSuite(matrixConfig { execution = ExecutionMod
     }
 
     "A CSR signed from a TbsCertificationRequest carries its subject name and typed extension" {
-        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
+        val signer = Signer.Ephemeral { ec { } }
         // --8<-- [start:migration-csr-create]
     /* (1)! */ val subject = Name(listOf(
             RelativeDistinguishedName(CommonName("device.example.com")),

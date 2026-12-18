@@ -1,6 +1,5 @@
 package at.asitplus.signum.contract.failover
 
-import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.awesn1.crypto.X509AlgorithmIdentifier
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
@@ -193,7 +192,7 @@ private suspend fun performAndExpect(operation: String, key: LocalKey, hsm: Remo
         }
 
         "keyGeneration" -> {
-            val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
+            val signer = Signer.Ephemeral { ec { } }
             if (hsm == null) signer.shouldNotBeInstanceOf<RemoteEcdsaSigner>()
             else {
                 signer.shouldBeInstanceOf<RemoteEcdsaSigner>().hsm shouldBeSameInstanceAs hsm
@@ -223,7 +222,7 @@ private suspend fun performAndExpect(operation: String, key: LocalKey, hsm: Remo
 /** Starts [operation] without asserting anything about the result, for exhaustion tests. */
 private suspend fun attempt(operation: String, key: LocalKey): Any = when (operation) {
     "digest" -> Digest.SHA256.digest(message)
-    "keyGeneration" -> Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
+    "keyGeneration" -> Signer.Ephemeral { ec { } }
     "verifierLookup" -> EcdsaAlgorithm.withSHA256.verifierFor(key.publicKey)
     else -> error("unknown operation $operation")
 }
@@ -241,7 +240,7 @@ internal object FailoverScenarios {
             Digest.SHA256.digest(message) shouldBe sha256(message)
             primary.servedOneDigest()
 
-            val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
+            val signer = Signer.Ephemeral { ec { } }
             signer.shouldBeInstanceOf<RemoteEcdsaSigner>().hsm shouldBeSameInstanceAs primary
 
             val verifier = signer.signatureAlgorithm.verifierFor(signer.publicKey)
@@ -270,7 +269,7 @@ internal object FailoverScenarios {
             Digest.SHA256.digest(message) shouldBe sha256(message)
             secondary.servedOneDigest()
 
-            Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }.shouldBeInstanceOf<RemoteEcdsaSigner>().hsm shouldBeSameInstanceAs secondary
+            Signer.Ephemeral { ec { } }.shouldBeInstanceOf<RemoteEcdsaSigner>().hsm shouldBeSameInstanceAs secondary
             primary.untouched()
         }
     }
@@ -390,7 +389,7 @@ internal object FailoverScenarios {
 
             Digest.SHA256.digest(message) shouldBe sha256(message)
             hsm.servedOneDigest()
-            Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }.shouldBeInstanceOf<RemoteEcdsaSigner>().hsm shouldBeSameInstanceAs hsm
+            Signer.Ephemeral { ec { } }.shouldBeInstanceOf<RemoteEcdsaSigner>().hsm shouldBeSameInstanceAs hsm
         }
     }
 
@@ -400,7 +399,7 @@ internal object FailoverScenarios {
             Signum.installSupreme()
 
             Digest.SHA256.digest(message) shouldBe sha256(message)
-            Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }.shouldNotBeInstanceOf<RemoteEcdsaSigner>()
+            Signer.Ephemeral { ec { } }.shouldNotBeInstanceOf<RemoteEcdsaSigner>()
             hsm.untouched()
         }
     }
@@ -436,7 +435,7 @@ internal object FailoverScenarios {
             providerCount<InMemoryKeysProvider>() shouldBe keys
             Digest.SHA256.digest(message) shouldBe sha256(message)
             hsm.servedOneDigest()
-            Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }.shouldBeInstanceOf<RemoteEcdsaSigner>().hsm shouldBeSameInstanceAs hsm
+            Signer.Ephemeral { ec { } }.shouldBeInstanceOf<RemoteEcdsaSigner>().hsm shouldBeSameInstanceAs hsm
         }
     }
 
@@ -455,7 +454,7 @@ internal object FailoverScenarios {
     @JvmStatic fun lateOperationRegistrationTakesPrecedence() = runBlocking {
         Signum.installSupreme()
         Digest.SHA256.digest(message) shouldBe sha256(message)
-        val builtInSigner = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
+        val builtInSigner = Signer.Ephemeral { ec { } }
         builtInSigner.shouldNotBeInstanceOf<RemoteEcdsaSigner>()
         builtInSigner.signatureAlgorithm.verifierFor(builtInSigner.publicKey).shouldNotBeInstanceOf<RemoteEcdsaVerifier>()
 
@@ -463,7 +462,7 @@ internal object FailoverScenarios {
             late.registerAsProviders()
             Digest.SHA256.digest(message) shouldBe sha256(message)
             late.servedOneDigest()
-            Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }.shouldBeInstanceOf<RemoteEcdsaSigner>().hsm shouldBeSameInstanceAs late
+            Signer.Ephemeral { ec { } }.shouldBeInstanceOf<RemoteEcdsaSigner>().hsm shouldBeSameInstanceAs late
             builtInSigner.signatureAlgorithm.verifierFor(builtInSigner.publicKey)
                 .shouldBeInstanceOf<RemoteEcdsaVerifier>().hsm shouldBeSameInstanceAs late
 
@@ -472,11 +471,11 @@ internal object FailoverScenarios {
                 Digest.SHA256.digest(message) shouldBe sha256(message)
                 later.servedOneDigest()
                 late.sessions shouldHaveSize 1
-                Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }.shouldBeInstanceOf<RemoteEcdsaSigner>().hsm shouldBeSameInstanceAs later
+                Signer.Ephemeral { ec { } }.shouldBeInstanceOf<RemoteEcdsaSigner>().hsm shouldBeSameInstanceAs later
 
                 withClue("the earlier late registration is still there behind the newest one") {
                     later.inject("generate", Fault.ConnectionRefused)
-                    Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }.shouldBeInstanceOf<RemoteEcdsaSigner>().hsm shouldBeSameInstanceAs late
+                    Signer.Ephemeral { ec { } }.shouldBeInstanceOf<RemoteEcdsaSigner>().hsm shouldBeSameInstanceAs late
                 }
             }
         }

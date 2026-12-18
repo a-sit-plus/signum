@@ -452,7 +452,7 @@ git push origin main
 ```
 5. GitHub recognizes that your push is closing the pull request that you created, and will permit it despite the branch protection rule.
 6. Create a new tag for the release
-7. Publish the release
+7. Publish the release, then the manual with "Publish Pages" (see [Publishing](#publishing))
 8. Create a new feature pull request against `development`, which adds the next snapshot version to `CHANGELOG.md` and `gradle.properties`.
 9. Merge this pull request as usual.
 
@@ -468,6 +468,10 @@ Create a release branch and do the usual commits, i.e. setting the version numbe
 Indispensable first. "Publish" publishes everything, Indispensable first. All three publish one module per Gradle run,
 each into its own staging repository, as awesn1 does. Published `javadoc` jars only contain a README that links to the
 hosted API docs, so publishing never runs Dokka.
+
+None of them publishes the manual. Run "Publish Pages" by hand afterwards: it asks for the documentation version
+(for example `4.0.0-alpha`) and whether that version becomes `latest`, the version the site opens with. Leave
+`latest` unticked for a version that should not replace the current one, such as a pre-release.
 
 `gradle.properties` holds three versions: `indispensableVersion` for the data modules, `supremeVersion` for
 `supreme`, and `mldsaVersion` for `indispensable-mldsa`, `supreme-mldsa`, `josef-mldsa` and `cosef-mldsa`. A module selects its version
