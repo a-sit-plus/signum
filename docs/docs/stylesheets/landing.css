@@ -9,6 +9,11 @@
     margin-top: 0;
 }
 
+/* The logo in the header already spells "Signum"; the page title next to it would repeat it. Hidden, not removed: it still fills the space between logo and search. */
+.md-header__title {
+    visibility: hidden;
+}
+
 #__palette {
     display: none;
 }

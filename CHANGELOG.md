@@ -1,6 +1,7 @@
 # Changelog
 
-## NEXT
+## 4.0.0-alpha
+
 **This is a major refactor, opening up Signum for third-party extensions
 (any algorithm goes! any provider goes! any platform goes!)
 at the cost of introducing breaking changes**
