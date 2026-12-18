@@ -62,7 +62,7 @@ object IndispensableJwkFormats : JwkPublicKeyFormatProvider {
     }
 
     override fun decodeFromJwk(jwk: JsonWebKey): PublicKey? = when (jwk.type) {
-        JwkType.EC -> if (jwk.curve is JwkCurve.UNKNOWN) null else EcdsaPublicKey.fromUncompressed(
+        JwkType.EC -> EcdsaPublicKey.fromUncompressed(
             curve = (jwk.curve ?: throw IllegalArgumentException("Missing curve")).toEcCurve().requireBuiltIn(),
             x = jwk.x ?: throw IllegalArgumentException("Missing x-coordinate"),
             y = jwk.y ?: throw IllegalArgumentException("Missing y-coordinate"),

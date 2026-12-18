@@ -34,7 +34,7 @@ In Signum, a signer owns its key, and its algorithm hands you a matching verifie
     --8<-- "at/asitplus/signum/examples/migration/JcaMigrationExamples.kt:migration-jca-sign"
     ```
 
-    1. An ephemeral signer generates its key pair in memory. Keys that persist are covered under [Key Stores](#key-stores).
+    1. An ephemeral signer generates its key pair in memory. Keys that persist are covered under [Persistent Keys](#persistent-keys).
     2. Curve and digest are typed constants, so a typo is a compile error rather than a `NoSuchAlgorithmException`.
     3. `sign` returns a signing result. `signature` is the signature itself, already decoded into a semantic class.
     4. `EcdsaAlgorithm.withSHA384` creates a verifier for the public key. `verify` returns `SignatureVerifier.Success` or
@@ -217,7 +217,7 @@ With the JCA, unlocking the key is your job: you wrap the `Signature` in a `Cryp
 
 [Key Generation](supreme.md#key-generation) and [Attestation](supreme.md#attestation) list every option.
 
-## Key Stores
+## Persistent Keys
 
 Where JCA code loads keys from a `KeyStore`, _Supreme_ uses a signing provider. On the JVM, that is the `JKSProvider`,
 backed by a `KeyStore` of your choice or by a keystore file. It creates, loads and deletes keys and hands out signers for

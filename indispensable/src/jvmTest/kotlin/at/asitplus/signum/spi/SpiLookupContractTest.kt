@@ -100,13 +100,14 @@ val SpiLookupContractTest by testSuite {
         }
     }
 
-    test("exhaustion keeps its suppressed failures across coroutine boundaries") {
+    // With assertions enabled, coroutines may hand out a copy of the exception that has the original as its cause.
+    test("exhaustion keeps its provider failures across coroutine boundaries, on the exception or its cause") {
         val offline = IOException("offline")
         val providers = ServiceLoader.ServiceProviders("test", listOf(Provider { throw offline }))
         val failure = shouldThrow<UnsupportedCryptoException> {
             withContext(Dispatchers.Default) { async { providers.get(Unit) { handle() } }.await() }
         }
-        failure.suppressedExceptions.single() shouldBeSameInstanceAs offline
+        generateSequence<Throwable>(failure) { it.cause }.flatMap { it.suppressedExceptions }.single() shouldBeSameInstanceAs offline
     }
 
     test("opaque values retain the source and the lookup failure without rendering the source") {

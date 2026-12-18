@@ -71,6 +71,8 @@ abstract class SupremeCCVerifier: SignatureVerifier {
             publicKey.curve.requireBuiltIn()
             require(signatureAlgorithm.matchesRequiredCurve(publicKey.curve)) { "ECDSA requires ${signatureAlgorithm.requiredCurve}, key uses ${publicKey.curve}" }
             require(signatureAlgorithm.digest != null)
+            // fail fast, so that the Kotlin verifier takes over for digests that iOS does not know
+            val _ = signatureAlgorithm.suitableSecKeyAlgAndFormat
         }
 
         /** Rejects signatures that do not fit the key's curve (e.g. zero-padded scalars), which the Security framework cannot see. */

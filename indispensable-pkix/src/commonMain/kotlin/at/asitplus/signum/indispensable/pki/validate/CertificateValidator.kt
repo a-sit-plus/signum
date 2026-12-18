@@ -17,6 +17,7 @@ import at.asitplus.signum.indispensable.pki.Certificate as X509Certificate
  * The default [validate] implementation iterates over the chain and
  * applies [check] to each certificate.
  */
+@ExperimentalPkiApi
 interface CertificateValidator : CertificateChainValidator {
 
     /**
@@ -24,11 +25,9 @@ interface CertificateValidator : CertificateChainValidator {
      * Implementations must return the set of critical extensions
      * that were processed during validation of that certificate
      */
-    @ExperimentalPkiApi
     @Throws(Throwable::class)
     suspend fun check(currCert: X509Certificate) : Set<ObjectIdentifier>
 
-    @OptIn(ExperimentalPkiApi::class)
     override suspend fun validate(
         anchoredChain: AnchoredCertificateChain,
         context: CertificateValidationContext

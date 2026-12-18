@@ -3,7 +3,6 @@ package at.asitplus.signum.indispensable.pki
 import at.asitplus.awesn1.*
 import at.asitplus.awesn1.crypto.pki.X509GeneralName
 import at.asitplus.signum.Signum
-import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.indispensable.SignumEncodingHelpers.encodeWith
 import at.asitplus.signum.indispensable.pki.x500.*
 
@@ -15,9 +14,6 @@ interface OtherNameAsn1Provider {
     fun decodeFromAsn1(value: X509GeneralName.Other): OtherName?
     fun encodeToAsn1(value: OtherName): X509GeneralName.Other?
 }
-
-internal fun decodeOtherName(source: X509GeneralName.Other): OtherName =
-    ServiceLoader.load<OtherNameAsn1Provider>().get(source, OtherNameAsn1Provider::decodeFromAsn1)
 
 internal fun encodeOtherName(source: OtherName): X509GeneralName.Other =
     source.encodeWith(OtherNameAsn1Provider::encodeToAsn1)

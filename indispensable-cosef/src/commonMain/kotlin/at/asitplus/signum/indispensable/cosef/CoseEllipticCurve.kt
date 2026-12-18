@@ -13,8 +13,8 @@ import kotlinx.serialization.encoding.Encoder
 
 /**
  * COSE elliptic curve (`crv`), see the [COSE Elliptic Curves registry](https://www.iana.org/assignments/cose/cose.xhtml#elliptic-curves)
- * and RFC 9053 Section 7.1. The known curves are compared by identity. An integer `crv` that is none of them decodes
- * to an [UNKNOWN] curve that keeps its [value].
+ * and RFC 9053 Section 7.1. Curves with the same [value] are equal. An integer `crv` that is none of the known ones
+ * decodes to an [UNKNOWN] curve that keeps its [value].
  *
  * The known curves are the EC2 curves that map to an [ECCurve]. The curves of OKP keys (such as Ed25519 and Ed448,
  * [CoseKeyParams.OkpParams]) are no [ECCurve], so they have no constants and decode to [UNKNOWN].
@@ -26,6 +26,8 @@ open class CoseEllipticCurve private constructor(
     /** The COSE `crv` value. */
     val value: Int,
 ) {
+    final override fun equals(other: Any?) = (other is CoseEllipticCurve) && (value == other.value)
+    final override fun hashCode() = value
     override fun toString(): String = name
 
     /**
@@ -34,11 +36,11 @@ open class CoseEllipticCurve private constructor(
      * @throws UnsupportedCryptoException for an [UNKNOWN] curve
      */
     @Throws(UnsupportedCryptoException::class)
-    open fun toEcCurve(): ECCurve = when {
-        this === P256 -> ECCurve.SECP_256_R_1
-        this === P384 -> ECCurve.SECP_384_R_1
-        this === P521 -> ECCurve.SECP_521_R_1
-        else -> throw UnsupportedCryptoException("$this has no curve mapping")
+    fun toEcCurve(): ECCurve = when (this) {
+        P256 -> ECCurve.SECP_256_R_1
+        P384 -> ECCurve.SECP_384_R_1
+        P521 -> ECCurve.SECP_521_R_1
+        else -> throw UnsupportedCryptoException("Unsupported COSE curve $value")
     }
     //X25519(4),
     //X448(5),
@@ -46,14 +48,12 @@ open class CoseEllipticCurve private constructor(
     //Ed448(7);
 
     /**
-     * A curve that is none of the known ones, with the integer `crv` [value] it was received with. Equal to another
-     * [UNKNOWN] with the same [value], and to nothing else. [toEcCurve] throws.
+     * A curve that is none of the known ones, with the integer `crv` [value] it was received with. [toEcCurve] throws.
+     *
+     * Match it with `==` or by its [value], not with `is UNKNOWN`: a later release may add a constant for the curve,
+     * which equals the [UNKNOWN] with the same [value].
      */
     class UNKNOWN(value: Int) : CoseEllipticCurve("UNKNOWN", value) {
-        @Throws(UnsupportedCryptoException::class)
-        override fun toEcCurve(): ECCurve = throw UnsupportedCryptoException("Unsupported COSE curve $value")
-        override fun equals(other: Any?) = (other is UNKNOWN) && (value == other.value)
-        override fun hashCode() = value
         override fun toString() = "Unknown COSE curve (crv=$value)"
     }
 

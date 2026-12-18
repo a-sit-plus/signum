@@ -5,8 +5,8 @@ package at.asitplus.signum.indispensable.pki
  * This includes all certificate path validation logic, constraint processing (e.g., NameConstraints),
  * and any general name comparison or restriction checks.
  *
- * Declared in `indispensable-pkix`. It currently gates the validators and policy-tree types in
- * [at.asitplus.signum.indispensable.pki.validate].
+ * Declared in `indispensable-pkix`. It gates everything in [at.asitplus.signum.indispensable.pki.validate], and
+ * [TrustStore].
  */
 @RequiresOptIn(
     message = "This API is part of the experimental certificate validation feature. " +

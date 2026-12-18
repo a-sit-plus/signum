@@ -61,7 +61,7 @@ internal constructor(
  * @throws at.asitplus.signum.UnsupportedCryptoException if this algorithm is not supported
  * @see PlatformEncryptorConfiguration
  */
-fun AsymmetricEncryptionAlgorithm.encryptorFor(
+suspend fun AsymmetricEncryptionAlgorithm.encryptorFor(
     publicKey: PublicKey,
     config: ConfigurePlatformEncryptor = null
 ) = encryptorForImpl(publicKey, config)
@@ -84,7 +84,7 @@ private fun AsymmetricEncryptionAlgorithm.encryptorForImpl(
  *
  * @see PlatformEncryptorConfiguration
  */
-fun AsymmetricEncryptionAlgorithm.RSA.encryptorFor(
+suspend fun AsymmetricEncryptionAlgorithm.RSA.encryptorFor(
     publicKey: RsaPublicKey,
     config: ConfigurePlatformEncryptor = null
 ) = encryptorForImpl(publicKey, config)

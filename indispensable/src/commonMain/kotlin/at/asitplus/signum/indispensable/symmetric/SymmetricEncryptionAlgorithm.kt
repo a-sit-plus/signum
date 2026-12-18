@@ -19,9 +19,10 @@ import kotlin.jvm.JvmName
  * * its [nonceTrait] ([NonceTrait.Required], [NonceTrait.Without])
  * * the [keySize]
  * * its [name]
+ *
+ * It has no OID, because not every algorithm has one. The built-in algorithms are [Identifiable].
  */
-interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceTrait<*>> :
-    Identifiable {
+interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceTrait<*>> {
     val authCapability: A
 
     /** Length of the nonce for algorithms that require one. */
@@ -147,7 +148,7 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
     abstract class AES<I : NonceTrait<*>, A : AuthCapability<*>> internal constructor(
         modeOfOps: BlockCipher.ModeOfOperation,
         override val keySize: BitLength
-    ) : SymmetricEncryptionAlgorithm<A, I>, BlockCipher<A, I> {
+    ) : SymmetricEncryptionAlgorithm<A, I>, BlockCipher<A, I>, Identifiable {
         override val mode: BlockCipher.ModeOfOperation = modeOfOps
         // A getter, not a field: instances may be constructed while `AES` itself is still initializing (e.g. the global
         // constants, when an `AESDefinition` is the first thing touched), and `AES.blockSize` reads null then.
@@ -312,7 +313,7 @@ interface SymmetricEncryptionAlgorithm<out A : AuthCapability<*>, out I : NonceT
     /**
      * ChaCha20 with Poly-1305 AEAD stream cipher
      */
-    object ChaCha20Poly1305 : StreamCipher<AuthCapability.AuthenticatedIntegrated, NonceTrait.Required> {
+    object ChaCha20Poly1305 : StreamCipher<AuthCapability.AuthenticatedIntegrated, NonceTrait.Required>, Identifiable {
         override val name: String = "ChaCha20-Poly1305"
         override fun toString() = name
         override val keySize = 256u.bit
@@ -409,7 +410,7 @@ class AuthCapability<out A: Box<*>?> private constructor(val a: A) {
     }
 }
 
-fun SymmetricEncryptionAlgorithm<AuthCapability<Box<Nothing>>, *>.absurd(): Nothing = authCapability.a.a
+internal fun SymmetricEncryptionAlgorithm<AuthCapability<Box<Nothing>>, *>.absurd(): Nothing = authCapability.a.a
 
 /**
  * Typealias defining the signature of the lambda for processing the MAC output into an auth tag.

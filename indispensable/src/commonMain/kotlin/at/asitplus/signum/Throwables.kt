@@ -1,8 +1,5 @@
 package at.asitplus.signum
 
-import kotlinx.coroutines.CopyableThrowable
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-
 /** A cryptographic operation failed. */
 open class CryptoOperationFailed(message: String) : RuntimeException(message)
 
@@ -12,16 +9,12 @@ open class CryptoOperationFailed(message: String) : RuntimeException(message)
  * service and request type names and each provider's diagnostic. The original failures are suppressed on it
  * in lookup order. Providers are responsible for keeping confidential data out of these diagnostics and
  * cleaning up side effects before declining.
+ *
+ * On the JVM with assertions enabled, as in tests, kotlinx.coroutines may hand you a copy of an exception that crossed
+ * a coroutine boundary. Its [cause] is then the original, which holds the suppressed failures.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 open class UnsupportedCryptoException(message: String? = null, cause: Throwable? = null) :
-    UnsupportedOperationException(message, cause), CopyableThrowable<UnsupportedCryptoException> {
-    /**
-     * Opts out of coroutine stack-trace recovery: a recovered copy would lose the suppressed provider failures, so
-     * callers always receive the original exception.
-     */
-    override fun createCopy(): UnsupportedCryptoException? = null
-}
+    UnsupportedOperationException(message, cause)
 
 /**
  * Runs [block] and gives what it throws one type at a decoding boundary.

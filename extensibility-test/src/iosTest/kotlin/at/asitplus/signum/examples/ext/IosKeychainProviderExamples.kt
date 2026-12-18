@@ -31,10 +31,10 @@ import kotlin.uuid.Uuid
         var keyRequests = 0
         val signers = mutableListOf<String>()
 
-        override fun getOperationsBundle(config: IosSigningKeyConfiguration) =
+        override suspend fun getOperationsBundle(config: IosSigningKeyConfiguration) =
         /* (2)! */ SupremeIosKeychainOperationsProvider.getOperationsBundle(config)?.also { keyRequests++ }
 
-        override fun makeIosSigner(
+        override suspend fun makeIosSigner(
             alias: String, publicKey: PublicKey, metadata: IosKeyMetadata, config: IosSignerConfiguration,
         ): IosSigner? =
             SupremeIosKeychainOperationsProvider.makeIosSigner(alias, publicKey, metadata, config)

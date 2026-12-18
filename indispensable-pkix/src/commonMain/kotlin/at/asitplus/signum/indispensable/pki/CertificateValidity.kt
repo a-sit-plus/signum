@@ -19,7 +19,7 @@ import kotlin.time.Instant
  * compliance reports based on interpretation (1). **Hence, we truncate to seconds precision** (see
  * [Certificate.isExpired] / [Certificate.isNotYetValid]).
  */
-@Throws(CertificateValidityException::class)
+@Throws(CertificateTimeValidityException::class)
 fun Certificate.checkValidityAt(date: Instant = Clock.System.now()) {
     if (isExpired(date)) throw CertificateExpiredException(tbsCertificate.validUntil, checkedAt = date)
     if (isNotYetValid(date)) throw CertificateNotYetValidException(tbsCertificate.validFrom, checkedAt = date)

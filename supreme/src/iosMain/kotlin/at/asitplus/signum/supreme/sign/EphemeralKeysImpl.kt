@@ -7,6 +7,7 @@ import at.asitplus.signum.dsl.*
 import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.*
 import at.asitplus.signum.indispensable.agree.KeyAgreementPublicValue
+import at.asitplus.signum.indispensable.digest.WellKnownDigest
 import at.asitplus.signum.indispensable.sign.*
 import at.asitplus.signum.indispensable.sign.Signer
 import at.asitplus.signum.internals.*
@@ -75,6 +76,10 @@ object SupremeIosInMemoryKeysProvider : InMemoryKeysProvider {
     override suspend fun makeEphemeralSigner(config: EphemeralSignerConfiguration): Signer.WithExportableKey? {
         val alg = DSL.options(config.ec, config.rsa) ?: return null
         if (alg is EphemeralEcdsaConfiguration && !alg.curve.isBuiltIn) return null
+        if (alg is EphemeralRsaConfiguration && alg.digest !is WellKnownDigest) {
+            // fail before generating a key that cannot sign
+            val _ = RsaAlgorithm(alg.padding, alg.digest).suitableSecKeyAlgAndFormat
+        }
         memScoped {
             val attr = createCFDictionary {
                 when (alg) {

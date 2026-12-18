@@ -27,7 +27,7 @@ val HeaderBucketsTest by matrixSuite {
     "x5chain alternatives do not consume the following field" {
         for (encoded in listOf("A21821420102106178", "A2182182420102420304106178")) {
             val decoded = decode(encoded)
-            decoded.header.type shouldBe "x"
+            decoded.header.type shouldBe CoseContentType.MediaType("x")
             decoded.header.certificateChain!!.first().hex() shouldBe "0102"
         }
         for (bad in listOf("A1182101", "A118218101", "A118214201", "A1182182420102", "A1182180")) {
@@ -59,7 +59,7 @@ val HeaderBucketsTest by matrixSuite {
     }
 
     "Placement splits one header into buckets" {
-        val header = TestCoseHeader(algorithm = CoseAlgorithm.Signature.ES256, keyId = byteArrayOf(1), type = "x")
+        val header = TestCoseHeader(algorithm = CoseAlgorithm.Signature.ES256, keyId = byteArrayOf(1), type = CoseContentType.MediaType("x"))
         val wrapped = CoseHeaderWrapped(header, TestCoseHeader.serializer(), setOf(CoseIdentifier.Numeric(4)))
         wrapped.header shouldBe header
         wrapped.unprotectedLabels shouldBe setOf(CoseIdentifier.Numeric(4))
@@ -67,16 +67,16 @@ val HeaderBucketsTest by matrixSuite {
         wrapped.unprotectedHeader.encoded.hex() shouldBe "A1044101"
         CoseHeaderWrapped.fromParts(TestCoseHeader.serializer(), wrapped.plainProtectedHeader, wrapped.unprotectedHeader) shouldBe wrapped
         // a fully unprotected header leaves an empty protected bucket, encoded as h''
-        val unprotected = CoseHeaderWrapped(TestCoseHeader(type = "x"), TestCoseHeader.serializer(), setOf(CoseIdentifier.Numeric(16)))
+        val unprotected = CoseHeaderWrapped(TestCoseHeader(type = CoseContentType.MediaType("x")), TestCoseHeader.serializer(), setOf(CoseIdentifier.Numeric(16)))
         unprotected.plainProtectedHeader.size shouldBe 0
         // labels that are not emitted are not reported
-        CoseHeaderWrapped(TestCoseHeader(type = "x"), TestCoseHeader.serializer(), setOf(CoseIdentifier.Numeric(4)))
+        CoseHeaderWrapped(TestCoseHeader(type = CoseContentType.MediaType("x")), TestCoseHeader.serializer(), setOf(CoseIdentifier.Numeric(4)))
             .unprotectedLabels shouldBe emptySet()
     }
 
     "Integer and text unions retain following fields and reject malformed alternatives" {
         for (encoded in listOf("A203183C106178", "A2036463626F72106178", "A2028110106178")) {
-            decode(encoded).header.type shouldBe "x"
+            decode(encoded).header.type shouldBe CoseContentType.MediaType("x")
         }
         for (bad in listOf("A10381", "A10318", "A1036463", "A102811A", "A1028180")) {
             shouldThrowAny { decode(bad) }
@@ -110,7 +110,7 @@ val HeaderBucketsTest by matrixSuite {
     }
 
     "Header round trips reject changed authentication parameters and retain decoded nonauthentication values" {
-        val header = TestCoseHeader(algorithm = CoseAlgorithm.Signature.ES256, keyId = byteArrayOf(1), type = "original")
+        val header = TestCoseHeader(algorithm = CoseAlgorithm.Signature.ES256, keyId = byteArrayOf(1), type = CoseContentType.MediaType("original"))
         for (changed in listOf(
             header.copy(algorithm = CoseAlgorithm.Signature.RS256),
             header.copy(keyId = byteArrayOf(2)),
@@ -122,10 +122,10 @@ val HeaderBucketsTest by matrixSuite {
             shouldThrowAny { CoseHeaderWrapped(header, serializer) }
         }
         val serializer = object : KSerializer<TestCoseHeader> by TestCoseHeader.serializer() {
-            override fun serialize(encoder: Encoder, value: TestCoseHeader) = TestCoseHeader.serializer().serialize(encoder, value.copy(type = "NORMALIZED"))
+            override fun serialize(encoder: Encoder, value: TestCoseHeader) = TestCoseHeader.serializer().serialize(encoder, value.copy(type = CoseContentType.MediaType("NORMALIZED")))
         }
-        CoseHeaderWrapped(header, serializer).header.type shouldBe "NORMALIZED"
-        header.type shouldBe "original"
+        CoseHeaderWrapped(header, serializer).header.type shouldBe CoseContentType.MediaType("NORMALIZED")
+        header.type shouldBe CoseContentType.MediaType("original")
     }
 
     "Equality covers header and placement" {

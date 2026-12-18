@@ -108,6 +108,12 @@ class CoseSigner(signers: List<Signer>) {
     /**
      * Signs a `COSE_Sign` with body header [header] and one signature per entry of [signatures]. All signatures are
      * checked before the first signer runs.
+     *
+     * Each signature takes its algorithm from its own header, or else from the protected bucket of [header], as
+     * [CoseSign.signatures] does when it decodes them. An algorithm in the unprotected bucket of [header] is never used,
+     * because no signature covers it.
+     *
+     * @throws IllegalArgumentException if a signature has no algorithm by these rules, or no single signer matches it
      */
     suspend fun <H : CoseHeader, S : CoseHeader, P> sign(
         header: CoseHeaderWrapped<H>,
@@ -123,7 +129,11 @@ class CoseSigner(signers: List<Signer>) {
         header.processCritical(processCritical)
         val selected = parameters.map {
             it.processCritical(processCritical)
-            selectSigner(listOf(it.header, header.header))
+            val algorithm = it.header.algorithm ?: header.header.algorithm.takeIf { ALG in header.protectedLabels }
+                ?: throw IllegalArgumentException(
+                    "A COSE_Sign signature needs an algorithm in its own header or in the body's protected bucket"
+                )
+            selectSigner(listOf(it.header, header.header), algorithm)
         }
         val bytes = encodePayload(payload, payloadSerializer)
         val signed = parameters.zip(selected).map { (signerHeader, signer) ->
@@ -155,8 +165,11 @@ class CoseSigner(signers: List<Signer>) {
         return catchingUnwrapped { EcdsaAlgorithm(algorithm.digest).toCoseAlgorithm() }.isSuccess
     }
 
-    private fun selectSigner(headers: List<CoseHeader>): Signer {
-        val algorithm = headers.firstNotNullOfOrNull { it.algorithm } as? CoseAlgorithm.Signature
+    private fun selectSigner(
+        headers: List<CoseHeader>,
+        headerAlgorithm: CoseAlgorithm? = headers.firstNotNullOfOrNull { it.algorithm },
+    ): Signer {
+        val algorithm = headerAlgorithm as? CoseAlgorithm.Signature
             ?: throw IllegalArgumentException("An explicit signature algorithm is required")
         val kid = headers.firstNotNullOfOrNull { it.keyId }
         val known = isRegisteredCoseSignatureAlgorithm(algorithm)

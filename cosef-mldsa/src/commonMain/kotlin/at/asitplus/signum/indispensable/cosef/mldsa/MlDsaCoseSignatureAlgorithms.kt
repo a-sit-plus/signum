@@ -119,8 +119,8 @@ private val initializeCosefMlDsa by lazy {
  * [MlDsaCoseKeyFormat]. Lazy and idempotent.
  *
  * Nothing installs this implicitly, also not for applications that only verify: call it before signing or decoding
- * an ML-DSA COSE structure. Until then, `-49` and `-50` are unknown COSE algorithms, and decoding them (e.g. as the
- * `alg` of a header or a `CoseKey`) fails with a `SerializationException`.
+ * an ML-DSA COSE structure. Until then, `-49` and `-50` are unknown COSE algorithms: as the `alg` of a header, they fail
+ * to decode with a `SerializationException`, and a `CoseKey` keeps them as `CoseAlgorithm.UNKNOWN`.
  */
 fun Signum.installCosefMlDsa() {
     initializeCosefMlDsa

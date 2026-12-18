@@ -30,8 +30,9 @@ in JOSE and COSE. The add-on consists of four modules, each a provider in the se
 
 ## Using it in your Projects
 
-The four ML-DSA modules share a version of their own, separate from _Indispensable_ and _Supreme_. Each ML-DSA release
-depends on the _Indispensable_ and _Supreme_ releases it was built against. What you declare depends on what you need:
+The four ML-DSA modules share a version of their own, separate from _Indispensable_ and _Supreme_. Their API is
+experimental: the add-on works, but we reserve the right to change its API. Each ML-DSA release depends on the
+_Indispensable_ and _Supreme_ releases it was built against. What you declare depends on what you need:
 
 * **Data types and formats only:** `at.asitplus.signum:indispensable-mldsa:<mldsaVersion>`, on all _Indispensable_
   targets.
@@ -95,8 +96,8 @@ is new on both platforms, so both examples prefer hardware and accept a software
     1. `AndroidKeyStoreProvider` creates the key inside the Android Keystore. For ML-DSA, the Keystore needs API 37
        and KeyMint 5.
     2. `PREFERRED` asks for secure hardware and settles for a software-backed Keystore key otherwise. Few devices run
-       ML-DSA in secure hardware yet, so expect software backing for now. StrongBox does not support ML-DSA, so the
-       key goes to the TEE at best. `REQUIRED` fails instead of falling back.
+       ML-DSA in secure hardware yet, so expect software backing for now. No device documents ML-DSA in StrongBox, so
+       _Supreme_ never asks for it, and the key goes to the TEE at best. `REQUIRED` fails instead of falling back.
     3. `isInsideSecureHardware` tells you which one you got.
 
 === "iOS"
@@ -125,7 +126,7 @@ guarded by biometrics. [Key Generation](supreme.md#key-generation) lists all opt
 | | Software keys | Verification | Hardware-backed keys |
 |---|---|---|---|
 | JVM | Bouncy Castle | JDK 24 or later natively, otherwise Bouncy Castle | – |
-| Android | Bouncy Castle | Android 17 or later natively, otherwise Bouncy Castle | Android Keystore, API 37 or later; hardware backing needs KeyMint 5 |
+| Android | Bouncy Castle | Android 17 or later natively, otherwise Bouncy Castle | Android Keystore, API 37 or later with KeyMint 5 |
 | iOS | CryptoKit, iOS 26 or later | CryptoKit, iOS 26 or later | Secure Enclave, iOS 26 or later |
 
 * **Bouncy Castle** works behind the scenes on the JVM and Android, so software keys behave the same on every

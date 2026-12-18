@@ -9,16 +9,16 @@ What runs where, what is supported, and where the edges are, at a glance.
 
 ## Targets
 
-The data modules (_Indispensable_, _Indispensable PKIX_, _Indispensable Josef_, _Indispensable Cosef_ and
-_Indispensable ML-DSA_) share one target set, and it is a wide one. _Supreme_ and _Supreme ML-DSA_ run where the
-platform crypto lives that they build on: the JVM, Android and iOS.
+The data modules (_Indispensable_, _Indispensable PKIX_, _Indispensable Josef_, _Indispensable Cosef_,
+_Indispensable ML-DSA_ and the ML-DSA bridges `josef-mldsa` and `cosef-mldsa`) share one target set, and it is a wide
+one. _Supreme_ and _Supreme ML-DSA_ run where the platform crypto lives that they build on: the JVM, Android and iOS.
 
 <div class="sg-table-fill" markdown>
 
 | Target                                       | Data modules | _Supreme_ |
 |:---------------------------------------------|:------------:|:---------:|
 | JVM                                          |      ✔       |     ✔     |
-| Android (Indispensable: SDK 26, Supreme: SDK 30) |      ✔       |     ✔     |
+| Android (data modules: SDK 26, _Supreme_: SDK 30) |      ✔       |     ✔     |
 | iOS (device and simulator, arm64)            |      ✔       |     ✔     |
 | Other Apple (macOS, tvOS, watchOS; arm64)    |      ✔       |     ✗     |
 | JS and Wasm/JS                               |      ✔       |     ✗     |
@@ -35,13 +35,14 @@ still work, and you can pair them with another operation provider, such as the o
 
 ## Operations
 
-What _Supreme_ does on each platform. [Supported Algorithms](#supported-algorithms) breaks it down per algorithm.
+What _Supreme_ does on each platform. [Built-In Algorithms](#built-in-algorithms) breaks it down per algorithm.
 
 <div class="sg-table-fill" markdown>
 
 | Operation                          |          JVM          | Android |       iOS       |
 |:-----------------------------------|:---------------------:|:-------:|:---------------:|
 | Signature Creation and Verification |           ✔           |    ✔    |        ✔        |
+| Post-Quantum Signatures (ML-DSA, [add-on](mldsa.md)) |  ✔        |    ✔    |  ✔ (iOS 26+)    |
 | Digest Calculation                 |           ✔           |    ✔    |        ✔        |
 | MAC (HMAC)                         |           ✔           |    ✔    |        ✔        |
 | KDF (PBKDF2, HKDF, scrypt)         |           ✔           |    ✔    |        ✔        |
@@ -52,7 +53,7 @@ What _Supreme_ does on each platform. [Supported Algorithms](#supported-algorith
 | Hardware-Backed Key Storage        |           ✗           |    ✔    | P-256, P-384†, ML-DSA |
 | Biometric / Authentication-Gated Keys |         ✗           |    ✔    |        ✔        |
 | Attestation                        |           ❋           |    ✔    |       ✔*        |
-| Private Key Export                 | ephemeral and imported keys | ephemeral and imported keys | ephemeral and imported keys |
+| Private Key Export                 | all keys              | ephemeral and imported keys | ephemeral and imported keys |
 | Key Persistence                    |  JKS `KeyStore`       | Android Keystore | Keychain |
 
 </div>
@@ -62,7 +63,8 @@ On Android and iOS, hardware-backed keys come from the `PlatformSigningProvider`
 [Android](#android-key-agreement) below).
 Everything else (symmetric and asymmetric encryption, HPKE, digests, MACs and KDFs) works on in-memory keys and data,
 not inside secure hardware.
-Keys in a platform key store stay there: they cannot be exported, and private keys cannot be imported into one either.
+Keys in the Android Keystore and the iOS Keychain stay there: they cannot be exported, and private keys cannot be
+imported either. A Java key store holds software keys, and their signers can export them.
 
 ### ❋ JVM Attestation
 On the JVM, the signer of a `JKSProvider` carries a `SelfAttestation`: the X.509 certificate stored with the key in
@@ -75,12 +77,14 @@ Got a use case for this, or experience with such an HSM? Let us know through the
 Apple offers app attestation (App Attest), but no key attestation. So _Supreme_ builds key attestation on top of
 App Attest: the App Attest statement vouches for the freshly created Secure Enclave key and your server's challenge.
 This works only for Secure Enclave keys on devices that support App Attest. Everywhere else, the signer's
-`attestation` is `null`, and on the simulator it always is.
+`attestation` is `null`, and on the simulator it always is. The exception is a key that requires the Secure Enclave
+(`REQUIRED`) and asks for attestation: where App Attest is unavailable, the simulator included, creating it throws an
+`UnsupportedCryptoException`.
 [Attestation](supreme.md#attestation) in the _Supreme_ manual explains how it works and what it guarantees.
 
 ### † iOS Secure Enclave Keys
-Officially, the Secure Enclave holds P-256 keys and, since iOS 26, ML-DSA-65 and ML-DSA-87 keys. That's the whole
-list. P-384 is not on it, yet _Supreme_ can create P-384 keys in the Secure Enclave, and they are known to work on
+Officially, the Secure Enclave holds P-256 keys and, since iOS 26, ML-DSA-65 and ML-DSA-87 keys for signatures, plus
+ML-KEM keys for key encapsulation. For signing, that's the whole list. P-384 is not on it, yet _Supreme_ can create P-384 keys in the Secure Enclave, and they are known to work on
 real devices. Use them knowing that Apple does not promise they will keep working.
 ML-DSA keys in the Secure Enclave need the [ML-DSA add-on](mldsa.md).
 
@@ -114,28 +118,35 @@ which has the hooks and the details.
 | Signature algorithms and formats              |               yes                |
 | Keys (formats, derivation, in-memory signers) |               yes                |
 | Elliptic curves                               |               yes                |
-| Platform key stores and platform mappings     |               yes                |
+| _Supreme_'s signing providers                 |               yes                |
+| Platform mappings                             |               yes                |
+| Signers of your own, on every platform        |               yes                |
 | PKIX types                                    |               yes                |
 | Key agreement: ECDH                           |               yes                |
 | Certificate validation                        |         interfaces only          |
 | Symmetric encryption                          |                no                |
 | Asymmetric encryption                         |                no                |
 | Key agreement: other schemes                  |                no                |
-| HPKE                                          |                no                |
-| JOSE (`indispensable-josef`)                  |   JWS signature algorithms only  |
-| COSE (`indispensable-cosef`)                  |   signature algorithms only      |
+| Key encapsulation (KEMs)                      |                no                |
+| HPKE                                          |    own parts, no providers       |
+| JOSE (`indispensable-josef`)                  |  JWS signature algorithms, JWKs  |
+| COSE (`indispensable-cosef`)                  | signature algorithms, COSE_Keys  |
 
 </div>
 
-## Supported Algorithms
+## Built-In Algorithms
 
-Every algorithm _Supreme_ supports, with platform differences in the last column.
+The table below shows every algorithm _Supreme_ brings, and lists platform-specifics where relevant. Your own providers can add more; see
+[Extensibility](extensibility.md#what-can-be-extended).
 _Supreme_ hands the work to each platform's native crypto, so in the end the platform decides what a given
 configuration can do.
 
 | Primitive                 | Details                                                                                                          | Platform differences                                                    |
 |---------------------------|------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| Signatures                | ECDSA with SHA-256, SHA-384 and SHA-512; RSA PKCS1 and PSS with SHA-256, SHA-384 and SHA-512; raw signatures on pre-hashed data; [raw ECDSA](supreme.md#raw-ecdsa) | iOS: ECDSA digests are SHA-2 only. Secure Enclave: see [†](#ios-secure-enclave-keys) |
+| ECDSA                     | SHA-1, SHA-256, SHA-384, SHA-512, or no digest at all ([raw ECDSA](supreme.md#raw-ecdsa))                        | Secure Enclave: see [†](#ios-secure-enclave-keys)                       |
+| RSA Signatures            | PKCS #1 v1.5 and PSS, with SHA-1, SHA-256, SHA-384 and SHA-512                                                   | PSS parameters of your own (salt length, MGF1 digest) work on the JVM and Android, with in-memory keys only. iOS and the Android Keystore use MGF1 over the signature's digest and a salt as long as the digest |
+| ML-DSA                    | ML-DSA-65 and ML-DSA-87, through the [ML-DSA add-on](mldsa.md#platform-support)                                  | iOS 26 or later. Android Keystore: API 37 or later                     |
+| Signing a Digest          | ECDSA and RSA signers take input that is already hashed, with the algorithm's own digest. Every verifier takes it, too. ML-DSA always needs the message | Keys in the Android Keystore and the iOS Keychain refuse hashed input. For EC keys there, raw ECDSA signs a digest you computed, Secure Enclave keys included |
 | RSA Key Sizes             | 512 (useful for faster tests) up to 4096                                                                         | larger keys may not work on all platforms                               |
 | Elliptic Curves           | NIST curves P-256, P-384, P-521                                                                                  | Secure Enclave: P-256, P-384 unofficially, see [†](#ios-secure-enclave-keys). External curves via providers: see [Extensibility](extensibility.md#curves) |
 | Digests                   | SHA-1, SHA-256, SHA-384, SHA-512                                                                                 |                                                                         |
@@ -144,12 +155,13 @@ configuration can do.
 | Symmetric Encryption      | AES-GCM (128/192/256), AES-CBC-HMAC (SHA-1 to SHA-512), ChaCha20-Poly1305, AES key wrap (RFC 3394), AES-CBC unauthenticated; ECB behind a hazardous-materials opt-in |                                    |
 | RSA Encryption            | PKCS1, OAEP with SHA-1, SHA-256, SHA-384, SHA-512, and no padding                                                |                                                                         |
 | Key Agreement             | ECDH on P-256, P-384, P-521                                                                                      | Android hardware keys: SDK 31+ and device support, see [‡](#android-key-agreement) |
-| HPKE (RFC 9180)           | KEMs: DHKEM P-256/HKDF-SHA256, P-384/HKDF-SHA384, P-521/HKDF-SHA512. KDFs: HKDF-SHA256/384/512. AEADs: AES-128-GCM, AES-256-GCM, ChaCha20-Poly1305. Modes: base, auth, PSK, auth-PSK | X25519 and X448 KEMs are declared but unsupported |
+| HPKE (RFC 9180)           | KEMs: DHKEM P-256/HKDF-SHA256, P-384/HKDF-SHA384, P-521/HKDF-SHA512. KDFs: HKDF-SHA256/384/512. AEADs: AES-128-GCM, AES-256-GCM, ChaCha20-Poly1305, export-only. Modes: base, auth, PSK, auth-PSK | X25519 and X448 KEMs are declared but unsupported |
 
-Why not more? On the JVM and Android, Bouncy Castle could add plenty of algorithms in an afternoon. But we want tight
-platform integration, above all hardware-backed keys and operations that run inside the secure hardware. So we stick
-to what the platforms support natively and what matters in practice.
-Need another block cipher mode? Ask, and we can add it.
+Why not more? The built-in set sticks to what the platforms support natively, because we want tight platform
+integration: hardware-backed keys, and operations that run inside the secure hardware. Everything else comes from
+providers, yours or someone else's. The [examples](examples.md#verify-ed448-jwts-with-bouncy-castle) add Ed448,
+brainpoolP512r1, secp256k1 and Keccak-256 with Bouncy Castle, and the [ML-DSA add-on](mldsa.md) is built from providers,
+too. Encryption is the exception: it does not plug in yet (see [Current Limitations](extensibility.md#current-limitations)).
 
 ### Post-Quantum Signatures
 
@@ -159,7 +171,8 @@ They come as an add-on with its own modules and version; [ML-DSA](mldsa.md) has 
 
 ## Data Structures and Formats
 
-The data structures each data module brings. The ASN.1 groundwork (integers, times, strings, OIDs, octet and bit
+Signum defines semantic data structures and groups them by modules. This helps keep the core focused to the essentials, while providing well-defined extensions points.
+The ASN.1 groundwork (integers, times, strings, OIDs, octet and bit
 strings, the builder DSL, parsing) comes from awesn1; see [ASN.1 and awesn1](migration.md#asn1-and-awesn1).
 
 | Module                | Data structures and formats                                                                                                                                                                                            |
@@ -167,6 +180,7 @@ strings, the builder DSL, parsing) comes from awesn1; see [ASN.1 and awesn1](mig
 | _Indispensable_       | Public and private keys (RSA and EC), signatures, signature, digest and MAC algorithm identifiers, X.509 certificates, certification requests (PKCS#10), CSR attributes, KDF definitions, Multibase                  |
 | _Indispensable PKIX_  | Typed certificate extensions, nine `GeneralName` variants (plus open `OtherName`s), typed X.500 attributes and names, trust anchors and trust stores, interfaces for certificate validation (without a built-in validator) |
 | _Indispensable Josef_ | JWS in compact, flattened and general serialization, JWK (EC, RSA, `oct` and AKP) with thumbprints, JWKS, JWT claims, JWE data model and parsing only (no encryption flow)                                         |
+| _Indispensable ML-DSA_ | ML-DSA-65 and ML-DSA-87 public and private keys (seed, expanded key or both), signatures and algorithm identifiers (RFC 9881), did:key; with the bridges, AKP JWKs and COSE_Keys (RFC 9964) |
 | _Indispensable Cosef_ | `COSE_Sign1`, `COSE_Sign`, `COSE_Mac0`, `COSE_Key` (EC2, RSA, symmetric and AKP) with thumbprints, CWT claims, and the `x5chain`, `x5t` and `x5u` headers                                                        |
 
 Extensions, names and attributes that _Signum_ does not know stay readable and re-encode to exactly the same bytes;
@@ -199,7 +213,7 @@ The last column says whether a decoded value remembers the bytes it came from.
 
 [cryptography-kotlin](https://whyoleg.github.io/cryptography-kotlin/) can serve as an operation provider wherever
 _Supreme_ does not run: [Signum on the Web with cryptography-kotlin](examples.md#signum-on-the-web-with-cryptography-kotlin)
-builds one in about 90 lines. So the two are not either-or. The table below compares them.
+builds one in about 100 lines. So the two are not either-or. The table below compares them.
 The cryptography-kotlin column follows its [official documentation](https://whyoleg.github.io/cryptography-kotlin/)
 for version 0.6.0.
 
@@ -207,7 +221,7 @@ for version 0.6.0.
 |-------------------------------|-----------------------------------------------------------------------------|------------------------------------------------------------------------------|
 | Digital Signatures            | ✔ (ECDSA, RSA-PKCS1, RSA-PSS)                                               | ✔ (ECDSA, EdDSA, RSA-PKCS1, RSA-PSS, DSA)                                    |
 | Post-Quantum Signatures       | ✔ (ML-DSA-65, ML-DSA-87, through the [ML-DSA add-on](mldsa.md))             | ✗                                                                            |
-| Symmetric Encryption          | ✔ (AES-GCM, AES-CBC, AES-CBC-HMAC, AES key wrap, ChaCha20-Poly1305)         | ✔ (AES-GCM, AES-CCM, AES-CBC, AES-CTR, AES-ECB, AES-OFB, AES-CFB, ChaCha20-Poly1305) |
+| Symmetric Encryption          | ✔ (AES-GCM, AES-CBC, AES-CBC-HMAC, AES-ECB, AES key wrap, ChaCha20-Poly1305) | ✔ (AES-GCM, AES-CCM, AES-CBC, AES-CTR, AES-ECB, AES-OFB, AES-CFB, ChaCha20-Poly1305) |
 | Asymmetric (RSA) Encryption   | ✔ (RAW, PKCS1, OAEP)                                                        | ✔ (RAW, PKCS1, OAEP)                                                         |
 | Digest                        | ✔ (SHA-1, SHA-2)                                                            | ✔ (MD5, SHA-1, SHA-2, SHA-3, RIPEMD160)                                      |
 | MAC                           | ✔ (HMAC)                                                                    | ✔ (HMAC, AES-CMAC)                                                           |

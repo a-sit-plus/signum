@@ -40,7 +40,7 @@ private object ExternalTeeProvider : AndroidKeyStoreOperationsProvider {
     @OptIn(at.asitplus.signum.SignumInternals::class)
     override fun supportsStrongBox(algorithm: String) = false
 
-    override fun initKeyGenSpec(
+    override suspend fun initKeyGenSpec(
         alias: String,
         config: AndroidSigningKeyConfiguration,
     ): Pair<String, KeyGenParameterSpec.Builder>? {
@@ -54,7 +54,7 @@ private object ExternalTeeProvider : AndroidKeyStoreOperationsProvider {
         return algorithm to builder
     }
 
-    override fun getAndroidKeystoreSigner(
+    override suspend fun getAndroidKeystoreSigner(
         jcaPrivateKey: PrivateKey,
         alias: String,
         keyInfo: KeyInfo,
@@ -76,7 +76,7 @@ private object ExternalTeeProvider : AndroidKeyStoreOperationsProvider {
 /** Sits between [ExternalTeeProvider] and the built-in; records which aliases reached it, then declines. */
 private object FallbackProbeProvider : AndroidKeyStoreOperationsProvider by SupremeAndroidKeyStoreOperationsProvider {
     val reached: MutableSet<String> = ConcurrentHashMap.newKeySet()
-    override fun generateKeyPair(alias: String, config: AndroidSigningKeyConfiguration): KeyPair? {
+    override suspend fun generateKeyPair(alias: String, config: AndroidSigningKeyConfiguration): KeyPair? {
         reached += alias
         return null
     }

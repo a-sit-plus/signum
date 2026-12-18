@@ -86,7 +86,7 @@ import java.security.SecureRandom
             r = BigInteger.fromByteArray(signature.copyOfRange(0, 32), Sign.POSITIVE),
             s = BigInteger.fromByteArray(signature.copyOfRange(32, 64), Sign.POSITIVE),
         )
-    /* (5)! */ require(sig.s <= Secp256k1.order / 2) { "High-s signatures are not valid on Ethereum" }
+    /* (5)! */ require(sig.s <= Secp256k1.order / 2) { "High-s signature refused" }
 
         val text = message.encodeToByteArray()
     /* (6)! */ val prefix = "\u0019Ethereum Signed Message:\n${text.size}".encodeToByteArray()
@@ -179,7 +179,7 @@ val EthereumSignatureExample by matrixSuite(matrixConfig { execution = Execution
             val wallet = Wallet()
             verifyEthereumLogin(challenge, wallet.personalSign(challenge), wallet.publicKey, wallet.address)
         }
-        "accepts the address in EIP-55 mixed case" {
+        "accepts the address in upper case" {
             val wallet = Wallet()
             verifyEthereumLogin(challenge, wallet.personalSign(challenge), wallet.publicKey, wallet.address.uppercase().replace("0X", "0x"))
         }

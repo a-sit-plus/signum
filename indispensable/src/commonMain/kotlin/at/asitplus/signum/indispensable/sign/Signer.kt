@@ -94,6 +94,13 @@ interface Signer {
     suspend fun sign(data: SignatureInput): SignatureResult<*>
 
     companion object {
+        /**
+         * Creates a signer for a fresh key pair that lives in memory only, from the newest registered
+         * [InMemoryKeysProvider] that accepts [configure]. With _Supreme_ installed, a block that selects no algorithm
+         * creates an ECDSA signer on P-256 with SHA-256.
+         *
+         * @throws at.asitplus.signum.UnsupportedCryptoException if no provider supports the configuration
+         */
         suspend fun Ephemeral(configure: DSLConfigureFn<EphemeralSignerConfiguration> = null) =
             ServiceLoader.load<InMemoryKeysProvider>()
                 .get(DSL.resolve(::EphemeralSignerConfiguration, configure))

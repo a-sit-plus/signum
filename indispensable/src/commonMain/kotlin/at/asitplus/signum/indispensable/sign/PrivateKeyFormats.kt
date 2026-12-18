@@ -284,14 +284,8 @@ object IndispensableAsn1PrivateKeyFormatsProvider : Asn1PrivateKeyFormatProvider
         return when (privateKeyInfo.algorithmOid) {
             RsaPrivateKey.oid -> redactProviderFailure("Malformed RSA private key") { RsaPrivateKey.fromAsn1(privateKeyInfo) }
             EcdsaPrivateKey.oid -> {
-                when (val parameters = privateKeyInfo.algorithmParameters) {
-                    null -> Unit // SEC1 may name the curve inside the key body.
-                    is Asn1Primitive -> {
-                        val oid = redactProviderFailure("Malformed EC private key curve") { ObjectIdentifier.decodeFromTlv(parameters) }
-                        if (BuiltInECCurve.entries.none { it.oid == oid }) return null
-                    }
-                    else -> return null // explicit curve parameters belong to other providers
-                }
+                if (redactProviderFailure("Malformed EC private key curve") { namesExternalCurve(privateKeyInfo.algorithmParameters) })
+                    return null
                 redactProviderFailure("Malformed EC private key") { EcdsaPrivateKey.fromAsn1(privateKeyInfo) }
             }
             else -> null

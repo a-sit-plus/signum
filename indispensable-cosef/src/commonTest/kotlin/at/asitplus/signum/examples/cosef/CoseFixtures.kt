@@ -1,6 +1,7 @@
 package at.asitplus.signum.examples.cosef
 
 import at.asitplus.signum.indispensable.asn1
+import at.asitplus.signum.indispensable.cosef.CoseContentType
 import at.asitplus.signum.indispensable.cosef.toCoseAlgorithm
 import at.asitplus.signum.indispensable.cosef.coseBytes
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
@@ -62,7 +63,7 @@ internal fun ByteArray.withUnprotectedHeader(unprotectedHeader: ByteArray): Byte
 private data class AlgorithmOnly(@CborLabel(1) override val algorithm: CoseAlgorithm) : CoseHeader
 
 @Serializable
-private data class TypeOnly(@CborLabel(16) override val type: String) : CoseHeader
+private data class TypeOnly(@CborLabel(16) override val type: CoseContentType) : CoseHeader
 
 @Serializable
 private data class CwtClaimsOnly(@CborLabel(15) override val cwtClaims: SensorClaims) : CoseHeader
@@ -87,7 +88,7 @@ internal fun certificateChainEntry(chain: List<ByteArray>) =
  */
 private fun foreignProtectedHeader(algorithm: CoseAlgorithm, typ: String, extras: List<ByteArray>): ByteArray {
     val entries = extras + listOf(
-        headerEntry(TypeOnly.serializer(), TypeOnly(typ)),
+        headerEntry(TypeOnly.serializer(), TypeOnly(CoseContentType.MediaType(typ))),
         headerEntry(AlgorithmOnly.serializer(), AlgorithmOnly(algorithm)),
     )
     return byteArrayOf((0xA0 + entries.size).toByte()) + entries.fold(byteArrayOf()) { a, e -> a + e }

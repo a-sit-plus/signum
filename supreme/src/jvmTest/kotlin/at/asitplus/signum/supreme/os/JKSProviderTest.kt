@@ -108,6 +108,43 @@ val JKSProviderTest  by matrixSuite {
             Files.deleteIfExists(tempfile)
         }
     }
+    "A read-only key store file" - {
+        val alias = "Elfenbeinturm"
+        val storePassword = "Schwertfischfilet".toCharArray()
+
+        /** Runs [block] with a read-only provider on a file that holds a key under [alias], and checks that the file is unchanged. */
+        suspend fun withReadOnlyFile(block: suspend (JKSProvider) -> Unit) {
+            val tempfile = Files.createTempFile(Random.azString(16), null).also { Files.delete(it) }
+            try {
+                val _ = JKSProvider { file { file = tempfile; password = storePassword } }.createSigningKey(alias)
+                val before = Files.readAllBytes(tempfile)
+                block(JKSProvider { file { file = tempfile; password = storePassword; readOnly = true } })
+                Files.readAllBytes(tempfile) shouldBe before
+            } finally {
+                Files.deleteIfExists(tempfile)
+            }
+        }
+
+        "loads keys and signs with them" {
+            withReadOnlyFile {
+                val signer = it.getSignerForKey(alias)
+                val data = Random.nextBytes(64)
+                signer.makeVerifier().verify(data, signer.sign(data).signature) shouldBe SignatureVerifier.Success
+            }
+        }
+        "refuses to create a key" {
+            withReadOnlyFile {
+                shouldThrow<UnsupportedOperationException> { it.createSigningKey("another") }
+                shouldThrow<NoSuchElementException> { it.getSignerForKey("another") }
+            }
+        }
+        "refuses to delete a key" {
+            withReadOnlyFile {
+                shouldThrow<UnsupportedOperationException> { it.deleteSigningKey(alias) }
+                val _ = shouldNotThrowAny { it.getSignerForKey(alias) }
+            }
+        }
+    }
     signatureSuites("Create, sign, reload", TestSuites.REPRESENTATIVE, SignerTarget.JKS) { suite ->
         "keys sign verifiably before and after reloading" {
             ephemeralKeyStoreFor(suite).checkKeyRoundTrip(suite)

@@ -5,6 +5,7 @@ import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.cosef.COSE
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
+import at.asitplus.signum.indispensable.cosef.CoseContentType
 import at.asitplus.signum.indispensable.cosef.CoseSign1
 import at.asitplus.signum.indispensable.cosef.CoseSigner
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
@@ -60,7 +61,7 @@ private suspend fun signedCwt(): SignedCwt {
     )
     val protectedHeader = CwtHeader(
         algorithm = signer.signatureAlgorithm.toCoseAlgorithm(),
-        type = "application/example+cwt",
+        type = CoseContentType.MediaType("application/example+cwt"),
         cwtClaims = claims,
         certificateChain = listOf(certificate),
     )
@@ -107,7 +108,7 @@ val CwtSign1Example by matrixSuite(matrixConfig { execution = ExecutionMode.Sequ
             )
             val protectedHeader = CwtHeader(
             /* (2)! */ algorithm = signer.signatureAlgorithm.toCoseAlgorithm(),
-                type = "application/example+cwt",
+                type = CoseContentType.MediaType("application/example+cwt"),
             /* (3)! */ cwtClaims = claims,
             /* (4)! */ certificateChain = listOf(certificate),
             )
@@ -120,9 +121,8 @@ val CwtSign1Example by matrixSuite(matrixConfig { execution = ExecutionMode.Sequ
             val now = issuedAt + 60.seconds
             // --8<-- [start:cose-cwt-verify]
         /* (1)! */ val received = CoseSign1<CwtHeader, SensorReading>(bytes)
-            val algorithm = received.header.algorithm
-        /* (2)! */ require(algorithm is CoseAlgorithm.Signature) { "Not a COSE signature algorithm" }
-        /* (3)! */ val verifier = algorithm.algorithm.verifierFor(publicKey)
+        /* (2)! */ require(received.header.algorithm == CoseAlgorithm.Signature.ESP384) { "Unexpected algorithm" }
+        /* (3)! */ val verifier = CoseAlgorithm.Signature.ESP384.algorithm.verifierFor(publicKey)
         /* (4)! */ verifier.verify(received.signatureInput(), received.signature)
 
             val receivedClaims = received.header.cwtClaims
@@ -201,8 +201,8 @@ val CwtSign1Example by matrixSuite(matrixConfig { execution = ExecutionMode.Sequ
 
             // --8<-- [start:cose-cwt-foreign]
         /* (1)! */ val received = CoseSign1<CwtHeader, SensorReading>(foreignBytes)
-        /* (2)! */ val verifier = (received.header.algorithm as CoseAlgorithm.Signature)
-                .algorithm.verifierFor(signer.publicKey)
+            require(received.header.algorithm == CoseAlgorithm.Signature.ESP384) { "Unexpected algorithm" }
+        /* (2)! */ val verifier = CoseAlgorithm.Signature.ESP384.algorithm.verifierFor(signer.publicKey)
         /* (3)! */ verifier.verify(received.signatureInput(), received.signature)
         /* (4)! */ val forwarded = received.encodeToByteArray()
         /* (5)! */ forwarded shouldBe foreignBytes

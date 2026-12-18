@@ -16,7 +16,10 @@ class IosSecureEnclaveConfiguration internal constructor() : PlatformSigningKeyC
 /** Key configuration of the [at.asitplus.signum.supreme.os.IosKeychainProvider]. */
 class IosSigningKeyConfiguration internal constructor(): PlatformSigningKeyConfigurationBase<IosSignerConfiguration>()
 
-/** Configure Secure Enclave usage for this key. Unless configured otherwise, the backing is `DISCOURAGED`, i.e., no Secure Enclave. */
+/**
+ * Configure Secure Enclave usage for this key. Without this block, the backing is `DISCOURAGED`, i.e., no Secure Enclave.
+ * Within it, the backing defaults to `PREFERRED`.
+ */
 val IosSigningKeyConfiguration.hardware get() =
     childOrDefault("HARDWARE", ::IosSecureEnclaveConfiguration) {
         backing = DISCOURAGED

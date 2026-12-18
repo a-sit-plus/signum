@@ -44,7 +44,7 @@ CryptoKit restores ML-DSA private keys from their seed only. On iOS, Signum ther
 ## Example: SE Key Protected by Biometrics
 
 !!! warning "Do not use P-256 for new keys"
-    P-256 no longer meets current requirements. The NSA's
+    Recent events have cast doubt on the security of P-256. The NSA's
     [December 2026 advisory on the transition to post-quantum cryptography](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF)
     excludes every elliptic curve other than P-384 and P-521 from national security systems, and calls for an
     immediate move to post-quantum signatures with ML-DSA-87.
@@ -90,7 +90,7 @@ signature needs an `LAContext` carrying your prompt text. With Signum, it is one
 | `AES.GCM.seal`, `AES.GCM.open` | `SymmetricEncryptionAlgorithm.AES_….GCM`, `encrypt`, `decrypt` | [Symmetric encryption](supreme.md#symmetric-encryption). |
 | `ChaChaPoly.seal`, `ChaChaPoly.open` | `SymmetricEncryptionAlgorithm.ChaCha20Poly1305` | The same API as AES-GCM. |
 | `AES.GCM.SealedBox`, `ChaChaPoly.SealedBox` | `SealedBox` | One type for every algorithm; it knows its algorithm. [Sealed boxes](supreme.md#sealed-boxes-and-decryption). |
-| `CCCrypt` with AES-CBC (CommonCrypto) | `SymmetricEncryptionAlgorithm.AES_….CBC` | Unauthenticated and with HMAC. [Algorithms](supreme.md#algorithms). |
+| `CCCrypt` with AES-CBC (CommonCrypto) | `SymmetricEncryptionAlgorithm.AES_….CBC` | With HMAC, or unauthenticated behind the `HazardousMaterials` opt-in. [Algorithms](supreme.md#algorithms). |
 | `AES.KeyWrap` | `SymmetricEncryptionAlgorithm.AES_….WRAP.RFC3394` | RFC 3394. |
 | `SecKeyCreateEncryptedData` with RSA-OAEP | `AsymmetricEncryptionAlgorithm.RSA.OAEP.SHA…` | [Asymmetric encryption](supreme.md#asymmetric-encryption). |
 | `P256.KeyAgreement.PrivateKey.sharedSecretFromKeyAgreement` | Key agreement | Software, Keychain and Secure Enclave keys alike, given the `keyAgreement` purpose. [Key agreement](supreme.md#key-agreement). |

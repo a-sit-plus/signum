@@ -42,8 +42,6 @@ class IPAddressName internal constructor(
     override fun toString(): String = addressAndPrefix?.toString() ?: address.toString()
 
     companion object {
-        val tag = X509GeneralName.Tags.ipAddress
-
         internal fun fromAsn1Model(src: X509GeneralName): IPAddressName {
             val content = (src as X509GeneralName.IpAddress).rawValue.content
             return when (content.size) {

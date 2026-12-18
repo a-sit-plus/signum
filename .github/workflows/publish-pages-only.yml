@@ -1,39 +1,28 @@
 name: Publish Pages
-# Builds the manual with the API docs and, unless deploy is false, publishes it as one version of the versioned GitHub
-# Pages site (mike, on the gh-pages branch), together with the placeholder pages for URLs from before versioning.
-# Called by the publish workflows after publishing, and by the dry run without deploying.
+# Builds the manual with the API docs and publishes it as one version of the versioned GitHub Pages site (mike, on the
+# gh-pages branch), together with the placeholder pages for URLs from before versioning. Run it by hand after a
+# release: it asks for the documentation version, whether that version becomes latest, and whether to skip the iOS
+# simulator examples. The publish workflows do not run it. The dry run calls it without a docs_version, which builds
+# the manual without deploying it.
 on:
   workflow_dispatch:
     inputs:
-      deploy:
-        description: "Deploy to GitHub Pages?"
-        required: false
-        default: true
-        type: boolean
       docs_version:
-        description: "Documentation version (for example, 4.0.0). Leave empty to use indispensableVersion from gradle.properties"
-        required: false
-        default: ""
+        description: "Documentation version (for example, 4.0.0-alpha)"
+        required: true
         type: string
       latest:
         description: "Mark this version as latest"
-        required: false
+        required: true
         default: true
+        type: boolean
+      skip_ios_examples:
+        description: "Skip the iOS simulator examples (slow to link; Test Everything runs them for every PR)"
+        required: false
+        default: false
         type: boolean
   workflow_call:
     inputs:
-      deploy:
-        required: false
-        default: true
-        type: boolean
-      docs_version:
-        required: false
-        default: ""
-        type: string
-      latest:
-        required: false
-        default: true
-        type: boolean
       kotlin-version:
         required: false
         default: ""
@@ -52,7 +41,7 @@ jobs:
     # Docs examples on the pixelAVD managed device; macOS runners cannot run the emulator
     name: Docs examples - pixelAVD
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 300
     permissions:
       contents: read
     env:
@@ -92,21 +81,10 @@ jobs:
       - name: Build the manual and API docs
         run: |
           export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib
-          ./gradlew mkDocsSite -Psignum.docs.androidDeviceExamplesVerified=true
-      - name: Determine documentation version
-        id: version
-        run: |
-          VERSION="${{ inputs.docs_version }}"
-          if [ -z "$VERSION" ]; then
-            VERSION="$(grep '^indispensableVersion=' gradle.properties | cut -d= -f2)"
-          fi
-          if [ -z "$VERSION" ]; then
-            echo "Could not determine the documentation version" >&2
-            exit 1
-          fi
-          echo "docs_version=$VERSION" >> "$GITHUB_OUTPUT"
+          ./gradlew mkDocsSite -Psignum.docs.androidDeviceExamplesVerified=true \
+            ${{ inputs.skip_ios_examples && '-Psignum.docs.skipIosSimulatorExamples=true' || '' }}
       - name: Publish versioned documentation
-        if: ${{ inputs.deploy }}
+        if: ${{ inputs.docs_version }}
         run: |
           git config user.name "asitplus"
           git config user.email "plus@a-sit.at"
@@ -114,10 +92,10 @@ jobs:
           git fetch origin gh-pages:gh-pages || echo "No gh-pages branch yet; mike creates it"
           export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib
           cd docs
-          mike deploy --push --update-aliases "${{ steps.version.outputs.docs_version }}" ${{ inputs.latest && 'latest' || '' }}
+          mike deploy --push --update-aliases "${{ inputs.docs_version }}" ${{ inputs.latest && 'latest' || '' }}
           if ${{ inputs.latest }}; then mike set-default --push latest; fi
       - name: Publish the placeholder pages to the root of gh-pages
-        if: ${{ inputs.deploy }}
+        if: ${{ inputs.docs_version }}
         run: |
           # docs/legacy-urls holds one page per manual page of the Signum 3.x site, which lived at the root before
           # versioning, and a 404.html for all other paths. mike only touches its version folders, versions.json and the

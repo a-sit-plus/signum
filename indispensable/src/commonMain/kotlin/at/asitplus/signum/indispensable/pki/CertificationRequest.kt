@@ -14,7 +14,10 @@ import at.asitplus.signum.indispensable.sign.SignatureAlgorithm
  *
  * @param subjectName list of subject distinguished names
  * @param publicKey nomen est omen
- * @param attributes Attribute order is retained but ignored by equality and hashing.
+ * @param attributes Attribute order is retained but ignored by equality and hashing, which sort the attributes by type
+ * and never put them into a hash-based collection: the hashes of decoded attributes are attacker-controlled, and a
+ * hash-based set of colliding attributes costs one `equals` call per pair. Requests created without validation that
+ * repeat an attribute type are not supported.
  */
 class TbsCertificationRequest(
     val subjectName: Name,
@@ -30,6 +33,9 @@ class TbsCertificationRequest(
             validateAttributes(attributes, allowExtensions = true)
         }
     }
+
+    /** A CSR without attributes. */
+    constructor(subjectName: Name, publicKey: PublicKey) : this(subjectName, publicKey, attributes = emptyList())
 
     /**
      * Convenience constructor for adding [CertificateExtension]`s` to a CSR in addition to generic attributes.
@@ -69,18 +75,21 @@ class TbsCertificationRequest(
         }
     }
 
+    /** [attributes] sorted by type, which makes their order canonical. */
+    private val attributesByType: List<CsrAttribute> by lazy { attributes.sortedBy { it.oid } }
+
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is TbsCertificationRequest) return false
         return subjectName == other.subjectName &&
                 publicKey == other.publicKey &&
-                attributes.toSet() == other.attributes.toSet()
+                attributesByType == other.attributesByType
     }
 
     override fun hashCode(): Int {
         var result = subjectName.hashCode()
         result = 31 * result + publicKey.hashCode()
-        result = 31 * result + attributes.toSet().hashCode()
+        result = 31 * result + attributesByType.hashCode()
         return result
     }
 

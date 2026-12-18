@@ -4,6 +4,7 @@ import at.asitplus.signum.supreme.sign.checkedForDigestlessEcdsa
 import android.annotation.SuppressLint
 import android.os.Build
 import android.security.keystore.*
+import androidx.biometric.BiometricManager.Authenticators
 import androidx.biometric.BiometricPrompt
 import androidx.biometric.BiometricPrompt.AuthenticationResult
 import androidx.biometric.BiometricPrompt.CryptoObject
@@ -99,7 +100,7 @@ interface AndroidKeyStoreOperationsProvider {
      * created for [alias] before declining.
      */
     @OptIn(SignumInternals::class)
-    fun generateKeyPair(alias: String, config: AndroidSigningKeyConfiguration): KeyPair? {
+    suspend fun generateKeyPair(alias: String, config: AndroidSigningKeyConfiguration): KeyPair? {
         val (algorithm, builder) = initKeyGenSpec(alias, config) ?: return null
         val strongBoxSupported = supportsStrongBox(algorithm)
         val strongBoxPreference = config.hardware.v?.strongBox
@@ -167,7 +168,7 @@ interface AndroidKeyStoreOperationsProvider {
      * [generateKeyPair] and dummy this function out.
      * (This function is only used in [generateKeyPair]'s default implementation.)
      */
-    fun initKeyGenSpec(alias: String, config: AndroidSigningKeyConfiguration): Pair<String, KeyGenParameterSpec.Builder>?
+    suspend fun initKeyGenSpec(alias: String, config: AndroidSigningKeyConfiguration): Pair<String, KeyGenParameterSpec.Builder>?
 
     /**
      * Construct an [AndroidKeystoreSigner] for the given values.
@@ -178,7 +179,7 @@ interface AndroidKeyStoreOperationsProvider {
      * Independently of this provider, they also need to integrate with X.509 classes to ensure certificate/public key
      * parsing for their algorithm works, as the public key is retrieved from the key's key store certificate.
      */
-    fun getAndroidKeystoreSigner(jcaPrivateKey: PrivateKey, alias: String, keyInfo: KeyInfo,
+    suspend fun getAndroidKeystoreSigner(jcaPrivateKey: PrivateKey, alias: String, keyInfo: KeyInfo,
                                  config: AndroidSignerConfiguration, publicKey: PublicKey,
                                  attestation: AndroidKeystoreAttestation?): AndroidKeystoreSigner?
 }
@@ -208,7 +209,7 @@ private fun getAndroidKeystoreRSAParams(digest: Digest): RsaAlgorithm.Parameters
 /** Built-in [AndroidKeyStoreOperationsProvider]: handles EC keys on built-in curves and RSA keys. */
 object SupremeAndroidKeyStoreOperationsProvider : AndroidKeyStoreOperationsProvider {
     @SuppressLint("WrongConstant")
-    override fun initKeyGenSpec(
+    override suspend fun initKeyGenSpec(
         alias: String,
         config: AndroidSigningKeyConfiguration
     ): Pair<String, KeyGenParameterSpec.Builder>? {
@@ -259,7 +260,7 @@ object SupremeAndroidKeyStoreOperationsProvider : AndroidKeyStoreOperationsProvi
         RsaAlgorithm.Padding.PSS -> "RSA/PSS"
         RsaAlgorithm.Padding.PKCS1 -> "RSA"
     }
-    override fun getAndroidKeystoreSigner(
+    override suspend fun getAndroidKeystoreSigner(
         jcaPrivateKey: PrivateKey, alias: String, keyInfo: KeyInfo, config: AndroidSignerConfiguration,
         publicKey: PublicKey, attestation: AndroidKeystoreAttestation?
     ): AndroidKeystoreSigner? = when (publicKey) {
@@ -376,6 +377,40 @@ object AndroidKeyStoreProvider:
 }
 
 /**
+ * The [Authenticators] that can unlock a key, so that the prompt offers the device lock if, and only if, the key accepts
+ * it. [authenticationType] is [KeyInfo.getUserAuthenticationType], which exists since API 30. Older versions unlock a key
+ * for every use by biometry only, and any other key by the device lock, too.
+ */
+internal fun unlockAuthenticators(apiLevel: Int, authenticationType: Int, forEveryUse: Boolean): Int = when {
+    apiLevel >= Build.VERSION_CODES.R ->
+        (if (authenticationType and KeyProperties.AUTH_BIOMETRIC_STRONG != 0) Authenticators.BIOMETRIC_STRONG else 0) or
+                (if (authenticationType and KeyProperties.AUTH_DEVICE_CREDENTIAL != 0) Authenticators.DEVICE_CREDENTIAL else 0)
+    forEveryUse -> Authenticators.BIOMETRIC_STRONG
+    // The prompt rejects BIOMETRIC_STRONG together with DEVICE_CREDENTIAL on these two versions.
+    apiLevel in Build.VERSION_CODES.P..Build.VERSION_CODES.Q -> Authenticators.BIOMETRIC_WEAK or Authenticators.DEVICE_CREDENTIAL
+    else -> Authenticators.BIOMETRIC_STRONG or Authenticators.DEVICE_CREDENTIAL
+}
+
+/** The prompt that [config] describes. It offers [keyAuthenticators] unless [config] names others. */
+internal fun promptInfo(
+    config: DSL.ConfigStack<AndroidUnlockPromptConfiguration>,
+    keyAuthenticators: Int,
+): BiometricPrompt.PromptInfo = BiometricPrompt.PromptInfo.Builder().apply {
+    val authenticators = config.getProperty(AndroidUnlockPromptConfiguration::_allowedAuthenticators, null) ?: keyAuthenticators
+    setTitle(config.getProperty(
+        AndroidUnlockPromptConfiguration::_message,
+        default = UnlockPromptConfiguration.defaultMessage))
+    setAllowedAuthenticators(authenticators)
+    // With the device lock on offer, Android puts it where the cancel button would be, and rejects a text for that button.
+    if (authenticators and Authenticators.DEVICE_CREDENTIAL == 0) setNegativeButtonText(config.getProperty(
+        AndroidUnlockPromptConfiguration::_cancelText,
+        default = UnlockPromptConfiguration.defaultCancelText))
+    config.getProperty(AndroidUnlockPromptConfiguration::_subtitle,null)?.let(this::setSubtitle)
+    config.getProperty(AndroidUnlockPromptConfiguration::_description,null)?.let(this::setDescription)
+    config.getProperty(AndroidUnlockPromptConfiguration::_confirmationRequired,null)?.let(this::setConfirmationRequired)
+}.build()
+
+/**
  * A [Signer][at.asitplus.signum.indispensable.sign.Signer] for a key stored in the Android Key Store.
  * If the key requires user authentication, signing shows a biometric prompt, which needs a [FragmentActivity]
  * (the current one by default, or the one set in the signer configuration).
@@ -414,18 +449,10 @@ abstract class AndroidKeystoreSigner protected constructor(
         suspendCancellableCoroutine { cont ->
             executor.asCoroutineDispatcher().let(::CoroutineScope).launch {
                 try {
-                    val promptInfo = BiometricPrompt.PromptInfo.Builder().apply {
-                        setTitle(config.getProperty(
-                            AndroidUnlockPromptConfiguration::_message,
-                            default = UnlockPromptConfiguration.defaultMessage))
-                        setNegativeButtonText(config.getProperty(
-                            AndroidUnlockPromptConfiguration::_cancelText,
-                            default = UnlockPromptConfiguration.defaultCancelText))
-                        config.getProperty(AndroidUnlockPromptConfiguration::_subtitle,null)?.let(this::setSubtitle)
-                        config.getProperty(AndroidUnlockPromptConfiguration::_description,null)?.let(this::setDescription)
-                        config.getProperty(AndroidUnlockPromptConfiguration::_allowedAuthenticators,null)?.let(this::setAllowedAuthenticators)
-                        config.getProperty(AndroidUnlockPromptConfiguration::_confirmationRequired,null)?.let(this::setConfirmationRequired)
-                    }.build()
+                    val promptInfo = promptInfo(config, unlockAuthenticators(
+                        apiLevel = Build.VERSION.SDK_INT,
+                        authenticationType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) keyInfo.userAuthenticationType else 0,
+                        forEveryUse = needsAuthenticationForEveryUse))
                     val siphon = object: BiometricPrompt.AuthenticationCallback() {
                         override fun onAuthenticationSucceeded(result: AuthenticationResult) {
                             if (cont.isActive) cont.resume(Unit)

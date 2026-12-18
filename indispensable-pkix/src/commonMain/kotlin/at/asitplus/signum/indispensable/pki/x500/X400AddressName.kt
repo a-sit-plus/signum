@@ -17,7 +17,6 @@ class X400AddressName private constructor(
 
         operator fun invoke(value: Asn1Sequence): X400AddressName = invoke(X509GeneralName.X400Address(value))
 
-        val tag = X509GeneralName.Tags.x400Address
         internal fun fromAsn1Model(src: X509GeneralName): X400AddressName {
             return X400AddressName(src as X509GeneralName.X400Address)
         }

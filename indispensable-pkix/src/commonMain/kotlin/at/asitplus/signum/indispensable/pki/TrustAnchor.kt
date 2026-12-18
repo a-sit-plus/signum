@@ -1,6 +1,9 @@
 package at.asitplus.signum.indispensable.pki
 
 import at.asitplus.signum.HazardousMaterials
+import at.asitplus.signum.ServiceLoader
+import at.asitplus.signum.SignumInternals
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.PublicKey as SignumPublicKey
 import at.asitplus.signum.indispensable.pki.Certificate as X509Certificate
 import at.asitplus.signum.indispensable.pki.extn.NameConstraints
@@ -24,6 +27,12 @@ sealed class TrustAnchor {
     abstract val nameConstraints: NameConstraints?
     open val cert: X509Certificate? = null
 
+    /**
+     * Trusts [cert] itself.
+     *
+     * @throws UnsupportedCryptoException if [cert] has a name constraints extension that did not decode to
+     * [NameConstraints]: it is malformed, or `Signum.installPkix()` was not called
+     */
     class Certificate(
         override val cert: X509Certificate
     ) : TrustAnchor() {
@@ -32,7 +41,17 @@ sealed class TrustAnchor {
 
         override val principal: Name = cert.tbsCertificate.subjectName
 
-        override val nameConstraints: NameConstraints? = cert.findExtension<NameConstraints>()
+        // An unreadable constraint must not look like an absent one, or the anchor would be trusted without limits.
+        @OptIn(SignumInternals::class)
+        override val nameConstraints: NameConstraints? =
+            when (val extension = cert.tbsCertificate.extensions.firstOrNull { it.oid == NameConstraints.oid }) {
+                null -> null
+                is NameConstraints -> extension
+                else -> throw UnsupportedCryptoException(
+                    "The trust anchor's name constraints cannot be interpreted",
+                    (extension as? ServiceLoader.UnknownShim)?.lookupResult,
+                )
+            }
     }
 
     class PublicKey(

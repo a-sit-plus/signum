@@ -90,13 +90,14 @@ interface JavaKeyStoreOperationsProvider {
 /**
  * Built-in [JavaKeyStoreOperationsProvider]: handles EC keys on built-in curves and RSA keys.
  *
- * The digest of a signer for a stored key follows the digests that the key's certificate records in the
- * [supported-digests extension][JKSProvider.SUPPORTED_DIGESTS_EXTENSION_OID], as on the Android Keystore and the iOS
- * Keychain: a configured digest must be one of them, and without one the signer uses the only recorded digest. A key
- * that records several digests needs the digest configured. Keys whose certificate lacks the extension (created by
- * earlier versions, or imported with a certificate issued elsewhere) use the configured digest, or SHA-256.
+ * The digest of a signer for a stored key follows the digests that the key's certificate records (see [JKSProvider]), as
+ * on the Android Keystore and the iOS Keychain: a configured digest must be one of them, and without one the signer uses
+ * the only recorded digest. A key that records several digests needs the digest configured. Keys whose certificate
+ * records none (created by earlier versions, or imported with a certificate issued elsewhere) use the configured digest,
+ * or SHA-256.
  *
- * RSA signers use the configured padding, or RSA-PSS.
+ * The padding of an RSA signer follows the paddings that the certificate records, by the same rules. Keys whose certificate
+ * records none use the configured padding, or RSA-PSS.
  */
 object SupremeJKSOperationsProvider : JavaKeyStoreOperationsProvider {
     override suspend fun createKeyPair(config: JKSSigningKeyConfiguration): Pair<SignatureAlgorithm, KeyPair>? =
@@ -152,14 +153,17 @@ object SupremeJKSOperationsProvider : JavaKeyStoreOperationsProvider {
                 val ecConfig = config.ec.v
                 JKSSigner.EC(jcaPrivateKey, config.provider, publicKey,
                     EcdsaAlgorithm(
-                        digest = resolveDigest(attestation.certificate, ecConfig.digestSpecified) { ecConfig.digest },
+                        digest = resolveOption("digest", attestation.certificate.jksSupportedDigests(),
+                            ecConfig.digestSpecified, default = Digest.SHA256) { ecConfig.digest },
                         requiredCurve = publicKey.curve),
                     alias, attestation)
             } else null
             is RsaPublicKey -> {
                 val rsaConfig = config.rsa.v
-                val padding = if (rsaConfig.paddingSpecified) rsaConfig.padding else RsaAlgorithm.Padding.PSS
-                val digest = resolveDigest(attestation.certificate, rsaConfig.digestSpecified) { rsaConfig.digest }
+                val padding = resolveOption("padding", attestation.certificate.jksSupportedPaddings(),
+                    rsaConfig.paddingSpecified, default = RsaAlgorithm.Padding.PSS) { rsaConfig.padding }
+                val digest = resolveOption<Digest?>("digest", attestation.certificate.jksSupportedDigests(),
+                    rsaConfig.digestSpecified, default = Digest.SHA256) { rsaConfig.digest }
                     ?: throw IllegalArgumentException("RSA keys cannot sign raw input without a digest")
                 JKSSigner.RSA(
                     jcaPrivateKey as RSAPrivateKey, config.provider, publicKey,
@@ -170,17 +174,18 @@ object SupremeJKSOperationsProvider : JavaKeyStoreOperationsProvider {
         }
 
     /**
-     * Resolves a signer's digest for the key certified by [certificate], as described on
-     * [SupremeJKSOperationsProvider].
+     * Resolves a signer's digest or padding ([what]) from what the key's certificate records ([supported], `null` if it
+     * records nothing), as described on [SupremeJKSOperationsProvider].
      */
-    private inline fun resolveDigest(certificate: Certificate, specified: Boolean, configured: () -> Digest?): Digest? {
-        val supported = certificate.jksSupportedDigests()
-            ?: return if (specified) configured() else Digest.SHA256
+    private inline fun <T> resolveOption(
+        what: String, supported: Set<T>?, specified: Boolean, default: T, configured: () -> T
+    ): T {
+        if (supported == null) return if (specified) configured() else default
         if (specified) return configured().also {
-            require(it in supported) { "Key does not support digest $it; supported: ${supported.joinToString(", ")}" }
+            require(it in supported) { "Key does not support $what $it; supported: ${supported.joinToString(", ")}" }
         }
         require(supported.size == 1) {
-            "Key supports multiple digests (${supported.joinToString(", ")}). You need to specify digest in signer configuration."
+            "Key supports multiple ${what}s (${supported.joinToString(", ")}). You need to specify $what in signer configuration."
         }
         return supported.single()
     }
@@ -252,9 +257,10 @@ interface JKSAccessor {
  * Create instances using [JKSProvider.invoke] (configured through [JKSProviderConfiguration]) or [JKSProvider.Ephemeral].
  *
  * Created keys are stored together with a self-signed certificate whose subject is `CN=<alias>`. For EC and RSA keys,
- * the certificate records the digests the key supports (its `digests` configuration) in a non-critical extension
- * ([SUPPORTED_DIGESTS_EXTENSION_OID]), because a Java key store keeps no such metadata itself. Signers for the key
- * choose their digest from this record.
+ * the certificate records the digests the key supports (its `digests` configuration) in a non-critical extension, and the
+ * `paddings` of an RSA key in another, because a Java key store keeps no such metadata itself. Signers for the key choose
+ * their digest and padding from this record. The extensions have the OIDs `2.25.201878901983668175945668297974220676658`
+ * (digests) and `2.25.201878901983668175945668297974220676658.2` (paddings).
  *
  * Key creation runs in three steps, so that no lock is held while a [JavaKeyStoreOperationsProvider] suspends:
  * 1. the alias is checked and reserved (within this process),
@@ -331,13 +337,16 @@ class JKSProvider internal constructor (private val access: JKSAccessor)
             validFrom = Clock.System.now(),
             validUntil = Clock.System.now() + config.certificateValidityPeriod,
             publicKey = keyPair.public.toPublicKey(),
-            extensions = listOfNotNull(
-                when (val algSpec = DSL.options(config.ec, config.rsa)) {
-                    is SigningKeyConfiguration.ECConfiguration -> JKSSupportedDigests(algSpec.digests).toCertificateExtension()
-                    is SigningKeyConfiguration.RSAConfiguration -> JKSSupportedDigests(algSpec.digests).toCertificateExtension()
-                    else -> null
-                }
-            )
+            extensions = when (val algSpec = DSL.options(config.ec, config.rsa)) {
+                is SigningKeyConfiguration.ECConfiguration -> listOf(
+                    JKSSupportedDigests(algSpec.digests).toCertificateExtension()
+                )
+                is SigningKeyConfiguration.RSAConfiguration -> listOf(
+                    JKSSupportedDigests(algSpec.digests).toCertificateExtension(),
+                    JKSSupportedPaddings(algSpec.paddings).toCertificateExtension(),
+                )
+                else -> emptyList()
+            }
         )
         // The self-signed certificate is signed through the registered InMemoryKeysProviders (falling back to JCA),
         // so an in-memory provider that exports keys (e.g. imports them into a remote HSM) sees JKS keys too.
@@ -392,14 +401,21 @@ class JKSProvider internal constructor (private val access: JKSAccessor)
          * per supported digest; [RAW_INPUT_DIGEST_OID] stands for signing raw input without a digest.
          */
         @OptIn(ExperimentalUuidApi::class)
-        val SUPPORTED_DIGESTS_EXTENSION_OID: ObjectIdentifier =
+        internal val SUPPORTED_DIGESTS_EXTENSION_OID: ObjectIdentifier =
             ObjectIdentifier(Uuid.parse("97e07655-d25f-468a-a8f1-1c25c90d5e32"))
 
         /**
          * Algorithm OID that marks raw input (no digest) in the [SUPPORTED_DIGESTS_EXTENSION_OID] extension:
          * arc 1 below it, `2.25.201878901983668175945668297974220676658.1`.
          */
-        val RAW_INPUT_DIGEST_OID: ObjectIdentifier = ObjectIdentifier("$SUPPORTED_DIGESTS_EXTENSION_OID.1")
+        internal val RAW_INPUT_DIGEST_OID: ObjectIdentifier = ObjectIdentifier("$SUPPORTED_DIGESTS_EXTENSION_OID.1")
+
+        /**
+         * OID of the non-critical certificate extension in which [JKSProvider] records the signature paddings an RSA key
+         * supports: arc 2 below [SUPPORTED_DIGESTS_EXTENSION_OID], `2.25.201878901983668175945668297974220676658.2`.
+         * Its value is a DER `SEQUENCE OF OBJECT IDENTIFIER`, see [JKSSupportedPaddings].
+         */
+        internal val SUPPORTED_PADDINGS_EXTENSION_OID: ObjectIdentifier = ObjectIdentifier("$SUPPORTED_DIGESTS_EXTENSION_OID.2")
 
         /** Creates a provider as specified by [configure]. Without configuration, the provider is [ephemeral][JKSProviderConfiguration.ephemeral]. */
         operator fun invoke(configure: DSLConfigureFn<JKSProviderConfiguration> = null) =
@@ -533,7 +549,9 @@ internal class JKSFileAccessor(opt: JKSProviderConfiguration.KeyStoreFile) : JKS
             }
         }
     }
-    override fun forWriting() = WriteAccessor()
+    override fun forWriting() =
+        if (readOnly) throw UnsupportedOperationException("The key store file $file is configured as read-only")
+        else WriteAccessor()
 }
 
 /**
@@ -599,10 +617,9 @@ class JKSProviderConfiguration internal constructor(): PlatformSigningProviderCo
         /** The JCA provider to use. Leave as [JCAProviderRef.None] to use any. */
         var provider: JCAProviderRef = JCAProviderRef.None
         /**
- * Whether to treat the keystore file as read-only. Defaults to false.
- * Currently, this only prevents [createIfMissing] from creating a missing file; changes made through the provider
- * are still written back to the file.
- */
+         * Whether to treat the keystore file as read-only. Defaults to false. If set, the provider never writes to the
+         * file: creating or deleting a key throws [UnsupportedOperationException], and a missing file is not created.
+         */
         var readOnly = false
         /** Whether to create the keystore file if missing. Defaults to true. Will be forced to false if `readOnly = true` is set. */
         var createIfMissing = true

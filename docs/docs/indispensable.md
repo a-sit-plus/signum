@@ -9,10 +9,10 @@ and certification requests down to their extensions, names and attributes. It kn
 that apart from how the value is encoded.
 
 Encodings are representations, and a type can have as many of them as it needs. ASN.1 (DER and PEM) comes from
-[awesn1](migration.md#asn1-and-awesn1). Decoded values remember where they came from and re-encode to exactly the same
-bytes. They have to: a single flipped bit is enough to break a signature.
+[awesn1](migration.md#asn1-and-awesn1). Values decoded from ASN.1 remember where they came from and
+re-encode to the same bytes. They have to: a single flipped bit is enough to break a signature.
 
-Algorithms, curves, key formats, encodings and platform type mappings are all looked up through providers, so the ones
+Signature algorithms, digests, MACs, key formats and platform type mappings are looked up through providers, so the ones
 you add yourself are first-class citizens, too ([Extensibility](extensibility.md) shows how). Add EC math (curves,
 points, point arithmetic and point compression) and conversions to and from JCA types on the JVM and Android and
 `SecKey` on iOS, and you can work with keys, signatures, certificates, CSRs and their encodings on every Kotlin target
@@ -32,7 +32,7 @@ Declare `at.asitplus.signum:indispensable:<indispensableVersion>`, and you are g
 release of every module.
 
 !!! tip "Extensible by design"
-    Third-party libraries can add digests, MACs, KDFs, signature algorithms, key formats, curves and platform type mappings, and _Signum_ treats them like its own.
+    Third-party libraries can add digests, MACs, KDFs, signature algorithms, key formats, curves and platform type mappings, and _Signum_ treats them much like its own.
     [Extensibility](extensibility.md) explains how, and the [cursory signature scheme](examples.md#bring-your-own-signature-scheme) walks through a complete one.
     Symmetric and asymmetric encryption, HPKE and key agreement schemes other than ECDH do not plug in yet; see [Current Limitations](extensibility.md#current-limitations).
 
@@ -47,9 +47,10 @@ every page of this manual and in the API docs:
 - A **platform type** is a JCA or `SecKey` object. Platform types are never called representations.
 
 _Indispensable_ and _Indispensable PKIX_ follow this design all the way, with the source-representation machinery
-described below. _Indispensable Josef_ and _Indispensable Cosef_ follow it for signature values only: a `Signature`
-decoded from a JWS or COSE structure retains its `JwsSignatureValue` or `CoseSignatureValue`. Other values decoded from
-JOSE or COSE retain no source representation. There, the JOSE and COSE structures keep the received bytes in their own
+described below. _Indispensable Josef_ and _Indispensable Cosef_ follow it for signature values and public keys: a
+`Signature` decoded from a JWS or COSE structure retains its `JwsSignatureValue` or `CoseSignatureValue`, and a
+`PublicKey` decoded from a JWK or COSE_Key retains that key. Other values decoded from JOSE or COSE retain no source
+representation. There, the JOSE and COSE structures keep the received bytes in their own
 wire models (`JwsRaw`, `CoseSign1.Raw`, …) instead, so signatures verify over the received bytes.
 
 Semantic classes such as `PublicKey`, `PrivateKey`, `Signature`, `SignatureAlgorithm`, `Digest`, `MessageAuthenticationCode`,
@@ -60,6 +61,7 @@ See [_Indispensable PKIX_](indispensable-pkix.md) for the typed extensions and n
 | Semantic type | Representations | Retains its source? |
 |---|---|---|
 | `PublicKey` | awesn1 `SubjectPublicKeyInfo`, TLV, DER, PEM | yes |
+| `PublicKey` | `JsonWebKey` (_Indispensable Josef_), `CoseKey` (_Indispensable Cosef_) | yes |
 | `PrivateKey` | PKCS#8 (default), PKCS#1 (RSA) and SEC1 (EC) wire models, TLV, DER, PEM | yes |
 | `Signature`, `SignatureAlgorithm` | X.509 signature value and algorithm identifier wire models, TLV, DER | yes |
 | `Signature` | `JwsSignatureValue` (_Indispensable Josef_), `CoseSignatureValue` (_Indispensable Cosef_) | yes |
@@ -139,7 +141,8 @@ with cryptographic data. Every other _Signum_ module builds on it.
 ### Package Organization
 
 #### Fundamental Cryptographic Data Structures
-The data classes live in `at.asitplus.signum.indispensable`. The essentials:
+The data classes live in `at.asitplus.signum.indispensable` and its subpackages (`sign`, `digest`, `mac`, `kdf`,
+`agree`, `symmetric`, `asymmetric`). The essentials:
 
 * `PublicKey` is a public key. _Indispensable_ brings RSA (`RsaPublicKey`) and EC (`EcdsaPublicKey`) keys.
 * `PrivateKey` is a private key, again RSA (`RsaPrivateKey`) or EC (`EcdsaPrivateKey`). RSA keys always include the public key. EC keys may come with or without a public key and curve.
@@ -152,22 +155,22 @@ The data classes live in `at.asitplus.signum.indispensable`. The essentials:
 * `PrimeFieldWeierstrassCurve.Point` is a point on a Weierstrass curve over a prime field, in homogeneous coordinates. _Signum_'s ECDSA keys and EC arithmetic use it.
 * `Signature` is a signature, together with what it takes to interpret its bytes
 * `SignatureAlgorithm` identifies a signature algorithm
-    * `X509SignatureAlgorithm` enumerates the X.509 signature algorithms and maps to and from `SignatureAlgorithm`
+    * Its `asn1` representation and `SignatureAlgorithm.fromAsn1` convert to and from X.509 algorithm identifiers
 * `Attestation` carries attestation statements
-    * `AndroidKeystoreAttestation` holds the certificate chain from Google's root certificate down to the attested key
+    * `AndroidKeystoreAttestation` holds the certificate chain, leaf first: from the attested key up to Google's root certificate
     * `IosHomebrewAttestation` holds the key attestation _Supreme_ builds on top of App Attest, since iOS has none of its own (see [Attestation](supreme.md#attestation))
     * `SelfAttestation` is used on the JVM. It carries no particular meaning, but an HSM that supports attestation could fill it.
-* `KeyAgreementPrivateValue` and `KeyAgreementPublicValue` are exactly what their names say. ECDH is the only key agreement scheme, so each has a single subinterface, `ECDH`, implemented by `EcdsaPrivateKey` and `EcdsaPublicKey`, respectively.
+* `KeyAgreementPrivateValue` and `KeyAgreementPublicValue` are exactly what their names say. ECDH is the only key agreement scheme, so each has a single subinterface, `ECDH`, implemented by `EcdsaPrivateKey.WithPublicKey` and `EcdsaPublicKey`, respectively.
 * `MessageAuthenticationCode` is the interface for message authentication codes
     * `HMAC` defines HMAC for every supported `Digest`. The computation itself comes from an operation provider such as [_Supreme_](supreme.md).
 * `KDF` is the interface for key derivation functions
     * `HKDF`, `PBKDF2` and `SCrypt` hold the configuration of their key derivation functions. Again, an operation provider such as [_Supreme_](supreme.md) does the deriving.
-* `SymmetricEncryptionAlgorithm` describes symmetric encryption algorithms: AES-CBC, a flexible AES-CBC-HMAC, AES-GCM and ChaCha20-Poly1305. [_Supreme_](supreme.md) does the encrypting and decrypting.
+* `SymmetricEncryptionAlgorithm` describes symmetric encryption algorithms: AES-CBC, a flexible AES-CBC-HMAC, AES-GCM, ChaCha20-Poly1305 and AES key wrap (RFC 3394). [_Supreme_](supreme.md) does the encrypting and decrypting.
     * `BlockCipher` denotes a block cipher, `StreamCipher` a stream cipher
     * `AuthCapability` and `NonceTrait` describe whether an algorithm is authenticated and whether it needs a nonce
     * `EncryptThenMAC` describes an authenticated encryption algorithm based on a non-authenticated one and a dedicated `MessageAuthenticationCode`
 * `SymmetricKey` holds key material for a `SymmetricEncryptionAlgorithm`
-* `SealedBox` stores the output of a symmetric cipher. `Ciphertext` provides accessors for its components, such as the encrypted data and, depending on the algorithm, nonce, authentication tag and AAD
+* `SealedBox` stores the output of a symmetric cipher and provides accessors for its components: the encrypted data and, depending on the algorithm, nonce and authentication tag
 * `AsymmetricEncryptionAlgorithm` describes asymmetric encryption algorithms (RSA with the supported paddings)
 
 #### Keys
@@ -204,11 +207,11 @@ Got nothing but the private scalar? _Indispensable_ derives the public key for y
 !!! warning "Deriving the public key is not constant-time"
     _Indispensable_ computes the public point in pure Kotlin, with a double-and-add whose running time depends on the
     private scalar: roughly its number of set bits and its bit length. That happens whenever an EC private key is
-    built without its public key, which includes decoding PKCS#8 or SEC1 without one. Someone who can time that
-    precisely learns a little about the key, not the key.
+    built, decoding PKCS#8 or SEC1 included: without a public key, the point is derived, and with one, it is derived
+    to check that the two match. Someone who can time that precisely learns a little about the key, not the key.
 
-    So derive in a place where nobody can measure it, and keep the public key with the private key, so that it is
-    derived once. Signing and key agreement with _Supreme_ run on the platform and are not affected.
+    So derive in a place where nobody can measure it. Signing and key agreement with _Supreme_ run on the platform
+    and are not affected.
 
 #### Signatures and Algorithm Identifiers
 
@@ -284,7 +287,7 @@ Points on the built-in curves come with arithmetic, normalization and conversion
 
 1. Every curve knows its generator.
 2. Points add up, and `normalize()` converts the result to affine coordinates.
-3. Scalar multiplication works from either side of the operator.
+3. Scalar multiplication, with the scalar on the left, as in the literature. `g * 2` does not compile, on purpose.
 4. Rebuilds a point from its uncompressed coordinates.
 
 ## Failures
@@ -299,12 +302,19 @@ What you can expect, by operation:
 * **Decoding ASN.1** (`fromAsn1`, DER, TLV and PEM) throws a `SerializationException` or awesn1's `Asn1Exception` for
   input that is malformed or does not fit the type. Which of the two you get depends on where decoding stops, so
   handle both. Input that is well-formed but names something no installed provider supports, such as an unknown curve,
-  throws `UnsupportedCryptoException`.
+  depends on what you decode. A specific type (`EcdsaPublicKey.fromAsn1`) throws `UnsupportedCryptoException`. A
+  general type (`PublicKey.fromAsn1`) returns its `Unknown` variant, which keeps the encoded bytes.
+  `PrivateKey.fromAsn1` replaces every failure with one of its own, so that no key material leaks into an error
+  message: the same exception type for the two above, an `IllegalArgumentException` for anything else. A PKCS#8 key on
+  an unknown curve decodes to the `Unknown` variant like any general type, but a SEC1 key (PEM label
+  `EC PRIVATE KEY`) on one throws. PEM decoding also throws an `IllegalArgumentException` for several PEM blocks or an
+  unexpected label.
 * **Decoding JOSE and COSE** throws a `SerializationException`, or `UnsupportedCryptoException` for an algorithm or
   key type that no provider supports.
 * **Nested values** that a provider recognises but cannot decode do not fail the enclosing structure. A certificate
-  extension, a name or an attribute like that decodes to its `Unknown` variant, and only reading its typed meaning
-  throws the provider's failure.
+  extension, a name or an attribute like that decodes to its `Unknown` variant, which keeps the encoded bytes.
+* **Using an unknown value** in an operation, such as verifying with an unknown key, throws
+  `UnsupportedCryptoException` with every provider's failure.
 * **Certificate chains** in JOSE `x5c`, attestations and COSE `x5chain` are kept as DER bytes. A malformed
   certificate throws when you parse the chain with `CertificateChain(…)`, not while decoding the message.
 * **Verification** throws `InvalidSignature` for a signature that does not match, including a signature value that

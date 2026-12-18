@@ -51,7 +51,7 @@ interface PublicKey : WithSourceRepresentation {
          * RSA) take about 3.5k characters; longer input is rejected before base58 decoding, whose cost grows
          * quadratically with the length.
          */
-        const val MAX_DID_KEY_LENGTH: Int = 8192
+        internal const val MAX_DID_KEY_LENGTH: Int = 8192
 
         /**
          * Parses a DID representation of a public key and
@@ -60,8 +60,8 @@ interface PublicKey : WithSourceRepresentation {
          * did:key itself is base58btc only, but this accepts the key in any multibase encoding; [didEncoded] always
          * writes base58btc, so use that as the key's identifier rather than [input]. A fragment must name the key
          * itself, as in a verification method (`did:key:<id>#<id>`).
-         * @throws IllegalArgumentException if [input] is longer than [MAX_DID_KEY_LENGTH], or if it has a fragment that
-         * names anything but the key itself
+         * @throws IllegalArgumentException if [input] is longer than 8192 characters, or if it has a fragment that names
+         * anything but the key itself
          * @throws Throwable all sorts of exception on invalid input
          */
         @Throws(Throwable::class)

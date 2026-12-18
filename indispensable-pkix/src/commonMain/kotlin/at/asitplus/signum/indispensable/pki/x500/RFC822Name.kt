@@ -4,11 +4,17 @@ import at.asitplus.awesn1.Asn1Exception
 import at.asitplus.awesn1.Asn1String
 import at.asitplus.awesn1.crypto.pki.X509GeneralName
 
-/** RFC 5280 `rfc822Name` GeneralName CHOICE `[1]`. */
+/**
+ * RFC 5280 `rfc822Name` GeneralName CHOICE `[1]`.
+ *
+ * The host compares case-insensitively, the local part before the `@` exactly
+ * ([RFC 5280, Section 7.5](https://www.rfc-editor.org/rfc/rfc5280.html#section-7.5)).
+ */
 class RFC822Name(
     val value: String,
 ) : AbstractGeneralName() {
-    override val equalityValue get() = value
+    override val equalityValue: String
+        get() = (value.indexOf('@') + 1).let { host -> value.substring(0, host) + value.substring(host).lowercase() }
 
     init {
         if (!value.all { it.code < 128 } || !validate()) throw Asn1Exception("Invalid RFC822Name.")
@@ -31,7 +37,6 @@ class RFC822Name(
     companion object {
         operator fun invoke(value: Asn1String.IA5): RFC822Name = RFC822Name(value.value)
 
-        val tag = X509GeneralName.Tags.rfc822Name
         internal fun fromAsn1Model(src: X509GeneralName): RFC822Name =
             RFC822Name((src as X509GeneralName.Rfc822).value)
     }

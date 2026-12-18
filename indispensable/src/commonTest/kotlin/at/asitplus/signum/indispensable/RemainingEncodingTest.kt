@@ -176,7 +176,7 @@ val RemainingEncodingTest by matrixSuite {
         shouldThrowAny { csr.asn1.toDer() }
 
         val encodable = CertificationRequest(
-            TbsCertificationRequest(Name.EMPTY, key, attributes = emptyList()),
+            TbsCertificationRequest(Name.EMPTY, key),
             EcdsaAlgorithm.withSHA256, EcdsaSignature.fromRS(BigInteger.ONE, BigInteger.TWO),
         )
         val bytes = encodable.asn1.toDer()

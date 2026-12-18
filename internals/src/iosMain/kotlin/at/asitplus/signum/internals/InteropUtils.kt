@@ -32,7 +32,7 @@ fun NSError.toNiceString(): String {
     return sb.toString()
 }
 
-class CoreFoundationException(val nsError: NSError): Throwable(nsError.toNiceString())
+class CoreFoundationException(val nsError: NSError): RuntimeException(nsError.toNiceString())
 class corecall private constructor(val error: CPointer<CFErrorRefVar>, @PublishedApi internal val memScope: MemScope) {
     /** Produce a Core Foundation reference whose lifetime is equal to that of the corecall */
     inline fun <reified T: CFTypeRef?> Any?.giveToCF() =
@@ -63,7 +63,7 @@ class corecall private constructor(val error: CPointer<CFErrorRefVar>, @Publishe
         }
     }
 }
-class SwiftException(message: String): Throwable(message)
+class SwiftException(message: String): RuntimeException(message)
 class swiftcall private constructor(val error: CPointer<ObjCObjectVar<NSError?>>) {
     /** Helper for calling swift-objc-mapped functions, and bridging exceptions across.
      *

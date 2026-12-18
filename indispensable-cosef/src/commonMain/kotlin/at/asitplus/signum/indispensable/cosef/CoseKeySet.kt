@@ -16,8 +16,8 @@ import kotlinx.serialization.encoding.Encoder
  * array of [CoseKey]s, the COSE counterpart of a JWK Set. Encode and decode it with [coseCompliantSerializer].
  *
  * Decoding does not skip keys it cannot use (a known limitation, shared with _Indispensable Josef_'s `JsonWebKeySet`;
- * see "Unknown Values" in the manual): a key with an unknown `kty` stays in [keys] with a `null` [CoseKey.type], and a
- * single malformed key fails the whole set.
+ * see "Unknown Values" in the manual): a key with an unknown `kty` stays in [keys] with a [CoseKeyType.UNKNOWN]
+ * [CoseKey.type], and a single malformed key fails the whole set.
  */
 @Serializable(with = CoseKeySetSerializer::class)
 data class CoseKeySet(

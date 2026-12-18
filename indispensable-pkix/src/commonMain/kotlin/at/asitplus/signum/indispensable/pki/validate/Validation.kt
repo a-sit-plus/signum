@@ -1,9 +1,7 @@
-@file:OptIn(HazardousMaterials::class)
-
 package at.asitplus.signum.indispensable.pki.validate
 
-import at.asitplus.signum.HazardousMaterials
 import at.asitplus.signum.indispensable.pki.CertificateChain
+import at.asitplus.signum.indispensable.pki.ExperimentalPkiApi
 import at.asitplus.signum.indispensable.pki.Certificate as X509Certificate
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.contract
@@ -12,6 +10,7 @@ import kotlin.contracts.contract
 /**
  * Represents the result of validating a certificate chain.
  */
+@ExperimentalPkiApi
 sealed class CertificateValidationResult {
 
     /** Indicates whether the certificate chain is fully valid (no validator failures). */
@@ -65,6 +64,7 @@ sealed class CertificateValidationResult {
 /**
  * Represents a failure encountered by a specific validator during certificate chain validation.
  */
+@ExperimentalPkiApi
 data class ValidatorFailure(
     val validatorName: String,
     val validator: CertificateChainValidator? = null,

@@ -141,6 +141,7 @@ data class CoseKey(
      * compressed point is decompressed, as RFC 9679 Section 4.2 requires.
      *
      * @throws IllegalArgumentException if a required parameter is missing, or the key type defines none
+     * @throws at.asitplus.signum.UnsupportedCryptoException for a compressed EC2 point on a curve that is not built in
      */
     @Throws(Throwable::class)
     fun toMinimalCoseKey(): CoseKey = when (type) {
@@ -366,8 +367,8 @@ fun PublicKey.toCoseKey(
     if (algorithm != null) {
         val fits = when {
             existing != null -> existing.identifier == algorithm.identifier
-            key.type === CoseKeyType.EC2 -> algorithm.algorithm is EcdsaAlgorithm
-            key.type === CoseKeyType.RSA -> algorithm.algorithm is RsaAlgorithm
+            key.type == CoseKeyType.EC2 -> algorithm.algorithm is EcdsaAlgorithm
+            key.type == CoseKeyType.RSA -> algorithm.algorithm is RsaAlgorithm
             else -> false
         }
         if (!fits) throw IllegalArgumentException("Algorithm and Key Type mismatch")
@@ -416,12 +417,12 @@ object CoseKeySerializer : KSerializer<CoseKey> {
     override fun serialize(encoder: Encoder, value: CoseKey) {
         when (val params = value.keyParams) {
             is CoseKeyParams.AkpParams -> {
-                if (value.type !== CoseKeyType.AKP)
+                if (value.type != CoseKeyType.AKP)
                     throw SerializationException("AKP key parameters require kty AKP, not ${value.type}")
                 if (value.algorithm == null) throw SerializationException("An AKP key requires alg (RFC 9964 Section 3)")
             }
 
-            is CoseKeyParams.OkpParams -> if (value.type !== CoseKeyType.OKP)
+            is CoseKeyParams.OkpParams -> if (value.type != CoseKeyType.OKP)
                 throw SerializationException("OKP key parameters require kty OKP, not ${value.type}")
 
             is CoseKeyParams.EcYByteArrayParams, is CoseKeyParams.EcYBoolParams, is CoseKeyParams.RsaParams,

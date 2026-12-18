@@ -176,9 +176,7 @@ internal object LenientPkixScenarios {
         success = null
         val opaque = GeneralName.fromAsn1(source).shouldBeInstanceOf<OtherName.Unknown>()
         calls.toList() shouldBe listOf("high", "low", "specialized", "last")
-        val failuresInLookupOrder = opaque.lookupResult.suppressedExceptions
-        failuresInLookupOrder[0] shouldBeSameInstanceAs failures.getValue("high")
-        failuresInLookupOrder[1] shouldBeSameInstanceAs failures.getValue("low")
+        opaque.lookupResult.suppressedExceptions.single() shouldBeSameInstanceAs failures.getValue("specialized")
         (opaque.asn1.toRepresentation() as X509GeneralName.Other).value shouldBeSameInstanceAs source.value
 
         calls.clear()

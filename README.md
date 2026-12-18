@@ -28,7 +28,7 @@ Keystore, and the Secure Enclave and Keychain on iOS.
 
 * **Hardware keys without the ceremony** &rarr; hardware-backed keys, attestation and biometric authentication on
   Android and iOS, from common code, without callbacks or activity passing
-* **Crypto-agile by design** &rarr; signature schemes, digests, curves, key stores and encodings are all pluggable,
+* **Crypto-agile by design** &rarr; signature schemes, digests, curves and encodings are all pluggable,
   and the post-quantum ML-DSA add-on is built on the same extension points
 * **Meaning first, bytes second** &rarr; keys, signatures, algorithm identifiers, certificates, CSRs, typed extensions
   and names are semantic classes, independent of how they are encoded, and decoded values round-trip to equal values
@@ -64,6 +64,8 @@ to create a key, sign with it and verify the result:
 
 <!-- readme-slice:start -->
 ```kotlin
+Signum.installSupreme()
+
 val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
 val data = "Hello, Signum!".encodeToByteArray()
 

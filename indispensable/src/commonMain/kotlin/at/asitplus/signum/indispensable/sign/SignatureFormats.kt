@@ -103,11 +103,11 @@ sealed class EcdsaSignature
          * P-521 needs 66; this leaves room for external curves up to 1024 bits and rejects anything larger before
          * bignum conversion.
          */
-        const val MAX_SCALAR_BYTES: Int = 128
+        internal const val MAX_SCALAR_BYTES: Int = 128
 
         /**
          * Decodes the IEEE P1363 concatenation r ‖ s, splitting [sigBytes] in half.
-         * @throws IllegalArgumentException if [sigBytes] has an odd length or exceeds twice [MAX_SCALAR_BYTES]
+         * @throws IllegalArgumentException if [sigBytes] has an odd length or is longer than 256 bytes (128 per scalar)
          */
         @Throws(IllegalArgumentException::class)
         fun fromP1363Bytes(sigBytes: ByteArray): DefiniteLength {

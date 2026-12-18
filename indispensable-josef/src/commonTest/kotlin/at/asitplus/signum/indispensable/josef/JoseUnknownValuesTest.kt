@@ -1,6 +1,7 @@
 package at.asitplus.signum.indispensable.josef
 
 import at.asitplus.signum.UnsupportedCryptoException
+import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
@@ -41,13 +42,30 @@ val JoseUnknownValuesTest by matrixSuite {
     "an UNKNOWN type" - {
         "equals an UNKNOWN type with the same text" { JwkType.UNKNOWN("XYZ") shouldBe JwkType.UNKNOWN("XYZ") }
         "differs from an UNKNOWN type with another text" { JwkType.UNKNOWN("XYZ") shouldNotBe JwkType.UNKNOWN("ABC") }
-        "differs from the known type with the same text" { JwkType.UNKNOWN("EC") shouldNotBe JwkType.EC }
+        // so that code matching it keeps working once the type gets a constant
+        "equals the known type with the same text" {
+            JwkType.UNKNOWN("EC") shouldBe JwkType.EC
+            JwkType.EC shouldBe JwkType.UNKNOWN("EC")
+        }
+        "has the hash code of the known type with the same text" {
+            JwkType.UNKNOWN("EC").hashCode() shouldBe JwkType.EC.hashCode()
+        }
     }
 
     "an UNKNOWN curve" - {
         "equals an UNKNOWN curve with the same text" { JwkCurve.UNKNOWN("P-999") shouldBe JwkCurve.UNKNOWN("P-999") }
         "differs from an UNKNOWN curve with another text" { JwkCurve.UNKNOWN("P-999") shouldNotBe JwkCurve.UNKNOWN("X") }
-        "differs from the known curve with the same text" { JwkCurve.UNKNOWN("P-256") shouldNotBe JwkCurve.P256 }
+        // so that code matching it keeps working once the curve gets a constant
+        "equals the known curve with the same text" {
+            JwkCurve.UNKNOWN("P-256") shouldBe JwkCurve.P256
+            JwkCurve.P256 shouldBe JwkCurve.UNKNOWN("P-256")
+        }
+        "has the hash code of the known curve with the same text" {
+            JwkCurve.UNKNOWN("P-256").hashCode() shouldBe JwkCurve.P256.hashCode()
+        }
+        "maps to the curve of the known curve with the same text" {
+            JwkCurve.UNKNOWN("P-256").toEcCurve() shouldBe ECCurve.SECP_256_R_1
+        }
     }
 
     "an unknown JWK member is dropped" {

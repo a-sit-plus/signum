@@ -12,12 +12,15 @@ import at.asitplus.catchingUnwrapped
  *
  * Lengths are checked generously, not against RFC 1034's 253 characters per name and 63 per label: certificates in
  * production exceed those. The caps [MAX_LENGTH] and [MAX_LABEL_LENGTH] only bound the work spent on a name.
+ *
+ * Names compare case-insensitively ([RFC 5280, Section 7.2](https://www.rfc-editor.org/rfc/rfc5280.html#section-7.2));
+ * [value] keeps the case it was created with.
  */
 class DNSName(
     val value: String,
     val allowWildcard: Boolean = true,
 ) : AbstractGeneralName() {
-    override val equalityValue get() = value
+    override val equalityValue get() = value.lowercase()
 
     init {
         if (!value.all { it.code < 128 } || !validate(value, allowWildcard)) throw Asn1Exception("Invalid DNSName.")
@@ -28,8 +31,6 @@ class DNSName(
     companion object {
         operator fun invoke(value: Asn1String.IA5, allowWildcard: Boolean = true): DNSName =
             DNSName(value.value, allowWildcard)
-
-        val tag = X509GeneralName.Tags.dnsName
 
         /** The longest name accepted, in characters. */
         const val MAX_LENGTH = 2048

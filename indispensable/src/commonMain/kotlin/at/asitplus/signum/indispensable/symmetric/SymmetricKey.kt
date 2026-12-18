@@ -33,7 +33,7 @@ interface SymmetricKey<out E: SymmetricEncryptionAlgorithm<*, *>> {
     typealias Integrated<I> = SymmetricKey<SymmetricEncryptionAlgorithm<AuthCapability.Integrated, I>>
 
     companion object {
-        fun <E: SymmetricEncryptionAlgorithm.Integrated<*>> Integrated(
+        internal fun <E: SymmetricEncryptionAlgorithm.Integrated<*>> Integrated(
             algorithm: E,
             secretKey: ByteArray,
             additionalProperties: MutableMap<String, String> = mutableMapOf()

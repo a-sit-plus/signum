@@ -5,7 +5,7 @@
 _Supreme_ is _Signum_'s operation provider for the JVM, Android and iOS. It performs the cryptographic operations on
 _Indispensable_'s types using each platform's own crypto, and manages private keys on top:
 
-* ECDSA and RSA signatures
+* ECDSA and RSA signatures, and ML-DSA through the [ML-DSA add-on](mldsa.md)
 * AES, ChaCha20-Poly1305 and HMAC
 * RSA encryption and HPKE (RFC 9180)
 * ECDH key agreement
@@ -28,7 +28,7 @@ Android and iOS. Add `at.asitplus.signum:supreme:<supremeVersion>` to your depen
 [overview](overview.md#using-it-in-your-projects)), and you're good to go.
 
 !!! tip "Extensible by design"
-    _Signum_ is open for extension: third-party libraries can add digests, MACs, KDFs, signature algorithms, keys, elliptic curves and platform key stores, and these integrate with the rest of _Signum_ like the built-ins.
+    _Signum_ is open for extension: third-party libraries can add digests, MACs, KDFs, signature algorithms, keys and elliptic curves, and extend the platform key stores. These integrate with the rest of _Signum_ much like the built-ins.
     [Extensibility](extensibility.md) explains how, and the [cursory signature scheme](examples.md#bring-your-own-signature-scheme) walks through a complete one.
     Symmetric and asymmetric encryption, HPKE and key agreement other than ECDH do not plug in yet; see [current limitations](extensibility.md#current-limitations).
 
@@ -48,6 +48,7 @@ only appear in that platform's source set, even though the call reads the same a
 
 !!! warning "Failures throw, cancellations don't"
     Operations return their result directly and throw on failure. Signing is the exception: it returns a `SignatureResult`, because a user cancelling an unlock prompt is an expected outcome, not an error.
+    Key agreement and `trySetupUninterruptedSigning` can show a prompt, too. They have no such result type, so there a cancelled prompt throws `UnlockFailed`.
     [Failures](indispensable.md#failures) lists what decoding and verification throw.
 
 ### Semantic Types and Representations
@@ -65,7 +66,7 @@ that remember their source. Only these encodings cross the API boundary:
 | `AsymmetricEncryptionAlgorithm`, RSA `PublicKey`/`PrivateKey` | encrypted `ByteArray`; JCA keys on the JVM and Android | |
 | `Signer`, `SignatureAlgorithm`, `SignatureResult` | `Signature`, or `InvalidSignature` on failure to verify; JCA keys and signatures on the JVM and Android | |
 | `KeyAgreementPrivateValue`/`KeyAgreementPublicValue` (ECDH) | shared secret as `ByteArray` | |
-| HPKE context and `SealedBox` | encapsulated key and ciphertext as `ByteArray` | |
+| HPKE context | encapsulated key and ciphertext as `ByteArray` | |
 | `PrivateKey` | ASN.1/DER (PKCS#8) or PEM at the import/export boundary | the parsed key is distinct from the supplied encoding |
 
 ## Provider Initialization
@@ -102,6 +103,8 @@ and writes it back after every change, and an in-memory one, whose keys live exa
 
 A pre-loaded `KeyStore` covers even custom `KeyStore` implementations that depend on a specific JCA provider. If you
 need more control than that, `customAccessor { accessor = … }` takes your own implementation of `JKSAccessor`.
+With `readOnly = true` in the `file { … }` block, the provider never writes to the file, and creating or deleting a key
+throws.
 Without any options, `JKSProvider()` is in-memory, just like `JKSProvider.Ephemeral()`.
 
 An alias becomes visible only once key creation and signer resolution have succeeded. If creation fails or is cancelled
@@ -109,7 +112,7 @@ before that, the alias stays free for another try.
 
 !!! note "JKS keys are software keys"
     The JVM has no counterpart to `PlatformSigningProvider`: your keys live in whatever `KeyStore` you hand to the `JKSProvider`, and they are software keys.
-    `PREFERRED` hardware backing quietly falls back to software, while `REQUIRED` makes key creation fail. Attestation and biometric options are platform-specific.
+    `PREFERRED` hardware backing quietly falls back to software, while `REQUIRED` makes key creation fail. The `protection` and `attestation` options in a `hardware` block have no effect here: nobody has to authenticate, and the `attestation` of the signer is always the stored certificate, without your challenge.
 
 ### Android and iOS
 
@@ -117,7 +120,8 @@ On Android and iOS, there is nothing to set up: reference `PlatformSigningProvid
 On Android, the Android Keystore backs it; on iOS, the Keychain and, where available, the Secure Enclave.
 Both share the same key generation DSL, but the hardware underneath differs, as the following sections show.
 
-The Android provider finds the current `Activity` on its own whenever it needs to show an authentication prompt.
+The Android provider finds the current `Activity` on its own whenever it needs to show an authentication prompt. It has
+to be a `FragmentActivity`, such as `AppCompatActivity`. The `ComponentActivity` of a fresh Compose project is none.
 To choose the `FragmentActivity` or `Fragment` that hosts the prompt yourself, set it in the `unlockPrompt`
 configuration (see [Key Loading](#key-loading)).
 
@@ -154,6 +158,7 @@ Here is key generation on each platform:
     3. The digests the key may be used with. For EC keys, they are optional and default to the curve's native digest.
        A Java key store keeps no such metadata, so `JKSProvider` records them in the key's self-signed certificate,
        and every signer for the key picks its digest from them. With a single digest, as here, it needs no telling.
+       The `paddings` of an RSA key work the same way.
     4. The password protecting the private key inside the keystore. You need it again to load the key (see [Key Loading](#key-loading)).
     5. The validity of the self-signed certificate created along with the key. It defaults to 100 years, which should see you through.
     6. `rsa { … }` selects an RSA key instead: `bits` is the modulus size, `digests` and `paddings` are what the key may be used with.
@@ -171,10 +176,11 @@ Here is key generation on each platform:
 
     1. `alias` names the key in the Android Keystore. `createSigningKey` generates the key and returns a signer for it.
     2. Only EC keys support the `keyAgreement` purpose, and it must be set at generation time. The curve is P-256,
-       because this key prefers StrongBox, and StrongBox supports no other curve. **P-256 no longer meets current
-       requirements**, so use it only where the hardware leaves no choice: the TEE holds P-384 keys, too. For new
-       signing keys, ML-DSA through the [ML-DSA add-on](mldsa.md#hardware-backed-keys) is the better choice, in the
-       TEE only, since StrongBox does not support it. ML-DSA signs and nothing more, so key agreement stays with EC.
+       because this key prefers StrongBox, and StrongBox supports no other curve. Recent events have
+       [cast doubt on the security of P-256](announcement.md#why-you-should-not-wait), so use it only where the
+       hardware leaves no choice: the TEE holds P-384 keys, too. For new signing keys, use ML-DSA through the
+       [ML-DSA add-on](mldsa.md#hardware-backed-keys) where the device supports it, which on Android takes Android 17
+       and KeyMint 5. ML-DSA signs and nothing more, so key agreement stays with EC.
     3. `signing` defaults to `true`, `keyAgreement` to `false`. One key can do both.
     4. The `hardware` block configures secure hardware (the TEE or StrongBox). `PREFERRED` uses it if present and
        quietly falls back to software otherwise; `REQUIRED` fails if the device cannot provide hardware backing.
@@ -197,15 +203,17 @@ Here is key generation on each platform:
     1. `alias` names the key in the Keychain. `createSigningKey` generates the key and returns a signer for it.
     2. Only EC keys support the `keyAgreement` purpose, and it must be set at generation time. The curve is P-256,
        because this key prefers the Secure Enclave, which officially supports no other curve (P-384 works
-       unofficially, see the [feature matrix](features.md#ios-secure-enclave-keys)). **P-256 no longer meets current
-       requirements**, so use it only where the hardware leaves no choice. For new signing keys, ML-DSA in the
-       Secure Enclave (iOS 26 and later) through the [ML-DSA add-on](mldsa.md#hardware-backed-keys) is the better
-       choice. ML-DSA signs and nothing more, so key agreement stays with EC.
+       unofficially, see the [feature matrix](features.md#ios-secure-enclave-keys)). Recent events have
+       [cast doubt on the security of P-256](announcement.md#why-you-should-not-wait), so use it only where the
+       hardware leaves no choice. For new signing keys, use ML-DSA in the Secure Enclave through the
+       [ML-DSA add-on](mldsa.md#hardware-backed-keys). It needs iOS 26, which far more devices run than Android 17
+       with KeyMint 5, so on iOS, a move to post-quantum keys reaches a much wider audience. ML-DSA signs and nothing
+       more, so key agreement stays with EC.
     3. `signing` defaults to `true`, `keyAgreement` to `false`. One key can do both.
     4. The `hardware` block configures the Secure Enclave. `PREFERRED` uses it if present and falls back to a software
-       key in the Keychain otherwise; `REQUIRED` fails if the Secure Enclave cannot be used. On iOS, `backing`
-       defaults to `DISCOURAGED`, so unless you set it, the Secure Enclave stays out of it. `isSecureEnclaveBacked()` on
-       the resulting `IosSigner` tells you where the key ended up. `allowBackup` defaults to `false`.
+       key in the Keychain otherwise; `REQUIRED` fails if the Secure Enclave cannot be used. In a `hardware` block,
+       `backing` defaults to `PREFERRED`. Without the block, iOS does not use the Secure Enclave. `isSecureEnclaveBacked()`
+       on the resulting `IosSigner` tells you where the key ended up. `allowBackup` defaults to `false`.
     5. When the key is accessible: `ALWAYS`, `AFTER_FIRST_UNLOCK` or `WHILE_UNLOCKED`. Here, only while the device is
        unlocked.
     6. `protection` makes the key require user authentication, after which it stays usable for `timeout`. Without a
@@ -266,6 +274,9 @@ Message and cancel button text apply on both platforms; subtitle, description an
 only.
 The signer uses this configuration for every signature it creates.
 
+On Android, the prompt offers whatever unlocks the key. If that includes the device lock, Android shows no cancel button,
+so your cancel text does not appear. To offer less, set `allowedAuthenticators`.
+
 ### Key Deletion
 
 `provider.deleteSigningKey(alias)` deletes a key. Deleting an alias that holds no key does nothing, and any other
@@ -305,21 +316,28 @@ Ephemeral keys live in memory only. No provider backs them, but the platform's c
 behave the same everywhere. That makes them the right choice for tests, one-off signatures and key agreements that
 must not outlive the session.
 
-`Signer.Ephemeral { }` creates one, configured with the same `ec { }` and `rsa { }` options as a key in a signing
-provider:
+`Signer.Ephemeral { }` creates one. Its `ec { }` and `rsa { }` blocks look like those of a key in a signing provider, but
+they take a single `digest` (and, for RSA, a single `padding`) where a stored key takes a set:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/SignerExamples.kt:supreme-ephemeral"
 ```
 
 1. `Signer.Ephemeral` creates a signer for a throwaway key pair in memory. Everything the block leaves out falls back to a secure default.
-2. `ec { }` selects an elliptic curve key. EC is the default, so an empty `Signer.Ephemeral { }` gives you a P-256 signer.
+2. `ec { }` selects an elliptic curve key. EC is the default, so an empty `Signer.Ephemeral { }` gives you a P-256 signer with SHA-256.
 3. The curve to generate the key on.
 4. The signing digest. For EC keys, it defaults to the curve's native digest (SHA-384 for P-384), so this line only spells it out.
 5. Other key types are configured the same way.
 6. `rsa { }` selects an RSA key instead.
 7. The size of the RSA modulus in bits.
 8. PSS is the modern RSA signature padding and the default. PKCS#1 v1.5 is there for legacy systems.
+
+!!! info "P-256 is a default for compatibility, not a recommendation"
+    Ephemeral and stored EC keys default to P-256, because it is the curve that the secure hardware supports:
+    StrongBox supports no other curve, and the Secure Enclave officially supports no other either. With one default
+    for both, code keeps its algorithm when its key moves from memory into hardware.
+
+    Where no hardware forces P-256 on you, set `curve = ECCurve.SECP_384_R_1`, as the example above does.
 
 Want the same key with several algorithms? Export it (see [Exporting Private Keys](#exporting-private-keys), and mind
 the warning there) and call `signerFor(privateKey)` on each algorithm.
@@ -356,6 +374,8 @@ An EC private key without its public key becomes an `EcdsaPrivateKey.WithPublicK
 ### Exporting Private Keys
 
 Ephemeral signers and signers created from a `PrivateKey` can export their key, typically to encode it as DER or PEM.
+So can the signers of a `JKSProvider`, because its keys are software keys. Keys in the Android Keystore and the iOS
+Keychain stay where they are.
 
 !!! warning "Exporting private keys is a security smell"
     Exported key material is no longer protected by the platform: whoever holds the bytes holds the key.
@@ -370,12 +390,12 @@ Ephemeral signers and signers created from a `PrivateKey` can export their key, 
 --8<-- "at/asitplus/signum/examples/supreme/SignerExamples.kt:supreme-privkey-export"
 ```
 
-1. An ephemeral EC signer. Its key exists in memory only, which is the only kind of key you can export here.
+1. An ephemeral EC signer. Its key exists in memory only.
 2. `exportPrivateKey()` returns the signer's `PrivateKey`, given the `SecretExposure` opt-in.
 3. The same key material, now signing with a different algorithm (ECDSA with SHA-512 instead of SHA-384).
 4. This example runs as part of _Signum_'s test suite, which is why it asserts (the new signer has the same public key). Production code has no use for this line.
 
-Signers implementing `Signer.WithExportableKey` offer `exportPrivateKey()`: ephemeral signers and signers created from a `PrivateKey`.
+Every signer that can export its key implements `Signer.WithExportableKey`, which is where `exportPrivateKey()` comes from.
 
 ## Signature Creation
 
@@ -394,11 +414,18 @@ unlock prompt:
 On Android and iOS, `sign` also takes a configuration block, for example an `unlockPrompt` with the same options as in
 [Key Loading](#key-loading).
 
+`sign` hashes the data with the algorithm's digest. Input that is already hashed is a `SignatureInput` with a digest
+as its format (`SignatureInput.unsafeCreate`, behind the `HazardousMaterials` opt-in). Ephemeral and in-memory signers
+and Java key stores take it if the digest is the algorithm's own, and every verifier takes it. Keys in the Android
+Keystore and the iOS Keychain refuse it with an `IllegalArgumentException`: to sign a digest you computed with such
+an EC key, use [raw ECDSA](#raw-ecdsa). RSA keys there have no such way.
+
 ### Raw ECDSA
 
 An `EcdsaAlgorithm` without a digest (`digest = null`) signs its input as it is: the input is the digest, and nobody
 hashes it. Use it when the hash is computed elsewhere, or when a protocol defines its own. A key that should sign raw
-needs `null` among its `digests`, and its signer needs `digest = null`.
+needs `null` among its `digests`, and its signer needs `digest = null`. In a Java key store, name a real digest next to
+`null`: the key store keeps a self-signed certificate with every key, and X.509 has no raw ECDSA.
 
 The input may be at most as long as the curve's native digest: 32, 48 or 64 bytes for P-256, P-384 and P-521. The
 platforms would cut longer input and ignore the rest, so a signature would also cover any bytes appended to it.
@@ -418,8 +445,8 @@ over the input and not over its hash.
 ## Signature Verification
 
 A verifier comes from `verifierFor(publicKey)`, called on a `SignatureAlgorithm` or on one of the specialized
-algorithms (`X509SignatureAlgorithm`, `CoseAlgorithm`, …). `SignatureAlgorithm`'s companion holds constants named after
-their well-known JCA counterparts.
+algorithms (`JwsAlgorithm.Signature`, `CoseAlgorithm.Signature`, …). `EcdsaAlgorithm` and `RsaAlgorithm` have constants for the
+common ones, such as `EcdsaAlgorithm.withSHA256` and `RsaAlgorithm.withSHA256andPSSPadding`.
 
 `verify` returns `SignatureVerifier.Success` or throws `InvalidSignature` (`at.asitplus.signum.indispensable.sign.InvalidSignature`).
 Here is a signature that checks out, and a tampered message that doesn't:
@@ -435,7 +462,7 @@ Here is a signature that checks out, and a tampered message that doesn't:
 5. …is rejected, so this line is never reached.
 6. A failed verification throws `InvalidSignature`. Landing here means the tampering was caught.
 
-A DSL block passed to `verifierFor` configures the verifier further, for example to pick the JCA provider on the JVM.
+A DSL block passed to a `SignatureAlgorithm`'s `verifierFor` configures the verifier further, for example to pick the JCA provider on the JVM.
 
 That's all there is to it, and it works the same on every platform.
 Getting keys and signatures out of their encodings in the first place is covered in
@@ -443,7 +470,7 @@ Getting keys and signatures out of their encodings in the first place is covered
 
 ## Digest Calculation
 
-_Supreme_ adds a `digest()` extension to `Digest`:
+`digest()` hashes data with a `Digest`. The function belongs to _Indispensable_, _Supreme_ does the work:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/DigestMacExamples.kt:supreme-digest"
@@ -452,12 +479,12 @@ _Supreme_ adds a `digest()` extension to `Digest`:
 1. `digest` is a `ByteArray` holding the 32-byte SHA-256 hash of the UTF-8 bytes of `"abc"`.
 2. This example runs as part of _Signum_'s test suite, which is why it asserts. Production code has no use for this line. The expected value is the well-known SHA-256 hash of `abc`.
 
-The [feature matrix](features.md#supported-algorithms) lists the supported algorithms.
+The [feature matrix](features.md#built-in-algorithms) lists the built-in algorithms.
 
 ## HMAC Calculation
 
-_Supreme_ adds a `mac()` extension to HMAC algorithms such as `HMAC.SHA256`. It takes the MAC `key` and the message
-`msg` to compute a MAC for:
+`mac()` does the same for HMAC algorithms such as `HMAC.SHA256`. It takes the MAC `key` and the message `msg` to compute a
+MAC for:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/DigestMacExamples.kt:supreme-hmac"
@@ -468,7 +495,7 @@ _Supreme_ adds a `mac()` extension to HMAC algorithms such as `HMAC.SHA256`. It 
 3. `tag` is the HMAC-SHA-256 tag of `message` under `key`, as a `ByteArray`.
 4. This example runs as part of _Signum_'s test suite, which is why it asserts. Production code has no use for this line. The expected value is the tag of RFC 4231, test case 2.
 
-The [feature matrix](features.md#supported-algorithms) lists the supported algorithms.
+The [feature matrix](features.md#built-in-algorithms) lists the built-in algorithms.
 
 ## Symmetric Encryption
 
@@ -547,10 +574,10 @@ implemented:
 
 * `SymmetricEncryptionAlgorithm.ChaCha20Poly1305`
 * `SymmetricEncryptionAlgorithm.AES_{128,192,256}.GCM`
-* `SymmetricEncryptionAlgorithm.AES_{128,192,256}.CBC.HMAC.{SHA_1,SHA_256,SHA_384,SHA_512}`
+* `SymmetricEncryptionAlgorithm.AES_{128,192,256}.CBC.HMAC.{SHA_256,SHA_384,SHA_512}`
 * `SymmetricEncryptionAlgorithm.AES_{128,192,256}.WRAP.RFC3394`
-* `SymmetricEncryptionAlgorithm.AES_{128,192,256}.CBC.PLAIN` (unauthenticated)
-* `SymmetricEncryptionAlgorithm.AES_{128,192,256}.ECB` and `ECB_NOPADDING` (insecure, hence behind the `HazardousMaterials` opt-in)
+* `SymmetricEncryptionAlgorithm.AES_{128,192,256}.CBC.HMAC.SHA_1`, `CBC.PLAIN` (unauthenticated), `ECB` and
+  `ECB_NOPADDING`: insecure, hence behind the `HazardousMaterials` opt-in
 
 ### Baseline Usage
 
@@ -608,7 +635,7 @@ parts (or hand the raw parts to `SymmetricKey.decrypt` directly):
 ### Custom AES-CBC-HMAC
 
 AES-CBC-HMAC goes further, on every _Supreme_ target: you decide which data feeds into the MAC, and the MAC key can
-have any length except zero:
+have any length from 128 bits up:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/SymmetricExamples.kt:supreme-sym-custom-cbc-hmac"
@@ -630,10 +657,12 @@ have any length except zero:
 Algorithms also come with a contract-powered pair that tells block ciphers from stream ciphers. Purely informational,
 but handy now and then:
 
-| Contract | If `true`, smart-casts the algorithm to | If `false`, smart-casts the algorithm to |
-|---|---|---|
-| `isBlockCipher()` | `BlockCipher` | `StreamCipher` |
-| `isStreamCipher()` | `StreamCipher` | `BlockCipher` |
+| Contract | If `true`, smart-casts the algorithm to |
+|---|---|
+| `isBlockCipher()` | `BlockCipher` |
+| `isStreamCipher()` | `StreamCipher` |
+
+`false` tells the compiler nothing: an algorithm of your own may be neither.
 
 ### Symmetric Keys
 
@@ -643,11 +672,12 @@ algorithms.
 #### Generating, Importing, and Exporting
 
 `SymmetricEncryptionAlgorithm.randomKey()` generates a key, and it works even without any type information.
-Algorithms with a dedicated MAC key also offer `randomKey(macKeyLength: BitLength = preferredMacKeyLength)`.
+Algorithms with a dedicated MAC key also offer `randomKey(macKeyLength)`, which overrides their
+`preferredMacKeyLength`.
 
 !!! note inline end
     The key types deliberately give their parameters and properties distinct names, and these functions only show up
-    once enough is known about the algorithm's type. `hasDedicatedMac` works on keys, too.
+    once enough is known about the algorithm's type. Keys have a check of their own, `hasDedicatedMacKey()`.
 
 The raw key bytes are there for export:
 
@@ -682,13 +712,13 @@ function or file:
 
 A sealed box is more than ciphertext bytes. It carries the nonce or IV for algorithms that need one, and the algorithm
 itself, so that characteristics can be matched. Sealed boxes are a little more relaxed than keys, though: they don't
-care whether an AEAD algorithm uses a dedicated MAC key, so there is no contract-backed `hasDedicatedMacKey()` for them.
+care whether an AEAD algorithm uses a dedicated MAC key. If you do, `hasMacKey()` tells you.
 
 !!! tip inline end
     To decrypt external data that you do not need to pass around as a `SealedBox`,
     use `SymmetricKey.decrypt` rather than `SealedBox.decrypt`.
 
-There are two ways to decrypt. Either create a `SealedBox` by calling `SymmetricEncryptionAlgorithm.sealedBox()` and
+There are two ways to decrypt. Either create a `SealedBox` through the algorithm's `sealedBox` property (`sealedBox.withNonce(nonce).from(…)`) and
 call `.decrypt(key)` on it, or call `SymmetricKey.decrypt()` directly and pass nonce/IV (if any), ciphertext bytes,
 auth tag (if any) and associated data (if any).
 The first way accepts any combination of characteristics, for convenience. The second only lets you pass a nonce/IV
@@ -703,7 +733,7 @@ RSA keys or import your own.
 
 It works just like signing and verifying. To encrypt data under an RSA public key:
 
-* Pick one of the preconfigured algorithms, such as `AsymmetricEncryptionAlgorithm.RSA.OAEP.SHA256` (see [Supported Algorithms and Paddings](#supported-algorithms-and-paddings)).
+* Pick one of the preconfigured algorithms, such as `AsymmetricEncryptionAlgorithm.RSA.OAEP.SHA256` (see [Algorithms and Paddings](#algorithms-and-paddings)).
 * Call `encryptorFor(rsaPublicKey)` on it to get an `Encryptor`.
 * Call `encrypt(data)` and receive the encrypted bytes.
 
@@ -725,12 +755,12 @@ Decryption mirrors it:
 On the JVM and Android, a configuration block selects a JCA provider, for example
 `alg.decryptorFor(key) { provider = "BC" }`. Encryptors take the same block.
 
-`encrypt` and `decrypt` are suspending functions that return byte arrays and throw on failure.
+`encryptorFor`, `decryptorFor`, `encrypt` and `decrypt` are suspending functions. `encrypt` and `decrypt` return byte arrays, and all four throw on failure.
 Textbook RSA (no padding, `RSAPadding.NONE`) and the vulnerable PKCS#1 v1.5 padding are available too, both behind the
 `HazardousMaterials` opt-in. Use PKCS#1 v1.5 only to decrypt what legacy systems produced, and textbook RSA only as a
 low-level primitive for experiments, never in production.
 
-### Supported Algorithms and Paddings
+### Algorithms and Paddings
 
 RSA encryption supports these paddings:
 
@@ -822,7 +852,7 @@ A suite combines a KEM, a KDF and an AEAD, chosen from these:
 
 * KEMs: `DHKEM_P256_HKDF_SHA256`, `DHKEM_P384_HKDF_SHA384`, `DHKEM_P521_HKDF_SHA512`
 * KDFs: `HKDF_SHA256`, `HKDF_SHA384`, `HKDF_SHA512`
-* AEADs: `AES_128_GCM`, `AES_256_GCM`, `CHACHA20POLY1305`
+* AEADs: `AES_128_GCM`, `AES_256_GCM`, `CHACHA20POLY1305`, and `EXPORT_ONLY` for contexts that only export secrets
 
 The X25519 and X448 KEMs are declared, but not supported: they throw `UnsupportedCryptoException`.
 In base mode, the sender seals a message to the recipient's public key, and the recipient opens it with the
@@ -846,13 +876,14 @@ RFC 9180 and the [API documentation](dokka/supreme/index.html) have the details.
 
 What _Supreme_ produces is strict: public keys and encapsulated keys are always the uncompressed points of `Npk` bytes
 that RFC 9180 Section 7.1.1 prescribes. What it accepts is not: `DeserializePublicKey` and the receiving side also take
-compressed points. That costs nothing, because the key schedule covers the encapsulated key as received, so a
-re-encoded one only derives a different secret, and the message fails to open.
+compressed points. That costs nothing, because decapsulation binds the shared secret to the encapsulated key as
+received (it is part of the `kem_context`, RFC 9180 Section 4.1), so a re-encoded one only derives a different secret,
+and the message fails to open.
 
 !!! warning "An HPKE context is not thread-safe"
-    A context counts its messages, and the count picks the nonce. Two `Seal` or `Open` calls running at once on one
-    context can reuse a nonce, which breaks AES-GCM and ChaCha20-Poly1305. **Use a context from one coroutine at a
-    time.** The same goes for every stateful object in _Signum_, unless its documentation says otherwise.
+    A context counts its messages, and the count picks the nonce. Two `Seal` calls running at once on one context can
+    reuse a nonce, which breaks AES-GCM and ChaCha20-Poly1305, and two `Open` calls can make messages fail to open.
+    **Use a context from one coroutine at a time.** The same goes for every stateful object in _Signum_, unless its documentation says otherwise.
 
 !!! note
     HPKE is the vetted construction for public-key encryption of messages. Prefer it over assembling key agreement, a KDF and an AEAD yourself.
@@ -907,10 +938,11 @@ evidence shows up in the signer's `attestation` property.
        cannot provide one, just without attestation. Use `REQUIRED` if your protocol cannot live without it.
     2. The `attestation { … }` block requests key attestation for the new key.
     3. The challenge, chosen unpredictably by your back-end.
-    4. `null` if no attestation could be provided. Unlike on Android, you must check for it. Signing and everything else works regardless.
+    4. `null` if the device does not support App Attest, or if the key did not end up in the Secure Enclave. Unlike on Android, you must check for it. Signing and everything else works regardless.
 
-    This takes a physical device that supports App Attest, and an Internet connection.
-    **The iOS simulator cannot attest.** It has neither a Secure Enclave nor App Attest, so the snippet runs there,
+    This takes a physical device that supports App Attest, and an Internet connection. If the device supports it but
+    Apple's servers are out of reach, creating the key throws.
+    **The iOS simulator cannot attest.** It emulates a Secure Enclave but has no App Attest, so the snippet runs there,
     but `attestation` is `null`.
 
 The [feature matrix](features.md#operations) has more remarks on attestation, and the
@@ -927,7 +959,8 @@ key exchange. Since iOS only does ECDH, _Supreme_ supports ECDH key agreement wi
 The private value usually belongs to a key generated locally, ideally in hardware (see [Key Generation](#key-generation)),
 but you can also import an EC private key.
 
-On iOS and on Android&nbsp;12 and later, key agreement runs in hardware and can require biometric authentication.
+On iOS and on Android&nbsp;12 and later, key agreement works with keys from the platform's key store, runs in
+hardware for hardware-backed keys, and can require biometric authentication.
 The prompt text is configured just as [for signing](#signature-creation).
 
 !!! warning "Old keys cannot do key agreement"

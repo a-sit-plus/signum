@@ -39,7 +39,7 @@ import java.util.UUID
         _algSpecific.option("EXAMPLE_KEY", ::ExampleKeyConfiguration)
 
     object ExampleAndroidProvider : AndroidKeyStoreOperationsProvider {
-        override fun initKeyGenSpec(
+        override suspend fun initKeyGenSpec(
             alias: String, config: AndroidSigningKeyConfiguration,
         ): Pair<String, KeyGenParameterSpec.Builder>? {
         /* (2)! */ if (config.exampleKey.v == null) return null
@@ -49,7 +49,7 @@ import java.util.UUID
             return KeyProperties.KEY_ALGORITHM_EC to spec
         }
 
-        override fun getAndroidKeystoreSigner(
+        override suspend fun getAndroidKeystoreSigner(
             jcaPrivateKey: PrivateKey, alias: String, keyInfo: KeyInfo, config: AndroidSignerConfiguration,
             publicKey: PublicKey, attestation: AndroidKeystoreAttestation?,
         ): AndroidKeystoreSigner? {

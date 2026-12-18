@@ -23,8 +23,8 @@ the key's own keystore certificate.
     Android has a bug that breaks key agreement with keys that require authentication on every use. The
     [feature matrix](features.md#android-key-agreement) explains how to work around it.
 
-The JVM needs a few lines of its own, because it has no system-wide key store. Everything else is multiplatform code
-in a single common [App.kt](https://github.com/a-sit-plus/signum/blob/main/demoapp/composeApp/src/commonMain/kotlin/at/asitplus/cryptotest/App.kt).
+Each platform adds a few lines of its own: its key store and whether it runs ML-DSA. The UI and every crypto call are
+multiplatform code in a single common [App.kt](https://github.com/a-sit-plus/signum/blob/main/demoapp/composeApp/src/commonMain/kotlin/at/asitplus/cryptotest/App.kt).
 Look for the activity passing and the callbacks that biometric authentication usually drags along. There are none:
 it _just works_.
 
@@ -34,7 +34,7 @@ it _just works_.
 
 - Check your system with [KDoctor](https://github.com/Kotlin/kdoctor).
 - Install JDK 17.
-- The demo uses Kotlin 2.4.21 and Android Gradle Plugin 9.1.1.
+- The demo uses Kotlin 2.4.21 and Android Gradle Plugin 9.5.3.
 - Tell Gradle where the Android SDK lives: either through `ANDROID_HOME`, or with a `local.properties` file in both
   `demoapp/` and the Signum root directory, because the composite build evaluates both.
 
@@ -93,7 +93,7 @@ Keystore and the Secure Enclave, so some do little on the JVM.
 
 ![App Legend](assets/legend.png){width="400"}
 
-Below the screenshot's edge, two more buttons follow: _Explore attestation proof_ opens the attestation in an
-ASN.1 viewer, and _Symmetric roundtrip_ encrypts and decrypts random data with AES-CBC-HMAC, AES-GCM and
-ChaCha20-Poly1305.
+Two buttons are not in the screenshot. Above _15_, once a key has an attestation, _Explore attestation proof_ opens
+it in an ASN.1 viewer. Below the screenshot's edge, _Symmetric roundtrip_ encrypts and decrypts random data with
+AES-CBC-HMAC, AES-GCM and ChaCha20-Poly1305.
 

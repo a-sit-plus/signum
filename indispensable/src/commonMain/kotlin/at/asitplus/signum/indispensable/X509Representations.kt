@@ -290,23 +290,7 @@ inline fun <
 }
 
 @Suppress("BOUNDS_NOT_ALLOWED_IF_BOUNDED_BY_TYPE_PARAMETER")
-/** Provider + no PEM + unknown doesn't want source */
-inline fun <
-    reified ProviderType: Any,
-    reified Asn1Type: Any,
-    reified AbstractType: WithSourceRepresentation,
-    UnknownType
-> asn1DecodersWith(
-    crossinline fn: ProviderType.(Asn1Type)->AbstractType?,
-    crossinline unknownCtor: (() -> UnsupportedCryptoException)->UnknownType
-) : Asn1Decoders<Asn1Type, AbstractType> where UnknownType : AbstractType, UnknownType : ServiceLoader.UnknownShim =
-    Asn1DecodersImpl(
-        decodeWith(fn, unknownCtor),
-        Signum.Der.serializersModule.serializer<Asn1Type>(),
-    )
-
-@Suppress("BOUNDS_NOT_ALLOWED_IF_BOUNDED_BY_TYPE_PARAMETER")
-/** Provider + no PEM + unknown wants source */
+/** Provider + no PEM */
 inline fun <
     reified ProviderType: Any,
     reified Asn1Type: Any,
@@ -322,25 +306,7 @@ inline fun <
     )
 
 @Suppress("BOUNDS_NOT_ALLOWED_IF_BOUNDED_BY_TYPE_PARAMETER")
-/** Provider + PEM + unknown doesn't want source */
-inline fun <
-    reified ProviderType: Any,
-    reified Asn1Type: WithPemLabel,
-    reified AbstractType: WithSourceRepresentation,
-    UnknownType
-> asn1DecodersWith(
-    companion: PemDeserializable<Asn1Type>,
-    crossinline fn: ProviderType.(Asn1Type)->AbstractType?,
-    crossinline unknownCtor: (() -> UnsupportedCryptoException)->UnknownType
-) : Asn1Decoders.WithPEM<Asn1Type, AbstractType> where UnknownType : AbstractType, UnknownType : ServiceLoader.UnknownShim =
-    Asn1DecodersImpl.WithPEM(
-        decodeWith(fn, unknownCtor),
-        Signum.Der.serializersModule.serializer<Asn1Type>(),
-        companion
-    )
-
-@Suppress("BOUNDS_NOT_ALLOWED_IF_BOUNDED_BY_TYPE_PARAMETER")
-/** Provider + PEM + unknown wants source */
+/** Provider + PEM */
 inline fun <
     reified ProviderType: Any,
     reified Asn1Type: WithPemLabel,

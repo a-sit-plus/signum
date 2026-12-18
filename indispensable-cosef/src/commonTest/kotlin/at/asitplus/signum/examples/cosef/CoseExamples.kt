@@ -1,12 +1,12 @@
 package at.asitplus.signum.examples.cosef
 
 import at.asitplus.signum.Signum
-import at.asitplus.signum.SignumInternals
 import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.dsl.rsa
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.PublicKey
 import at.asitplus.signum.indispensable.cosef.COSE
+import at.asitplus.signum.indispensable.cosef.CoseContentType
 import at.asitplus.signum.indispensable.cosef.typed
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
 import at.asitplus.signum.indispensable.cosef.CoseCertificateHash
@@ -56,7 +56,7 @@ private val hello = "hello COSE".encodeToByteArray()
 
 private suspend fun p384Signer() = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
 
-/** The verifier for [algorithm], as the examples derive it from a received header. */
+/** The verifier for [algorithm]. The tests take it from the received header; the examples fix it in code. */
 private suspend fun coseVerifier(algorithm: CoseAlgorithm?, publicKey: PublicKey) =
     (algorithm as CoseAlgorithm.Signature).algorithm.verifierFor(publicKey)
 
@@ -67,7 +67,7 @@ private suspend fun signedHello(signer: Signer): CoseSign1<SigningHeader, ByteAr
 /** The encoded message of the raw-and-typed example. */
 private suspend fun typedHelloBytes(signer: Signer): ByteArray = coseCompliantSerializer.encodeToByteArray(
     CoseSigner(signer).sign1(
-        header = SigningHeader(signer.signatureAlgorithm.toCoseAlgorithm(), type = "application/example+cose"),
+        header = SigningHeader(signer.signatureAlgorithm.toCoseAlgorithm(), type = CoseContentType.MediaType("application/example+cose")),
         payload = hello,
     )
 )
@@ -128,7 +128,7 @@ private suspend fun multiSigned(): MultiSigned {
     val ecSigner = p384Signer()
     val rsaSigner = Signer.Ephemeral { rsa { bits = 2048 } }
     val bytes = CoseSigner(listOf(ecSigner, rsaSigner)).sign(
-        header = CoseHeaderWrapped(TypeHeader(type = "application/example+cose")),
+        header = CoseHeaderWrapped(TypeHeader(type = CoseContentType.MediaType("application/example+cose"))),
         payload = hello,
         signatures = listOf(
             CoseHeaderWrapped(SigningHeader(ecSigner.signatureAlgorithm.toCoseAlgorithm())),
@@ -151,7 +151,7 @@ private suspend fun decodedThumbprintHeader(): CertificateHeader {
 
 private fun criticalHeader(signer: Signer) = CriticalHeader(
     algorithm = signer.signatureAlgorithm.toCoseAlgorithm(),
-    type = "application/example+cose",
+    type = CoseContentType.MediaType("application/example+cose"),
     crit = listOf(CoseIdentifier.Numeric(16)),
 )
 
@@ -275,7 +275,7 @@ val CoseExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequent
             val encoded: ByteArray = coseCompliantSerializer.encodeToByteArray(published)
 
         /* (2)! */ val received: CoseKeySet = coseCompliantSerializer.decodeFromByteArray(encoded)
-        /* (3)! */ val key: CoseKey? = received.keys.firstOrNull { it.type != null && it.keyId contentEquals wanted }
+        /* (3)! */ val key: CoseKey? = received.keys.firstOrNull { it.keyId contentEquals wanted }
             // --8<-- [end:cose-key-set]
             key.shouldNotBeNull().toPublicKey() shouldBe currentKey
         }
@@ -320,9 +320,8 @@ val CoseExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequent
 
             // --8<-- [start:cose-sign1-verify]
         /* (1)! */ val received = CoseSign1<SigningHeader, ByteArray>(bytes)
-            val algorithm = received.header.algorithm
-        /* (2)! */ require(algorithm is CoseAlgorithm.Signature) { "Not a COSE signature algorithm" }
-            val verifier = algorithm.algorithm.verifierFor(publicKey)
+        /* (2)! */ require(received.header.algorithm == CoseAlgorithm.Signature.ESP384) { "Unexpected algorithm" }
+            val verifier = CoseAlgorithm.Signature.ESP384.algorithm.verifierFor(publicKey)
         /* (3)! */ verifier.verify(received.signatureInput(), received.signature)
             // --8<-- [end:cose-sign1-verify]
             verifier.verify(received.signatureInput(), received.signature) shouldBe SignatureVerifier.Success
@@ -363,7 +362,7 @@ val CoseExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequent
             val payload = "hello COSE".encodeToByteArray()
             val bytes = coseCompliantSerializer.encodeToByteArray(
                 CoseSigner(signer).sign1(
-                    header = SigningHeader(signer.signatureAlgorithm.toCoseAlgorithm(), type = "application/example+cose"),
+                    header = SigningHeader(signer.signatureAlgorithm.toCoseAlgorithm(), type = CoseContentType.MediaType("application/example+cose")),
                     payload = payload,
                 )
             )
@@ -379,7 +378,7 @@ val CoseExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequent
         }
         "decodes its header in the typed view" {
             CoseSign1.Raw(typedHelloBytes(p384Signer())).typed<SigningHeader, ByteArray>()
-                .header.type shouldBe "application/example+cose"
+                .header.type shouldBe CoseContentType.MediaType("application/example+cose")
         }
         "decodes its payload in the typed view" {
             CoseSign1.Raw(typedHelloBytes(p384Signer())).typed<SigningHeader, ByteArray>().payload shouldBe hello
@@ -439,13 +438,13 @@ val CoseExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequent
             "when encoding" {
                 val delivery = embeddedFixture().delivery
                 shouldThrow<SerializationException> {
-                    @OptIn(SignumInternals::class) structuredCose.cbor.encodeToByteArray(ReceivedDelivery.serializer(), delivery)
+                    structuredCose.cbor.encodeToByteArray(ReceivedDelivery.serializer(), delivery)
                 }.message shouldContain "coseCompliantSerializer"
             }
             "when decoding" {
                 val received = embeddedFixture().received
                 shouldThrow<SerializationException> {
-                    @OptIn(SignumInternals::class) structuredCose.cbor.decodeFromByteArray(ReceivedDelivery.serializer(), received)
+                    structuredCose.cbor.decodeFromByteArray(ReceivedDelivery.serializer(), received)
                 }.message shouldContain "coseCompliantSerializer"
             }
         }
@@ -537,12 +536,16 @@ val CoseExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequent
         "verifies each signature with its key" {
             val ecSigner = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
             val rsaSigner = Signer.Ephemeral { rsa { bits = 2048 } }
-            val trustedKeys = listOf(ecSigner.publicKey, rsaSigner.publicKey)
+            // The algorithm and key the verifier expects for each signature, known before any message arrives.
+            val trusted = listOf(
+                ecSigner.signatureAlgorithm.toCoseAlgorithm() to ecSigner.publicKey,
+                rsaSigner.signatureAlgorithm.toCoseAlgorithm() to rsaSigner.publicKey,
+            )
             val payload = "hello COSE".encodeToByteArray()
 
             // --8<-- [start:cose-sign-multi]
         /* (1)! */ val signed = CoseSigner(listOf(ecSigner, rsaSigner)).sign(
-                header = CoseHeaderWrapped(TypeHeader(type = "application/example+cose")),
+                header = CoseHeaderWrapped(TypeHeader(type = CoseContentType.MediaType("application/example+cose"))),
                 payload = payload,
             /* (2)! */ signatures = listOf(
                     CoseHeaderWrapped(SigningHeader(ecSigner.signatureAlgorithm.toCoseAlgorithm())),
@@ -553,8 +556,9 @@ val CoseExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequent
 
         /* (3)! */ val received = CoseSign<TypeHeader, SigningHeader, ByteArray>(bytes)
             received.signerHeaders.forEachIndexed { index, signerHeader ->
-                val algorithm = signerHeader.algorithm as CoseAlgorithm.Signature
-            /* (4)! */ algorithm.algorithm.verifierFor(trustedKeys[index])
+            /* (4)! */ val (algorithm, publicKey) = trusted[index]
+                require(signerHeader.algorithm == algorithm) { "Unexpected algorithm" }
+            /* (5)! */ algorithm.algorithm.verifierFor(publicKey)
                     .verify(received.signatureInput(index), received.signatures[index])
             }
             // --8<-- [end:cose-sign-multi]
@@ -564,7 +568,7 @@ val CoseExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequent
             multiSigned().received.payload shouldBe hello
         }
         "decodes its header" {
-            multiSigned().received.header.type shouldBe "application/example+cose"
+            multiSigned().received.header.type shouldBe CoseContentType.MediaType("application/example+cose")
         }
         "covers its own protected bucket with each signature" {
             val fixture = multiSigned()
@@ -634,7 +638,7 @@ val CoseExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequent
         /* (1)! */ val understood = setOf<CoseIdentifier>(CoseIdentifier.Numeric(16))
             val header = CriticalHeader(
                 algorithm = signer.signatureAlgorithm.toCoseAlgorithm(),
-                type = "application/example+cose",
+                type = CoseContentType.MediaType("application/example+cose"),
             /* (2)! */ crit = listOf(CoseIdentifier.Numeric(16)),
             )
             val signed = CoseSigner(signer).sign1(
@@ -670,8 +674,8 @@ val CoseExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequent
             // --8<-- [start:cose-raw-protected-header]
         /* (1)! */ val received = CoseSign1<SigningHeader, ByteArray>(foreignBytes)
         /* (2)! */ val authenticatedBytes: ByteArray = received.raw.plainProtectedHeader
-        /* (3)! */ val verifier = (received.header.algorithm as CoseAlgorithm.Signature)
-                .algorithm.verifierFor(publicKey)
+            require(received.header.algorithm == CoseAlgorithm.Signature.ESP384) { "Unexpected algorithm" }
+        /* (3)! */ val verifier = CoseAlgorithm.Signature.ESP384.algorithm.verifierFor(publicKey)
         /* (4)! */ verifier.verify(received.signatureInput(), received.signature)
         /* (5)! */ val forwarded: ByteArray = received.encodeToByteArray()
         /* (6)! */ forwarded shouldBe foreignBytes
@@ -683,7 +687,7 @@ val CoseExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequent
             forwarded.contentEquals(foreignBytes) shouldBe true
         }
         "decode to the header that was sent" {
-            foreignMessage().received.header.type shouldBe "application/example+cose"
+            foreignMessage().received.header.type shouldBe CoseContentType.MediaType("application/example+cose")
         }
         "differ from the signature input the Signum encoding would give" {
             val received = foreignMessage().received

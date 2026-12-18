@@ -1,12 +1,16 @@
 # Examples
 
-!!! warning "P-256 Curves"
-    Examples avoid P-256 curves and opt for P-384 curves by default.
-    Where supported, a move to ML-DSA is **strongly recommended**.  
-    See the [ML-DSA add-on](mldsa.md) for details, and [Dual-Signed JWS](#dual-signed-jws-es384-plus-ml-dsa-65) for a
+!!! warning "P-256 is a default, not a recommendation"
+    _Supreme_ defaults to P-256 because it is the curve that secure hardware supports
+    ([Ephemeral Keys](supreme.md#ephemeral-keys-and-ephemeral-signers)). Where no hardware forces it on you, P-384 has
+    the larger security margin. So where an example generates its own EC keys, it sets the curve explicitly: P-384,
+    unless the example needs another.
+
+    A large enough quantum computer breaks every elliptic curve, so **move to ML-DSA where you can**. The
+    [ML-DSA add-on](mldsa.md) has the details, and [Dual-Signed JWS](#dual-signed-jws-es384-plus-ml-dsa-65) shows a
     move that does not bet everything on one algorithm.
 
-Real tasks, solved end to end: a small PKI, JWTs and key rotation, post-quantum dual signatures, CWTs,
+Real tasks, solved end to end: a small PKI, JWTs and key rotation, post-quantum dual signatures, CWT claims in COSE,
 password-protected data, and five providers of our own. Every example on this page compiles and runs in _Signum_'s test suite on every documented target, so if
 it is printed here, it works. The modules each example needs are listed right below its heading.
 
@@ -30,7 +34,7 @@ _Indispensable PKIX_ fill them in. Validating the chain is a different job, left
 [validation interfaces](indispensable-pkix.md#validation-interfaces) you implement yourself.
 
 First, install _Supreme_ and the PKIX types, create three ephemeral P-384 signers, and fix the validity period, so
-the example comes out the same every time:
+the example does not depend on the clock:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/CertificateChainExample.kt:pkix-chain-keys"
@@ -38,7 +42,7 @@ the example comes out the same every time:
 
 1. Registers _Supreme_ as the operation provider that creates and verifies signatures.
 2. Registers the PKIX decoders, so extensions and names are read and written as typed classes.
-3. A fixed validity period instead of the clock keeps the example deterministic.
+3. A fixed validity period instead of the clock keeps the dates the same on every run. Keys and signatures are random all the same.
 4. A signer for a fresh, ephemeral P-384 key, signing with ECDSA and SHA-384. The intermediate and leaf signers are created the same way.
 
 The root vouches for itself: issuer and subject are the same name, and the root signs its own `TbsCertificate`.
@@ -161,7 +165,7 @@ Parsing is a single call. Install the PKIX types first, so extensions and names 
 1. Registers the PKIX decoders, so extensions and names decode into their typed classes.
 2. `foreignChainPem` is a PEM-encoded chain issued by a third party. `Certificate.fromAsn1.list` parses every certificate in it.
 3. `CertificateChain.leaf` is the first certificate of the chain: the end-entity certificate.
-4. `CertificateChain.root` is the last one. Here it is self-issued, which makes it the trust anchor.
+4. `CertificateChain.root` is the last one. Here it is self-issued, but that alone does not make it a trust anchor: your trust store decides which roots you trust.
 
 Extensions and names are read by type: `findExtension` returns the typed extension or `null`, and a `Name`'s
 `commonNames` lists every `CommonName` attribute, those hiding in multi-valued RDNs included:
@@ -253,7 +257,7 @@ P-384 signer:
 --8<-- "at/asitplus/signum/examples/josef/JwtExample.kt:josef-jwt-issue"
 ```
 
-1. A `JwsSigner` picks the signer that matches the `alg` of the header it signs. `signer` is an ephemeral P-384 signer.
+1. A `JwsSigner` picks the signer from the header's algorithm, and from its key ID where the signer's key has one. `signer` is an ephemeral P-384 signer.
 2. `ES384` selects the signer, `typ` marks the token as a JWT, and `tenant` is `AppHeader`'s custom member. Header members are protected by default.
 3. The claims, an `AppClaims` instance.
 4. `issuedAt` is the issuance time as a `kotlin.time.Instant`. `iat` and `exp` are written as NumericDate values.
@@ -280,15 +284,15 @@ has the general rules for verification.
     This example requires _Supreme_ and _Indispensable Josef_.
 
 Sometimes one signature is not enough: two parties co-sign, or you are migrating from one key type to another. A
-JWS can carry several signatures over the same payload. Here, an ES384 and an ES512 key sign the claims from the
-previous example, and the result is serialized as general JWS JSON. Both signatures share the payload, but each has
+JWS can carry several signatures over the same payload. Here, an ES384 and an ES512 key sign the same claims, and
+the result is serialized as general JWS JSON. Both signatures share the payload, but each has
 its own protected header.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/MultiSignerJwsExample.kt:josef-multisig-sign"
 ```
 
-1. A `JwsSigner` selects the signer by algorithm, so each signature needs an algorithm of its own. `es384Signer` is an ephemeral P-384 signer, `es512Signer` an ephemeral P-521 signer.
+1. A `JwsSigner` picks each signer from the header's algorithm, and from its key ID where the signer's key has one. Ephemeral keys have none, so here the two algorithms tell the signers apart. `es384Signer` is an ephemeral P-384 signer, `es512Signer` an ephemeral P-521 signer.
 2. Each signature gets its own header. The wrapper states which of its members are unprotected.
 3. `tenant` is marked as an **unprotected** header member. It travels next to the signature and is not covered by it.
 4. A general JWS serializes as a JSON object with a `signatures` array.
@@ -420,7 +424,7 @@ but `alg` and `kid`, written like any other ([Custom Headers](indispensable-jose
 --8<-- "at/asitplus/signum/examples/josefmldsa/DualSignedJwsExample.kt:josef-mldsa-dual-sign"
 ```
 
-1. One header per signer. `JwsSigner` picks the signer for each header by its algorithm and `kid`.
+1. One header per signer. The signers' keys carry no key ID, so `JwsSigner` picks each one by the header's algorithm. The `kid` is for the device, which looks the key up in the JWKS.
 2. General JWS JSON, carrying an ES384 and an ML-DSA-65 signature over the same payload.
 
 The verifier is where the hedge holds or falls apart. A device that accepts a release if **either** signature
@@ -456,16 +460,20 @@ Here is the attack that last check stops. The attacker keeps the ES384 signature
     holds 2,953 bytes at most. Measure before you ship.
 
 Retiring ECDSA later is two changes: drop the EC key from the JWKS, as in the rotation example, and drop ES384 from
-the policy on the devices. [ML-DSA](mldsa.md) covers the add-on itself: keys, encodings and platform support.
+the policy on the devices. Mind the order, because the policy rejects both a missing and an unexpected algorithm:
+give the devices an interim policy that accepts ES384 without requiring it, and only then stop signing with it.
+[ML-DSA](mldsa.md) covers the add-on itself: keys, encodings and platform support.
 
-## COSE_Sign1 as a CWT
+## COSE_Sign1 with CWT Claims
 
 !!! info "Modules"
     This example requires _Supreme_ and _Indispensable Cosef_.
 
-Where JSON is too chatty, CBOR steps in. A CWT is a COSE structure whose protected header carries CBOR Web Token
-claims. Here, a sensor signs a reading as `COSE_Sign1`. The claims and an `x5chain` holding the sensor's certificate
-go into the protected header, so the signature covers them. The reading itself is the payload:
+Where JSON is too chatty, CBOR steps in. A CWT ([RFC 8392](https://www.rfc-editor.org/rfc/rfc8392.html)) carries its
+claims as the payload of a COSE structure. When the payload is something else, the claims go into the CWT Claims
+header parameter instead ([RFC 9597](https://www.rfc-editor.org/rfc/rfc9597.html)). The result is not a CWT, but it
+carries the same claims, and that is what we do here: a sensor signs a reading as `COSE_Sign1`. The claims and an `x5chain` holding the sensor's certificate go into the protected header, so the
+signature covers them. The reading itself is the payload:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/cosef/CwtSign1Example.kt:cose-cwt-payload"
@@ -491,7 +499,7 @@ The sensor signs and serializes:
 ```
 
 1. `SensorClaims` carries the issuer, subject and validity of the reading. `issuedAt` is the issuance time as a `kotlin.time.Instant`.
-2. The algorithm is derived from `signer`, an ephemeral P-384 signer.
+2. The algorithm is derived from `signer`, an ephemeral P-384 signer. Its algorithm is bound to its curve, so the header names `ESP384`.
 3. `cwtClaims` places the claims in the protected header.
 4. `certificate` holds the signer's DER-encoded certificate.
 5. `sign1` encodes the protected header and the payload, builds the `Sig_structure` and signs it. The created structure keeps the encoded bytes.
@@ -504,7 +512,7 @@ The recipient parses the bytes, verifies the signature and inspects claims and c
 ```
 
 1. `bytes` is the serialized `COSE_Sign1`. Decoding keeps the received protected-header bytes and verifies nothing.
-2. Check the algorithm before mapping it to a _Signum_ signature algorithm and creating a verifier.
+2. As with JWT, the expected algorithm is fixed in the code and never taken from the message: `ESP384`, ECDSA with SHA-384 on P-384 ([RFC 9864](https://www.rfc-editor.org/rfc/rfc9864.html)).
 3. `publicKey` is the sensor's public key. Whether to trust it is the application's call.
 4. The signature input is built from the **received** protected-header bytes. Throws `InvalidSignature` if the signature does not match.
 5. As with JWT, a valid signature says nothing about time. Check `exp` yourself. `now` is the current time.
@@ -518,7 +526,7 @@ than _Signum_ would. CBOR leaves room for that. This is why _Signum_ keeps the r
 ```
 
 1. `foreignBytes` holds a `COSE_Sign1` from another implementation, which put the claims and the chain into the header in a different order.
-2. `signer.publicKey` is the sender's public key.
+2. The algorithm check is the same as above. `signer.publicKey` is the sender's public key.
 3. It verifies, because the signature input is built from the received bytes.
 4. Serializing writes the received bytes unchanged.
 5. The test suite enforces this; production code has no use for it.
@@ -550,7 +558,7 @@ The recipient recomputes the tag over the received protected header and payload,
 ```
 
 1. `bytes` is the serialized `COSE_Mac0`. Decoding verifies nothing.
-2. Check that the algorithm is a MAC algorithm.
+2. The expected algorithm is fixed in the code. Taken from the message, it would let a forger name `HS256_64`, whose tag has 64 bits instead of 256.
 3. Again, the MAC input is built from the received protected-header bytes.
 4. Compares the recomputed tag with the received one. See the warning below.
 
@@ -589,10 +597,10 @@ The container consists of a header (version, iteration count, salt) and a sealed
 7. The lower bound of the accepted iteration count.
 8. The upper bound of the accepted iteration count. Both bounds are checked when protecting and, more importantly, before unprotecting does any expensive work.
 9. **A test value to keep the example fast!** In production, use 600,000 iterations for PBKDF2-HMAC-SHA256, as recommended by the [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
-   The minimum of 1,000 iterations that SP 800-132 recommends dates from 2010 and is outdated; NIST decided in 2023 to revise the publication. The accepted range of 1,000 to 10,000,000 is this example's own choice, which keeps implausible values from the container from causing a denial of service. It is not a NIST figure.
+   The minimum of 1,000 iterations that SP 800-132 recommends dates from 2010 and is outdated; NIST decided in 2023 to revise the publication. Both ends of the accepted range appear in SP 800-132 Section 5.2, but NIST sets no upper bound: using them as limits is this example's own choice, which keeps implausible values from the container from causing a denial of service.
 
 The numbers in the comments come straight from NIST: SP 800-132 (Section 5.1) requires at least 128 random bits of
-salt, and SP 800-38D recommends a 96-bit nonce (Section 5.2.1.1) and a 128-bit tag (Section 5.2.1.2).
+salt, and SP 800-38D recommends a 96-bit nonce (Section 5.2.1.1). We use a 128-bit tag.
 The password-derived key serves directly as the data key (option 1a in Section 5.4 of SP 800-132), so no key
 wrapping is involved.
 
@@ -668,7 +676,8 @@ just representations, so converting one is a non-event:
 ## Bring Your Own Signature Scheme
 
 !!! info "Modules"
-    This example requires _Indispensable_ and _Supreme_.
+    This example requires _Indispensable_, and _Indispensable Josef_ and _Indispensable Cosef_ for its JOSE and COSE
+    part.
 
 How far does extensibility go? All the way. To prove it, we built the cursory scheme: a deliberately silly
 signature scheme that exists only to show every moving part. As the name suggests, it is not secure in the
@@ -686,7 +695,7 @@ carries its own source storage.
 ```
 
 1. The scheme implements `SignatureAlgorithm`, which gives it an identity in _Signum_. There is nothing to configure, so an `object` suffices.
-2. Each semantic class carries its own source storage, which remembers the representation an instance was parsed from.
+2. Semantic classes carry source storage. As an `object`, the scheme is a singleton that must not retain a source, so this getter hands out a fresh, empty storage on every read and opts out of source retention.
 3. A fresh OID from the UUID arc (2.25), which needs no registration. Use one you own for a real scheme.
 4. The scheme's X.509 algorithm identifier, without parameters. There is nothing to parameterize here, which is about the only thing this scheme has in common with a one-time pad.
 5. Signatures are semantic classes, too. This one carries a single bit: an attacker who guesses it is right half of the time, without any effort. That is not a bug, it is the security level.
@@ -711,7 +720,7 @@ The operations are a signer and a verifier. Both are small: the factories only w
 6. Exporting key material requires the `SecretExposure` opt-in, which makes such call sites easy to find. It is rather a formality here, since the secret is a single bit.
 7. The verifier needs nothing but the public key, which, as discussed, is also the private key.
 8. Signatures of any other scheme are rejected.
-9. The verifier recomputes the expected bit and compares. It reports failure with `InvalidSignature`, not a generic exception. A forger succeeds with a probability of one half, so the scheme offers precisely one bit of security: two attempts suffice on average.
+9. The verifier recomputes the expected bit and compares. It reports failure with `InvalidSignature`, not a generic exception. A forger who guesses succeeds half of the time, so the scheme offers one bit of security (well, actually zero security, because the public key is the private key).
 
 Key generation takes options, and those go into the DSL:
 
@@ -760,9 +769,9 @@ Registration is a plain extension function on `Signum`, called once at startup:
 --8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-register"
 ```
 
-1. An extension function on `Signum`, named `installXxx`: the pattern to follow for any extension library, just like `Signum.installSupreme()`.
-2. Every provider interface is registered separately, even though one object implements all four representation providers.
-3. Providers registered later are tried first.
+1. Every provider interface is registered separately, even though one object implements all four representation providers.
+2. Providers registered later are tried first.
+3. An extension function on `Signum`, named `installXxx`: the pattern to follow for any extension library, just like `Signum.installSupreme()`. The `lazy` above registers the providers on the first call only, so further calls do nothing.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-register-call"
@@ -795,14 +804,14 @@ Signing and verifying look like they do for any other algorithm:
 6. Flipping the top bit changes the verdict, as it should. Flipping any of the other 7 bits does not, which is rather the problem. The test suite enforces this; production code has no use for it.
 
 And since it implements `SignatureAlgorithm`, `PublicKey` and `Signature`, it even signs X.509 certificates. No CA
-will ever accept them, but that's hardly the scheme's fault. Well, it is.
+will ever accept them, but that's hardly the scheme's fault. (Or is it?!)
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-certificate"
 ```
 
 1. A throwaway key for the scheme. Of the two keys that exist, this is the other one. Both are equally secure.
-2. The same name is used as issuer and as subject, so the certificate is self-signed.
+2. The same name is used as issuer and as subject, so the certificate is self-issued. Signed with its own key, it is self-signed, too.
 3. A fixed instant keeps the example deterministic.
 4. The to-be-signed part of the certificate. Its named arguments are self-explanatory.
 5. The certificate names the scheme as its signature algorithm. This works because the scheme is registered as an `Asn1SignatureAlgorithmProvider`.
@@ -925,7 +934,7 @@ provider creates the verifier:
 
 1. A `SignatureVerifier` for one public key, backed by Bouncy Castle's `Ed448Signer`.
 2. Ed448 hashes the message as part of the signature, so a digest computed elsewhere is of no use. The verifier refuses pre-hashed input.
-3. JOSE uses Ed448 with an empty context (RFC 8037 Section 3.1). The input may arrive in chunks, and each goes to Bouncy Castle.
+3. JOSE defines no context for Ed448 (RFC 8037 has none), so the context is empty. The input may arrive in chunks, and each goes to Bouncy Castle.
 4. A mismatch throws `InvalidSignature`, as with every other verifier.
 5. The operation provider creates verifiers for Ed448 and declines every other algorithm with `null`.
 6. The right algorithm with the wrong kind of key is a programming error, so this throws instead of declining.
@@ -1050,7 +1059,7 @@ Now the curve itself, and the key format that brings it into _Signum_:
 --8<-- "at/asitplus/signum/examples/ext/BrainpoolCertificateExample.kt:ext-brainpool-curve"
 ```
 
-1. brainpoolP512r1, the largest curve of RFC 5639, as a `BouncyCastleCurve`.
+1. brainpoolP512r1 from RFC 5639, as a `BouncyCastleCurve`.
 2. Its object identifier from RFC 5639.
 3. There is no curve registry. A representation provider that decodes keys on the curve is how it reaches _Signum_ (see [Curves](extensibility.md#curves)).
 4. `id-ecPublicKey` with the curve's OID as its parameters (RFC 5480 Section 2.1.1).
@@ -1064,7 +1073,7 @@ uses it on another curve:
 ```
 
 1. _Supreme_ computes SHA-512 for the verifier. Installing it first also registers your verifier after its own.
-2. _Indispensable PKIX_ brings the certificate types. Then come the verifier and the key format.
+2. _Indispensable PKIX_ decodes the certificate's extensions and names into typed classes. Then come the verifier and the key format.
 3. Both install functions are lazy and idempotent, following the `Signum.installXxx()` convention.
 
 ```kotlin
@@ -1155,8 +1164,9 @@ An Ethereum address is derived from the public key, with Keccak-256 once more:
 2. The key's coordinates, x followed by y: the uncompressed encoding without its `0x04` prefix.
 3. `Keccak256.digest` goes through `BouncyCastleKeccak`. The result is in lower case, without EIP-55's checksum casing.
 
-The wallet returns the signature together with its public key, and the application knows the address the user
-claims:
+`personal_sign` returns the 65-byte signature and nothing else. This example leaves out recovering the public key
+from it (see below), so the application has the key already, for example from the account's registration, along with
+the address the user claims:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/ext/EthereumSignatureExample.kt:ext-eth-login"
@@ -1166,12 +1176,12 @@ claims:
 2. Decoding checks that the point lies on secp256k1.
 3. The key must belong to the address, or any key would do. The comparison ignores case, so EIP-55 addresses match, but their checksum is not checked.
 4. A wallet signature is `r`, `s` and `v`. `v` only serves to recover the public key from the signature, and the key is already here.
-5. Ethereum accepts low-`s` signatures only (EIP-2), so the twin `(r, n − s)` of a valid signature is refused.
+5. EIP-2's low-`s` rule covers transactions, and `ecrecover` accepts either `s`. A login gains nothing from accepting both a valid signature and its twin `(r, n − s)`, so this one refuses the high `s`.
 6. EIP-191 prefixes the message with `0x19`, a fixed text and the message length in decimal.
 7. The verifier hashes with Keccak-256 and verifies with Bouncy Castle. A mismatch throws `InvalidSignature`.
 
-Most Ethereum libraries recover the key from `r`, `s` and `v` instead of receiving it. That is curve arithmetic on
-top of Bouncy Castle, not an extension of _Signum_, so we leave it out.
+Ethereum libraries recover the key from `r`, `s` and `v`, which makes the registration step unnecessary. That is
+curve arithmetic on top of Bouncy Castle, not an extension of _Signum_, so we leave it out.
 
 ## Signum on the Web with cryptography-kotlin
 
@@ -1253,9 +1263,9 @@ The provider itself implements both interfaces:
 17. The key is encoded to PKCS#8 DER right away.
 18. The asynchronous key import is deferred to the signer's first `sign`…
 19. …where the DER encoding becomes a cryptography-kotlin key.
-20. By convention, an extension library exposes `Signum.installXxx()`, just like _Signum_'s own `Signum.installSupreme()`.
-21. Install _Indispensable_'s built-ins first. Providers registered later are tried first, so this one wins for what it handles.
-22. Both provider interfaces are registered.
+20. Install _Indispensable_'s built-ins first. Providers registered later are tried first, so this one wins for what it handles.
+21. Both provider interfaces are registered.
+22. By convention, an extension library exposes `Signum.installXxx()`, just like _Signum_'s own `Signum.installSupreme()`. The `lazy` above registers the providers on the first call only, so further calls do nothing.
 
 Registration is one call to the provider's `Signum.installCK()` extension:
 
@@ -1294,7 +1304,7 @@ The private key can be exported to a _Signum_ `PrivateKey`:
 
 1. `original` is an ephemeral signer created by the provider. The result is a plain _Signum_ key, usable with any other provider.
 
-A signer for an existing key is created synchronously. The import happens on the first `sign`:
+Creating a signer for an existing key does not import the key yet. The import happens on the first `sign`:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/ck/CryptographyKotlinProviderExample.kt:ck-existing-key"

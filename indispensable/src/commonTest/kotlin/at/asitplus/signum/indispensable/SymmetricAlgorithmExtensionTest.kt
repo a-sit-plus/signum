@@ -1,6 +1,5 @@
 package at.asitplus.signum.indispensable
 
-import at.asitplus.awesn1.ObjectIdentifier
 import at.asitplus.signum.indispensable.misc.bit
 import at.asitplus.signum.indispensable.symmetric.*
 import at.asitplus.testballoon.matrix.matrixSuite
@@ -14,7 +13,6 @@ private object ExternalSymmetricAlgorithm :
     override val authenticationTagSize = 128.bit
     override val keySize = 128.bit
     override val name = "External test algorithm"
-    override val oid = ObjectIdentifier("1.3.6.1.4.1.55555.1")
     override fun toString() = name
 }
 

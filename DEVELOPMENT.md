@@ -27,8 +27,8 @@ Each pull request will result in a single squashed feature commit on `developmen
 | Path | Contents |
 |------|----------|
 | `internals` | Shared internals of all modules (not documented in the manual, no API docs) |
-| `indispensable` | Data types, providers and the provider registry (`Signum`) |
-| `indispensable-pkix` | X.509 certificates, CSRs and PKIX types |
+| `indispensable` | Data types (keys, signatures, X.509 certificates, CSRs and names), providers and the provider registry (`Signum`) |
+| `indispensable-pkix` | Typed PKIX content: X.509 extensions, general names, attribute types, trust anchors and the validation interfaces |
 | `indispensable-mldsa` | Post-quantum signature algorithms, keys and formats on Indispensable targets |
 | `josef-mldsa`, `cosef-mldsa` | ML-DSA for JOSE and COSE: modulator bridges between `indispensable-josef`/`indispensable-cosef` and `indispensable-mldsa` |
 | `indispensable-josef` | JOSE types (JWS, JWE, JWK) |
@@ -39,7 +39,7 @@ Each pull request will result in a single squashed feature commit on `developmen
 | `examples-cryptography-kotlin` | A cryptography-kotlin based provider for the web (JS-only examples) |
 | `internals-test` | Test helpers |
 | `buildlogic` | Convention plugin (`SignumConventionsPlugin.kt`) and docs wiring (`DocsExamples.kt`) |
-| `docs` | The manual (`docs/docs/*.md`, `docs/mkdocs.yml`), snippet checker (`docs/tools`), legacy build for the migration guide (`docs/migration-legacy`) |
+| `docs` | The manual (`docs/docs/*.md`, `docs/mkdocs.yml`), snippet checker and social card hook (`docs/tools`), legacy build for the migration guide (`docs/migration-legacy`) |
 | `se-probe` | Manual check that Signum's ML-DSA Secure Enclave keys cannot be exported (see [Proving Secure Enclave Backing](#proving-secure-enclave-backing)) |
 | `demoapp` | The CMP showcase app (see [`demoapp/DEVELOPMENT.md`](demoapp/DEVELOPMENT.md)) |
 
@@ -161,7 +161,7 @@ plaintext.
 `coseCompliantSerializer` is backed by `StructuredCose`, which wraps kotlinx-serialization-cbor's decoder and encoder
 through interface delegation (`indispensable-cosef`, `cosef/io/StructuredCose.kt`). The public API types
 `coseCompliantSerializer` as a plain `BinaryFormat`, so that it can switch to kotlinx's own structured CBOR once a
-release ships it: keep `StructuredCose` behind `@SignumInternals` and `structuredCose` internal. Delegation forwards members that a new
+release ships it: keep `StructuredCose` and `structuredCose` internal. Delegation forwards members that a new
 kotlinx release adds, so the build keeps compiling even when such a member silently bypasses the wrapper. When bumping
 kotlinx-serialization, diff `Decoder`, `CompositeDecoder`, `Encoder`, `CompositeEncoder`, `CborDecoder` and
 `CborEncoder` in the published API dumps (`core/api/kotlinx-serialization-core.api`,
@@ -310,7 +310,7 @@ Examples are ordinary [TestBalloon](https://github.com/infix-de/testBalloon) tes
 | `checkDocsSnippets` | Runs `docs/tools/check_docs_snippets.py --strict`: fails on verbatim fences, unknown or misplaced includes, unused regions, missing `base_path` entries, annotation count mismatches, and a stale README slice. `-Psignum.docs.strictSnippets=false` reports without failing (local use only). |
 | `mkDocsPrepare` | All of the above plus `dokkaGenerate`, copies the API docs and the changelog into `docs/docs`. |
 | `mkDocsBuild` | `mkDocsPrepare` plus `mkdocs build --strict`. This is what CI runs. |
-| `mkDocsSite` | `mkDocsBuild` plus social cards, for publishing. |
+| `mkDocsSite` | Alias of `mkDocsBuild`, used for publishing. |
 
 Requesting any `docsExamples*` or `mkDocs*` task switches the build into **docs mode**: all test tasks are filtered to
 `at.asitplus.signum.examples.*` and always re-run (never up to date). `-Psignum.docs.examplesOnly=true` does the same
@@ -320,9 +320,10 @@ Examples are ordinary tests, so Test Everything (`.github/workflows/test-everyth
 for every PR. The docs check (`.github/workflows/docs-check.yml`) therefore runs `mkDocsBuild` on macOS with
 `-Psignum.docs.examplesVerified=true`, which skips the example runs (but not `migrationLegacyExamples`) and only builds
 the manual. Publishing the pages (`publish-pages-only.yml`) runs the pixelAVD examples on Linux first, then builds on
-macOS with
-`-Psignum.docs.androidDeviceExamplesVerified=true`, which skips only the already-verified device run. Don't pass
-either flag locally.
+macOS with `-Psignum.docs.androidDeviceExamplesVerified=true`, which skips only the already-verified device run. Its
+checkbox "Skip the iOS simulator examples" adds `-Psignum.docs.skipIosSimulatorExamples=true`, which also skips the
+iOS simulator run: linking the iOS test binaries is the slowest part of the build, and Test Everything has run the same
+examples for the PR. Don't pass any of these flags locally.
 
 ### Building the Manual Locally
 
@@ -401,7 +402,7 @@ The rules:
 * **Table layout:** a table whose first column carries the content and whose other columns are short goes inside
   `<div class="sg-table-fill" markdown>`, which stretches it to the content width and gives the first column the
   extra space. `<div class="sg-nowrap-code" markdown>` keeps code in table cells from breaking mid-word.
-* **Links:** relative Markdown links between pages (`features.md#supported-algorithms`), and
+* **Links:** relative Markdown links between pages (`features.md#built-in-algorithms`), and
   `dokka/<module>/index.html`-relative links into the API docs. Both must resolve under `--strict`.
 * **Present tense** for current behaviour; past tense only for legacy behaviour in the migration guide.
 * Theme: the site is dark only (`asp-dark` in `docs/mkdocs.yml`); there is no light scheme. Styles are in
@@ -410,6 +411,9 @@ The rules:
   gradients. A top-level heading gets a rounded underline unless the page opens with a module logo.
   A page may open with one lead paragraph, marked `{ .sg-lead }`, set slightly larger. Long introductions are split
   under `###` headings rather than packed into bold-led paragraphs.
+* Every new page needs a hand-made social card (1280 x 640), `docs/docs/assets/images/social/<page>.png`. Without one,
+  it gets a generated card in the theme's default look. `docs/tools/social_cards_hook.py` puts the hand-made cards in place
+  during the MkDocs build, so that they also survive the rebuild by `mike deploy`, whatever the social plugin's version.
 * The landing page `docs/docs/index.md` is not in the nav. It hides navigation and table of contents and loads
   `docs/docs/stylesheets/landing.css`. The manual starts at `overview.md`.
 
@@ -449,7 +453,7 @@ git push origin main
 ```
 5. GitHub recognizes that your push is closing the pull request that you created, and will permit it despite the branch protection rule.
 6. Create a new tag for the release
-7. Publish the release
+7. Publish the release, then the manual with "Publish Pages" (see [Publishing](#publishing))
 8. Create a new feature pull request against `development`, which adds the next snapshot version to `CHANGELOG.md` and `gradle.properties`.
 9. Merge this pull request as usual.
 
@@ -465,6 +469,11 @@ Create a release branch and do the usual commits, i.e. setting the version numbe
 Indispensable first. "Publish" publishes everything, Indispensable first. All three publish one module per Gradle run,
 each into its own staging repository, as awesn1 does. Published `javadoc` jars only contain a README that links to the
 hosted API docs, so publishing never runs Dokka.
+
+None of them publishes the manual. Run "Publish Pages" by hand afterwards: it asks for the documentation version
+(for example `4.0.0-alpha`) and whether that version becomes `latest`, the version the site opens with. Leave
+`latest` unticked for a version that should not replace the current one, such as a pre-release. Tick "Skip the iOS
+simulator examples" to save the long iOS link when Test Everything has passed for the commit.
 
 `gradle.properties` holds three versions: `indispensableVersion` for the data modules, `supremeVersion` for
 `supreme`, and `mldsaVersion` for `indispensable-mldsa`, `supreme-mldsa`, `josef-mldsa` and `cosef-mldsa`. A module selects its version

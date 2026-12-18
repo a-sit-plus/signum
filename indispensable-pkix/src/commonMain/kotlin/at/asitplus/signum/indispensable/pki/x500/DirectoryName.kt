@@ -16,8 +16,6 @@ class DirectoryName(
     override fun toString(): String = name.toString()
 
     companion object {
-        val tag = X509GeneralName.Tags.directoryName
-
         internal fun fromAsn1Model(src: X509GeneralName): DirectoryName {
             val awesnName = (src as X509GeneralName.Directory).value
             return DirectoryName(Name.fromAsn1(awesnName))

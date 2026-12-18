@@ -3,8 +3,8 @@
 # Signum 4.0 Alpha Release Notice
 
 _Signum_ 4 is the largest release we have ever shipped. We rebuilt it around providers, which makes it crypto-agile,
-and we added post-quantum signatures from the data types all the way down to the hardware. It ships as an alpha, but
-**it is ready for production**: the architecture behind _Signum_ 4 is done and solid, has passed millions of tests, and
+and we added post-quantum signatures from the data types all the way down to hardware integration. Signum 4 currently ships
+as an alpha, but **it is ready for production**: the architecture behind _Signum_ 4 is done and solid, has passed millions of tests, and
 has been evaluated in practice, on real hardware and in real services. We wholeheartedly recommend that everyone
 upgrade.
 { .sg-lead }
@@ -17,10 +17,10 @@ upgrade.
 
 Alpha does not mean experimental. _Signum_ 4 is ready for production use.
 
-We spent months on the new [provider architecture](extensibility.md): revising, reviewing and integrating it. And, as
-always, we dogfood it ourselves. The rewrite is finished and solid. It also brings better documentation than ever: CI
-runs the tests on every target, and every code snippet in this manual is one of those tests. With its ASN.1 engine
-fuzzed and hardened in [awesn1](#asn1-hardened-in-awesn1), _Signum_ 4 is more secure than _Signum_ 3 ever was.
+We reworked the new [provider architecture](extensibility.md) several times and, as always, we dogfood it to see if it holds up. The
+rewrite is finished and solid. It also brings better documentation than ever: CI runs the tests on every target, and
+every code snippet in this manual is one of those tests. With its ASN.1 engine fuzzed and hardened in
+[awesn1](#asn1-hardened-in-awesn1), _Signum_ 4 is more secure than _Signum_ 3 ever was.
 
 So why the alpha label? It is about API stability, not about quality. We expect the public API to hold in general, but
 an occasional small API break may still happen before the final 4.0 release. Some implementations, such as the JOSE and
@@ -40,20 +40,21 @@ we stand behind.
 ## Why You Should Not Wait
 
 The NSA's advisory urging an immediate move to post-quantum cryptography has stirred up the field. Filippo Valsorda
-reads it as a sign that 256-bit elliptic curves, P-256 and Ed25519 among them, are broken or a good deal weaker than we
-thought (see [What to Make of the NSA Advisory](https://words.filippo.io/nsa-advisory/)). That is his reading, and the
-advisory itself does not say so outright. However, we would not bet our keys against it.
+reads it as a sign that 256-bit elliptic curves, P-256 and Ed25519 among them, are likely broken or a good deal weaker
+than we thought (see [What to Make of the NSA Advisory](https://words.filippo.io/nsa-advisory/)). That is his reading,
+and the advisory itself does not say so outright. However, we would not bet our keys against it.
 
-Chrome does not bet on it either. From 15 March 2027, it will stop trusting any certificate chain with a P-256 CA key
-([Chrome will soon block certificate chains that include P-256 CA keys](https://groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o)).
-So **certification authorities have to stop issuing from CAs with P-256 keys before 15 December 2026**: a 90-day
-certificate issued from one on or after that date stops working in Chrome before it expires. The CAs concerned issued
-about a quarter of the TLS certificates Chrome trusts. P-256 leaf keys are not affected, for now.
+Chrome does not bet on it either. From 15 March 2027, [it will block TLS server certificates that chain to a root in the
+Chrome Root Store through a P-256 CA key](https://groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o).
+Which is why **Chrome has told the certification authorities concerned to stop issuing from P-256 CAs now**: a 90-day certificate
+issued from one on or after 15 December 2026 stops working in Chrome before it expires. These CAs account for about a
+quarter of the unexpired TLS certificates Chrome trusts. P-256 leaf keys are not affected, for now.
 
 P-256 is not some corner case. It is the curve behind most ECDSA keys, the only EC curve the Secure Enclave offers, and
 the only one every StrongBox supports. _Signum_ 4 gives you ways off it. ML-DSA works in software and in hardware (the
 Android Keystore on Android 17 and later, the Secure Enclave on iOS 26 and later). Where ML-DSA is not an option yet,
-P-384 or RSA with at least 3072 bits, the replacements Chrome names, serve as stopgaps.
+P-384 or RSA with at least 3072 bits, the replacements Chrome names, serve as stopgaps. The Secure Enclave does not
+support RSA at all, and P-384 not officially, so for keys in there, ML-DSA is the way off P-256.
 
 Replacing an algorithm in a deployed system takes years, not weeks, and most of that time goes into making the system
 able to change algorithms at all. **This very ability is what _Signum_ 4 is built for.** Migrate now, and the step to
@@ -69,25 +70,26 @@ review.**
 
 ### Crypto-Agility and Providers All the Way Down
 
-In _Signum_ 3, the algorithms, key types and encodings were a fixed set. In _Signum_ 4, providers define all of them:
-algorithms, encodings, operations and platform integration, _Signum_'s own included. The idea is borrowed from the JCA,
-then taken a good deal further thanks to Kotlin's type system and language features.
+In _Signum_ 3, the algorithms, key types and encodings were a fixed set. In _Signum_ 4, almost everything comes from
+providers: algorithms, encodings, operations and platform integration, _Signum_'s own included. The idea is borrowed
+from the JCA, then taken a good deal further thanks to Kotlin's type system and language features.
 
-This is what makes _Signum_ crypto-agile. Algorithms, curves and digests are open types, not closed enums: the registered
-providers decide which identifiers decode. Code that decodes a key or a signature does not need to know in
-advance which algorithms exist. Keys of algorithms nobody has registered decode as `PublicKey.Unknown` and
-`PrivateKey.Unknown` instead of failing, so you can pass them along unchanged.
+This is what makes _Signum_ crypto-agile. Algorithms, curves and digests are open types, not closed enums, and the
+registered providers decide which algorithm identifiers decode. Code that decodes a key or a signature does not need to
+know in advance which algorithms exist. ASN.1-encoded keys of algorithms nobody has registered decode as
+`PublicKey.Unknown` and `PrivateKey.Unknown` instead of failing, so you can pass them along unchanged.
 
 _Signum_ also separates what a value means from how it is encoded. A public key is a public key, whether it arrived as
-X.509 DER, a JWK or a COSE_Key, and decoded values re-encode to the bytes they came from.
+X.509 DER, a JWK or a COSE_Key. Values decoded from ASN.1 re-encode to the bytes they came from, and JOSE and COSE
+messages keep the signed bytes as received.
 [Semantic Data Classes vs. Representations](indispensable.md#semantic-data-classes-vs-representations) explains the
 model.
 
-What a third-party library adds works with the rest of _Signum_ like the built-ins do. A custom signature scheme can
+What a third-party library adds works with the rest of _Signum_ much like the built-ins do. A custom signature scheme can
 bring its ASN.1 encoding, its JWS and COSE identifiers and its DSL options, and certificates, CSRs and signers pick it up
 without a change to _Signum_. The [Extensibility](extensibility.md) page lays out the contract for library authors.
 [Bring your own signature scheme](examples.md#bring-your-own-signature-scheme) builds one step by step, and
-[Signum on the web with cryptography-kotlin](examples.md#signum-on-the-web-with-cryptography-kotlin) plugs an entire
+[Signum on the web with cryptography-kotlin](examples.md#signum-on-the-web-with-cryptography-kotlin) plugs a
 third-party crypto library into _Signum_.
 
 ### Post-Quantum Signatures with ML-DSA
@@ -140,15 +142,15 @@ of its own that keeps embedded raw values byte-exact. The [JOSE](indispensable-j
 Some things did not make the cut for the alpha. We will address them in the coming releases.
 
 * **Not everything is a provider.** Symmetric and asymmetric encryption, key agreement other than ECDH, and HPKE are
-  closed to third-party providers. A few other areas may also have slipped through the cracks.
+  closed to third-party providers.
 * **JOSE and COSE have extensibility limits.** MAC, JWE, content encryption, hash and HPKE algorithms are fixed sets, and
   so are the JWK and COSE_Key types; keys of new schemes use the generic AKP key type. Parameters of unknown keys are
   lost on decoding. We are working closely with kotlinx.serialization upstream on the remaining shortcomings of its
   CBOR format, which we need resolved to close these gaps on our end.
-* **ML-DSA add-on is experimental.** The ML-DSA add-on demonstrates how well the provider architecture works, and already
-  provides hardware-backing where supported (Android with KeyMint 5.0, iOS 26+). It is working correctly.
-  Its implementation, however, needs some more polishing, but integrators need it _now_.
-  The main reason for its 0.1.0 moniker is that we expect integration hiccups on Android, due to the diverse device landscape.
+* **The API of the ML-DSA add-on is experimental.** The add-on itself works, in software and in hardware where supported
+  (Android with KeyMint 5, iOS 26 and later), and integrators need it _now_. But we reserve the right to change its API,
+  which is why it carries a version of its own, 0.1.0. On Android, expect integration hiccups, too: the device landscape
+  is diverse and OEMs have a long history of messing up.
 * **Multiplatform certificate validation has interfaces only.** You implement `CertificateValidator` and its siblings
   yourself; there is no built-in implementation yet, but we have one on the back burner.
 * **Hardening is an ongoing effort.** We have run automated analyses of _Signum_ 4's codebase and fixed what we found.
@@ -156,7 +158,8 @@ Some things did not make the cut for the alpha. We will address them in the comi
   [Flawrence](https://github.com/mschwarzl/flawrence)), but reviewing them thoroughly still takes time and effort.
   Hence, expect hardening to continue across the upcoming releases.
 
-[Current Limitations](extensibility.md#current-limitations) has the complete list.
+[Current Limitations](extensibility.md#current-limitations) has the complete list of what third parties cannot extend
+yet.
 
 ## Upgrading
 

@@ -1,6 +1,7 @@
 package at.asitplus.signum.indispensable.cosef
 
 import at.asitplus.signum.UnsupportedCryptoException
+import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.cosef.io.CborRaw
 import at.asitplus.signum.indispensable.cosef.io.coseCompliantSerializer
 import at.asitplus.testballoon.matrix.matrixSuite
@@ -32,8 +33,28 @@ val CoseUnknownValuesTest by matrixSuite {
         "decodes to an UNKNOWN type keeping its value" { key.type shouldBe CoseKeyType.UNKNOWN(5) }
         "drops the key type parameters" { key.keyParams.shouldBeNull() }
         "is written back" { key.cbor()[1L].shouldNotBeNull().long() shouldBe 5L }
-        "equals only an UNKNOWN type with the same value" {
+        "differs from an UNKNOWN type with another value" {
             key.type shouldNotBe CoseKeyType.UNKNOWN(6)
+        }
+    }
+
+    // so that code matching an UNKNOWN value keeps working once the value gets a constant
+    "an UNKNOWN value equals the constant with the same wire value" - {
+        data(
+            "constant",
+            listOf(
+                CoseKeyType.UNKNOWN(2) to CoseKeyType.EC2,
+                CoseEllipticCurve.UNKNOWN(1) to CoseEllipticCurve.P256,
+                CoseKeyOperation.UNKNOWN(CoseIdentifier.Numeric(1)) to CoseKeyOperation.SIGN,
+            ),
+            nameFn = { (_, constant) -> "${constant::class.simpleName} $constant" },
+        ) test { (unknown, constant) ->
+            unknown shouldBe constant
+            constant shouldBe unknown
+            unknown.hashCode() shouldBe constant.hashCode()
+        }
+        "and an UNKNOWN curve maps to the constant's curve" {
+            CoseEllipticCurve.UNKNOWN(1).toEcCurve() shouldBe ECCurve.SECP_256_R_1
         }
     }
 

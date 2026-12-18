@@ -71,7 +71,7 @@ value.
 --8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-install"
 ```
 1. Registers all built-in typed extensions, names and attributes, before anything is parsed.
-2. `BasicConstraints` goes to DER and comes back as a generic `CertificateExtension`. With PKIX installed, what comes back is a `BasicConstraints`.
+2. `BasicConstraints` goes to DER and comes back as a `BasicConstraints`, because PKIX is installed. Without it, _Indispensable_ has no provider for typed extensions, and encoding `BasicConstraints` throws `UnsupportedCryptoException`.
 
 Your own providers register afterwards. If your program also signs certificates with _Supreme_, call
 `Signum.installSupreme()` as well. [Registration and Ordering](extensibility.md#registration-and-ordering) covers the
@@ -117,7 +117,7 @@ of RFC 2253 and RFC 1779, such as quoted values and the `OID.` prefix. In betwee
 1. Parses an RFC 4514 string into a `Name` of typed attributes.
 2. `toString()` writes the name as an RFC 4514 string. Parsing it again gives back every value. Equal names can
    have different strings (`CN=Alice` and `CN=alice`), so compare names, not strings.
-3. `Name.commonNames` collects the values of all `CommonName` attributes.
+3. `Name.commonNames` lists all `CommonName` attributes, and `text` is the value of one.
 4. The last RDN of the string holds the country, a typed `Country` attribute.
 
 Two names are equal if they match as RFC 5280 Section 7.1 prescribes: the same RDNs in the same order, the attributes
@@ -145,15 +145,16 @@ of attributes cannot express that.
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-generalnames"
 ```
-1. One typed general name for every supported kind.
+1. One typed general name of each common kind.
 2. `IPAddressName.fromString` accepts IPv4 and IPv6 addresses, and CIDR ranges for name constraints. An alternative
    name holds a plain address only (RFC 5280 Section 4.2.1.6), so a range there is rejected.
 3. A `DirectoryName` wraps a full distinguished name.
 4. Wraps the names in a `SubjectAlternativeName` extension.
 5. A round trip through DER. The decoded general names keep their types.
 
-Names that mean the same are equal, whether you built them or decoded them. Names that only look the same are not:
-a `DNSName` never equals an `RFC822Name` with the same text.
+Names that mean the same are equal, whether you built them or decoded them. So the case of a DNS name does not matter,
+nor does the case of the host in an email address or a URI. Names that only look the same are not equal: a `DNSName`
+never equals an `RFC822Name` with the same text.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-san-equality"
@@ -204,7 +205,9 @@ one:
 * an `iPAddress` in a subject or issuer alternative name that is not a plain IPv4 or IPv6 address. Address ranges
   belong in name constraints only;
 * a key usage BIT STRING that is not canonical DER;
-* DNS names longer than 2048 characters, or with labels longer than 255;
+* DNS names that are empty, start or end with a dot, are longer than 2048 characters, or have labels longer than 255;
+* URIs with an authority but without a valid host in it, such as `ldap:///CN=…`. A URI that has no authority in the
+  first place, such as `urn:uuid:…`, is fine. Its `hostDNS` and `hostIP` are both `null`;
 * RSA public keys with an even modulus or exponent, or an exponent below 3.
 
 _Signum_ accepts, and leaves to you:
@@ -234,6 +237,10 @@ key and subject (key anchors). The snippet builds both kinds from the root of th
 4. Both anchors match the certificate they were created from.
 5. A certificate anchor does not match any other certificate.
 
+A certificate anchor also exposes the name constraints of its certificate. If it has some, but they are malformed or
+you forgot `Signum.installPkix()`, creating the anchor throws an `UnsupportedCryptoException`. Otherwise you would trust
+it without the limits it states.
+
 A `TrustStore` is a source of `TrustAnchor`s. `TrustStore(anchors)` wraps a fixed set. To back a store with anything
 else, implement the interface.
 
@@ -242,7 +249,7 @@ else, implement the interface.
 ```
 1. The second certificate of the foreign chain from above, which is its root.
 2. Turns it into an anchor.
-3. Wraps a fixed set of anchors into a `TrustStore`.
+3. Wraps a fixed set of anchors into a `TrustStore`, which is part of the experimental validation API and needs an opt-in.
 4. Reads the anchors back from the store.
 
 **Trust anchors and trust stores are data. Neither verifies a signature nor decides whether a chain is trustworthy.**
@@ -251,15 +258,15 @@ else, implement the interface.
 
 !!! warning "No certificate path validation included"
     _Signum_ ships **no certificate chain validator**. This module defines the interfaces below so that validators can plug in, but nothing in it validates a certificate path, building a `TrustStore` included.
-    The validation API is annotated `@ExperimentalPkiApi` and requires an opt-in.
+    All types below, `PolicyNode` and `TrustStore` are annotated `@ExperimentalPkiApi`: using them requires an opt-in, and they may change in any release.
 
 * `CertificateChainValidator` has a single function, `validate`, which takes an `AnchoredCertificateChain` and a `CertificateValidationContext`.
   It returns the set of critical extension OIDs it processed for every certificate, or throws a `CertificateException`.
 * `CertificateValidator` is the stateless specialization. Implement `check` for a single certificate, and the default `validate`
-  applies it to each certificate on the path (from trust anchor to leaf) and tags a `CertificateException` with the index of the failing certificate.
+  applies it to each certificate on the path (from trust anchor to leaf) and tags a `CertificateException` with the index of the failing certificate, counted from the trust anchor's side.
 * `CertificateValidationContext` carries the validation date, the trust anchors, policy flags and the expected extended key usages.
 * `AnchoredCertificateChain` pairs a leaf-first certificate chain with the `TrustAnchor` it is anchored at. `ChainConstructor` builds such chains for a given chain and context.
-* `CertificateValidationResult` models the outcome of a validation run as `Success`, `Failure` (with `ValidatorFailure`s) or `BuildPathFailure` (one `Failure` per attempted chain).
+* `CertificateValidationResult` models the outcome of a validation run as `Success`, `Failure` (with `ValidatorFailure`s) or `BuildPathFailure` (one `Failure` per distinct chain; attempts that differ only in their trust anchor share one).
 
 Here is a deliberately tiny `CertificateValidator`. It rejects every certificate that lacks a chosen extension, and
 reports the extension as processed if it is critical. We run it through the default `validate` twice, once on a chain

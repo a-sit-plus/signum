@@ -10,15 +10,15 @@ cryptography and PKI for Kotlin Multiplatform, built to move with it.
 ### Crypto-Agile and Post-Quantum Ready
 
 _Signum_ brings providers to Kotlin Multiplatform: inspired by the JCA, cranked up to 11 and supercharged with Kotlin's
-advanced language features. Providers don't merely implement operations, they define _everything_: algorithms, data
-types, encodings and platform integration, _Signum_'s own included.
+advanced language features. Providers don't merely implement operations, they define algorithms, data types, encodings
+and platform integration, _Signum_'s own included.
 
 A type-safe Kotlin DSL grows right along with them. Add a module, and its algorithms, operations and platform-specific
 options show up, like `mlDsa { … }` the moment the [ML-DSA add-on](mldsa.md) lands on your classpath. Your own
-signature schemes, digests, curves, key stores and encodings plug in the same way and work wherever the built-in
-ones do.
+signature schemes, digests, curves and encodings plug in the same way and work alongside the built-in ones.
 
-Any algorithm, any provider, any platform. [Extensibility](extensibility.md) shows how.
+[Extensibility](extensibility.md) shows how, and
+[Current Limitations](extensibility.md#current-limitations) lists what is not open to providers yet, such as encryption.
 
 ### Meaning First, Bytes Second
 
@@ -36,7 +36,7 @@ remain available wherever you need them.
 * Signatures (ECDSA, RSA, ML-DSA), digests, HMAC and key derivation (PBKDF2, HKDF, scrypt) on the JVM, Android and iOS
 * AES, ChaCha20-Poly1305 and RSA encryption, ECDH key agreement and HPKE on the JVM, Android and iOS
 * X.509 certificates and CSRs, JOSE (JWS, JWK, JWT, JWE) and COSE (COSE_Sign1, COSE_Sign, COSE_Mac0, COSE_Key,
-  CWT) on every Kotlin target
+  CWT) on the JVM, Android, Apple platforms, Linux, Windows, Android Native, JS and Wasm in the browser
 * Conversions to and from JCA types and `SecKey`
 
 The [feature matrix](features.md) lists everything per platform, and the [showcase app](app.md) shows it all running.
@@ -65,7 +65,7 @@ modules you need, and you are good to go.
 
 ## Core Concepts
 
-The ideas from the top of this page in a little more detail, each with a pointer to where it is covered in full.
+This section offers a more comprehensive overview of the ideas sketched out so far, each with a pointer to where it is covered in full.
 
 ### Semantic Classes and Representations
 
@@ -75,7 +75,7 @@ further representations plug in without touching the semantic classes.
 
 Values decoded by _Indispensable_ and _Indispensable PKIX_ remember the representation they came from and re-encode to
 exactly the same bytes. That matters whenever bytes are signed: a certificate that re-encodes even slightly differently
-no longer matches its signature. _Indispensable Josef_ and _Indispensable Cosef_ keep received bytes in their own wire
+no longer matches its signature. _Indispensable Josef_ and _Indispensable Cosef_ keep their own wire
 models for the same reason. [Semantic Data Classes vs. Representations](indispensable.md#semantic-data-classes-vs-representations)
 and [Representations and Encoding](extensibility.md#representations-and-encoding) go into the details.
 
@@ -98,10 +98,10 @@ which is what gives it access to hardware-backed keys, attestation and biometric
 ### Signum and cryptography-kotlin
 
 [cryptography-kotlin](https://whyoleg.github.io/cryptography-kotlin/) brings a broad set of cryptographic operations to
-every Kotlin target. _Signum_ can put it to work: wrapped in an operation provider, cryptography-kotlin performs
-_Signum_'s operations wherever _Supreme_ does not run, and _Signum_'s signing and verification run on top of it.
-[Signum on the Web with cryptography-kotlin](examples.md#signum-on-the-web-with-cryptography-kotlin) does exactly that
-in about 90 lines.
+every Kotlin target. _Signum_ can put it to work: wrapped in an operation provider, cryptography-kotlin takes over
+operations where _Supreme_ does not run.
+[Signum on the Web with cryptography-kotlin](examples.md#signum-on-the-web-with-cryptography-kotlin) runs _Signum_'s
+ECDSA signing and verification on top of it, in about 90 lines.
 
 What _Signum_ adds is everything around the operations: semantic types, PKI, JOSE and COSE on every target, and on
 Android and iOS, hardware-backed keys in the Android Keystore and the Secure Enclave, with platform-native attestation.
@@ -113,7 +113,9 @@ target. It grew so capable that it outgrew _Signum_ and became a project of its 
 
 ## Demo Reel
 
-A quick tour of what _Signum_ looks like in code. Each stop links to the page that covers it in depth.
+Below you'll find a _quick_ tour of what _Signum_ looks like in code. But it really is just that. In-depth information is available
+in the corresponding modules' pages, and the [examples page](examples.md) contains more comprehensive end-to-end workflows, while
+[the page on extensibility](extensibility.md) explains writing your own providers.
 
 ### Signature Creation and Verification (Supreme)
 
@@ -124,11 +126,12 @@ something and verify it again:
 --8<-- "at/asitplus/signum/examples/supreme/ReadmeExample.kt:readme-slice"
 ```
 
-1. `Signer.Ephemeral` creates a signer for a fresh key pair that lives in memory only. `ec { curve = … }` picks an elliptic curve key on P-384.
-2. Signatures are computed over bytes.
-3. `sign` returns a `SignatureResult`. `.signature` unwraps it and throws if signing failed.
-4. A signer knows its public key and algorithm, so it hands out a matching verifier.
-5. `verify` returns `SignatureVerifier.Success` for a valid signature and throws `InvalidSignature` otherwise.
+1. Registers _Supreme_'s providers, and _Indispensable_'s with them. Call it once at startup, before the first operation; further calls do nothing.
+2. `Signer.Ephemeral` creates a signer for a fresh key pair that lives in memory only. `ec { curve = … }` picks an elliptic curve key on P-384.
+3. Signatures are computed over bytes.
+4. `sign` returns a `SignatureResult`. `.signature` unwraps it and throws if signing failed.
+5. A signer knows its public key and algorithm, so it hands out a matching verifier.
+6. `verify` returns `SignatureVerifier.Success` for a valid signature and throws `InvalidSignature` otherwise.
 
 A configuration DSL sets up signers and keys. Whatever you leave out gets a sensible, secure default:
 
@@ -137,7 +140,7 @@ A configuration DSL sets up signers and keys. Whatever you leave out gets a sens
 ```
 
 1. Everything the block leaves out falls back to a secure default.
-2. `ec { }` selects an elliptic curve key. EC is the default, so an empty `Signer.Ephemeral { }` gives you a P-256 signer.
+2. `ec { }` selects an elliptic curve key. EC is the default, so an empty `Signer.Ephemeral { }` gives you a P-256 signer with SHA-256 ([why P-256 and not P-384](supreme.md#ephemeral-keys-and-ephemeral-signers)).
 3. The curve to generate the key on.
 4. The signing digest. For EC keys, it defaults to the curve's native digest (SHA-384 for P-384), so this line only spells it out.
 5. Other key types are configured the same way.
@@ -146,8 +149,8 @@ A configuration DSL sets up signers and keys. Whatever you leave out gets a sens
 8. PSS is the modern RSA signature padding and the default. PKCS#1 v1.5 is there for legacy systems.
 
 Verification goes the other way round: `verifierFor(publicKey)` on a `SignatureAlgorithm`, or on one of the specialized
-algorithms (`X509SignatureAlgorithm`, `CoseAlgorithm`, …), gives you a verifier. `SignatureAlgorithm`'s companion holds
-constants named after their well-known JCA counterparts:
+algorithms (`JwsAlgorithm.Signature`, `CoseAlgorithm.Signature`, …), gives you a verifier. `EcdsaAlgorithm` and
+`RsaAlgorithm` hold constants named after their well-known JCA counterparts:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/SignerExamples.kt:supreme-verify"

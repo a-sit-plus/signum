@@ -14,7 +14,6 @@ class RegisteredIDName(
     override fun toString(): String = value.toString()
 
     companion object {
-        val tag = X509GeneralName.Tags.registeredID
         internal fun fromAsn1Model(src: X509GeneralName): RegisteredIDName =
             RegisteredIDName((src as X509GeneralName.RegisteredId).oid)
     }

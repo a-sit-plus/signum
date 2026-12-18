@@ -35,7 +35,7 @@ object MlDsaJwkFormat : JwkPublicKeyFormatProvider {
      * set (FIPS 204 Section 4, Table 2)
      */
     override fun decodeFromJwk(jwk: JsonWebKey): PublicKey? {
-        if (jwk.type !== JwkType.AKP) return null
+        if (jwk.type != JwkType.AKP) return null
         val algorithm = (jwk.algorithm as? JwsAlgorithm.Signature)?.algorithm as? MlDsaSignatureAlgorithm ?: return null
         val pub = jwk.pub ?: throw IllegalArgumentException("An AKP key requires pub")
         return MlDsaPublicKey(algorithm.parameterSet, pub)

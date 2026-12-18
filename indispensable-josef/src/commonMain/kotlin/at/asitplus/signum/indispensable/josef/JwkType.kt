@@ -10,7 +10,7 @@ import kotlinx.serialization.encoding.Encoder
 
 /**
  * A JSON Web Key type, the `kty` parameter ([RFC 7517 Section 4.1](https://www.rfc-editor.org/rfc/rfc7517#section-4.1)).
- * The known types are compared by identity. A `kty` that is not one of them decodes to an [UNKNOWN] type that keeps
+ * Types with the same [text] are equal. A `kty` that is none of the known ones decodes to an [UNKNOWN] type that keeps
  * its [text].
  */
 @Serializable(with = JwkTypeSerializer::class)
@@ -20,15 +20,17 @@ open class JwkType private constructor(
     /** The `kty` value. */
     val text: String,
 ) {
+    final override fun equals(other: Any?) = (other is JwkType) && (text == other.text)
+    final override fun hashCode() = text.hashCode()
     override fun toString() = name
 
     /**
-     * A key type that is none of the known ones, with the `kty` [text] it was received with. Equal to another
-     * [UNKNOWN] with the same [text], and to nothing else.
+     * A key type that is none of the known ones, with the `kty` [text] it was received with.
+     *
+     * Match it with `==` or by its [text], not with `is UNKNOWN`: a later release may add a constant for the type,
+     * which equals the [UNKNOWN] with the same [text].
      */
     class UNKNOWN(text: String) : JwkType("UNKNOWN", text) {
-        override fun equals(other: Any?) = (other is UNKNOWN) && (text == other.text)
-        override fun hashCode() = text.hashCode()
         override fun toString() = "Unknown JWK type (kty=$text)"
     }
 

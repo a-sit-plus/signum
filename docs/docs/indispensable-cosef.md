@@ -65,8 +65,7 @@ yourself: it does not come along transitively.
     [cursory signature scheme](examples.md#bring-your-own-signature-scheme) walks through a complete one.
     COSE signature algorithms come from providers, so a third-party scheme brings its own
     `CoseSignatureAlgorithmProvider` ([JOSE and COSE](extensibility.md#jose-and-cose)). The other COSE algorithms are a
-    fixed set **in this release**, and the COSE mapping rejects external curves
-    ([Current Limitations](extensibility.md#current-limitations)).
+    fixed set **in this release** ([Current Limitations](extensibility.md#current-limitations)).
 
 ## Semantic Types and Representations
 
@@ -78,7 +77,7 @@ semantic types of _Indispensable_:
 | `CoseKey` | `PublicKey` (via `coseKey` / `toPublicKey()`) | Yes: a decoded key retains its COSE_Key, and `coseKey` returns it unchanged |
 | `CoseKey` | `SymmetricKey` (via `toCoseKey()` / `toSymmetricKey()`) | No |
 | `CoseKeySet` | none; a list of `CoseKey`s | No |
-| `CoseAlgorithm` | `SignatureAlgorithm`, `MessageAuthenticationCode`, `Digest` (via `toCoseAlgorithm()` / `algorithm`) | No |
+| `CoseAlgorithm` | `SignatureAlgorithm`, `MessageAuthenticationCode`, `SymmetricEncryptionAlgorithm`, `Digest` (via `toCoseAlgorithm()` / `algorithm`, `digest` for hashes) | No |
 | `CoseSignatureValue` | `Signature` (the `signature` bytes of a `COSE_Sign1` or `COSE_Signature`; IEEE P1363 for ECDSA) | Yes: a decoded `Signature` retains it, and `coseBytes` returns the received bytes |
 | `CoseSign1`, `CoseSign`, `CoseMac0` | none; these are COSE wire models | The received message (`raw`, a `CoseRaw`): the authenticated bytes verbatim, the unprotected header as received |
 | `CoseHeader` and `CwtClaims` implementations, `CoseHeaderWrapped` | none; these are COSE wire models | No |
@@ -153,7 +152,8 @@ and `e` for RSA keys, `kty` and `k` for symmetric keys
 into the hash. A compressed EC2 point is decompressed first, as
 [RFC 9679 Section 4.2](https://www.rfc-editor.org/rfc/rfc9679#section-4.2) demands, so both forms of a key share one
 thumbprint. Keys of any other type, and keys that lack a required parameter, have no thumbprint and throw an
-`IllegalArgumentException`.
+`IllegalArgumentException`. A compressed EC2 key on a curve we do not know cannot be decompressed, so it throws an
+`UnsupportedCryptoException`.
 
 Symmetric keys, say for HMAC, are COSE_Keys too:
 
@@ -164,9 +164,10 @@ Symmetric keys, say for HMAC, are COSE_Keys too:
 1. The key operations are optional and tell a recipient what the key may be used for.
 
 Encryption keys convert with `toCoseKey()`, which names the COSE algorithm of AES-GCM and ChaCha20-Poly1305 keys as
-`alg`. For any other `SymmetricKey`, pass the `alg` you want as the named `algorithm` argument; without it,
-`toCoseKey()` throws an `UnsupportedCryptoException`. The COSE key carries the secret key, so the conversion requires
-the `SecretExposure` opt-in.
+`alg`. For any other `SymmetricKey`, `toCoseKey()` throws an `UnsupportedCryptoException`, unless you pass one of these
+algorithms as the named `algorithm` argument. If your key is meant for something else, construct the `CoseKey` yourself,
+with `CoseKeyParams.SymmKeyParams` and the `alg` your protocol asks for. Keys with a dedicated MAC key do not convert at
+all. The COSE key carries the secret key, so the conversion requires the `SecretExposure` opt-in.
 
 `operations` is a set, so a key operation listed twice counts once. COSE allows text strings next to the registered
 integers, and a value we do not know survives decoding as a `CoseKeyOperation.UNKNOWN` with its `identifier`.
@@ -183,7 +184,7 @@ member. Picking a key by `kid` is up to you. Encode and decode it with `coseComp
 
 1. `previousKey` and `currentKey` are public keys. Each goes in with its own `kid`, so that a recipient can tell them apart.
 2. A received set decodes every key as a `CoseKey` does, and fails as a whole if one of them is malformed.
-3. Skip keys of a type we do not know (their `type` is `null`), then pick by `kid`. COSE key IDs are byte strings, so compare them with `contentEquals`.
+3. Pick by `kid`. COSE key IDs are byte strings, so compare them with `contentEquals`. A key of a type we do not know stays in the set, and its `toPublicKey()` throws.
 
 !!! warning "A published key set is public"
     A key set you publish must only contain **public** keys. Symmetric COSE_Keys carry the secret key itself.
@@ -276,9 +277,9 @@ The same holds for maps inside header values and payloads, which also never hold
 
 Like `JwsSigner`, `CoseSigner` maps every signer's algorithm to COSE when you construct it, and refuses a signer whose
 algorithm has no COSE identifier with an `UnsupportedCryptoException`. Better at construction than halfway through
-signing. One difference to JOSE: the generic `ES256` of
-[RFC 9053 Section 2.1](https://www.rfc-editor.org/rfc/rfc9053.html#section-2.1) accepts SHA-256 ECDSA keys on any
-curve, where JWS ties `ES256` to P-256. COSE leaves the curve binding to `ESP256`.
+signing. One difference to JOSE: JWS ties `ES256` to P-256, but COSE's generic `ES256` names no curve.
+[RFC 9053 Section 2.1](https://www.rfc-editor.org/rfc/rfc9053.html#section-2.1) only suggests pairing SHA-256 with
+P-256, and _Signum_ accepts SHA-256 ECDSA keys on any curve for it. COSE leaves the curve binding to `ESP256`.
 
 Verification goes the other way, and it rebuilds the signature input from the **received** structure:
 
@@ -287,7 +288,7 @@ Verification goes the other way, and it rebuilds the signature input from the **
 ```
 
 1. The type arguments are the header model and the payload type. Decoding verifies nothing.
-2. COSE allows other kinds of algorithm in the `alg` header. For a COSE_Sign1, only a signature algorithm makes sense.
+2. As in the JOSE examples, the algorithm you accept is fixed in code: `ESP384`, ECDSA with SHA-384 on P-384. Your trusted key already rules out most of what a message could name, and the check also keeps out weaker algorithms for the same key, such as the generic `ES256`.
 3. Throws `InvalidSignature` if the signature does not match.
 
 !!! info
@@ -312,9 +313,13 @@ holds the payload bytes you transport separately in `detachedPayload`, and verif
 `signatureInput(detachedPayload = …)`. External AAD must be supplied for verification exactly as it was on creation.
 An attached empty byte string stays attached, and detached payload bytes for an attached message are rejected.
 
-!!! tip "A complete CWT: claims, certificate, signature and verification"
+!!! tip "CWT claims, certificate, signature and verification in one example"
     A full example, with CWT claims and a certificate in the protected header, can be found at
-    [COSE_Sign1 as a CWT](examples.md#cose_sign1-as-a-cwt).
+    [COSE_Sign1 with CWT Claims](examples.md#cose_sign1-with-cwt-claims).
+
+A CWT in the sense of [RFC 8392](https://www.rfc-editor.org/rfc/rfc8392.html) carries its claims in the payload. The
+payload has to be the encoded claims map itself, so encode your claims model with `coseCompliantSerializer` and pass the
+resulting `ByteArray` to `sign1`. A model passed directly is wrapped in CBOR tag 24.
 
 `CwtClaims` defines the common CWT claims, like `JwtPayload` does in _Indispensable Josef_. We do not ship a claim set
 of our own: implement `CwtClaims` in your claims model, with the claims your protocol uses, and narrow the
@@ -405,7 +410,7 @@ guessing:
 ```
 
 1. `CborRaw` has no default serializer: `CborRaw.ByteStringSerializer` reads the payload bytes as one CBOR data item, without assuming any structure. As in _Indispensable Josef_, the payload serializer comes first.
-2. `payload` is `null` only for `nil`, that is, a detached payload. An empty byte string is something else and does not decode to `null`.
+2. `payload` is `null` only for `nil`, that is, a detached payload. An empty byte string is not `nil`, and it does not decode as a `CborRaw` either, because it holds no data item.
 3. `unwrapEmbeddedOrNull()` parses the content of a tag-24 byte string and returns `null` for any other item. To look at the tags yourself, `tags` lists them, outermost first.
 4. Navigating the data item is plain Kotlin: `get` looks up map entries, `entries()` lists all of them in order, and `items()` lists array elements. A map never holds a key twice: decoding rejects that, as RFC 8949 Section 5.6 asks.
 
@@ -431,6 +436,11 @@ A `CborRaw` owns its bytes as well. Its accessors (`items()`, `entries()`, `get`
 copy of the child, so walking a deeply nested item by hand copies it once per level you step into. If you need the
 whole structure, decode it into a model instead: serializers copy each value once.
 
+Decoding needs stack as well. kotlinx.serialization decodes nested items recursively, so nesting that passes the
+[256-level limit](indispensable.md#decoding-untrusted-input) can still overflow a small thread stack. We test 64 levels
+on every target with its default stack size, which is 512 KB on Apple background threads. If you accept deeper
+nesting from untrusted sources, decode on a thread with a larger stack.
+
 ## COSE_Sign
 
 A `COSE_Sign` carries several signatures over the same payload, each with its own header buckets. `CoseSigner` takes
@@ -443,12 +453,14 @@ all the signers it may choose from:
 1. Each signature's algorithm (and key ID, if any) selects one of the signers. All selections are checked before the first signature is made. The body header is a `CoseHeaderWrapped` as well.
 2. One `CoseHeaderWrapped` per signature, each naming the algorithm that selects its signer.
 3. The type arguments are the body header model, the signature header model, and the payload type. The signatures keep their order.
-4. `signatureInput(index)` builds the `Sig_structure` with context `Signature` for the signature at `index`. `trustedKeys` are the signers' public keys.
+4. `trusted` pairs each signature with the algorithm and public key you expect for it, so the message only has to agree with your code.
+5. `signatureInput(index)` builds the `Sig_structure` with context `Signature` for the signature at `index`.
 
 All signatures share one serialization of the payload. And no, a `COSE_Sign` with a single signature is not a
 `COSE_Sign1`: its signature input uses the context `Signature` and five elements, while `COSE_Sign1` uses `Signature1`
-and four. The typed view interprets every signature when it is created, so a signature without an algorithm or with a
-malformed encoding fails right there. The raw message stays available for inspection and forwarding.
+and four. The typed view interprets every signature when it is created, so a signature fails right there if its
+encoding is malformed, or if neither its own header nor the body's protected bucket names an algorithm. An algorithm
+in the body's unprotected bucket does not count, because no signature covers it. The raw message stays available for inspection and forwarding.
 
 Zero signatures is not a `COSE_Sign` either: [RFC 9052 Section 4.1](https://www.rfc-editor.org/rfc/rfc9052.html#section-4.1)
 demands at least one, and `CoseSign.Raw` rejects an empty `signatures` array with a `SerializationException`.
@@ -474,6 +486,7 @@ compares a supplied key ID with its own, if one is configured.
 
 Header parameters are properties of your header models. Content types, critical labels and certificate hashes have
 types of their own, `CoseContentType`, `CoseIdentifier` and `CoseCertificateHash`, which bring their serializers along.
+`typ` is a `CoseContentType`, too: both it and the content type are either a media type or a CoAP content format.
 A few parameters deserve a closer look.
 
 ### x5chain
@@ -550,7 +563,7 @@ the parsed header, and uses them to rebuild the signature or MAC input, for seri
 
 1. `foreignBytes` holds a `COSE_Sign1` written by a sender that encodes its protected header differently from _Signum_ (entries in a different order).
 2. The bytes exactly as they were transferred.
-3. `publicKey` is the sender's public key. The cast assumes a signature algorithm; check it as shown in [COSE_Sign1](#cose_sign1).
+3. `publicKey` is the sender's public key, and `ESP384` the algorithm you expect from them, checked as in [COSE_Sign1](#cose_sign1).
 4. Verification runs over the received bytes, not over a re-encoding of the parsed header.
 5. Re-encoding writes the received protected header bytes unchanged, and the payload and signature with them. This sender used definite lengths and no tag, so here the whole message comes back byte for byte.
 6. This example runs as part of _Signum_'s test suite, which is why it asserts. Production code has no use for this line.
@@ -603,7 +616,7 @@ turns into:
 | COSE_Key text `kty` or `crv` | `null`, and for `kty` the key parameters are dropped | **no** |
 | any other COSE_Key label, private key parameters included | dropped | **no** |
 | header `alg` | a `SerializationException` | — |
-| other header parameters | left out of the typed header | yes, in the received bytes |
+| other header parameters | left out of the typed header; an integer label beyond 32 bits is a `SerializationException` | yes, in the received bytes |
 | labels in `crit` | accepted, once their placement checks out | yes |
 
 </div>

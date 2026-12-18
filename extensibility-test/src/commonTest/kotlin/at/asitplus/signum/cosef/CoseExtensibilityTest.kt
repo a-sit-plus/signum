@@ -49,7 +49,7 @@ private data class Header(
 private val UNPROTECTED = setOf<CoseIdentifier>(CoseIdentifier.Text("route"), CoseIdentifier.Numeric(4))
 
 @Serializable
-private data class Body(@CborLabel(16) override val type: String) : CoseHeader
+private data class Body(@CborLabel(16) override val type: CoseContentType) : CoseHeader
 
 @Serializable
 private data class Payload(val name: String)
@@ -182,7 +182,7 @@ val CoseExtensibilityTest by matrixSuite {
         val parameters = listOf(CoseAlgorithm.Signature.ES256, CoseAlgorithm.Signature.PS256)
             .map { CoseHeaderWrapped(headers(it, route = "peer"), UNPROTECTED) }
         val serializer = CountingPayloadSerializer()
-        val signed = CoseSigner(signers).sign(CoseHeaderWrapped(Body("application/test")), Payload("alice"), parameters, serializer)
+        val signed = CoseSigner(signers).sign(CoseHeaderWrapped(Body(CoseContentType.MediaType("application/test"))), Payload("alice"), parameters, serializer)
         serializer.calls shouldBe 1
         val bytes = signed.encodeToByteArray()
         val decoded = CoseSign.Raw(bytes).typed<Body, Header, Payload>()
@@ -202,7 +202,7 @@ val CoseExtensibilityTest by matrixSuite {
         signerTampered.raw.signatures[0].plainProtectedHeader[2] = 0x27
         shouldThrowAny { signers[0].makeVerifier().verify(signerTampered.signatureInput(0), signerTampered.signatures[0]) }
         signers[1].makeVerifier().verify(signerTampered.signatureInput(1), signerTampered.signatures[1]) shouldBe SignatureVerifier.Success
-        val single = CoseSigner(signers[0]).sign(CoseHeaderWrapped(Body("application/test")), Payload("alice"), parameters.take(1))
+        val single = CoseSigner(signers[0]).sign(CoseHeaderWrapped(Body(CoseContentType.MediaType("application/test"))), Payload("alice"), parameters.take(1))
         val sign1 = CoseSigner(signers[0]).sign1(headers(CoseAlgorithm.Signature.ES256, route = "peer"), Payload("alice"), UNPROTECTED)
         single.signatureInput(0).contentEquals(sign1.signatureInput()) shouldBe false
     }

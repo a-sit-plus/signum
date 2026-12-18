@@ -2,6 +2,7 @@ package at.asitplus.signum.examples.pkix
 
 import at.asitplus.signum.indispensable.fromAsn1
 import at.asitplus.signum.indispensable.pki.Certificate
+import at.asitplus.signum.indispensable.pki.ExperimentalPkiApi
 import at.asitplus.signum.indispensable.pki.TrustAnchor
 import at.asitplus.signum.indispensable.pki.TrustStore
 import at.asitplus.signum.indispensable.pki.leaf
@@ -62,8 +63,11 @@ val TrustExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequen
             // --8<-- [start:pkix-truststore]
         /* (1)! */ val issuer = Certificate.fromAsn1.list(foreignChainPem).toList().root
         /* (2)! */ val anchor = TrustAnchor.Certificate(issuer)
-        /* (3)! */ val trustStore = TrustStore(setOf(anchor))
 
+        /* (3)! */ @OptIn(ExperimentalPkiApi::class)
+            val trustStore = TrustStore(setOf(anchor))
+
+            @OptIn(ExperimentalPkiApi::class)
         /* (4)! */ val anchors = trustStore.anchors
             // --8<-- [end:pkix-truststore]
             anchors.size shouldBe 1
@@ -71,6 +75,7 @@ val TrustExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequen
         }
         "hands out anchors that match their certificate" {
             val issuer = foreignChain().root
+            @OptIn(ExperimentalPkiApi::class)
             TrustStore(setOf(TrustAnchor.Certificate(issuer))).anchors.single().matchesCertificate(issuer) shouldBe true
         }
     }

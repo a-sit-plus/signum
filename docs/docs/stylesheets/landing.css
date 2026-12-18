@@ -9,6 +9,11 @@
     margin-top: 0;
 }
 
+/* The logo in the header already spells "Signum"; the page title next to it would repeat it. Hidden, not removed: it still fills the space between logo and search. */
+.md-header__title {
+    visibility: hidden;
+}
+
 #__palette {
     display: none;
 }
@@ -19,10 +24,71 @@
     padding: 0 0 1.5rem;
 }
 
-.md-typeset .sg-hero__logo {
-    display: block;
+.sg-hero__logo {
+    container-type: inline-size;
+    position: relative;
     width: min(32rem, 80%);
     margin: 0 auto;
+}
+
+.md-typeset .sg-hero__logo img {
+    display: block;
+    width: 100%;
+}
+
+/*
+ * The bar below the "n" is a slot for algorithm names, which look cut out of it, like the slits in the letters. The first name shows
+ * without animations, too. It is repeated at the end, so that the reel starts over unnoticed. A new name needs a new step below.
+ */
+.sg-slot {
+    --sg-slot-height: 3.5cqw;
+    position: absolute;
+    left: 45.25%;
+    top: 80.42%;
+    width: 13.375%;
+    height: var(--sg-slot-height);
+    overflow: hidden;
+    border-radius: 1.2cqw;
+    color: var(--sg-bg);
+    font: 700 2.4cqw / var(--sg-slot-height) var(--sg-display-font);
+    white-space: nowrap;
+}
+
+.sg-slot__reel {
+    animation: sg-slot 21s cubic-bezier(.5, 0, .2, 1.2) infinite;
+}
+
+.sg-slot:hover .sg-slot__reel {
+    animation-play-state: paused;
+}
+
+.sg-slot span {
+    display: block;
+    height: var(--sg-slot-height);
+}
+
+@keyframes sg-slot {
+    0%, 11.29% { transform: translateY(0); }
+    14.29%, 25.57% { transform: translateY(calc(-1 * var(--sg-slot-height))); }
+    28.57%, 39.86% { transform: translateY(calc(-2 * var(--sg-slot-height))); }
+    42.86%, 54.14% { transform: translateY(calc(-3 * var(--sg-slot-height))); }
+    57.14%, 68.43% { transform: translateY(calc(-4 * var(--sg-slot-height))); }
+    71.43%, 82.71% { transform: translateY(calc(-5 * var(--sg-slot-height))); }
+    85.71%, 97% { transform: translateY(calc(-6 * var(--sg-slot-height))); }
+    100% { transform: translateY(calc(-7 * var(--sg-slot-height))); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sg-slot__reel {
+        animation: none;
+    }
+}
+
+/* On phones, the bar is too small for text. */
+@container (max-width: 24rem) {
+    .sg-slot {
+        display: none;
+    }
 }
 
 .md-typeset .sg-hero__tagline {

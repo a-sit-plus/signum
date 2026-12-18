@@ -28,9 +28,9 @@ import kotlin.time.Instant
  * @throws CancellationException
  * @throws Throwable For multiplatform safety (e.g., Kotlin/Native to Swift), this allows catching all exceptions without crashing the application.
  */
+@ExperimentalPkiApi
 interface CertificateChainValidator {
     /** Validates [anchoredChain] in the given [context]; see the interface description for the contract. */
-    @ExperimentalPkiApi
     @Throws(Throwable::class)
     suspend fun validate(
         anchoredChain: AnchoredCertificateChain,
@@ -39,7 +39,7 @@ interface CertificateChainValidator {
 }
 
 /** Inputs to certificate path validation: the validation [date], policy-processing flags and initial policies, and the [trustAnchors] to build chains to. See the individual properties for the optional leaf checks. */
-@OptIn(ExperimentalPkiApi::class)
+@ExperimentalPkiApi
 data class CertificateValidationContext(
     val date: Instant = Clock.System.now(),
     val explicitPolicyRequired: Boolean = false,

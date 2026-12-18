@@ -53,7 +53,7 @@ internal data class TestCoseHeader(
 
     @CborLabel(16)
     @SerialName("typ")
-    override val type: String? = null,
+    override val type: CoseContentType? = null,
 
     @CborLabel(34)
     @SerialName("x5t")

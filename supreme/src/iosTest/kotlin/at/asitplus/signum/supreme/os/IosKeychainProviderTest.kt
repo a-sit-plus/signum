@@ -38,6 +38,9 @@ import platform.Security.*
 import at.asitplus.signum.dsl.signer
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.digest.Digest
+import at.asitplus.signum.indispensable.SourceRepresentationStorage
+import at.asitplus.signum.indispensable.misc.bit
+import at.asitplus.signum.UnsupportedCryptoException
 import at.asitplus.signum.indispensable.sign.EcdsaPublicKey
 import at.asitplus.signum.supreme.azString
 import at.asitplus.signum.supreme.sign.SignerTarget
@@ -53,6 +56,16 @@ import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
+
+/** A digest that the Keychain's key metadata cannot record. */
+private object UnknownDigest : Digest {
+    override val sourceRepresentation get() = SourceRepresentationStorage()
+    override val name get() = "IosKeychainProviderTest"
+    override val inputBlockSize = 512.bit
+    override val outputLength = 256.bit
+}
+
+private class UnknownDigestCase(val name: String, val configure: IosSigningKeyConfiguration.() -> Unit)
 
 val IosKeychainProviderTest by matrixSuite {
     signatureSuites("Create, sign, reload", TestSuites.REPRESENTATIVE, SignerTarget.IOS_KEYCHAIN) { suite ->
@@ -84,6 +97,28 @@ val IosKeychainProviderTest by matrixSuite {
             signer.authenticationTimeout shouldBe authenticationTimeout
             signer.needsAuthentication shouldBe (authenticationTimeout != null)
             signer.needsAuthenticationForEveryUse shouldBe (authenticationTimeout == Duration.ZERO)
+        }
+    }
+
+    "Creating a key for a digest that the Keychain does not know throws and creates no key" - {
+        data(
+            listOf(
+                UnknownDigestCase("EC") { ec { digests = setOf(UnknownDigest) } },
+                UnknownDigestCase("EC, next to a built-in digest") { ec { digests = setOf(Digest.SHA256, UnknownDigest) } },
+                UnknownDigestCase("RSA") { rsa { digests = setOf(UnknownDigest) } },
+                UnknownDigestCase("RSA, next to a built-in digest") { rsa { digests = setOf(Digest.SHA256, UnknownDigest) } },
+            ),
+            nameFn = { it.name },
+        ) test { case ->
+            val alias = Random.azString(32)
+            try {
+                shouldThrow<UnsupportedCryptoException> {
+                    IosKeychainProvider.createSigningKey(alias) { case.configure(this) }
+                }
+                shouldThrow<NoSuchElementException> { IosKeychainProvider.getSignerForKey(alias) }
+            } finally {
+                IosKeychainProvider.deleteSigningKey(alias)
+            }
         }
     }
 

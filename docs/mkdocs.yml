@@ -36,6 +36,10 @@ plugins:
   - social
   - search
 
+hooks:
+  # Puts the hand-made social cards (docs/assets/images/social) back in place of the generated ones.
+  - tools/social_cards_hook.py
+
 # Pages reachable by link only: the landing page and the release announcement (linked from the banner).
 not_in_nav: |
   /index.md

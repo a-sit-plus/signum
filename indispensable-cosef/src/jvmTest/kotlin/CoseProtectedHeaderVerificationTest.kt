@@ -1,5 +1,6 @@
 import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
+import at.asitplus.signum.indispensable.cosef.CoseContentType
 import at.asitplus.signum.indispensable.cosef.typed
 import at.asitplus.signum.indispensable.cosef.CoseMac0
 import at.asitplus.signum.indispensable.cosef.CoseSign
@@ -134,7 +135,7 @@ val CoseProtectedHeaderVerificationTest by matrixSuite {
 
         val cose = CoseSign1<TestCoseHeader, ByteArray>(input)
 
-        cose.header.type shouldBe "application/test"
+        cose.header.type shouldBe CoseContentType.MediaType("application/test")
         cose.signatureInput() shouldBe sigStructure
         cose.verify(keyPair.public) shouldBe true
         coseCompliantSerializer.encodeToByteArray(cose) shouldBe input
@@ -168,7 +169,7 @@ val CoseProtectedHeaderVerificationTest by matrixSuite {
         val publicKey = CertificateFactory.getInstance("X.509").generateCertificate(leaf.inputStream()).publicKey
 
         cose.header.algorithm shouldBe CoseAlgorithm.Signature.ES256
-        cose.header.type shouldBe "application/statuslist+cwt"
+        cose.header.type shouldBe CoseContentType.MediaType("application/statuslist+cwt")
         cose.verify(publicKey) shouldBe true
         // input is tagged with 18 (COSE_Sign1), as Token Status List Section 5.2 requires; the profile asks for the
         // tag on re-encoding, and the input uses definite lengths, so it comes back unchanged

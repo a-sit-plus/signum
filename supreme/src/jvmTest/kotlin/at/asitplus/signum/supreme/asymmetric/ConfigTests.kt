@@ -20,7 +20,6 @@ import java.security.Security
 val ConfigTests  by matrixSuite {
     "External asymmetric algorithms are rejected before key validation" {
         val externalAlgorithm = object : AsymmetricEncryptionAlgorithm {
-            override val oid = AsymmetricEncryptionAlgorithm.RSA.oid
         }
         val ecSigner = Signer.Ephemeral { ec {} }
         val ecPrivateKey = ecSigner.exportPrivateKey()

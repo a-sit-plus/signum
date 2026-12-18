@@ -45,11 +45,11 @@ their representations. For JOSE, they map like this:
 
 | Semantic type | JOSE representation(s) | Retains its source? |
 |:--|:--|:--|
-| `PublicKey` | `JsonWebKey`: EC and RSA built in, AKP for [ML-DSA](#ml-dsa) and through providers, OKP through providers; external curves are rejected | Yes: a decoded key retains its JWK, and `jsonWebKey` returns it unchanged |
+| `PublicKey` | `JsonWebKey`: EC and RSA built in, AKP for [ML-DSA](#ml-dsa) and through providers, OKP and EC keys on other curves through providers | Yes: a decoded key retains its JWK, and `jsonWebKey` returns it unchanged |
 | `SymmetricKey` | `JsonWebKey` of type `oct` (`k`) | No |
 | `SignatureAlgorithm`, `MessageAuthenticationCode` | `JwsAlgorithm` identifiers such as `ES256` | No |
 | `Signature` | `JwsSignatureValue`, the bytes of a JWS signature (IEEE P1363 for ECDSA) | Yes: a decoded signature retains it, and `joseBytes` returns the received bytes |
-| `SymmetricEncryptionAlgorithm` (key wrap) | `JweAlgorithm` identifiers such as `A128KW` | No |
+| `SymmetricEncryptionAlgorithm` | `JweAlgorithm` identifiers for key wrap, such as `A128KW`, and `JweEncryption` identifiers for content encryption, such as `A256GCM` | No |
 | JWS payload, custom header | `JwsCompact<H, P>`, `JwsFlattened<H, P>`, `JwsGeneral<H, P>` (typed views) | No semantic source; each view retains its raw wire object |
 | Received JWS | `JwsCompact.Raw`, `JwsFlattened.Raw`, `JwsGeneral.Raw`, `SignatureElement` | Keeps the received bytes in its own wire fields |
 | JWE header and encrypted value | `JweHeader`, `JweEncrypted` (compact serialization) | Keeps the received protected-header bytes in its own wire fields |
@@ -76,15 +76,14 @@ reconstruct an incoming signing input. Three layers divide the work:
 | Typed/domain | Decode payloads, custom headers, and signatures while retaining the wire object | `JwsTyped<J, H, P>`, `JwsCompact<H, P>`, `JwsFlattened<H, P>`, `JwsGeneral<H, P>` |
 | Effective header | Combine modelled header values and retain their protection status | `JwsHeaderWrapped<H>` with `H : JwsHeader` |
 
-!!! warning "Same bytes, different text"
-    We keep the decoded bytes, not the base64url text they arrived in. And, in Postel's spirit, we decode that text
-    leniently: the standard alphabet's `+` and `/` pass, and so do stray bits in the last
-    character. So two different strings can decode to the same header, payload and signature, and `toString()`
-    returns our canonical encoding, not the text you received.
+!!! warning "One message, many texts"
+    A compact JWS has a single valid text: its parts must be canonical, unpadded base64url, and anything else is
+    rejected. The JSON forms are not that strict. Members may come in any order, with any whitespace, and encoding a
+    decoded message writes our order, not the one you received.
 
-    The signature still covers exactly the bytes you see. But **do not key a replay cache or a deduplication store on
-    the received string.** Key it on the decoded bytes instead, for example a digest of the signing input and the
-    signature.
+    On top of that, anyone can turn a valid ECDSA signature into a second valid one, without the key. So **do not key a
+    replay cache or a deduplication store on the received string, or on the signature.** Key it on a digest of the
+    signing input instead.
 
 `JwsTyped<J, H, P>` holds on to the wire object as `raw` and decodes its payload, headers and signatures.
 Compact and flattened views expose `header` and `signature`, general views the ordered `headers` and `signatures`.
@@ -101,8 +100,9 @@ brings it back. EC keys on P-256, P-384 and P-521 and RSA keys are built in, ML-
 ([Keys as JWK and COSE_Key](extensibility.md#keys-as-jwk-and-cose_key)). OKP keys (Ed25519, Ed448 and the like,
 [RFC 8037](https://www.rfc-editor.org/rfc/rfc8037)) are such a key type: `JsonWebKey` reads and writes them as
 `JwkType.OKP`, with their `crv` as a `JwkCurve.UNKNOWN`, but _Signum_ has no EdDSA, so only a provider turns them
-into public keys ([Verify Ed448 JWTs with Bouncy Castle](examples.md#verify-ed448-jwts-with-bouncy-castle)). Keys on external curves have no JWK form:
-`crv` only knows the three built-in curves. Symmetric `oct` keys have [a conversion of their own](#symmetric-keys).
+into public keys ([Verify Ed448 JWTs with Bouncy Castle](examples.md#verify-ed448-jwts-with-bouncy-castle)). EC keys on
+any other curve need a provider, too, and their `crv` is a `JwkCurve.UNKNOWN` as well. Symmetric `oct` keys have
+[a conversion of their own](#symmetric-keys).
 
 A JWK's `curve` is the `crv` wire value, a `JwkCurve` (`P256`, `P384`, `P521`, or an `UNKNOWN` that keeps the name),
 not the curve itself. `toEcCurve()` gives you the `ECCurve`. **Compare `curve` with `JwkCurve.P256`, never with
@@ -131,14 +131,17 @@ stripped-down copy:
 
 We keep the JWK because its metadata is part of what the publisher said about the key. Forwarding a key should not
 quietly drop its `use`, its `key_ops` or its certificate chain on the way: a JWK that came in with an `x5c` goes out
-with one. A key that never was a JWK has nothing to remember, so it gets `kty` and its key members only.
+with one. `toPublicKey()` checks that chain: if its leaf certificate does not parse or holds another key, it throws
+an `UnsupportedCryptoException` ([RFC 7517 Section 4.7](https://www.rfc-editor.org/rfc/rfc7517#section-4.7)). A key
+that never was a JWK has nothing to remember, so it gets `kty` and its key members only.
 
 ### Thumbprints
 
 `jwkThumbprint` hashes the required members of a JWK and returns the result as an
 [RFC 9278](https://www.rfc-editor.org/rfc/rfc9278.html) URI. The `kid` and all other metadata stay out of it, and the
 members are hashed in their canonical form even if a sender padded them, so the same key always has the same
-thumbprint.
+thumbprint. The one exception: we know the coordinate length of P-256, P-384 and P-521 only, so on any other curve,
+padded EC coordinates go into the hash as they are.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwk-thumbprint"
@@ -171,8 +174,9 @@ Symmetric keys convert to `oct` JWKs, with the permitted key operations as trail
 
 1. The trailing arguments are written to `key_ops`. The key's JWE key-wrap algorithm (`A128KW` here) becomes the JWK's `alg`. The JWK carries the secret key, so the conversion requires the `SecretExposure` opt-in.
 
-Only AES key wrap and AES-GCM keys have a JWE key-wrap algorithm of their own. For any other key, pass the `alg` you
-want as the named `algorithm` argument; without it, `toJsonWebKey` throws an `UnsupportedCryptoException`.
+Only AES key wrap and AES-GCM keys have a JWE key-wrap algorithm of their own. For any other key, `toJsonWebKey` throws
+an `UnsupportedCryptoException`, unless you pass one of these algorithms as the named `algorithm` argument. If your key
+is meant for something else, construct the `JsonWebKey` yourself, with the `alg` your protocol asks for.
 
 ## Algorithm Mapping
 
@@ -314,6 +318,12 @@ wrapped headers. General signing validates every header before it signs anything
 Compact and flattened signing accept explicit payload and header serializers. General signing only needs a payload
 serializer, because wrapped headers bring their own.
 
+!!! note "`JwsSigner` signs JSON"
+    The payload is always serialized as JSON: a `String` gets its quotes, and a `ByteArray` becomes an array of numbers.
+    For a payload that is not JSON, build the signing input with `JwsRaw.getSignatureInput`, sign it with any
+    `Signer`, append a dot and the base64url-encoded signature, and parse the result with `JwsCompact.Raw(…)`. MACs such as `HS256` have an identifier, but neither `JwsSigner` nor the typed views
+    handle them.
+
 The result keeps the typed payload and headers you supplied, the signatures the signers produced, and the exact
 serialized bytes that were signed. Mutable objects you passed in are shared with the returned views, not copied.
 
@@ -386,7 +396,7 @@ decode. As with other typed classes, `joseCompliantSerializer` ignores unknown k
 
 ## JSON Web Key Sets
 
-`JsonWebKeySet` holds a list of `JsonWebKey`s in its `keys` member. Picking a key by `kid` is up to you. Serialize it
+`JsonWebKeySet` holds its `JsonWebKey`s in its `keys` member. Picking a key by `kid` is up to you. Serialize it
 with `joseCompliantSerializer`.
 
 ```kotlin
@@ -425,7 +435,7 @@ distinction. This is what an unknown value turns into:
 | JWS header `alg` | a `SerializationException` | — |
 | JWE header `alg` | `JweAlgorithm.UNKNOWN`, with its identifier | yes |
 | JWE header `enc` | `null` | **no** |
-| other header parameters | left out of the typed header | yes, in the received bytes |
+| other header parameters | left out of the typed header | yes: protected ones in the received bytes, unprotected ones as the received JSON object |
 | names in `crit` | accepted, once their placement checks out | yes |
 
 </div>
@@ -439,7 +449,7 @@ marked **no** are known limitations, and the warning and the two sections below 
 !!! warning "Current Limitation: Unknown Members Are Lost"
     A JWK with an unknown `kty` or `crv` keeps it: `type` is a `JwkType.UNKNOWN` and `curve` a `JwkCurve.UNKNOWN`,
     and both are written back. Such a key converts to no public key, though: `toPublicKey()` throws an
-    `UnsupportedCryptoException`. An unknown `enc` in a JWE header is lost: `enc` is `null`, as if it were absent.
+    `UnsupportedCryptoException`. An unknown `enc` in a JWE header is lost: `encryption` is `null`.
 
     Unknown members are lost, too. `joseCompliantSerializer` ignores unknown keys, so a JWK that came with members we
     do not model comes back without them. That complies with the RFC, but a key you decode and encode again is not
@@ -526,6 +536,8 @@ ML-DSA-65 signature in one general JWS, both keys in one JWKS.
 
 _Indispensable Josef_ models and parses JWEs: `JweHeader` (including `epk`, `apu` and `apv`), the `JweAlgorithm` and
 `JweEncryption` identifiers (including the `HPKE-*` algorithms), and the compact five-part `JweEncrypted`.
+A header without `alg` or `enc` does not decode. HPKE's integrated encryption (`HPKE-0` to `HPKE-7`) has no `enc`, so those headers are
+out of reach; headers of the `HPKE-*-KE` algorithms have one and decode.
 That is where it stops. There is **no JWE encryption flow**: nothing encrypts or decrypts a JWE for you, and ECDH-ES is
 not supported.
 

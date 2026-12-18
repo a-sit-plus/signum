@@ -12,8 +12,8 @@ import kotlinx.serialization.encoding.Encoder
 
 /**
  * A JSON Web Key curve, the `crv` parameter of an EC key
- * ([RFC 7518 Section 6.2.1.1](https://www.rfc-editor.org/rfc/rfc7518#section-6.2.1.1)). The known curves are compared
- * by identity. A `crv` that is not one of them decodes to an [UNKNOWN] curve that keeps its [text].
+ * ([RFC 7518 Section 6.2.1.1](https://www.rfc-editor.org/rfc/rfc7518#section-6.2.1.1)). Curves with the same [text] are
+ * equal. A `crv` that is none of the known ones decodes to an [UNKNOWN] curve that keeps its [text].
  *
  * This is the wire value, not the curve itself: [toEcCurve] maps it to the [ECCurve] it names. The curves of OKP keys
  * ([RFC 8037 Section 2](https://www.rfc-editor.org/rfc/rfc8037#section-2), such as `Ed25519` and `Ed448`) are no
@@ -32,24 +32,24 @@ open class JwkCurve private constructor(
      * @throws UnsupportedCryptoException for an [UNKNOWN] curve
      */
     @Throws(UnsupportedCryptoException::class)
-    open fun toEcCurve(): ECCurve = when (this) {
+    fun toEcCurve(): ECCurve = when (this) {
         P256 -> ECCurve.SECP_256_R_1
         P384 -> ECCurve.SECP_384_R_1
         P521 -> ECCurve.SECP_521_R_1
         else -> throw UnsupportedCryptoException("Unsupported JWK curve $text")
     }
 
+    final override fun equals(other: Any?) = (other is JwkCurve) && (text == other.text)
+    final override fun hashCode() = text.hashCode()
     override fun toString() = name
 
     /**
-     * A curve that is none of the known ones, with the `crv` [text] it was received with. Equal to another [UNKNOWN]
-     * with the same [text], and to nothing else. [toEcCurve] throws.
+     * A curve that is none of the known ones, with the `crv` [text] it was received with. [toEcCurve] throws.
+     *
+     * Match it with `==` or by its [text], not with `is UNKNOWN`: a later release may add a constant for the curve,
+     * which equals the [UNKNOWN] with the same [text].
      */
     class UNKNOWN(text: String) : JwkCurve("UNKNOWN", text) {
-        @Throws(UnsupportedCryptoException::class)
-        override fun toEcCurve(): ECCurve = throw UnsupportedCryptoException("Unsupported JWK curve $text")
-        override fun equals(other: Any?) = (other is UNKNOWN) && (text == other.text)
-        override fun hashCode() = text.hashCode()
         override fun toString() = "Unknown JWK curve (crv=$text)"
     }
 
