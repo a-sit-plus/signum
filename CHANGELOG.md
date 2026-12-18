@@ -1,5 +1,7 @@
 # Changelog
 
+## NEXT
+
 ## 4.0.0-alpha
 
 **This is a major refactor, opening up Signum for third-party extensions
