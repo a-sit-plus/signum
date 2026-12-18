@@ -90,7 +90,7 @@ signature needs an `LAContext` carrying your prompt text. With Signum, it is one
 | `AES.GCM.seal`, `AES.GCM.open` | `SymmetricEncryptionAlgorithm.AES_….GCM`, `encrypt`, `decrypt` | [Symmetric encryption](supreme.md#symmetric-encryption). |
 | `ChaChaPoly.seal`, `ChaChaPoly.open` | `SymmetricEncryptionAlgorithm.ChaCha20Poly1305` | The same API as AES-GCM. |
 | `AES.GCM.SealedBox`, `ChaChaPoly.SealedBox` | `SealedBox` | One type for every algorithm; it knows its algorithm. [Sealed boxes](supreme.md#sealed-boxes-and-decryption). |
-| `CCCrypt` with AES-CBC (CommonCrypto) | `SymmetricEncryptionAlgorithm.AES_….CBC` | Unauthenticated and with HMAC. [Algorithms](supreme.md#algorithms). |
+| `CCCrypt` with AES-CBC (CommonCrypto) | `SymmetricEncryptionAlgorithm.AES_….CBC` | With HMAC, or unauthenticated behind the `HazardousMaterials` opt-in. [Algorithms](supreme.md#algorithms). |
 | `AES.KeyWrap` | `SymmetricEncryptionAlgorithm.AES_….WRAP.RFC3394` | RFC 3394. |
 | `SecKeyCreateEncryptedData` with RSA-OAEP | `AsymmetricEncryptionAlgorithm.RSA.OAEP.SHA…` | [Asymmetric encryption](supreme.md#asymmetric-encryption). |
 | `P256.KeyAgreement.PrivateKey.sharedSecretFromKeyAgreement` | Key agreement | Software, Keychain and Secure Enclave keys alike, given the `keyAgreement` purpose. [Key agreement](supreme.md#key-agreement). |

@@ -139,7 +139,8 @@ with cryptographic data. Every other _Signum_ module builds on it.
 ### Package Organization
 
 #### Fundamental Cryptographic Data Structures
-The data classes live in `at.asitplus.signum.indispensable`. The essentials:
+The data classes live in `at.asitplus.signum.indispensable` and its subpackages (`sign`, `digest`, `mac`, `kdf`,
+`agree`, `symmetric`, `asymmetric`). The essentials:
 
 * `PublicKey` is a public key. _Indispensable_ brings RSA (`RsaPublicKey`) and EC (`EcdsaPublicKey`) keys.
 * `PrivateKey` is a private key, again RSA (`RsaPrivateKey`) or EC (`EcdsaPrivateKey`). RSA keys always include the public key. EC keys may come with or without a public key and curve.
@@ -152,7 +153,7 @@ The data classes live in `at.asitplus.signum.indispensable`. The essentials:
 * `PrimeFieldWeierstrassCurve.Point` is a point on a Weierstrass curve over a prime field, in homogeneous coordinates. _Signum_'s ECDSA keys and EC arithmetic use it.
 * `Signature` is a signature, together with what it takes to interpret its bytes
 * `SignatureAlgorithm` identifies a signature algorithm
-    * `X509SignatureAlgorithm` enumerates the X.509 signature algorithms and maps to and from `SignatureAlgorithm`
+    * Its `asn1` representation and `SignatureAlgorithm.fromAsn1` convert to and from X.509 algorithm identifiers
 * `Attestation` carries attestation statements
     * `AndroidKeystoreAttestation` holds the certificate chain, leaf first: from the attested key up to Google's root certificate
     * `IosHomebrewAttestation` holds the key attestation _Supreme_ builds on top of App Attest, since iOS has none of its own (see [Attestation](supreme.md#attestation))
@@ -162,7 +163,7 @@ The data classes live in `at.asitplus.signum.indispensable`. The essentials:
     * `HMAC` defines HMAC for every supported `Digest`. The computation itself comes from an operation provider such as [_Supreme_](supreme.md).
 * `KDF` is the interface for key derivation functions
     * `HKDF`, `PBKDF2` and `SCrypt` hold the configuration of their key derivation functions. Again, an operation provider such as [_Supreme_](supreme.md) does the deriving.
-* `SymmetricEncryptionAlgorithm` describes symmetric encryption algorithms: AES-CBC, a flexible AES-CBC-HMAC, AES-GCM and ChaCha20-Poly1305. [_Supreme_](supreme.md) does the encrypting and decrypting.
+* `SymmetricEncryptionAlgorithm` describes symmetric encryption algorithms: AES-CBC, a flexible AES-CBC-HMAC, AES-GCM, ChaCha20-Poly1305 and AES key wrap (RFC 3394). [_Supreme_](supreme.md) does the encrypting and decrypting.
     * `BlockCipher` denotes a block cipher, `StreamCipher` a stream cipher
     * `AuthCapability` and `NonceTrait` describe whether an algorithm is authenticated and whether it needs a nonce
     * `EncryptThenMAC` describes an authenticated encryption algorithm based on a non-authenticated one and a dedicated `MessageAuthenticationCode`
@@ -301,6 +302,9 @@ What you can expect, by operation:
   handle both. Input that is well-formed but names something no installed provider supports, such as an unknown curve,
   depends on what you decode. A specific type (`EcdsaPublicKey.fromAsn1`) throws `UnsupportedCryptoException`. A
   general type (`PublicKey.fromAsn1`) returns its `Unknown` variant, which keeps the encoded bytes.
+  `PrivateKey.fromAsn1` is the exception: so that no key material leaks into an error message, it replaces every
+  failure with one of its own, an `IllegalArgumentException` for anything but the two above, an unknown curve
+  included. Its PEM decoding also throws one for several PEM blocks or an unexpected label.
 * **Decoding JOSE and COSE** throws a `SerializationException`, or `UnsupportedCryptoException` for an algorithm or
   key type that no provider supports.
 * **Nested values** that a provider recognises but cannot decode do not fail the enclosing structure. A certificate

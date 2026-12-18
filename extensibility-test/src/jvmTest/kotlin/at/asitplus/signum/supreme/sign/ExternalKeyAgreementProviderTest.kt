@@ -1,5 +1,6 @@
 package at.asitplus.signum.supreme.sign
 
+import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.ServiceLoader
 import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.EphemeralSignerConfiguration
@@ -64,7 +65,7 @@ val ExternalKeyAgreementProviderTest by matrixSuite {
     ServiceLoader.register<InMemoryKeysProvider>(AgreementKeysProvider)
 
     "ephemeral ECDH skips providers whose keys cannot perform key agreement" {
-        val real = Signer.Ephemeral { ec { } }
+        val real = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
         val peer = (real as ECDSASigner).publicKey
         withContext(AgreementArm(ephemeral = SigningOnlyEcdh(real))) {
             val value = KeyAgreementPrivateValue.ECDH.Ephemeral().shouldBeInstanceOf<UsableECDHPrivateValue>()

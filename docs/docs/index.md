@@ -9,7 +9,10 @@ hide:
 
 <div class="sg-hero" markdown>
 
-![Signum](assets/signum-light-large.png){ .sg-hero__logo }
+<div class="sg-hero__logo">
+<img src="assets/signum-light-large.png" alt="Signum">
+<div class="sg-slot" aria-hidden="true"><div class="sg-slot__reel"><span>ML-DSA</span><span>ECDSA</span><span>RSA</span><span>AES</span><span>ChaCha20</span><span>HPKE</span><span>yours</span><span>ML-DSA</span></div></div>
+</div>
 
 <p class="sg-hero__tagline">Kotlin Multiplatform Cryptography –<br>Crypto-Agile and Cryptocalypse-Ready</p>
 

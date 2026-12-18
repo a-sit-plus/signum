@@ -2,6 +2,7 @@
 
 package at.asitplus.signum
 
+import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.dsl.rsa
 import at.asitplus.signum.indispensable.*
@@ -82,7 +83,7 @@ val ApiParityTest by matrixSuite {
         SelectionCase("multiple unlabeled candidates", listOf(null, null), "a", null),
     )) test { case ->
         val signers = case.ids.map { id ->
-            ObservedSigner(Signer.Ephemeral { ec {} }).also {
+            ObservedSigner(Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }).also {
                 it.publicKey.jwkId = id
                 it.publicKey.coseKid = id?.encodeToByteArray()
             }
@@ -114,7 +115,7 @@ val ApiParityTest by matrixSuite {
 
     "same-algorithm multi-signatures select keys by ID and validate all requests first" {
         val signers = listOf("a", "b").map { id ->
-            ObservedSigner(Signer.Ephemeral { ec {} }).also {
+            ObservedSigner(Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }).also {
                 it.publicKey.jwkId = id
                 it.publicKey.coseKid = id.encodeToByteArray()
             }
@@ -151,7 +152,7 @@ val ApiParityTest by matrixSuite {
     }
 
     "shared public conversion contracts return keys directly and preserve IDs and encodings" {
-        val keys = listOf(Signer.Ephemeral { ec {} }, Signer.Ephemeral { rsa { bits = 2048; digest = Digest.SHA256 } })
+        val keys = listOf(Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }, Signer.Ephemeral { rsa { bits = 2048; digest = Digest.SHA256 } })
         for (signer in keys) {
             val publicKey = signer.publicKey
             publicKey.jwkId = "jose"
@@ -236,10 +237,10 @@ val ApiParityTest by matrixSuite {
 
     "decoded JWS and COSE signatures" - {
         suspend fun jws() = JwsCompact<JoseHeader, String>(
-            JwsSigner(listOf(Signer.Ephemeral { ec {} })).signCompact(JoseHeader(JwsAlgorithm.Signature.ES256), "payload").toString()
+            JwsSigner(listOf(Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } })).signCompact(JoseHeader(JwsAlgorithm.Signature.ES256), "payload").toString()
         )
         suspend fun cose() = CoseSign1<CoseAppHeader, ByteArray>(
-            CoseSigner(Signer.Ephemeral { ec {} }).sign1(CoseAppHeader(CoseAlgorithm.Signature.ES256), byteArrayOf(1)).encodeToByteArray()
+            CoseSigner(Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }).sign1(CoseAppHeader(CoseAlgorithm.Signature.ES256), byteArrayOf(1)).encodeToByteArray()
         )
 
         "retain their format-specific signature value as source" {
@@ -270,7 +271,7 @@ val ApiParityTest by matrixSuite {
     }
 
     "both selectors reject an incompatible public key before signing" {
-        val ec = Signer.Ephemeral { ec {} }
+        val ec = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
         val incompatible = ObservedSigner(object : Signer by ec {
             override val signatureAlgorithm = RsaAlgorithm.withSHA256andPSSPadding
         })

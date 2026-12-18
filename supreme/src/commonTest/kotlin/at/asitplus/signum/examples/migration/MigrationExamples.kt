@@ -2,6 +2,7 @@
 
 package at.asitplus.signum.examples.migration
 
+import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.catchingUnwrapped
 import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.ec
@@ -53,7 +54,7 @@ val MigrationExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Se
         // --8<-- [start:migration-startup]
         Signum.installSupreme()
         // --8<-- [end:migration-startup]
-        val signer = Signer.Ephemeral { ec { } }
+        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
         val data = "Sign me!".encodeToByteArray()
         signer.makeVerifier().verify(data, signer.sign(data).signature) shouldBe SignatureVerifier.Success
     }
@@ -64,7 +65,7 @@ val MigrationExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Se
     /* (1)! */ val signer = Signer.Ephemeral { ec { } } as ExportableECDSASigner
     /* (2)! */ val publicKey: EcdsaPublicKey = signer.publicKey
     /* (3)! */ val privateKey: EcdsaPrivateKey.WithPublicKey = signer.exportPrivateKey()
-    /* (4)! */ val algorithm: EcdsaAlgorithm = EcdsaAlgorithm.withSHA256
+    /* (4)! */ val algorithm: EcdsaAlgorithm = EcdsaAlgorithm.withSHA384
     /* (5)! */ val signature = signer.sign(data).signature as EcdsaSignature
     /* (6)! */ val verifier: SignatureVerifier = algorithm.verifierFor(publicKey)
         // --8<-- [end:migration-renames]
@@ -94,7 +95,7 @@ val MigrationExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Se
     }
 
     "A signature from a sign result verifies and fails over a tampered message" {
-        val signer = Signer.Ephemeral { ec { } }
+        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
         val data = "Sign me!".encodeToByteArray()
         // --8<-- [start:migration-sign-verify]
     /* (1)! */ val signature = when (val result = signer.sign(data)) {
@@ -135,7 +136,7 @@ val MigrationExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Se
 
     "Well-known digests list four entries and match exhaustively, and an ECDSA algorithm takes the key's curve" {
         val digest: WellKnownDigest = Digest.SHA256
-        val publicKey = Signer.Ephemeral { ec { } }.publicKey as EcdsaPublicKey
+        val publicKey = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }.publicKey as EcdsaPublicKey
         // --8<-- [start:migration-algorithms]
     /* (1)! */ val digests = WellKnownDigest.entries
     /* (2)! */ val label = when (digest) {

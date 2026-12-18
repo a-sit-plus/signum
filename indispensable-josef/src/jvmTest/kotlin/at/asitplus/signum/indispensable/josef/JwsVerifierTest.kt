@@ -1,5 +1,6 @@
 package at.asitplus.signum.indispensable.josef
 
+import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.dsl.rsa
 import at.asitplus.signum.indispensable.digest.Digest
@@ -36,7 +37,7 @@ val JwsVerifierTest by matrixSuite {
     Signum.installSupreme()
 
     "flattened verification preserves signed bytes and ignores unprotected header changes" {
-        val signer = Signer.Ephemeral { ec {} }
+        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
         val header = SigningHeader(algorithm = JwsAlgorithm.Signature.ES256, keyId = "original-key")
         val wire = JwsSigner(listOf(signer)).signFlattened(header, verificationPayload, setOf("kid")).raw
         val verifier = signer.makeVerifier()
@@ -66,8 +67,8 @@ val JwsVerifierTest by matrixSuite {
     }
 
     "flattened verification rejects a changed signature and a different key" {
-        val signer = Signer.Ephemeral { ec {} }
-        val otherSigner = Signer.Ephemeral { ec {} }
+        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
+        val otherSigner = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
         val wire = JwsSigner(listOf(signer)).signFlattened(
             SigningHeader(algorithm = JwsAlgorithm.Signature.ES256), verificationPayload,
         ).raw
@@ -87,7 +88,7 @@ val JwsVerifierTest by matrixSuite {
 
     "general verification uses each signature's algorithm and optional protected header" {
         val signers = listOf(
-            Signer.Ephemeral { ec {} },
+            Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } },
             Signer.Ephemeral {
                 rsa {
                     bits = 2048
@@ -118,7 +119,7 @@ val JwsVerifierTest by matrixSuite {
     }
 
     "general verification preserves duplicate headers and rejects signatures assigned to different keys" {
-        val signers = List(2) { Signer.Ephemeral { ec {} } }
+        val signers = List(2) { Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } } }
         val header = SigningHeader(algorithm = JwsAlgorithm.Signature.ES256, keyId = "shared-header")
         val wire = signers.map { signer ->
             JwsSigner(listOf(signer)).signFlattened(header, verificationPayload, setOf("kid")).raw
@@ -137,7 +138,7 @@ val JwsVerifierTest by matrixSuite {
     }
 
     "general verification detects shared payload tampering and isolates per-signature changes" {
-        val signer = Signer.Ephemeral { ec {} }
+        val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
         val verifier = signer.makeVerifier()
         val headers = List(2) { index ->
             JwsHeaderWrapped(

@@ -29,7 +29,7 @@ import org.kotlincrypto.random.CryptoRand
 /* (5)! */ private const val NONCE_BYTES = 12 // SP 800-38D, 5.2.1.1: 96 bits are recommended
 /* (6)! */ private const val TAG_BYTES = 16 // SP 800-38D, 5.2.1.2: 128 bits
 /* (7)! */ private const val MIN_ITERATIONS = 1_000 // SP 800-132, 5.2: the (outdated) minimum
-/* (8)! */ private const val MAX_ITERATIONS = 10_000_000 // SP 800-132, 5.2: upper end, bounds the work an attacker can force
+/* (8)! */ private const val MAX_ITERATIONS = 10_000_000 // SP 800-132, 5.2 names it for critical keys; as a limit, it bounds the work an attacker can force
 /* (9)! */ private const val ITERATIONS = 1_000
 // --8<-- [end:supreme-e9-container]
 

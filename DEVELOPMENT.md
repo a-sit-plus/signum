@@ -401,7 +401,7 @@ The rules:
 * **Table layout:** a table whose first column carries the content and whose other columns are short goes inside
   `<div class="sg-table-fill" markdown>`, which stretches it to the content width and gives the first column the
   extra space. `<div class="sg-nowrap-code" markdown>` keeps code in table cells from breaking mid-word.
-* **Links:** relative Markdown links between pages (`features.md#supported-algorithms`), and
+* **Links:** relative Markdown links between pages (`features.md#built-in-algorithms`), and
   `dokka/<module>/index.html`-relative links into the API docs. Both must resolve under `--strict`.
 * **Present tense** for current behaviour; past tense only for legacy behaviour in the migration guide.
 * Theme: the site is dark only (`asp-dark` in `docs/mkdocs.yml`); there is no light scheme. Styles are in

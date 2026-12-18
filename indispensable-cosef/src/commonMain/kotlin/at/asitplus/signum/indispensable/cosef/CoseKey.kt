@@ -141,6 +141,7 @@ data class CoseKey(
      * compressed point is decompressed, as RFC 9679 Section 4.2 requires.
      *
      * @throws IllegalArgumentException if a required parameter is missing, or the key type defines none
+     * @throws at.asitplus.signum.UnsupportedCryptoException for a compressed EC2 point on a curve that is not built in
      */
     @Throws(Throwable::class)
     fun toMinimalCoseKey(): CoseKey = when (type) {

@@ -22,9 +22,6 @@ class UriName(
     val allowWildcard: Boolean = false,
 ) : AbstractGeneralName() {
 
-    @Deprecated("This is the whole URI, not its host", ReplaceWith("value"))
-    val host: String get() = value
-
     val hostDNS: DNSName?
     val hostIP: IPAddressName?
 

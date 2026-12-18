@@ -117,7 +117,7 @@ of RFC 2253 and RFC 1779, such as quoted values and the `OID.` prefix. In betwee
 1. Parses an RFC 4514 string into a `Name` of typed attributes.
 2. `toString()` writes the name as an RFC 4514 string. Parsing it again gives back every value. Equal names can
    have different strings (`CN=Alice` and `CN=alice`), so compare names, not strings.
-3. `Name.commonNames` collects the values of all `CommonName` attributes.
+3. `Name.commonNames` lists all `CommonName` attributes, and `text` is the value of one.
 4. The last RDN of the string holds the country, a typed `Country` attribute.
 
 Two names are equal if they match as RFC 5280 Section 7.1 prescribes: the same RDNs in the same order, the attributes
@@ -145,7 +145,7 @@ of attributes cannot express that.
 ```kotlin
 --8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-generalnames"
 ```
-1. One typed general name for every supported kind.
+1. One typed general name of each common kind.
 2. `IPAddressName.fromString` accepts IPv4 and IPv6 addresses, and CIDR ranges for name constraints. An alternative
    name holds a plain address only (RFC 5280 Section 4.2.1.6), so a range there is rejected.
 3. A `DirectoryName` wraps a full distinguished name.

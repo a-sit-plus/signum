@@ -65,7 +65,7 @@ custom provider can extend, what it cannot, and which interfaces to implement.
 | Keys (formats, derivation, in-memory signers) | **Yes**                                                                                                                                                                                                                                                                                                                                                    | `Asn1PublicKeyFormatProvider`, `Asn1PrivateKeyFormatProvider`, `EcdsaPublicKeyDerivationProvider`, `InMemoryKeysProvider`, `MlDsaPublicKeyDerivationProvider` (_Indispensable ML-DSA_)                                |
 | Elliptic curves                               | **Yes**: a curve is a type of your own                                                                                                                                                                                                                                                                                                                     | None: key representation providers carry keys on your curve                                                                                                                                                           |
 | Platform key stores                           | **Yes**                                                                                                                                                                                                                                                                                                                                                    | `AndroidKeyStoreOperationsProvider`, `IosKeychainOperationsProvider`, `JavaKeyStoreOperationsProvider`                                                                                                                |
-| Key stores of your own                        | **No**: a third-party store cannot implement the common `SigningProvider` interface yet. A remote HSM works through operation providers (see [Key Stores](#key-stores))                                                                                                                                                                                    | n/a                                                                                                                                                                                                                   |
+| A `SigningProvider` of your own               | **No**: its configuration types cannot be defined outside _Supreme_ yet. A remote HSM works through operation providers (see [Key Stores](#key-stores))                                                                                                                                                                                                    | n/a                                                                                                                                                                                                                   |
 | Platform mappings                             | **Yes**                                                                                                                                                                                                                                                                                                                                                    | `JcaMappingProvider` (JVM and Android), `IosMappingProvider` (iOS)                                                                                                                                                    |
 | PKIX types                                    | **Yes**                                                                                                                                                                                                                                                                                                                                                    | `CertificateExtensionProvider`, `AttributeTypeAndValueProvider`, `AttributeTypeAndValueAsn1Provider`, `GeneralNameFormatProvider`, `OtherNameAsn1Provider`, `PolicyQualifierAsn1Provider`, `CsrAttributeAsn1Provider` |
 | Certificate validation                        | **Interfaces only**: you implement them yourself, there is no built-in implementation in this release                                                                                                                                                                                                                                                      | `CertificateValidator`, `CertificateChainValidator`, `ChainConstructor`, `TrustStore`                                                                                                                                 |
@@ -90,10 +90,10 @@ custom provider can extend, what it cannot, and which interfaces to implement.
 - **Key agreement** is extensible for ECDH only. Any other `KeyAgreementPrivateValue` makes `keyAgreement` throw `UnsupportedCryptoException`.
 - **Key encapsulation** has no API of its own. A KEM of yours, ML-KEM for example, plugs into `HPKE` as an `HPKE.KEM`, and nowhere else. _Signum_ does not ship ML-KEM.
 - **HPKE** asks no providers. A KEM, KDF or AEAD of your own is an object that you pass to `HPKE`. The built-in X25519 and X448 KEMs throw `UnsupportedCryptoException`.
-- **Key stores of your own** cannot implement the common `SigningProvider` interface yet, because the types that configure its keys and signers cannot be created outside _Supreme_. What you can do is take part in the existing stores, and run operations elsewhere. See [Key Stores](#key-stores). A later release will open this up.
-- **Attestation** knows the formats of Android, iOS and the JVM only, and `Attestation` is sealed. We are surveying industry standards and best practices, to adopt and adapt them for _Signum_. Until then, give every `when` over an `Attestation` an `else` branch, even if the compiler calls it redundant: your code then still compiles once there are more formats.
+- **A `SigningProvider` of your own**, next to `JKSProvider`, `AndroidKeyStoreProvider` and `IosKeychainProvider`, is not possible yet: it needs configuration types for its keys and signers, and their base classes have internal constructors. What you can do is take part in the existing ones, and run operations elsewhere. See [Key Stores](#key-stores). A later release will open this up.
+- **Attestation** knows the formats of Android, iOS and the JVM only, and `Attestation` is sealed on purpose: you cannot add a format. We are surveying industry standards and best practices, to adopt and adapt them for _Signum_. When we add a format, an exhaustive `when` over an `Attestation` stops compiling, and it should: you have to decide what a new kind of evidence is worth to you.
 - **did:key** has no representation provider of its own. `Asn1PublicKeyFormatProvider` decodes it, because some key types, RSA among them, carry ASN.1 inside a did:key. It should be a representation in its own right, and we still have to sort out what that looks like.
-- **Custom digests** work in ECDSA signatures with in-memory keys and Java key stores. A Java key store keeps a self-signed certificate with every key, so it also needs the ASN.1 providers of your digest and of its signature algorithm. RSA is different: its padding depends on the digest, and the platform does the padding. With in-memory RSA keys, the JVM and Android support any digest for which your `JcaMappingProvider` returns a JCA signature, and iOS supports the built-in digests only. The Android Keystore and the iOS Keychain know the built-in digests only, for EC keys, too.
+- **Custom digests** work in ECDSA signatures with in-memory keys and Java key stores. A Java key store keeps a self-signed certificate with every key, so it also needs the ASN.1 providers of your digest and of its signature algorithm. RSA is different: its padding depends on the digest, and the platform does the padding. With in-memory RSA keys, the JVM and Android support any digest for which your `JcaMappingProvider` returns a JCA signature, and iOS supports any digest for which your `IosMappingProvider` returns a `SecKeyAlgorithm`. The Android Keystore and the iOS Keychain know the built-in digests only, for EC keys, too.
 - **RSA signatures** use PKCS#1 v1.5 or PSS with MGF1. Any other padding or mask generation function takes a `SignatureAlgorithm` of your own, with its own providers.
 - **KDFs** have an operation provider only. They have no ASN.1 representation, the built-in ones included, so nothing looks up a KDF by its OID.
 - **Platform mappings** cover keys, signature algorithms and signatures, and on the JVM and Android also digests and curve names. The mappings of MAC and encryption algorithms are fixed.
@@ -101,7 +101,7 @@ custom provider can extend, what it cannot, and which interfaces to implement.
 - **JOSE and COSE** take part in provider-based extension for signature algorithms and public keys. A custom signature scheme works in a JWS or a COSE structure once it brings a `JwsSignatureAlgorithmProvider` or a `CoseSignatureAlgorithmProvider`, and its public keys become JWKs and COSE_Keys once it brings a `JwkPublicKeyFormatProvider` or a `CosePublicKeyFormatProvider`; see [JOSE and COSE](#jose-and-cose). MAC, JWE, content encryption, hash and HPKE algorithms, JWE encryption identifiers and the JWK and COSE_Key types (`JwkType`, `CoseKeyType`, `CoseKeyParams`) are fixed sets, so keys of new schemes use the generic AKP key type of RFC 9964. The built-in providers convert EC keys on P-256, P-384 and P-521 only; keys on your own curves need a provider of yours. Private keys have no JWK or COSE_Key representation at all. The message types are fixed as well: compact, flattened and general JWS, compact JWE without encryption or decryption, and `COSE_Sign1`, `COSE_Sign` and `COSE_Mac0`. There is no `COSE_Encrypt`, `COSE_Encrypt0` or `COSE_Mac`.
 - **Custom curves** are types of your own: there is no curve registry and no lookup by OID or name. Your own verifier and key representation providers can use them. _Signum_'s built-in EC arithmetic and _Supreme_'s built-in operations support P-256, P-384 and P-521 only, so _Supreme_ cannot generate a key on a custom curve. An `InMemoryKeysProvider` or `JavaKeyStoreOperationsProvider` of yours can. A custom curve has no default digest, so callers have to name one.
 - **Unknown key types and parameters** are partly lost on decoding. A JWK or COSE_Key with an unknown `kty` or `crv` keeps it as an `UNKNOWN` value, but the parameters of an unknown key type are dropped, and so are members or labels nobody models, so a key you decode and encode again is not the key you received. See [JOSE](indispensable-josef.md#unknown-members) and [COSE](indispensable-cosef.md#unknown-members).
-- **Certificate validation** has interfaces only. `CertificateValidator`, `CertificateChainValidator`, `ChainConstructor` and `TrustStore` are there for you to implement, but there is no built-in implementation in this release. They are marked `@ExperimentalPkiApi`, so they may change in any release. `TrustAnchor` is sealed: an anchor is a certificate, or a public key with a name.
+- **Certificate validation** has interfaces only. `CertificateValidator`, `CertificateChainValidator`, `ChainConstructor` and `TrustStore` are there for you to implement, and there is no built-in validator or chain constructor in this release. `TrustStore(anchors)` wraps a fixed set of anchors. They are marked `@ExperimentalPkiApi`, so they may change in any release. `TrustAnchor` is sealed: an anchor is a certificate, or a public key with a name.
 - **iOS signers:** the constructor of `IosSigner` and `IosKeychainOperationsProvider.generateOpaqueKey` require `@OptIn(SignumInternals::class)`, so providers that bring their own iOS signer class need that opt-in. Android's `supportsStrongBox` is `@SignumInternals` as well.
 - **Registration is permanent.** You cannot remove a registered provider or change the order afterwards. You can only register another one, which is then tried first.
 
@@ -185,7 +185,7 @@ Keeping secrets out of them is **your responsibility as a provider implementer**
 input or anything parsed from it into an exception or a `toString()`. If a library you call might do so, catch its
 failure and throw your own exception with a public description instead, such as “Cannot decode private key”.
 
-Opaque values retain both their source and the lookup diagnostic. Their `toString()` renders only type information. The registry uses the request type name when building the lookup message.
+Opaque values retain their source, and build the lookup diagnostic when you first ask for it. Their `toString()` renders only type information. The registry uses the request type name when building the lookup message.
 
 ### Atomicity
 
@@ -206,7 +206,8 @@ identifier (`toJwsAlgorithm()`, `toCoseAlgorithm()`), or compare against the con
 
 Closed sets keep their `entries`: `WellKnownDigest.entries`, `RSAPadding.entries` and _Indispensable ML-DSA_'s
 `MlDsaParameterSet.entries` list built-in values that no provider can extend. JOSE and COSE identifier types are
-classes with constants and an `UNKNOWN` subclass, never enums, so a `when` over them always needs an `else` branch.
+classes or interfaces with constants, never enums, so a `when` over them always needs an `else` branch. Most of them
+have an `UNKNOWN` subclass; `JwsAlgorithm` and `JweEncryption` do not.
 
 A later release may add a constant for a value that decodes to `UNKNOWN` today. JWK and COSE_Key types, curves and key
 operations are equal if their wire values are, so a comparison such as `curve == JwkCurve.UNKNOWN("Ed448")` still holds
@@ -682,7 +683,8 @@ Decoding an identifier yields the value of the newest provider whose `decodeFrom
 following [Registration and Ordering](#registration-and-ordering). Identifiers of the families that are not
 provider-based (MAC, JWE, symmetric, hash and HPKE algorithms) are decoded before any signature provider is asked, so a
 signature provider cannot hijack them. An identifier that no provider decodes fails to decode in a JWS or COSE header with a
-`SerializationException`; as the `alg` of a `JsonWebKey`, it decodes to `JsonWebAlgorithm.UNKNOWN`.
+`SerializationException`; as the `alg` of a `JsonWebKey`, it decodes to `JsonWebAlgorithm.UNKNOWN`, and as the `alg`
+of a `CoseKey`, to `CoseAlgorithm.UNKNOWN`.
 
 The way back, `toJwsAlgorithm()` and `toCoseAlgorithm()`, follows [Registration and Ordering](#registration-and-ordering)
 as well: the newest provider whose `encodeToJws` or `encodeToCose` claims the `SignatureAlgorithm` decides the
@@ -821,10 +823,10 @@ identifiers. The built-in X25519 and X448 KEMs throw `UnsupportedCryptoException
 
 ECDH is the exception. _Signum_ selects an `InMemoryKeysProvider` whose signer implements `UsableECDHPrivateValue` in two places:
 
-- for **ephemeral** ECDH (`KeyAgreementPrivateValue.ECDH.Ephemeral`), configured through the provider's own `ec { }` option (see [DSL Extensibility](#dsl-extensibility)), and
-- for **agreement with an `EcdsaPrivateKey`**: _Signum_ asks the registered `InMemoryKeysProvider`s through `createSignerForKey` and uses the first signer that implements `UsableECDHPrivateValue`.
+- for **ephemeral** ECDH (`KeyAgreementPrivateValue.ECDH.Ephemeral`), configured through _Supreme_'s `ec { }` option, which your provider has to read (see [DSL Extensibility](#dsl-extensibility)), and
+- for **agreement with an `EcdsaPrivateKey`**: _Signum_ asks the registered `InMemoryKeysProvider`s through `createSignerForKey` for an `EcdsaAlgorithm.withSHA256` signer and uses the first one that implements `UsableECDHPrivateValue`. A provider that declines that algorithm for a key is never used for ECDH with it.
 
-That is how a provider backed by cryptography-kotlin runs _Signum_'s ECDH entry points on an entirely different crypto library.
+So a provider backed by another crypto library can run _Signum_'s ECDH entry points, as long as its signers implement `UsableECDHPrivateValue`. Ephemeral ECDH lives in _Supreme_; without it, only agreement with an `EcdsaPrivateKey` is there.
 
 ## Key Stores
 
@@ -1088,10 +1090,11 @@ and `AttributeTypeAndValueAsn1Provider` for the ASN.1 form:
 1. The attribute name `BADGE` constructs your type.
 2. It survives the DER round trip.
 
-`AttributeTypeAndValue.oidForName` normalizes input names to upper case, and `nameForOid` resolves a canonical name
-for RFC 4514 output. `decoderFor` returns a constructor for a supported OID, or `null`. The constructor runs inside
-provider dispatch, so a deliberate decline lets lower-priority providers try the same input. The ASN.1 text adapter
-uses the same service, so each provider can decline an OID before its payload is read.
+`Name.fromString` hands each `type=value` pair to `decodeATV`. The type arrives as a `StringAlias` in upper case, or
+as an `OID` if it is written in dotted form. The value arrives as a `StringValue`, or as a `ByteArrayValue` holding
+the BER encoding if it is written as `#` and hex. Return `null` for pairs that are not yours, and the next provider
+gets the same input. `encodeATV` goes the other way for RFC 4514 output and should prefer a `StringAlias` over an
+`OID`. `wellKnownAttributeOidForAlias` looks up the core alias table.
 
 The core provider supplies standard names, aliases and generic text attributes; text construction does not initialize
 `Signum.Der`. Provider-only registration also works after earlier name lookups or DER use. Unknown dotted OIDs with
@@ -1130,7 +1133,7 @@ you to define algorithm-specific options:
   In your provider (for example in `InMemoryKeysProvider::makeEphemeralSigner`), read `.v` on the accessor to find out whether your algorithm was selected; it is `null` if not.
 - To **apply defaults when nothing was configured**, use `defaultOption(...)` instead of `option(...)`. It applies your defaults if no option was chosen at all, and yields `null` if a *different* provider's option was chosen, so that your provider declines.
   Read it with `DSL.options(config.yourBlock)`.
-  This is how a general-purpose provider can claim the unconfigured `Signer.Ephemeral()`. Register such a provider deliberately: it captures every unconfigured call.
+  This is how a general-purpose provider can claim the unconfigured `Signer.Ephemeral()`. _Supreme_'s `ec` is such an option, with P-384 as its default. A provider registered after _Supreme_ is asked first, so register such a provider deliberately: it captures every unconfigured call.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/ext/DslExtensionExamples.kt:ext-dsl"

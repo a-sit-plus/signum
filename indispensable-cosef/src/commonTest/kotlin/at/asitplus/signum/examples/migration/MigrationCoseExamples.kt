@@ -1,5 +1,6 @@
 package at.asitplus.signum.examples.migration
 
+import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.indispensable.cosef.CoseAlgorithm
@@ -79,7 +80,7 @@ val MigrationCoseExamples by matrixSuite(matrixConfig { execution = ExecutionMod
 
     "A COSE_Sign1" - {
         "verifies after serialization" {
-            val signer = Signer.Ephemeral { ec { } }
+            val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
             val publicKey = signer.publicKey
             val payload = "hello COSE".encodeToByteArray()
             val protectedHeader = ExampleHeader(algorithm = CoseAlgorithm.Signature.ES256)
@@ -103,7 +104,7 @@ val MigrationCoseExamples by matrixSuite(matrixConfig { execution = ExecutionMod
             verifier.verify(received.signatureInput(), received.signature) shouldBe SignatureVerifier.Success
         }
         "decodes its payload" {
-            CoseSign1<ExampleHeader, ByteArray>(signedHello(Signer.Ephemeral { ec { } })).payload shouldBe helloPayload
+            CoseSign1<ExampleHeader, ByteArray>(signedHello(Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } })).payload shouldBe helloPayload
         }
     }
 
@@ -127,7 +128,7 @@ val MigrationCoseExamples by matrixSuite(matrixConfig { execution = ExecutionMod
 
     "Tags and embedding" - {
         "prefix the encoded items with their tag" {
-            val signer = Signer.Ephemeral { ec { } }
+            val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
             val payload = "hello COSE".encodeToByteArray()
             val bytes = CoseSigner(signer).sign1(
                 header = ExampleHeader(algorithm = CoseAlgorithm.Signature.ES256),
@@ -143,7 +144,7 @@ val MigrationCoseExamples by matrixSuite(matrixConfig { execution = ExecutionMod
             embedded shouldBe byteArrayOf(0xD8.toByte(), 24) + coseCompliantSerializer.encodeToByteArray(docType.copyOf())
         }
         "keep a tagged COSE_Sign1 decodable" {
-            val tagged = CborRaw.deserialize(signedHello(Signer.Ephemeral { ec { } })).tagged(18u).encoded
+            val tagged = CborRaw.deserialize(signedHello(Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } })).tagged(18u).encoded
             CoseSign1<ExampleHeader, ByteArray>(tagged).payload shouldBe helloPayload
         }
         "keep an embedded item unwrappable to the original" {
@@ -153,7 +154,7 @@ val MigrationCoseExamples by matrixSuite(matrixConfig { execution = ExecutionMod
     }
 
     "A COSE_Key converts back to the public key it was made from" {
-        val publicKey = Signer.Ephemeral { ec { } }.publicKey
+        val publicKey = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }.publicKey
 
         // --8<-- [start:migration-cose-key]
     /* (1)! */ val coseKey = publicKey.coseKey

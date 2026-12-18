@@ -36,7 +36,7 @@ remain available wherever you need them.
 * Signatures (ECDSA, RSA, ML-DSA), digests, HMAC and key derivation (PBKDF2, HKDF, scrypt) on the JVM, Android and iOS
 * AES, ChaCha20-Poly1305 and RSA encryption, ECDH key agreement and HPKE on the JVM, Android and iOS
 * X.509 certificates and CSRs, JOSE (JWS, JWK, JWT, JWE) and COSE (COSE_Sign1, COSE_Sign, COSE_Mac0, COSE_Key,
-  CWT) on every Kotlin target
+  CWT) on the JVM, Android, Apple platforms, Linux, Windows, Android Native, JS and Wasm in the browser
 * Conversions to and from JCA types and `SecKey`
 
 The [feature matrix](features.md) lists everything per platform, and the [showcase app](app.md) shows it all running.
@@ -137,7 +137,7 @@ A configuration DSL sets up signers and keys. Whatever you leave out gets a sens
 ```
 
 1. Everything the block leaves out falls back to a secure default.
-2. `ec { }` selects an elliptic curve key. EC is the default, so an empty `Signer.Ephemeral { }` gives you a P-256 signer.
+2. `ec { }` selects an elliptic curve key. EC is the default, so an empty `Signer.Ephemeral { }` gives you a P-384 signer with SHA-384.
 3. The curve to generate the key on.
 4. The signing digest. For EC keys, it defaults to the curve's native digest (SHA-384 for P-384), so this line only spells it out.
 5. Other key types are configured the same way.
@@ -146,8 +146,8 @@ A configuration DSL sets up signers and keys. Whatever you leave out gets a sens
 8. PSS is the modern RSA signature padding and the default. PKCS#1 v1.5 is there for legacy systems.
 
 Verification goes the other way round: `verifierFor(publicKey)` on a `SignatureAlgorithm`, or on one of the specialized
-algorithms (`X509SignatureAlgorithm`, `CoseAlgorithm`, …), gives you a verifier. `SignatureAlgorithm`'s companion holds
-constants named after their well-known JCA counterparts:
+algorithms (`JwsAlgorithm.Signature`, `CoseAlgorithm.Signature`, …), gives you a verifier. `EcdsaAlgorithm` and
+`RsaAlgorithm` hold constants named after their well-known JCA counterparts:
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/supreme/SignerExamples.kt:supreme-verify"

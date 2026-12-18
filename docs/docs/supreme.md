@@ -5,7 +5,7 @@
 _Supreme_ is _Signum_'s operation provider for the JVM, Android and iOS. It performs the cryptographic operations on
 _Indispensable_'s types using each platform's own crypto, and manages private keys on top:
 
-* ECDSA and RSA signatures
+* ECDSA and RSA signatures, and ML-DSA through the [ML-DSA add-on](mldsa.md)
 * AES, ChaCha20-Poly1305 and HMAC
 * RSA encryption and HPKE (RFC 9180)
 * ECDH key agreement
@@ -66,7 +66,7 @@ that remember their source. Only these encodings cross the API boundary:
 | `AsymmetricEncryptionAlgorithm`, RSA `PublicKey`/`PrivateKey` | encrypted `ByteArray`; JCA keys on the JVM and Android | |
 | `Signer`, `SignatureAlgorithm`, `SignatureResult` | `Signature`, or `InvalidSignature` on failure to verify; JCA keys and signatures on the JVM and Android | |
 | `KeyAgreementPrivateValue`/`KeyAgreementPublicValue` (ECDH) | shared secret as `ByteArray` | |
-| HPKE context and `SealedBox` | encapsulated key and ciphertext as `ByteArray` | |
+| HPKE context | encapsulated key and ciphertext as `ByteArray` | |
 | `PrivateKey` | ASN.1/DER (PKCS#8) or PEM at the import/export boundary | the parsed key is distinct from the supplied encoding |
 
 ## Provider Initialization
@@ -321,7 +321,7 @@ they take a single `digest` (and, for RSA, a single `padding`) where a stored ke
 ```
 
 1. `Signer.Ephemeral` creates a signer for a throwaway key pair in memory. Everything the block leaves out falls back to a secure default.
-2. `ec { }` selects an elliptic curve key. EC is the default, so an empty `Signer.Ephemeral { }` gives you a P-256 signer.
+2. `ec { }` selects an elliptic curve key. EC is the default, so an empty `Signer.Ephemeral { }` gives you a P-384 signer with SHA-384. Stored keys default to P-256, the curve that the Secure Enclave and StrongBox support.
 3. The curve to generate the key on.
 4. The signing digest. For EC keys, it defaults to the curve's native digest (SHA-384 for P-384), so this line only spells it out.
 5. Other key types are configured the same way.
@@ -404,6 +404,12 @@ unlock prompt:
 On Android and iOS, `sign` also takes a configuration block, for example an `unlockPrompt` with the same options as in
 [Key Loading](#key-loading).
 
+`sign` hashes the data with the algorithm's digest. Input that is already hashed is a `SignatureInput` with a digest
+as its format (`SignatureInput.unsafeCreate`, behind the `HazardousMaterials` opt-in). Ephemeral and in-memory signers
+and Java key stores take it if the digest is the algorithm's own, and every verifier takes it. Keys in the Android
+Keystore and the iOS Keychain refuse it with an `IllegalArgumentException`: to sign a digest you computed with such
+an EC key, use [raw ECDSA](#raw-ecdsa). RSA keys there have no such way.
+
 ### Raw ECDSA
 
 An `EcdsaAlgorithm` without a digest (`digest = null`) signs its input as it is: the input is the digest, and nobody
@@ -429,7 +435,7 @@ over the input and not over its hash.
 ## Signature Verification
 
 A verifier comes from `verifierFor(publicKey)`, called on a `SignatureAlgorithm` or on one of the specialized
-algorithms (`X509SignatureAlgorithm`, `CoseAlgorithm`, …). `EcdsaAlgorithm` and `RsaAlgorithm` have constants for the
+algorithms (`JwsAlgorithm.Signature`, `CoseAlgorithm.Signature`, …). `EcdsaAlgorithm` and `RsaAlgorithm` have constants for the
 common ones, such as `EcdsaAlgorithm.withSHA256` and `RsaAlgorithm.withSHA256andPSSPadding`.
 
 `verify` returns `SignatureVerifier.Success` or throws `InvalidSignature` (`at.asitplus.signum.indispensable.sign.InvalidSignature`).
@@ -463,7 +469,7 @@ Getting keys and signatures out of their encodings in the first place is covered
 1. `digest` is a `ByteArray` holding the 32-byte SHA-256 hash of the UTF-8 bytes of `"abc"`.
 2. This example runs as part of _Signum_'s test suite, which is why it asserts. Production code has no use for this line. The expected value is the well-known SHA-256 hash of `abc`.
 
-The [feature matrix](features.md#supported-algorithms) lists the supported algorithms.
+The [feature matrix](features.md#built-in-algorithms) lists the built-in algorithms.
 
 ## HMAC Calculation
 
@@ -479,7 +485,7 @@ MAC for:
 3. `tag` is the HMAC-SHA-256 tag of `message` under `key`, as a `ByteArray`.
 4. This example runs as part of _Signum_'s test suite, which is why it asserts. Production code has no use for this line. The expected value is the tag of RFC 4231, test case 2.
 
-The [feature matrix](features.md#supported-algorithms) lists the supported algorithms.
+The [feature matrix](features.md#built-in-algorithms) lists the built-in algorithms.
 
 ## Symmetric Encryption
 
@@ -558,10 +564,10 @@ implemented:
 
 * `SymmetricEncryptionAlgorithm.ChaCha20Poly1305`
 * `SymmetricEncryptionAlgorithm.AES_{128,192,256}.GCM`
-* `SymmetricEncryptionAlgorithm.AES_{128,192,256}.CBC.HMAC.{SHA_1,SHA_256,SHA_384,SHA_512}`
+* `SymmetricEncryptionAlgorithm.AES_{128,192,256}.CBC.HMAC.{SHA_256,SHA_384,SHA_512}`
 * `SymmetricEncryptionAlgorithm.AES_{128,192,256}.WRAP.RFC3394`
-* `SymmetricEncryptionAlgorithm.AES_{128,192,256}.CBC.PLAIN` (unauthenticated)
-* `SymmetricEncryptionAlgorithm.AES_{128,192,256}.ECB` and `ECB_NOPADDING` (insecure, hence behind the `HazardousMaterials` opt-in)
+* `SymmetricEncryptionAlgorithm.AES_{128,192,256}.CBC.HMAC.SHA_1`, `CBC.PLAIN` (unauthenticated), `ECB` and
+  `ECB_NOPADDING`: insecure, hence behind the `HazardousMaterials` opt-in
 
 ### Baseline Usage
 
@@ -656,7 +662,8 @@ algorithms.
 #### Generating, Importing, and Exporting
 
 `SymmetricEncryptionAlgorithm.randomKey()` generates a key, and it works even without any type information.
-Algorithms with a dedicated MAC key also offer `randomKey(macKeyLength: BitLength = preferredMacKeyLength)`.
+Algorithms with a dedicated MAC key also offer `randomKey(macKeyLength)`, which overrides their
+`preferredMacKeyLength`.
 
 !!! note inline end
     The key types deliberately give their parameters and properties distinct names, and these functions only show up
@@ -701,7 +708,7 @@ care whether an AEAD algorithm uses a dedicated MAC key. If you do, `hasMacKey()
     To decrypt external data that you do not need to pass around as a `SealedBox`,
     use `SymmetricKey.decrypt` rather than `SealedBox.decrypt`.
 
-There are two ways to decrypt. Either create a `SealedBox` by calling `SymmetricEncryptionAlgorithm.sealedBox()` and
+There are two ways to decrypt. Either create a `SealedBox` through the algorithm's `sealedBox` property (`sealedBox.withNonce(nonce).from(…)`) and
 call `.decrypt(key)` on it, or call `SymmetricKey.decrypt()` directly and pass nonce/IV (if any), ciphertext bytes,
 auth tag (if any) and associated data (if any).
 The first way accepts any combination of characteristics, for convenience. The second only lets you pass a nonce/IV
@@ -716,7 +723,7 @@ RSA keys or import your own.
 
 It works just like signing and verifying. To encrypt data under an RSA public key:
 
-* Pick one of the preconfigured algorithms, such as `AsymmetricEncryptionAlgorithm.RSA.OAEP.SHA256` (see [Supported Algorithms and Paddings](#supported-algorithms-and-paddings)).
+* Pick one of the preconfigured algorithms, such as `AsymmetricEncryptionAlgorithm.RSA.OAEP.SHA256` (see [Algorithms and Paddings](#algorithms-and-paddings)).
 * Call `encryptorFor(rsaPublicKey)` on it to get an `Encryptor`.
 * Call `encrypt(data)` and receive the encrypted bytes.
 
@@ -743,7 +750,7 @@ Textbook RSA (no padding, `RSAPadding.NONE`) and the vulnerable PKCS#1 v1.5 padd
 `HazardousMaterials` opt-in. Use PKCS#1 v1.5 only to decrypt what legacy systems produced, and textbook RSA only as a
 low-level primitive for experiments, never in production.
 
-### Supported Algorithms and Paddings
+### Algorithms and Paddings
 
 RSA encryption supports these paddings:
 
@@ -835,7 +842,7 @@ A suite combines a KEM, a KDF and an AEAD, chosen from these:
 
 * KEMs: `DHKEM_P256_HKDF_SHA256`, `DHKEM_P384_HKDF_SHA384`, `DHKEM_P521_HKDF_SHA512`
 * KDFs: `HKDF_SHA256`, `HKDF_SHA384`, `HKDF_SHA512`
-* AEADs: `AES_128_GCM`, `AES_256_GCM`, `CHACHA20POLY1305`
+* AEADs: `AES_128_GCM`, `AES_256_GCM`, `CHACHA20POLY1305`, and `EXPORT_ONLY` for contexts that only export secrets
 
 The X25519 and X448 KEMs are declared, but not supported: they throw `UnsupportedCryptoException`.
 In base mode, the sender seals a message to the recipient's public key, and the recipient opens it with the
@@ -941,7 +948,8 @@ key exchange. Since iOS only does ECDH, _Supreme_ supports ECDH key agreement wi
 The private value usually belongs to a key generated locally, ideally in hardware (see [Key Generation](#key-generation)),
 but you can also import an EC private key.
 
-On iOS and on Android&nbsp;12 and later, key agreement runs in hardware and can require biometric authentication.
+On iOS and on Android&nbsp;12 and later, key agreement works with keys from the platform's key store, runs in
+hardware for hardware-backed keys, and can require biometric authentication.
 The prompt text is configured just as [for signing](#signature-creation).
 
 !!! warning "Old keys cannot do key agreement"

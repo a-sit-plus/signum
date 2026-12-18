@@ -207,6 +207,10 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * `ECCurve.cofactor` is a `BigInteger`, so that large cofactors (e.g. BLS12-381) fit
     * `RFC9380.map_to_curve_simple_swu` returns `RFC9380.AffineCoordinates`, since its output need not lie in the
       prime-order subgroup
+    * `EcdsaAlgorithm` and `RsaAlgorithm` are no longer data classes; `RsaAlgorithm.padding` -> `parameters.type`
+    * `AsymmetricEncryptionAlgorithm` is no longer sealed
+    * Remove `CryptoPublicKey.fromIosEncoded` and `CryptoPrivateKey.attributes`; `iosEncoded` is an extension on
+      `PublicKey`
     * `SymmetricEncryptionAlgorithm`, `SymmetricKey` and `SealedBox` lose type parameters, and `KeyType` is removed,
       from [#401](https://github.com/a-sit-plus/signum/pull/401) (thanks to [@kyay10](https://github.com/kyay10))
     * `SymmetricEncryptionAlgorithm` has no `oid`; the built-in algorithms keep theirs
@@ -231,7 +235,9 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * `toString()` of `Name`, `RelativeDistinguishedName` and text attributes returns RFC 4514 strings
     * Match names as RFC 5280 Section 7.1 and RFC 4518 prescribe, for every text attribute (Unicode 17,
       `NFKC_Casefold`): names that differ only in case or spacing are equal
-    * Reject RDNs that repeat an attribute type, even with identical values
+    * `RelativeDistinguishedName` holds a `Set` of attributes
+    * Reject RDNs that are empty or repeat an attribute type, even with identical values
+    * `Certificate`, `TbsCertificate`, `CertificationRequest` and `TbsCertificationRequest` are no longer data classes
     * RDNs never hash their attributes, whatever they were created from: validation and `equals` sort them by type,
       and a parsed or decoded RDN keeps them in a set that iterates in source order and finds an attribute by binary
       search. Crafted names with colliding hashes made decoding and comparison quadratic
@@ -259,9 +265,11 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       (use `verifierFor`)
     * Move digest, MAC, KDF and key agreement from _Supreme_ to `…indispensable.digest`, `.mac`, `.kdf` and `.agree`
     * Make `Signer.Ephemeral`, `exportPrivateKey`, `verify`, `SignatureInput.convertTo`, `digest`, `mac`,
-      `ECDH.Ephemeral` and HPKE `suspend`
+      `ECDH.Ephemeral`, HPKE and RFC 9380 hash-to-curve `suspend`
     * Move the DSL types to `at.asitplus.signum.dsl`, and import the accessors from there
     * Call `Signum.installSupreme()` before any _Supreme_ operation
+    * `Signer.Ephemeral` defaults to ECDSA on P-384 with SHA-384, also for an `ec { }` block without a `curve`
+      (Supreme 0.x: P-256)
     * `JKSProvider` records a key's digests in its certificate, and signers pick their default from them; keys without
       the record keep SHA-256
     * `JKSProvider` records an RSA key's paddings, too, and signers respect them; keys without the record keep PSS as
@@ -363,8 +371,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Reject duplicate extension OIDs in a CSR `ExtensionRequest`
     * Cap `DNSName` at `MAX_LENGTH` (2048) and labels at `MAX_LABEL_LENGTH` (255) characters
     * Compare DNS names, and the hosts of `RFC822Name` and `UriName`, case-insensitively
-    * `UriName` accepts URIs without an authority (`urn:uuid:…`); rename `UriName.host` -> `value`, with a deprecated
-      alias
+    * `UriName` accepts URIs without an authority (`urn:uuid:…`)
     * `TrustAnchor.Certificate` throws `UnsupportedCryptoException` for name constraints it cannot interpret
     * Mark everything in `at.asitplus.signum.indispensable.pki.validate` and `TrustStore` as `@ExperimentalPkiApi`
     * `checkValidityAt` declares the exceptions it throws, so that Swift can catch them
@@ -380,13 +387,15 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * `Signer.sign(TbsCertificate)` and `sign(TbsCertificationRequest)` throw `IllegalArgumentException` for a mismatched
   algorithm, curve or key (**breaking**)
 * iOS: a cancelled or failed unlock during key agreement and `trySetupUninterruptedSigning` throws `UnlockFailed`
+* iOS: `SwiftException` and `CoreFoundationException` extend `RuntimeException`, so `catch (e: Exception)` covers failed
+  decryption and attestation
 * `EcdsaPrivateKey.WithPublicKey(privateKey, curve)` derives the public key once
 * Redact secrets in `toString()` of `RsaPrivateKey.Parameters`, `RsaPrivateKey.PrimeInfo`,
   `CoseKeyParams.SymmKeyParams` and `JsonWebKey.k`
 * Require `@OptIn(SecretExposure::class)` wherever private or secret key material leaves a key (`PrivateKey.asn1`,
   raw key components, `MlDsaPrivateKey.seed`, `jsonWebKeyBytes`, …) (**breaking**)
-* Require `@OptIn(HazardousMaterials::class)` for encrypt-then-MAC `innerCipher`, `RSAPadding.entries` and
-  `RSAPadding.fromString` (**breaking**)
+* Require `@OptIn(HazardousMaterials::class)` for encrypt-then-MAC `innerCipher`, `RSAPadding.entries`,
+  `RSAPadding.fromString` and `SignatureInput.unsafeCreate` (**breaking**)
 * Manual: document failures, untrusted input, where PKIX decoding is strict or lenient, trusted providers, HPKE
   thread safety, compressed HPKE points and non-constant-time EC key derivation; warn to work with semantic types
   rather than wire models.

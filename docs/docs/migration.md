@@ -194,7 +194,7 @@ in `at.asitplus.signum.indispensable.sign`. Here are the most common renames sid
     1. `Signer` lives in `at.asitplus.signum.indispensable.sign`. An ephemeral ECDSA signer is an `ExportableECDSASigner`: an `ECDSASigner` whose private key can be exported.
     2. `CryptoPublicKey.EC` is now `EcdsaPublicKey`.
     3. `CryptoPrivateKey.EC.WithPublicKey` is now `EcdsaPrivateKey.WithPublicKey`.
-    4. `SignatureAlgorithm.ECDSA` is now `EcdsaAlgorithm`, with constants such as `EcdsaAlgorithm.withSHA256`.
+    4. `SignatureAlgorithm.ECDSA` is now `EcdsaAlgorithm`, with constants such as `EcdsaAlgorithm.withSHA384`. SHA-384, because an ephemeral EC key is on P-384 now ([Ephemeral Signers](#ephemeral-signers)).
     5. `CryptoSignature.EC` is now `EcdsaSignature`.
     6. `Verifier` is now `SignatureVerifier`.
 
@@ -227,20 +227,22 @@ in `at.asitplus.signum.indispensable.sign`. Here are the most common renames sid
     | `CryptoPrivateKey.WithPublicKey<T>` | `PrivateKey.WithPublicKey`, without a type parameter | Breaks |
     | `CryptoSignature` | `Signature` | Deprecated alias |
     | `CryptoSignature.EC` / `.RSA` | `EcdsaSignature` / `RsaSignature` | Breaks. The deprecated aliases `Signature.EC` / `.RSA` compile |
-    | `CryptoSignature.EC.fromRawBytes`, `parseFromJca` and `parseFromJcaP1363` | `EcdsaSignature.fromP1363Bytes` and `EcdsaSignature.fromRawSignatureValue` | Breaks. The deprecated `EcdsaSignature.fromRawBytes`, `parseFromJca` and `parseFromJcaP1363` compile |
+    | `CryptoSignature.EC.fromRawBytes`, `parseFromJca` and `parseFromJcaP1363` | `EcdsaSignature.fromP1363Bytes` and `EcdsaSignature.fromRawSignatureValue` | Breaks. The deprecated `EcdsaSignature.fromRawBytes`, `parseFromJca` and `parseFromJcaP1363` compile, and so do the deprecated `Signature.parseFromJca(input, algorithm)` and `RsaSignature.parseFromJca` |
     | `CryptoSignature.RawByteEncodable` / `.NotRawByteEncodable` / `.rawByteArray` | The extension properties `Signature.joseBytes` (import from `at.asitplus.signum.indispensable.josef`) and `Signature.coseBytes` (from `…indispensable.cosef`), `EcdsaSignature.DefiniteLength.p1363Bytes` and `RsaSignature.rawBytes` | Breaks |
     | `CryptoSignature.CryptoSignatureSerializer` | None. Keys and signatures are not kotlinx-serializable | Breaks |
     | `SpecializedCryptoPublicKey` / `toCryptoPublicKey()` | `SpecializedPublicKey` / `toPublicKey()` | Deprecated alias and member. `toCryptoPublicKey()` no longer returns a `KmmResult` |
     | `CryptoPrivateKey.fromIosEncoded(…)` | `SecKeyRef?.toPrivateKey()` on iOS | Deprecated `PrivateKey.fromIosEncoded`, which throws instead of returning a `KmmResult` |
+    | `CryptoPublicKey.fromIosEncoded(…)`, `CryptoPublicKey.iosEncoded` and `CryptoPrivateKey.attributes` | `SecKeyRef?.toPublicKey()` on iOS, or the deprecated `EcdsaPublicKey.fromIosEncoded` / `RsaPublicKey.fromIosEncoded`; the extension `PublicKey.iosEncoded` (import from `at.asitplus.signum.indispensable`); PKCS#8 attributes are not kept | Breaks |
+    | `SecKeyRef?.toCryptoPublicKey()` / `toCryptoPrivateKey()` and `CryptoSignature.iosEncoded` on iOS | `toPublicKey()` / `toPrivateKey()` and `Signature.secKeySignature` | Deprecated aliases. `toCryptoPrivateKey()` no longer returns a `KmmResult` |
     | JCA conversions `toJcaPublicKey()` and `toJcaPrivateKey()` on the JVM and Android, returning `KmmResult`s | `PublicKey.toJcaPublicKey()`, `EcdsaPublicKey.toJcaPublicKey()`, `RsaPublicKey.toJcaPublicKey()` and the `toJcaPrivateKey()` counterparts in `at.asitplus.signum.indispensable`, returning the JCA key directly | Breaks where the result is unwrapped. Remove `getOrThrow()` |
     | `java.security.PublicKey.toCryptoPublicKey()` and `java.security.PrivateKey.toCryptoPrivateKey()` (and their EC and RSA variants), returning `KmmResult`s | `toPublicKey()` and `toPrivateKey()` on the JCA keys, in `at.asitplus.signum.indispensable`, returning the key directly | Deprecated aliases, which no longer return a `KmmResult` |
     | `getJcaPublicKey()` and `CryptoPublicKey[.EC/.RSA].fromJcaPublicKey(…)`, already errors in 3.26.0 | `toJcaPublicKey()` and `toPublicKey()`, as above | Breaks |
     | `CryptoPublicKey.RSA.Size.RSA_3027` | `RsaPublicKey.Size.RSA_3072` | Breaks, like every nested old spelling. `RsaPublicKey.Size.RSA_3027` is a deprecated alias |
     | `EncryptedPrivateKey` | awesn1 `EncryptedPrivateKeyInfo` | Breaks |
     | `SignatureAlgorithm` in `…indispensable` | `SignatureAlgorithm` in `…indispensable.sign` | Breaks. Update the import |
-    | `SignatureAlgorithm.ECDSA(digest, requiredCurve)` | `EcdsaAlgorithm(digest, requiredCurve = null)` | Deprecated alias `SignatureAlgorithm.ECDSA` |
+    | `SignatureAlgorithm.ECDSA(digest, requiredCurve)` | `EcdsaAlgorithm(digest, requiredCurve = null)`, no longer a data class | Deprecated alias `SignatureAlgorithm.ECDSA`. `copy` and `componentN` break |
     | `SignatureAlgorithm.ECDSAwithSHA256/384/512` | `EcdsaAlgorithm.withSHA256/384/512` | Deprecated alias |
-    | `SignatureAlgorithm.RSA(digest, padding)` | `RsaAlgorithm(padding, digest)` with an `RsaAlgorithm.Padding`, or `RsaAlgorithm` with `RsaAlgorithm.Parameters.Pkcs1Padded` / `.PssPadded` | Breaks. The deprecated alias `SignatureAlgorithm.RSA` remains, but the constructor takes the padding first, as an `RsaAlgorithm.Padding` |
+    | `SignatureAlgorithm.RSA(digest, padding)` | `RsaAlgorithm(padding, digest)` with an `RsaAlgorithm.Padding`, or `RsaAlgorithm` with `RsaAlgorithm.Parameters.Pkcs1Padded` / `.PssPadded` | Breaks. The deprecated alias `SignatureAlgorithm.RSA` remains, but the constructor takes the padding first, as an `RsaAlgorithm.Padding`. `padding` is now `parameters.type`, and `RsaAlgorithm` is no longer a data class |
     | `SignatureAlgorithm.RSAwithSHA…` | `RsaAlgorithm.withSHA…and…Padding` | Deprecated alias |
     | `RSAPadding` for signatures | `RsaAlgorithm.Padding` | Breaks |
     | `SignatureAlgorithm.entries`, `SignatureAlgorithm.ECDSA.entries`, `SignatureAlgorithm.RSA.entries` | Removed: providers can add algorithms at any time, so there is no list of all of them. Decode identifiers (`SignatureAlgorithm.fromAsn1`) or use the constants | Breaks |
@@ -249,7 +251,7 @@ in `at.asitplus.signum.indispensable.sign`. Here are the most common renames sid
     | `DataIntegrityAlgorithm` and `SpecializedDataIntegrityAlgorithm` | `SignatureAlgorithm` or `MessageAuthenticationCode` | Breaks |
     | Supreme `Signer`, `Signer.ECDSA` and `Signer.RSA` | `Signer`, `ECDSASigner` and `RSASigner` in `…indispensable.sign`. Exportable signers are `ExportableECDSASigner` and `ExportableRSASigner` | Deprecated aliases `…supreme.sign.Signer` and `…indispensable.sign.Signer.ECDSA` / `.RSA`. `…supreme.sign.Signer.ECDSA` breaks |
     | `Signer.ECDSA.curve` | `ECDSASigner.curve` extension in `…indispensable.sign` | Breaks |
-    | Platform signers' `exportPrivateKey()` | Removed. Only `Signer.WithExportableKey` exports its key | Breaks |
+    | Android Keystore and iOS Keychain signers' `exportPrivateKey()` | Removed. Only `Signer.WithExportableKey` exports its key; Java key store signers still do | Breaks |
     | `EphemeralKey` and its `signer()` / `exportPrivateKey()` | `Signer.Ephemeral` creates one signer; see [EphemeralKey](#ephemeralkey) | Breaks |
     | `Signer.Ephemeral` returning `KmmResult<Signer>` | Suspending `Signer.Ephemeral` returning `Signer.WithExportableKey` | Breaks. Remove `getOrThrow()`, call it from a coroutine and import the `ec` / `rsa` accessors; see [Ephemeral Signers](#ephemeral-signers) |
     | `EphemeralSigningKeyConfiguration` and related configuration types | `EphemeralSignerConfiguration` in `at.asitplus.signum.dsl` | Breaks |
@@ -265,7 +267,7 @@ in `at.asitplus.signum.indispensable.sign`. Here are the most common renames sid
     | `SignatureResult` helpers `signature`, `signatureOrNull`, `isSuccess`, `asKmmResult()`, `map`, `modify` and `FromException` in `…supreme` | `signature` and `map` in `…indispensable.sign`. The others were removed: use `catching { result.signature }`, or `is SignatureResult.Success` | Breaks. Update the import |
     | `UserInitiatedCancellationReason` and `UnlockFailed` in `…supreme` | `UserInitiatedCancellation` and `UnlockFailed` in `…indispensable.sign` | Deprecated aliases in `…supreme`. `UserInitiatedCancellationReason` was renamed as well |
     | `InvalidSignature` in `…supreme.sign` | `InvalidSignature` in `…indispensable.sign` | Deprecated alias |
-    | `SignatureInput` / `SignatureInputFormat` in `…supreme.sign` | Same names in `…indispensable.sign`. `SignatureInput.convertTo` suspends and returns `SignatureInput` directly | Breaks. Update the import |
+    | `SignatureInput` / `SignatureInputFormat` in `…supreme.sign` | Same names in `…indispensable.sign`. `SignatureInput.convertTo` suspends and returns `SignatureInput` directly, and `SignatureInput.unsafeCreate` needs the `HazardousMaterials` opt-in | Breaks. Update the import |
     | `Signer.sign(TbsCertificate)` / `Signer.sign(TbsCertificationRequest)` in `…supreme` | Functions of the same name in `…indispensable.sign`, returning `Certificate` / `CertificationRequest` | Breaks. Update the import |
     | `Digest` enum | `Digest` interface and the sealed `WellKnownDigest` in `…indispensable.digest` | Breaks. Update the import. Constants such as `Digest.SHA256` remain |
     | Supreme `Digest.digest` | Suspending `Digest.digest` in `…indispensable.digest` | Breaks. Update the import |
@@ -275,7 +277,7 @@ in `at.asitplus.signum.indispensable.sign`. Here are the most common renames sid
     | Supreme `MessageAuthenticationCode.mac` | Suspending `mac` in `…indispensable.mac`, returning `ByteArray` directly | Breaks. Update the import |
     | `HKDF` and `PBKDF2` enums, sealed `KDF` | `HKDF` and `PBKDF2` data classes with companion constants. `KDF` is an open interface | Compiles. Enum members such as `entries`, `values()`, `name` and `ordinal` are gone |
     | Supreme `KDF.deriveKey` | `deriveKey` in `…indispensable.kdf`, returning `ByteArray` directly | Breaks. Update the import |
-    | `KeyAgreementPrivateValue` / `KeyAgreementPublicValue` in `…indispensable` | Same names in `…indispensable.agree` | Deprecated aliases. Their nested `ECDH` types break: update the import |
+    | `KeyAgreementPrivateValue` / `KeyAgreementPublicValue` in `…indispensable` | Same names in `…indispensable.agree` | Deprecated aliases. Their nested `ECDH` types break: update the import. `ECDH.asCryptoPublicKey()` is a deprecated alias of `asPublicKey()` |
     | Supreme `keyAgreement(…)` | `keyAgreement(…)` in `…indispensable.agree`, returning `ByteArray` directly | Breaks. Update the import |
     | `KeyAgreementPrivateValue.ECDH.Ephemeral(…)` returning `KmmResult` | Suspending factory returning the ECDH value directly, still in `…supreme.agree` | Breaks. Import `KeyAgreementPrivateValue` from `…indispensable.agree`, remove `getOrThrow()` and call it from a coroutine |
     | `ECCurve` enum | Open `ECCurve` and `PrimeFieldWeierstrassCurve` interfaces | Compiles. Constants such as `ECCurve.SECP_256_R_1` remain. `modulus`, `a`, `b`, `generator` and `coordinateLength` are members of `PrimeFieldWeierstrassCurve` only, which is what the constants and `EcdsaPublicKey.curve` return |
@@ -287,8 +289,8 @@ in `at.asitplus.signum.indispensable.sign`. Here are the most common renames sid
     | `ECPoint` sealed class and its nested point classes | `PrimeFieldWeierstrassCurve.Point`. `ECPoint` itself is removed | Breaks |
     | `ECPoint` arithmetic receivers | Same operations on `PrimeFieldWeierstrassCurve.Point` | Breaks |
     | `RFC9380.map_to_curve_simple_swu(curve)` returning an `ECPoint` | Returns `RFC9380.AffineCoordinates` (`x`, `y`), since `map_to_curve` output need not lie in the prime-order subgroup. The hash-to-curve suites still return points | Breaks |
-    | `AsymmetricEncryptionAlgorithm` and encryption `RSAPadding` | Same names. Provider-defined algorithms can implement `AsymmetricEncryptionAlgorithm`, and encryption `RSAPadding.entries`, a closed set, returns a `Set` | Compiles |
-    | Attestation certificate chains and public keys using the old types | `Certificate` and `PublicKey`. The iOS client data uses a custom versioned serializer. Decoding keeps the DER bytes in `SelfAttestation.rawCertificate` and `AndroidKeystoreAttestation.rawCertificateChain`; `certificate` and `certificateChain` parse them on first access and throw there if they are malformed. `SelfAttestation` takes the DER bytes or a `Certificate`, `AndroidKeystoreAttestation` only the DER chain. Neither is a data class anymore, so `copy` and `componentN` are gone | Breaks |
+    | `AsymmetricEncryptionAlgorithm` and encryption `RSAPadding` | Same names. `AsymmetricEncryptionAlgorithm` is no longer sealed, so that provider-defined algorithms can implement it. Encryption `RSAPadding.entries`, a closed set, returns a `Set`, and it and `RSAPadding.fromString` need the `HazardousMaterials` opt-in, because they include `PKCS1` and `NONE` | Breaks. Add an `else` branch to a `when` over an `AsymmetricEncryptionAlgorithm`, and opt in where you use `entries` or `fromString` |
+    | Attestation certificate chains and public keys using the old types | `Certificate` and `PublicKey`. The iOS client data uses a custom versioned serializer. Decoding keeps the DER bytes in `SelfAttestation.rawCertificate` and `AndroidKeystoreAttestation.rawCertificateChain`; `certificate` and `certificateChain` parse them on first access and throw there if they are malformed. `SelfAttestation` takes the DER bytes or a `Certificate`, `AndroidKeystoreAttestation` the DER chain or a `CertificateChain`. Neither is a data class anymore, so `copy` and `componentN` are gone | Breaks |
     | `CryptoException` | `UnsupportedCryptoException` and `CryptoOperationFailed`, with standard exception superclasses | Breaks |
     | `KnownOIDs` in the old ASN.1 module | `at.asitplus.awesn1.KnownOIDs` | Breaks. Update the import |
     | Signing providers and their signers in `…supreme.os` | Same names and package, with unwrapped results. Android and iOS configuration types moved to `at.asitplus.signum.dsl` | Breaks. Remove `getOrThrow()`, import the DSL accessors and update the configuration imports; see [Platform Key Stores](#platform-key-stores) |
@@ -344,7 +346,8 @@ boundaries below, so a search-and-replace on the imports gets you most of the wa
 `Signer.Ephemeral` is now `suspend` and returns a `Signer.WithExportableKey` directly.
 A signer's algorithm is fixed the moment it is created, so the EC and RSA configurations take a single `digest` (and,
 for RSA, a single `padding`) instead of a set of allowed values. Without them, an RSA signer still signs with SHA-256
-and PSS.
+and PSS. An EC signer without a `curve` is on **P-384** now, and signs with SHA-384 unless you set a `digest`. Supreme
+0.x used P-256. Set `curve` if your code depends on P-256: the tabs below create keys on different curves.
 
 === "Signum 3.x / Supreme 0.x"
 
@@ -440,8 +443,9 @@ everything unexpected is thrown. `SignatureVerifier.verify` is `suspend` and thr
     Prefer keys that never leave the secure hardware or key store they were created in, and design your protocols so that they never need to export them.
     Export only ephemeral keys, and only when you have a concrete reason to.
 
-In 3.x, every signer had an `exportPrivateKey()` that platform signers then refused. Now only `Signer.WithExportableKey`
-has one, so platform key store signers cannot even be asked. `exportPrivateKey()` suspends and still requires the
+In 3.x, every signer had an `exportPrivateKey()`, which Android Keystore and iOS Keychain signers then refused. Now
+only `Signer.WithExportableKey` has one, so those signers cannot even be asked. Signers of a Java key store still
+implement it. `exportPrivateKey()` suspends and still requires the
 `SecretExposure` opt-in.
 
 === "Signum 3.x / Supreme 0.x"
@@ -637,6 +641,8 @@ and `Signer.trySetupUninterruptedSigning` already were.
 * `SignatureVerifier.verify` and `SignatureInput.convertTo`.
 * `Digest.digest` and `MessageAuthenticationCode.mac`.
 * `KeyAgreementPrivateValue.ECDH.Ephemeral`.
+* RFC 9380 hash-to-curve and hash-to-scalar: calling a `HashToEllipticCurve` or `HashToECScalar`, and the function
+  `expand_message_xmd` returns.
 * `encryptorFor` and `decryptorFor` for asymmetric encryption, and `Encryptor.encrypt` (`Decryptor.decrypt` already was).
 * The HPKE KDF, KEM, AEAD, context, setup, seal, open and export operations. Key serialization stays synchronous. Custom HPKE implementations must also add `suspend` to the affected methods.
 
@@ -657,8 +663,8 @@ about.
   `JsonWebAlgorithm`, `JweEncryption`, `JwkType`, `CoseAlgorithm`, `CoseKeyType`, `CoseEllipticCurve`,
   `CoseKeyOperation`, each with its families). The JOSE and COSE identifier types are classes with constants on their
   companions.
-* **Compiles:** the closed sets keep `entries`, as a `Set`: `WellKnownDigest.entries` and encryption
-  `RSAPadding.entries`.
+* **Compiles:** `WellKnownDigest.entries`, a closed set, stays, as a `Set`. Encryption `RSAPadding.entries` stays as
+  well, but needs the `HazardousMaterials` opt-in now.
 
 * **Digests:** `Digest` is an interface, and the built-in digests are the sealed `WellKnownDigest` types. An exhaustive `when` works over a `WellKnownDigest`, but not over a `Digest`.
 * **Curves:** `ECCurve` is an open interface, so `when` over a curve needs an `else` branch, or identity checks (`===`) against the built-in constants. There is no curve lookup: `withOid`, `valueOf`, `values()`, `ordinal` and `of(bits)` are gone.
@@ -727,7 +733,9 @@ So _Signum_ does not pretend there is a list. You decode what you receive and lo
 Apart from losing `KmmResult`, these operations barely changed, so the examples below mostly show the same code with
 less noise. Three things need attention. `SymmetricEncryptionAlgorithm<A, I>` takes two type parameters now,
 `SymmetricKey<E>` and `SealedBox<E>` take the algorithm type, and `KeyType` is gone, so update explicit generic
-signatures and star projections. `Ciphertext` is internal now; a `SealedBox` has everything it offered. `SymmetricEncryptionAlgorithm` itself has no `oid` anymore: read it from a built-in
+signatures and star projections. The nested classes such as `SealedBox.WithNonce.Authenticated` and
+`SymmetricKey.Integrated.Authenticating.RequiringNonce` are gone; `is` checks go against the typealiases
+(`SealedBox.Authenticated<I>`, `SealedBox.WithNonce<A>`, …) or the `algorithm` instead. `Ciphertext` is internal now; a `SealedBox` has everything it offered. `SymmetricEncryptionAlgorithm` itself has no `oid` anymore: read it from a built-in
 algorithm such as `SymmetricEncryptionAlgorithm.AES_256.GCM`, or cast to `Identifiable`. And `secretKey` is a `@SecretExposure` extension property now (import
 `at.asitplus.signum.indispensable.symmetric.secretKey`) that returns the bytes directly and throws if the key does not
 expose raw material. HPKE and asymmetric encryption are now `suspend`.
@@ -879,7 +887,7 @@ sits behind `.asn1` and `fromAsn1` instead of on the types directly.
 ### Dependencies and Packages
 
 _Indispensable_ brings `at.asitplus.awesn1:crypto`, `at.asitplus.awesn1:oids` and `at.asitplus.awesn1:kxs-io`
-as API dependencies, all at version `0.10.1`. If your code used `indispensable-asn1` or `indispensable-oids` directly,
+as API dependencies, all at version `0.11.1`. If your code used `indispensable-asn1` or `indispensable-oids` directly,
 drop those dependencies and start by updating the imports:
 
 | Old package | New package |
@@ -915,7 +923,7 @@ Every feature made the move, and most kept their names. The changes you are most
 
 ??? abstract "Where each `indispensable-asn1` and `indispensable-oids` feature lives in awesn1"
     The table maps each public feature of `indispensable-asn1` and `indispensable-oids` 3.26.0 to its home in awesn1
-    0.10.1. `same` means the feature works as before in its new package, `renamed` means that types or members were
+    0.11.1. `same` means the feature works as before in its new package, `renamed` means that types or members were
     renamed or removed, and `improved` means the feature grew. The status describes the feature as a whole, and
     individual members may still differ, so check the [awesn1 changelog](https://a-sit-plus.github.io/awesn1/CHANGELOG/)
     for the members you use.
@@ -942,7 +950,7 @@ Every feature made the move, and most kept their names. The changes you are most
     in 3.26.0. Replace them as listed below.
 
 ??? abstract "Renamed OID constants"
-    | Constant in 3.26.0 | OID | Constant in awesn1 0.10.1 |
+    | Constant in 3.26.0 | OID | Constant in awesn1 0.11.1 |
     |--------------------|-----|---------------------------|
     | `Camerfirma_EV_policy` | `1.3.6.1.4.1.17326.10.14.2.1.2` | `Camerfirma_EV_policy_1_3_6_1_4_1_17326_10_14_2_1_2` |
     | `Camerfirma_EV_policy_1_3_6_1_4_1_17326_10_8_12_1_2` | `1.3.6.1.4.1.17326.10.8.12.1.2` | `Camerfirma_EV_policy` |
@@ -1172,8 +1180,9 @@ brings trust anchors and validation interfaces.
     | `TbsCertificationRequest` used a `version`, `List<RelativeDistinguishedName>` names, a `CryptoPublicKey` and `Pkcs10CertificationRequestAttribute`s. Its convenience constructor took `X509CertificateExtension`s. | `TbsCertificationRequest` uses a `Name`, a `PublicKey` and `CsrAttribute`s, and has no `version`. Its convenience constructor takes `CertificateExtension`s, and its `attributes` parameter is now called `attributesWithoutExtensions`. |
     | `Pkcs10CertificationRequestAttribute(oid, value)` held untyped ASN.1 values. | `CsrAttribute` is an interface. `ExtensionRequest` holds the requested extensions. `CsrAttribute(oid, value)` still creates an attribute from ASN.1 values, and decodes it like a parsed one. |
     | `X509CertificateExtension(oid, critical, value)` held an untyped ASN.1 value. Only the subject and issuer alternative names were interpreted. | `CertificateExtension` is an interface. With _Indispensable PKIX_ installed, extensions decode to typed values in `at.asitplus.signum.indispensable.pki.extn`, such as `BasicConstraints` and `KeyUsage`. Look them up with `findExtension<T>()`. `CertificateExtension(oid, critical, value)` still creates an extension from its encoded value (a `ByteArray` or an `Asn1OctetString`), and decodes it like a parsed one. |
+    | `X509Certificate`, `TbsCertificate`, `Pkcs10CertificationRequest` and `TbsCertificationRequest` were data classes. | `Certificate`, `TbsCertificate`, `CertificationRequest` and `TbsCertificationRequest` are not, so `copy` and `componentN` are gone: construct a new value instead. |
     | `CertificateChain` was a `List<X509Certificate>`, with `.leaf` and `.root`. | `CertificateChain` is a `List<Certificate>`, with `.leaf` and `.root`. |
-    | Names were `List<RelativeDistinguishedName>`. An RDN held a `List` of attributes. | `Name` wraps the RDNs and adds RFC 4514 parsing (`Name.fromString(…)`) and formatting (`toString()`). An RDN holds a `Set` of attributes. **Compiles**, but `RelativeDistinguishedName.toString()` returns the RFC 4514 string (`CN=Alice+UID=alice`) instead of `DistinguishedName(attrsAndValues=…)`. |
+    | Names were `List<RelativeDistinguishedName>`. An RDN held a `List` of attributes. | `Name` wraps the RDNs and adds RFC 4514 parsing (`Name.fromString(…)`) and formatting (`toString()`). An RDN holds a `Set` of attributes. **Breaks** where code passes a `List` of RDNs as a name, builds an RDN from a `List` or indexes `attrsAndValues`. `RelativeDistinguishedName.toString()` returns the RFC 4514 string (`CN=Alice+UID=alice`) instead of `DistinguishedName(attrsAndValues=…)`. |
     | RDNs compared their attributes exactly. | RDNs and `Name`s match as RFC 5280 Section 7.1 prescribes: attribute values compare under RFC 4518 `caseIgnoreMatch`, so case, runs of spaces, compatibility forms and invisible characters no longer count, nor does the string type. Names that differed only in this way are now equal, and so are their hash codes. |
     | `AttributeTypeAndValue` was a sealed class with `CommonName`, `Country`, `Organization`, `OrganizationalUnit` and `Other`, each holding an ASN.1 value. | `AttributeTypeAndValue` is an interface. _Indispensable PKIX_ adds typed attributes in `at.asitplus.signum.indispensable.pki.attributes`, such as `CommonName`, `Country`, `Organization` and `OrganizationalUnit`, which take plain strings. For any other text attribute, use `TextAttributeTypeAndValue(oid, text)`. |
     | `AlternativeNames` was a read-only view of a certificate's alternative names, with separate lists for DNS names, email addresses, URIs, IP addresses and others. | `AlternativeNames` holds a list of `GeneralName`s. _Indispensable PKIX_ adds typed names in `at.asitplus.signum.indispensable.pki.x500`, such as `DNSName`, `RFC822Name`, `UriName` and `IPAddressName`, and the `SubjectAlternativeName` and `IssuerAlternativeName` extensions to create them. |
@@ -1860,11 +1869,14 @@ encodings of EC keys no longer decode, and dedicated MAC keys must be at least 1
   private keys (`privateKey`, `privateKeyBytes`, `prime1`, …), `MlDsaPrivateKey.seed` and `expandedKey`,
   `MlDsaPrivateKeyChoice.of`, `jsonWebKeyBytes`, and `toJsonWebKey` / `toCoseKey` on a `SymmetricKey`. Decoding needs
   no opt-in.
-* `HazardousMaterials`: `innerCipher` of the encrypt-then-MAC algorithms, `RSAPadding.entries` and
-  `RSAPadding.fromString`.
+* `HazardousMaterials`: `innerCipher` of the encrypt-then-MAC algorithms, `RSAPadding.entries`,
+  `RSAPadding.fromString` and `SignatureInput.unsafeCreate`.
 
 !!! warning "Compiles, but rejects what 3.x accepted"
     These changes compile unchanged and throw at runtime for input or parameters that 3.x accepted:
+
+    * **Names:** an RDN without attributes, or with an attribute type twice (`L=a+L=b`), throws an `Asn1Exception`
+      when you create, parse or decode it, and so does decoding a certificate or CSR whose names contain one.
 
     * **did:key:** the multicodec prefixes `0x1290`, `0x1291`, `0x1292` and `8`, which Signum 2.x and 3.x wrote for EC
       keys, no longer decode. Re-encode such keys with `didEncoded`, which writes the standard P-256, P-384 and P-521
@@ -1924,6 +1936,9 @@ encodings of EC keys no longer decode, and dedicated MAC keys must be at least 1
 !!! warning "Behaviour changes the compiler does not catch"
     Code that relies on any of these still compiles, but behaves differently:
 
+    * **Ephemeral EC keys default to P-384.** `Signer.Ephemeral { }` and an `ec { }` block without a `curve` generate a
+      P-384 key that signs with SHA-384. Supreme 0.x generated P-256 keys. Stored keys still default to P-256.
+
     * **JKS certificates follow the key configuration.** The self-signed certificate of a new JKS key is signed with an
       algorithm picked from the key's `digests` and `paddings`: ECDSA with the curve's native digest for a default EC
       key, RSA-PSS with SHA-256 for a default RSA key. Supreme 0.x always used ES256 or RS256. Existing keys keep their
@@ -1955,6 +1970,6 @@ encodings of EC keys no longer decode, and dedicated MAC keys must be at least 1
 
 ## Dependency Notes
 
-_Indispensable_ newly depends on awesn1 0.10.1 (`crypto`, `oids` and `kxs-io`), and _Indispensable PKIX_ depends on cidre 0.4.0 and uri-kmp 0.0.21.
+_Indispensable_ newly depends on awesn1 0.11.1 (`crypto`, `oids` and `kxs-io`), and _Indispensable PKIX_ depends on cidre 0.4.0 and uri-kmp 0.0.21.
 
 <!-- migration:core:end -->

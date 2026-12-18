@@ -8,8 +8,8 @@ import at.asitplus.signum.indispensable.sign.RsaAlgorithm
 
 /** Configuration of an ephemeral ECDSA signer. Select it using [EphemeralSignerConfiguration.ec]. */
 class EphemeralEcdsaConfiguration : EphemeralSignerConfiguration.AlgorithmSpecific() {
-    /** The curve to operate on. Defaults to [secp256r1][ECCurve.SECP_256_R_1]. */
-    var curve: ECCurve = ECCurve.SECP_256_R_1
+    /** The curve to operate on. Defaults to [secp384r1][ECCurve.SECP_384_R_1]. */
+    var curve: ECCurve = ECCurve.SECP_384_R_1
     /** The digest to sign over. Explicit `null` to sign over raw input. Omit to derive from curve. */
     internal var _digestSpecified = false
     /**
@@ -37,9 +37,12 @@ class EphemeralRsaConfiguration : EphemeralSignerConfiguration.AlgorithmSpecific
     var bits: Int = 3072
 }
 
-/** Generates an ephemeral elliptic-curve (ECDSA) key. */
+/**
+ * Generates an ephemeral elliptic-curve (ECDSA) key. This is the default: a block that selects no algorithm, such as
+ * an empty `Signer.Ephemeral { }`, generates a P-384 key that signs with SHA-384.
+ */
 val EphemeralSignerConfiguration.ec get() =
-    _algSpecific.option("SIGNUM_ECDSA", ::EphemeralEcdsaConfiguration)
+    _algSpecific.defaultOption("SIGNUM_ECDSA", ::EphemeralEcdsaConfiguration)
 
 /** Generates an ephemeral RSA key. */
 val EphemeralSignerConfiguration.rsa get() =

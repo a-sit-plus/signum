@@ -77,7 +77,7 @@ semantic types of _Indispensable_:
 | `CoseKey` | `PublicKey` (via `coseKey` / `toPublicKey()`) | Yes: a decoded key retains its COSE_Key, and `coseKey` returns it unchanged |
 | `CoseKey` | `SymmetricKey` (via `toCoseKey()` / `toSymmetricKey()`) | No |
 | `CoseKeySet` | none; a list of `CoseKey`s | No |
-| `CoseAlgorithm` | `SignatureAlgorithm`, `MessageAuthenticationCode`, `Digest` (via `toCoseAlgorithm()` / `algorithm`) | No |
+| `CoseAlgorithm` | `SignatureAlgorithm`, `MessageAuthenticationCode`, `SymmetricEncryptionAlgorithm`, `Digest` (via `toCoseAlgorithm()` / `algorithm`, `digest` for hashes) | No |
 | `CoseSignatureValue` | `Signature` (the `signature` bytes of a `COSE_Sign1` or `COSE_Signature`; IEEE P1363 for ECDSA) | Yes: a decoded `Signature` retains it, and `coseBytes` returns the received bytes |
 | `CoseSign1`, `CoseSign`, `CoseMac0` | none; these are COSE wire models | The received message (`raw`, a `CoseRaw`): the authenticated bytes verbatim, the unprotected header as received |
 | `CoseHeader` and `CwtClaims` implementations, `CoseHeaderWrapped` | none; these are COSE wire models | No |
@@ -152,7 +152,8 @@ and `e` for RSA keys, `kty` and `k` for symmetric keys
 into the hash. A compressed EC2 point is decompressed first, as
 [RFC 9679 Section 4.2](https://www.rfc-editor.org/rfc/rfc9679#section-4.2) demands, so both forms of a key share one
 thumbprint. Keys of any other type, and keys that lack a required parameter, have no thumbprint and throw an
-`IllegalArgumentException`.
+`IllegalArgumentException`. A compressed EC2 key on a curve we do not know cannot be decompressed, so it throws an
+`UnsupportedCryptoException`.
 
 Symmetric keys, say for HMAC, are COSE_Keys too:
 
@@ -409,7 +410,7 @@ guessing:
 ```
 
 1. `CborRaw` has no default serializer: `CborRaw.ByteStringSerializer` reads the payload bytes as one CBOR data item, without assuming any structure. As in _Indispensable Josef_, the payload serializer comes first.
-2. `payload` is `null` only for `nil`, that is, a detached payload. An empty byte string is something else and does not decode to `null`.
+2. `payload` is `null` only for `nil`, that is, a detached payload. An empty byte string is not `nil`, and it does not decode as a `CborRaw` either, because it holds no data item.
 3. `unwrapEmbeddedOrNull()` parses the content of a tag-24 byte string and returns `null` for any other item. To look at the tags yourself, `tags` lists them, outermost first.
 4. Navigating the data item is plain Kotlin: `get` looks up map entries, `entries()` lists all of them in order, and `items()` lists array elements. A map never holds a key twice: decoding rejects that, as RFC 8949 Section 5.6 asks.
 
@@ -435,6 +436,11 @@ A `CborRaw` owns its bytes as well. Its accessors (`items()`, `entries()`, `get`
 copy of the child, so walking a deeply nested item by hand copies it once per level you step into. If you need the
 whole structure, decode it into a model instead: serializers copy each value once.
 
+Decoding needs stack as well. kotlinx.serialization decodes nested items recursively, so nesting that passes the
+[256-level limit](indispensable.md#decoding-untrusted-input) can still overflow a small thread stack. We test 64 levels
+on every target with its default stack size, which is 512 KB on Apple background threads. If you accept deeper
+nesting from untrusted sources, decode on a thread with a larger stack.
+
 ## COSE_Sign
 
 A `COSE_Sign` carries several signatures over the same payload, each with its own header buckets. `CoseSigner` takes
@@ -451,8 +457,9 @@ all the signers it may choose from:
 
 All signatures share one serialization of the payload. And no, a `COSE_Sign` with a single signature is not a
 `COSE_Sign1`: its signature input uses the context `Signature` and five elements, while `COSE_Sign1` uses `Signature1`
-and four. The typed view interprets every signature when it is created, so a signature without an algorithm or with a
-malformed encoding fails right there. The raw message stays available for inspection and forwarding.
+and four. The typed view interprets every signature when it is created, so a signature fails right there if its
+encoding is malformed, or if neither its own header nor the body's protected bucket names an algorithm. An algorithm
+in the body's unprotected bucket does not count, because no signature covers it. The raw message stays available for inspection and forwarding.
 
 Zero signatures is not a `COSE_Sign` either: [RFC 9052 Section 4.1](https://www.rfc-editor.org/rfc/rfc9052.html#section-4.1)
 demands at least one, and `CoseSign.Raw` rejects an empty `signatures` array with a `SerializationException`.

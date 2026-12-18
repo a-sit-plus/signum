@@ -591,7 +591,7 @@ The container consists of a header (version, iteration count, salt) and a sealed
 7. The lower bound of the accepted iteration count.
 8. The upper bound of the accepted iteration count. Both bounds are checked when protecting and, more importantly, before unprotecting does any expensive work.
 9. **A test value to keep the example fast!** In production, use 600,000 iterations for PBKDF2-HMAC-SHA256, as recommended by the [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
-   The minimum of 1,000 iterations that SP 800-132 recommends dates from 2010 and is outdated; NIST decided in 2023 to revise the publication. The accepted range of 1,000 to 10,000,000 is this example's own choice, which keeps implausible values from the container from causing a denial of service. It is not a NIST figure.
+   The minimum of 1,000 iterations that SP 800-132 recommends dates from 2010 and is outdated; NIST decided in 2023 to revise the publication. Both ends of the accepted range appear in SP 800-132 Section 5.2, but NIST sets no upper bound: using them as limits is this example's own choice, which keeps implausible values from the container from causing a denial of service.
 
 The numbers in the comments come straight from NIST: SP 800-132 (Section 5.1) requires at least 128 random bits of
 salt, and SP 800-38D recommends a 96-bit nonce (Section 5.2.1.1) and a 128-bit tag (Section 5.2.1.2).
@@ -670,7 +670,8 @@ just representations, so converting one is a non-event:
 ## Bring Your Own Signature Scheme
 
 !!! info "Modules"
-    This example requires _Indispensable_ and _Supreme_.
+    This example requires _Indispensable_, and _Indispensable Josef_ and _Indispensable Cosef_ for its JOSE and COSE
+    part.
 
 How far does extensibility go? All the way. To prove it, we built the cursory scheme: a deliberately silly
 signature scheme that exists only to show every moving part. As the name suggests, it is not secure in the

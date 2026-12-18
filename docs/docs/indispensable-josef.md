@@ -49,7 +49,7 @@ their representations. For JOSE, they map like this:
 | `SymmetricKey` | `JsonWebKey` of type `oct` (`k`) | No |
 | `SignatureAlgorithm`, `MessageAuthenticationCode` | `JwsAlgorithm` identifiers such as `ES256` | No |
 | `Signature` | `JwsSignatureValue`, the bytes of a JWS signature (IEEE P1363 for ECDSA) | Yes: a decoded signature retains it, and `joseBytes` returns the received bytes |
-| `SymmetricEncryptionAlgorithm` (key wrap) | `JweAlgorithm` identifiers such as `A128KW` | No |
+| `SymmetricEncryptionAlgorithm` | `JweAlgorithm` identifiers for key wrap, such as `A128KW`, and `JweEncryption` identifiers for content encryption, such as `A256GCM` | No |
 | JWS payload, custom header | `JwsCompact<H, P>`, `JwsFlattened<H, P>`, `JwsGeneral<H, P>` (typed views) | No semantic source; each view retains its raw wire object |
 | Received JWS | `JwsCompact.Raw`, `JwsFlattened.Raw`, `JwsGeneral.Raw`, `SignatureElement` | Keeps the received bytes in its own wire fields |
 | JWE header and encrypted value | `JweHeader`, `JweEncrypted` (compact serialization) | Keeps the received protected-header bytes in its own wire fields |
@@ -131,14 +131,17 @@ stripped-down copy:
 
 We keep the JWK because its metadata is part of what the publisher said about the key. Forwarding a key should not
 quietly drop its `use`, its `key_ops` or its certificate chain on the way: a JWK that came in with an `x5c` goes out
-with one. A key that never was a JWK has nothing to remember, so it gets `kty` and its key members only.
+with one. `toPublicKey()` checks that chain: if its leaf certificate does not parse or holds another key, it throws
+an `UnsupportedCryptoException` ([RFC 7517 Section 4.7](https://www.rfc-editor.org/rfc/rfc7517#section-4.7)). A key
+that never was a JWK has nothing to remember, so it gets `kty` and its key members only.
 
 ### Thumbprints
 
 `jwkThumbprint` hashes the required members of a JWK and returns the result as an
 [RFC 9278](https://www.rfc-editor.org/rfc/rfc9278.html) URI. The `kid` and all other metadata stay out of it, and the
 members are hashed in their canonical form even if a sender padded them, so the same key always has the same
-thumbprint.
+thumbprint. The one exception: we know the coordinate length of P-256, P-384 and P-521 only, so on any other curve,
+padded EC coordinates go into the hash as they are.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/josef/JoseExamples.kt:josef-jwk-thumbprint"
@@ -317,8 +320,8 @@ serializer, because wrapped headers bring their own.
 
 !!! note "`JwsSigner` signs JSON"
     The payload is always serialized as JSON: a `String` gets its quotes, and a `ByteArray` becomes an array of numbers.
-    For a payload that is not JSON, build the signing input yourself, sign it with any `Signer`, and put the pieces
-    into a `JwsCompact.Raw`. MACs such as `HS256` have an identifier, but neither `JwsSigner` nor the typed views
+    For a payload that is not JSON, build the signing input with `JwsRaw.getSignatureInput`, sign it with any
+    `Signer`, append a dot and the base64url-encoded signature, and parse the result with `JwsCompact.Raw(…)`. MACs such as `HS256` have an identifier, but neither `JwsSigner` nor the typed views
     handle them.
 
 The result keeps the typed payload and headers you supplied, the signatures the signers produced, and the exact
@@ -393,7 +396,7 @@ decode. As with other typed classes, `joseCompliantSerializer` ignores unknown k
 
 ## JSON Web Key Sets
 
-`JsonWebKeySet` holds a list of `JsonWebKey`s in its `keys` member. Picking a key by `kid` is up to you. Serialize it
+`JsonWebKeySet` holds its `JsonWebKey`s in its `keys` member. Picking a key by `kid` is up to you. Serialize it
 with `joseCompliantSerializer`.
 
 ```kotlin
@@ -432,7 +435,7 @@ distinction. This is what an unknown value turns into:
 | JWS header `alg` | a `SerializationException` | — |
 | JWE header `alg` | `JweAlgorithm.UNKNOWN`, with its identifier | yes |
 | JWE header `enc` | `null` | **no** |
-| other header parameters | left out of the typed header | yes, in the received bytes |
+| other header parameters | left out of the typed header | yes: protected ones in the received bytes, unprotected ones as the received JSON object |
 | names in `crit` | accepted, once their placement checks out | yes |
 
 </div>
@@ -533,7 +536,7 @@ ML-DSA-65 signature in one general JWS, both keys in one JWKS.
 
 _Indispensable Josef_ models and parses JWEs: `JweHeader` (including `epk`, `apu` and `apv`), the `JweAlgorithm` and
 `JweEncryption` identifiers (including the `HPKE-*` algorithms), and the compact five-part `JweEncrypted`.
-A header without `enc` does not decode. HPKE's integrated encryption (`HPKE-0` to `HPKE-7`) has none, so those headers are
+A header without `alg` or `enc` does not decode. HPKE's integrated encryption (`HPKE-0` to `HPKE-7`) has no `enc`, so those headers are
 out of reach; headers of the `HPKE-*-KE` algorithms have one and decode.
 That is where it stops. There is **no JWE encryption flow**: nothing encrypts or decrypts a JWE for you, and ECDH-ES is
 not supported.

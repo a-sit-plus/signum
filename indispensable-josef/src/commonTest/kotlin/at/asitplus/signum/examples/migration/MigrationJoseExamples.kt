@@ -1,5 +1,6 @@
 package at.asitplus.signum.examples.migration
 
+import at.asitplus.signum.indispensable.ECCurve
 import at.asitplus.signum.Signum
 import at.asitplus.signum.dsl.ec
 import at.asitplus.signum.examples.josef.AppClaims
@@ -26,7 +27,7 @@ private fun migrationClaims() = AppClaims(issuer = "https://issuer.example", sub
 
 /** The compact JWS of the signing example, parsed back. */
 private suspend fun parsedCompact(): JwsCompact<AppHeader, AppClaims> =
-    JwsCompact(JwsSigner(listOf(Signer.Ephemeral { ec { } })).signCompact(migrationHeader(), migrationClaims()).toString())
+    JwsCompact(JwsSigner(listOf(Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } })).signCompact(migrationHeader(), migrationClaims()).toString())
 
 /*
  * Current counterparts of the legacy JOSE examples (`docs/migration-legacy/.../josef/LegacyJoseExamples.kt`),
@@ -58,7 +59,7 @@ val MigrationJoseExamples by matrixSuite(matrixConfig { execution = ExecutionMod
 
     "A compact JWS parsed from its serialization" - {
         "carries the signed key ID and subject" {
-            val signer = Signer.Ephemeral { ec { } }
+            val signer = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }
             val header = migrationHeader()
             val claims = migrationClaims()
 
@@ -83,7 +84,7 @@ val MigrationJoseExamples by matrixSuite(matrixConfig { execution = ExecutionMod
     }
 
     "A JWK converts back to the same public key with its key ID" {
-        val publicKey: PublicKey = Signer.Ephemeral { ec { } }.publicKey
+        val publicKey: PublicKey = Signer.Ephemeral { ec { curve = ECCurve.SECP_256_R_1 } }.publicKey
 
         // --8<-- [start:migration-jwk]
     /* (1)! */ val jwk: JsonWebKey = publicKey.jsonWebKey.copy(keyId = "signing-key-1")

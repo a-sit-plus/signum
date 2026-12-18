@@ -12,7 +12,6 @@ import at.asitplus.signum.indispensable.digest.Digest
 import at.asitplus.signum.indispensable.digest.DigestOperationProvider
 import at.asitplus.signum.indispensable.digest.digest
 import at.asitplus.signum.indispensable.fromAsn1
-import at.asitplus.signum.indispensable.installIndispensable
 import at.asitplus.signum.indispensable.kdf.KDF
 import at.asitplus.signum.indispensable.kdf.KDFOperationProvider
 import at.asitplus.signum.indispensable.kdf.deriveKey
@@ -102,7 +101,7 @@ private object LatestProvider : KDFOperationProvider {
 }
 
 fun registerProviders() {
-/* (1)! */ Signum.installIndispensable()
+/* (1)! */ Signum.installSupreme()
     ServiceLoader.register<KDFOperationProvider>(FirstProvider)
 /* (2)! */ ServiceLoader.register<KDFOperationProvider>(LatestProvider)
 }
