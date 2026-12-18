@@ -1,0 +1,880 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>at.asitplus.signum.indispensable.asn1</title>
+<link href="../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../styles/style.css" rel="Stylesheet">
+<link href="../../styles/main.css" rel="Stylesheet">
+<link href="../../styles/prism.css" rel="Stylesheet">
+<link href="../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../index.html" tabindex="1">
+                    Signum
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">3.26.0
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true" data-filter=":indispensable-asn1/androidJvmMain">androidJvm</button>
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":indispensable-asn1/commonMain">common</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable-asn1/androidJvmMain" data-filter=":indispensable-asn1/androidJvmMain">
+                                <span class="checkbox--icon"></span>
+                                androidJvm
+                            </label>
+                        </li>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable-asn1/commonMain" data-filter=":indispensable-asn1/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Signum
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="package" id="content" pageids="indispensable-asn1::at.asitplus.signum.indispensable.asn1////PointingToDeclaration//977437530">
+  <div class="breadcrumbs"><a href="../index.html">indispensable-asn1</a><span class="delimiter">/</span><span class="current">at.asitplus.signum.indispensable.asn1</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span><span>Package-level</span></span> <span><span>declarations</span></span></h1>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="TYPE">Types</button><button class="section-tab" data-togglable="FUNCTION,EXTENSION_FUNCTION">Functions</button><button class="section-tab" data-togglable="PROPERTY,EXTENSION_PROPERTY">Properties</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="1668098292%2FClasslikes%2F1980981104" anchor-label="Asn1BitString" id="1668098292%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-bit-string/index.html"><span>Asn1Bit</span><wbr><span><span>String</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1668098292%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-asn1-bit-string/index.html">Asn1BitString</a> : <a href="-asn1-encodable/index.html">Asn1Encodable</a><span class="token operator">&lt;</span><a href="-asn1-primitive/index.html">Asn1Primitive</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">ASN.1 BIT STRING</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-351569104%2FClasslikes%2F1980981104" anchor-label="Asn1CustomStructure" id="-351569104%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-custom-structure/index.html"><span>Asn1Custom</span><wbr><span><span>Structure</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-351569104%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-asn1-custom-structure/index.html">Asn1CustomStructure</a> : <a href="-asn1-structure/index.html">Asn1Structure</a></div><div class="brief "><p class="paragraph">ASN1 structure (i.e. containing child nodes) with custom tag</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1332381857%2FClasslikes%2F1980981104" anchor-label="Asn1Decodable" id="1332381857%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-decodable/index.html"><span><span>Asn1Decodable</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1332381857%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-asn1-decodable/index.html">Asn1Decodable</a><span class="token operator">&lt;</span><a href="-asn1-decodable/index.html">A</a><span class="token operator"> : </span><a href="-asn1-element/index.html">Asn1Element</a><span class="token punctuation">, </span><span class="token keyword">out </span><a href="-asn1-decodable/index.html">T</a><span class="token operator"> : </span><a href="-asn1-encodable/index.html">Asn1Encodable</a><span class="token operator">&lt;</span><a href="-asn1-decodable/index.html">A</a><span class="token operator">&gt;</span><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Interface providing convenience methods to decode from ASN.1. Especially useful when companion objects of classes implementing <a href="-asn1-encodable/index.html">Asn1Encodable</a> implement it.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1389065354%2FClasslikes%2F1980981104" anchor-label="Asn1Element" id="-1389065354%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-element/index.html"><span><span>Asn1Element</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1389065354%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="-asn1-element/index.html">Asn1Element</a></div><div class="brief "><p class="paragraph">Base ASN.1 data class. Can either be a primitive (holding a value), or a structure (holding other ASN.1 elements)</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="858730046%2FClasslikes%2F1980981104" anchor-label="Asn1EncapsulatingOctetString" id="858730046%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-encapsulating-octet-string/index.html"><span>Asn1Encapsulating</span><wbr><span>Octet</span><wbr><span><span>String</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="858730046%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-asn1-encapsulating-octet-string/index.html">Asn1EncapsulatingOctetString</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">children<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="-asn1-element/index.html">Asn1Element</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span> : <a href="-asn1-structure/index.html">Asn1Structure</a>, <a href="-asn1-octet-string/index.html">Asn1OctetString</a></div><div class="brief "><p class="paragraph">ASN.1 OCTET STRING 0x04 (<a href="-b-e-r-tags/-o-c-t-e-t_-s-t-r-i-n-g.html">BERTags.OCTET_STRING</a>) containing an <a href="-asn1-element/index.html">Asn1Element</a></p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-115349303%2FClasslikes%2F1980981104" anchor-label="Asn1Encodable" id="-115349303%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-encodable/index.html"><span><span>Asn1Encodable</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-115349303%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-asn1-encodable/index.html">Asn1Encodable</a><span class="token operator">&lt;</span><span class="token keyword">out </span><a href="-asn1-encodable/index.html">A</a><span class="token operator"> : </span><a href="-asn1-element/index.html">Asn1Element</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Interface providing methods to encode to ASN.1</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2110374211%2FClasslikes%2F1980981104" anchor-label="Asn1Exception" id="2110374211%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-exception/index.html"><span><span>Asn1Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2110374211%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">class </span><a href="-asn1-exception/index.html">Asn1Exception</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token punctuation">, </span></span><span class="parameter ">cause<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-throwable/index.html">Throwable</a><span class="token operator">?</span></span></span><span class="token punctuation">)</span> : <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-throwable/index.html">Throwable</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="821184419%2FClasslikes%2F1980981104" anchor-label="Asn1ExplicitlyTagged" id="821184419%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-explicitly-tagged/index.html"><span>Asn1Explicitly</span><wbr><span><span>Tagged</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="821184419%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-asn1-explicitly-tagged/index.html">Asn1ExplicitlyTagged</a> : <a href="-asn1-structure/index.html">Asn1Structure</a></div><div class="brief "><p class="paragraph">Explicit ASN.1 Tag. Can contain any number of <span data-unresolved-link="at.asitplus.signum.indispensable.asn1/Asn1ExplicitlyTagged//#kotlin.ULong#kotlin.collections.List[at.asitplus.signum.indispensable.asn1.Asn1Element]/PointingToCallableParameters(1)/">children</span></p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1854154892%2FClasslikes%2F1980981104" anchor-label="Asn1Integer" id="-1854154892%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-integer/index.html"><span><span>Asn1Integer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1854154892%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span><span class="token punctuation">(</span><span>with<span class="token operator"> = </span><a href="-asn1-integer-serializer/index.html">Asn1IntegerSerializer::class</a></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="-asn1-integer/index.html">Asn1Integer</a> : <a href="-asn1-encodable/index.html">Asn1Encodable</a><span class="token operator">&lt;</span><a href="-asn1-primitive/index.html">Asn1Primitive</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">A very simple implementation of an ASN.1 variable-length integer. It is only good for reading from and writing to ASN.1 structures. It is not a BigInt, nor does it define any operations. It has a <span data-unresolved-link="at.asitplus.signum.indispensable.asn1/Asn1Integer//#at.asitplus.signum.indispensable.asn1.VarUInt#at.asitplus.signum.indispensable.asn1.Asn1Integer.Sign/PointingToCallableParameters(1)/">sign</span> though, and supports <a href="-asn1-integer/twos-complement.html">twosComplement</a> representation and converting <a href="-asn1-integer/-companion/from-twos-complement.html">fromTwosComplement</a>. Hence, it directly interoperates with <a href="https://github.com/ionspin/kotlin-multiplatform-bignum">Kotlin MP BigNum</a> and the JVM BigInteger.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-66782654%2FClasslikes%2F1980981104" anchor-label="Asn1IntegerSerializer" id="-66782654%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-integer-serializer/index.html"><span>Asn1Integer</span><wbr><span><span>Serializer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-66782654%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-asn1-integer-serializer/index.html">Asn1IntegerSerializer</a> : <span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="-asn1-integer/index.html">Asn1Integer</a><span class="token operator">&gt; </span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-894271566%2FClasslikes%2F1980981104" anchor-label="Asn1OctetString" id="-894271566%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-octet-string/index.html"><span>Asn1Octet</span><wbr><span><span>String</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-894271566%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">interface </span><a href="-asn1-octet-string/index.html">Asn1OctetString</a></div><div class="brief "><p class="paragraph">Interface describing an ASN.1 OCTET STRING.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1103623179%2FClasslikes%2F1980981104" anchor-label="Asn1OidException" id="1103623179%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-oid-exception/index.html"><span>Asn1Oid</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1103623179%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-asn1-oid-exception/index.html">Asn1OidException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>oid<span class="token operator">: </span><a href="-object-identifier/index.html">ObjectIdentifier</a></span></span><span class="token punctuation">)</span> : <a href="-asn1-exception/index.html">Asn1Exception</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2136694699%2FClasslikes%2F1980981104" anchor-label="Asn1Primitive" id="2136694699%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-primitive/index.html"><span><span>Asn1Primitive</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2136694699%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">class </span><a href="-asn1-primitive/index.html">Asn1Primitive</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">tag<span class="token operator">: </span><a href="-asn1-element/-tag/index.html">Asn1Element.Tag</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>content<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span> : <a href="-asn1-element/index.html">Asn1Element</a></div><div class="brief "><p class="paragraph">ASN.1 primitive. Holds no children, but <span data-unresolved-link="at.asitplus.signum.indispensable.asn1/Asn1Primitive//#at.asitplus.signum.indispensable.asn1.Asn1Element.Tag#kotlin.ByteArray/PointingToCallableParameters(1)/">content</span> under <span data-unresolved-link="at.asitplus.signum.indispensable.asn1/Asn1Primitive//#at.asitplus.signum.indispensable.asn1.Asn1Element.Tag#kotlin.ByteArray/PointingToCallableParameters(0)/">tag</span></p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="22159831%2FClasslikes%2F1980981104" anchor-label="Asn1PrimitiveOctetString" id="22159831%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-primitive-octet-string/index.html"><span>Asn1Primitive</span><wbr><span>Octet</span><wbr><span><span>String</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="22159831%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-asn1-primitive-octet-string/index.html">Asn1PrimitiveOctetString</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">content<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span> : <a href="-asn1-primitive/index.html">Asn1Primitive</a>, <a href="-asn1-octet-string/index.html">Asn1OctetString</a></div><div class="brief "><p class="paragraph">ASN.1 OCTET STRING 0x04 (<a href="-b-e-r-tags/-o-c-t-e-t_-s-t-r-i-n-g.html">BERTags.OCTET_STRING</a>) containing arbitrary bytes</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-959755982%2FClasslikes%2F1980981104" anchor-label="Asn1Real" id="-959755982%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-real/index.html"><span><span>Asn1Real</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-959755982%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span><span class="token punctuation">(</span><span>with<span class="token operator"> = </span><a href="-asn1-real-serializer/index.html">Asn1RealSerializer::class</a></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">sealed </span><span class="token keyword">interface </span><a href="-asn1-real/index.html">Asn1Real</a> : <a href="-asn1-encodable/index.html">Asn1Encodable</a><span class="token operator">&lt;</span><a href="-asn1-primitive/index.html">Asn1Primitive</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">ASN.1 REAL number. Mind possible loss of precision compared to Kotlin's built-in types. This type is irrelevant for PKI applications, but required for generic ASN.1 serialization</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1892166016%2FClasslikes%2F1980981104" anchor-label="Asn1RealSerializer" id="-1892166016%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-real-serializer/index.html"><span>Asn1Real</span><wbr><span><span>Serializer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1892166016%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-asn1-real-serializer/index.html">Asn1RealSerializer</a> : <span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="-asn1-real/index.html">Asn1Real</a><span class="token operator">&gt; </span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="889962735%2FClasslikes%2F1980981104" anchor-label="Asn1Sequence" id="889962735%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-sequence/index.html"><span><span>Asn1Sequence</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="889962735%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-asn1-sequence/index.html">Asn1Sequence</a> : <a href="-asn1-structure/index.html">Asn1Structure</a></div><div class="brief "><p class="paragraph">ASN.1 SEQUENCE 0x30 (<a href="-b-e-r-tags/-s-e-q-u-e-n-c-e.html">BERTags.SEQUENCE</a> OR <a href="-b-e-r-tags/-c-o-n-s-t-r-u-c-t-e-d.html">BERTags.CONSTRUCTED</a>)</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-517982896%2FClasslikes%2F1980981104" anchor-label="Asn1Set" id="-517982896%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-set/index.html"><span><span>Asn1Set</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-517982896%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">class </span><a href="-asn1-set/index.html">Asn1Set</a> : <a href="-asn1-structure/index.html">Asn1Structure</a></div><div class="brief "><p class="paragraph">ASN.1 SET 0x31 (<a href="-b-e-r-tags/-s-e-t.html">BERTags.SET</a> OR <a href="-b-e-r-tags/-c-o-n-s-t-r-u-c-t-e-d.html">BERTags.CONSTRUCTED</a>)</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1472213881%2FClasslikes%2F1980981104" anchor-label="Asn1SetOf" id="1472213881%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-set-of/index.html"><span>Asn1Set</span><wbr><span><span>Of</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1472213881%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-asn1-set-of/index.html">Asn1SetOf</a> : <a href="-asn1-set/index.html">Asn1Set</a></div><div class="brief "><p class="paragraph">ASN.1 SET OF 0x31 (<a href="-b-e-r-tags/-s-e-t.html">BERTags.SET</a> OR <a href="-b-e-r-tags/-c-o-n-s-t-r-u-c-t-e-d.html">BERTags.CONSTRUCTED</a>)</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2088902239%2FClasslikes%2F1980981104" anchor-label="Asn1String" id="2088902239%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-string/index.html"><span><span>Asn1String</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2088902239%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="-asn1-string/index.html">Asn1String</a> : <a href="-asn1-encodable/index.html">Asn1Encodable</a><span class="token operator">&lt;</span><a href="-asn1-primitive/index.html">Asn1Primitive</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">ASN.1 String class used as wrapper do discriminate between different ASN.1 string types By default, the string value is decoded using UTF-8. If a different charset or custom decoding is needed, the <span data-unresolved-link="at.asitplus.signum.indispensable.asn1/Asn1String//#kotlin.ByteArray#kotlin.Boolean/PointingToCallableParameters(0)/">rawValue</span> property can be used directly.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2037144000%2FClasslikes%2F1980981104" anchor-label="Asn1StructuralException" id="2037144000%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-structural-exception/index.html"><span>Asn1Structural</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2037144000%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-asn1-structural-exception/index.html">Asn1StructuralException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">cause<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-throwable/index.html">Throwable</a><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span> : <a href="-asn1-exception/index.html">Asn1Exception</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="64926879%2FClasslikes%2F1980981104" anchor-label="Asn1Structure" id="64926879%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-structure/index.html"><span><span>Asn1Structure</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="64926879%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="-asn1-structure/index.html">Asn1Structure</a> : <a href="-asn1-element/index.html">Asn1Element</a>, <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-iterable/index.html">Iterable</a><span class="token operator">&lt;</span><a href="-asn1-element/index.html">Asn1Element</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">ASN.1 structure. Contains no data itself, but holds zero or more <span data-unresolved-link="at.asitplus.signum.indispensable.asn1/Asn1Structure//#at.asitplus.signum.indispensable.asn1.Asn1Element.Tag#kotlin.collections.List[at.asitplus.signum.indispensable.asn1.Asn1Element]#kotlin.Boolean#kotlin.Boolean/PointingToCallableParameters(1)/">children</span></p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-207584439%2FClasslikes%2F1980981104" anchor-label="Asn1TagMismatchException" id="-207584439%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-tag-mismatch-exception/index.html"><span>Asn1Tag</span><wbr><span>Mismatch</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-207584439%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-asn1-tag-mismatch-exception/index.html">Asn1TagMismatchException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>expected<span class="token operator">: </span><a href="-asn1-element/-tag/index.html">Asn1Element.Tag</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>actual<span class="token operator">: </span><a href="-asn1-element/-tag/index.html">Asn1Element.Tag</a><span class="token punctuation">, </span></span><span class="parameter ">detailedMessage<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span> : <a href="-asn1-exception/index.html">Asn1Exception</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2139796195%2FClasslikes%2F1980981104" anchor-label="Asn1Time" id="2139796195%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-time/index.html"><span><span>Asn1Time</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2139796195%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-asn1-time/index.html">Asn1Time</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">instant<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-instant/index.html">Instant</a><span class="token punctuation">, </span></span><span class="parameter ">formatOverride<span class="token operator">: </span><a href="-asn1-time/-format/index.html">Asn1Time.Format</a><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span> : <a href="-asn1-encodable/index.html">Asn1Encodable</a><span class="token operator">&lt;</span><a href="-asn1-primitive/index.html">Asn1Primitive</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">ASN.1 TIME (required since GENERALIZED TIME and UTC TIME exist)</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-692246699%2FClasslikes%2F1980981104" anchor-label="BERTags" id="-692246699%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-b-e-r-tags/index.html"><span><span>BERTags</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-692246699%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-b-e-r-tags/index.html">BERTags</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="609560784%2FClasslikes%2F1980981104" anchor-label="BitSet" id="609560784%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-bit-set/index.html"><span>Bit</span><wbr><span><span>Set</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="609560784%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span><span class="token punctuation">(</span><span>with<span class="token operator"> = </span><a href="-bit-set-serializer/index.html">BitSetSerializer::class</a></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">class </span><a href="-bit-set/index.html">BitSet</a> : <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-iterable/index.html">Iterable</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">Pure Kotlin Bit Set created by throwing a bunch of extension functions at a <code class="lang-kotlin">MutableList&lt;Byte&gt;</code>. As a mental model: this BitSet grows from left to right, just like writing a text.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1918716062%2FClasslikes%2F1980981104" anchor-label="BitSetSerializer" id="1918716062%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-bit-set-serializer/index.html"><span>Bit</span><wbr><span>Set</span><wbr><span><span>Serializer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1918716062%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-bit-set-serializer/index.html">BitSetSerializer</a> : <span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="-bit-set/index.html">BitSet</a><span class="token operator">&gt; </span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1231886425%2FClasslikes%2F1980981104" anchor-label="CONSTRUCTED" id="-1231886425%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-c-o-n-s-t-r-u-c-t-e-d/index.html"><span><span>CONSTRUCTED</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1231886425%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-c-o-n-s-t-r-u-c-t-e-d/index.html">CONSTRUCTED</a> : <a href="-tag-property/index.html">TagProperty</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1976454831%2FClasslikes%2F1980981104" anchor-label="Identifiable" id="1976454831%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-identifiable/index.html"><span><span>Identifiable</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1976454831%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-identifiable/index.html">Identifiable</a></div><div class="brief "><p class="paragraph">Adds <a href="-identifiable/oid.html">oid</a> to the implementing class</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="963112017%2FClasslikes%2F1980981104" anchor-label="KnownOIDs" id="963112017%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-known-o-i-ds/index.html"><span>Known</span><wbr><span><span>OIDs</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="963112017%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-known-o-i-ds/index.html">KnownOIDs</a> : <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-mutable-map/index.html">MutableMap</a><span class="token operator">&lt;</span><a href="-object-identifier/index.html">ObjectIdentifier</a><span class="token punctuation">, </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">Holds known OIDs and their descriptions. If <code class="lang-kotlin">indispensable-oids</code> is part of your classpath, call <code class="lang-kotlin">KnownOIDs.describeAll()</code> to add descriptions for all known OID constants shipped with the module.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="536393213%2FClasslikes%2F1980981104" anchor-label="ObjectIdentifier" id="536393213%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-object-identifier/index.html"><span>Object</span><wbr><span><span>Identifier</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="536393213%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-object-identifier/index.html">ObjectIdentifier</a> : <a href="-asn1-encodable/index.html">Asn1Encodable</a><span class="token operator">&lt;</span><a href="-asn1-primitive/index.html">Asn1Primitive</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">ASN.1 OBJECT IDENTIFIER featuring the most cursed encoding of numbers known to man, which probably surfaced due to an ungodly combination of madness, cruelty and a twisted sense of humour. Courtesy of what were most probably tormented souls to begin with.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="15677114%2FClasslikes%2F1980981104" anchor-label="ObjectIdentifierStringSerializer" id="15677114%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-object-identifier-string-serializer/index.html"><span>Object</span><wbr><span>Identifier</span><wbr><span>String</span><wbr><span><span>Serializer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="15677114%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-object-identifier-string-serializer/index.html">ObjectIdentifierStringSerializer</a> : <span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="-object-identifier/index.html">ObjectIdentifier</a><span class="token operator">&gt; </span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-885109396%2FClasslikes%2F1980981104" anchor-label="PemDecodable" id="-885109396%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-pem-decodable/index.html"><span>Pem</span><wbr><span><span>Decodable</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-885109396%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">class </span><a href="-pem-decodable/index.html">PemDecodable</a><span class="token operator">&lt;</span><a href="-pem-decodable/index.html">A</a><span class="token operator"> : </span><a href="-asn1-element/index.html">Asn1Element</a><span class="token punctuation">, </span><span class="token keyword">out </span><a href="-pem-decodable/index.html">T</a><span class="token operator"> : </span><a href="-pem-encodable/index.html">PemEncodable</a><span class="token operator">&lt;</span><a href="-pem-decodable/index.html">A</a><span class="token operator">&gt;</span><span class="token operator">&gt;</span> : <a href="-asn1-decodable/index.html">Asn1Decodable</a><span class="token operator">&lt;</span><a href="-pem-decodable/index.html">A</a><span class="token punctuation">, </span><a href="-pem-decodable/index.html">T</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">Specialization of <a href="-asn1-decodable/index.html">Asn1Decodable</a>, able to parse PEM-encoded strings as per <a href="https://datatracker.ietf.org/doc/html/rfc1421">RFC 1421</a>. Use in tandem with <a href="-pem-encodable/index.html">PemEncodable</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1962126740%2FClasslikes%2F1980981104" anchor-label="PemEncodable" id="1962126740%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-pem-encodable/index.html"><span>Pem</span><wbr><span><span>Encodable</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1962126740%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-pem-encodable/index.html">PemEncodable</a><span class="token operator">&lt;</span><a href="-pem-encodable/index.html">A</a><span class="token operator"> : </span><a href="-asn1-element/index.html">Asn1Element</a><span class="token operator">&gt;</span> : <a href="-asn1-encodable/index.html">Asn1Encodable</a><span class="token operator">&lt;</span><a href="-pem-encodable/index.html">A</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">Specialization of <a href="-asn1-encodable/index.html">Asn1Encodable</a>, able to produce PEM-encoded strings as per <a href="https://datatracker.ietf.org/doc/html/rfc1421#section-4.4">RFC 1421</a>. Use in tandem with <a href="-pem-decodable/index.html">PemDecodable</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2018647545%2FClasslikes%2F1980981104" anchor-label="TagClass" id="-2018647545%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-tag-class/index.html"><span>Tag</span><wbr><span><span>Class</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2018647545%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">enum </span><a href="-tag-class/index.html">TagClass</a> : <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-enum/index.html">Enum</a><span class="token operator">&lt;</span><a href="-tag-class/index.html">TagClass</a><span class="token operator">&gt; </span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="734910702%2FClasslikes%2F1980981104" anchor-label="TagProperty" id="734910702%2FClasslikes%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-tag-property/index.html"><span>Tag</span><wbr><span><span>Property</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="734910702%2FClasslikes%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">interface </span><a href="-tag-property/index.html">TagProperty</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="-122453314%2FProperties%2F1980981104" anchor-label="Asn1Null" id="-122453314%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-null.html"><span><span>Asn1Null</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-122453314%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-asn1-null.html">Asn1Null</a><span class="token operator">: </span><a href="-asn1-primitive/index.html">Asn1Primitive</a></div><div class="brief "><p class="paragraph">ASN.1 NULL as constant</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="1335675612%2FFunctions%2F1980981104" anchor-label="Asn1Integer" id="1335675612%2FFunctions%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-integer.html"><span><span>Asn1Integer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1335675612%2FFunctions%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-asn1-integer.html"><span class="token function">Asn1Integer</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">number<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-asn1-integer/index.html">Asn1Integer</a></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="-asn1-integer.html"><span class="token function">Asn1Integer</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">number<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-asn1-integer/index.html">Asn1Integer</a></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="-asn1-integer.html"><span class="token function">Asn1Integer</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">number<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-int/index.html">UInt</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-asn1-integer/-positive/index.html">Asn1Integer.Positive</a></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="-asn1-integer.html"><span class="token function">Asn1Integer</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">number<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-long/index.html">ULong</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-asn1-integer/-positive/index.html">Asn1Integer.Positive</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1333611158%2FFunctions%2F1980981104" anchor-label="assertTag" id="-1333611158%2FFunctions%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="assert-tag.html"><span>assert</span><wbr><span><span>Tag</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1333611158%2FFunctions%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">inline </span><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="assert-tag.html">T</a><span class="token operator"> : </span><a href="-asn1-element/index.html">Asn1Element</a><span class="token operator">&gt; </span><a href="assert-tag.html">T</a><span class="token punctuation">.</span><a href="assert-tag.html"><span class="token function">assertTag</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">tag<span class="token operator">: </span><a href="-asn1-element/-tag/index.html">Asn1Element.Tag</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="assert-tag.html">T</a></div><div class="brief "><p class="paragraph">asserts that this element's tag matches <a href="assert-tag.html">tag</a>.</p></div><div class="symbol monospace"><span class="token keyword">inline </span><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="assert-tag.html">T</a><span class="token operator"> : </span><a href="-asn1-element/index.html">Asn1Element</a><span class="token operator">&gt; </span><a href="assert-tag.html">T</a><span class="token punctuation">.</span><a href="assert-tag.html"><span class="token function">assertTag</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">tagNumber<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-long/index.html">ULong</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="assert-tag.html">T</a></div><div class="brief "><p class="paragraph">Asserts only the tag number, but neither class, nor CONSTRUCTED bit.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1481128859%2FFunctions%2F1980981104" anchor-label="decodeRethrowing" id="1481128859%2FFunctions%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="decode-rethrowing.html"><span>decode</span><wbr><span><span>Rethrowing</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1481128859%2FFunctions%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">inline </span><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="decode-rethrowing.html">R</a><span class="token operator">&gt; </span><a href="-asn1-structure/index.html">Asn1Structure</a><span class="token punctuation">.</span><a href="decode-rethrowing.html"><span class="token function">decodeRethrowing</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">requireFullConsumption<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator"> = </span><span class="token boolean">true</span><span class="token punctuation">, </span></span><span class="parameter ">decoder<span class="token operator">: </span><a href="-asn1-structure/-iterator/index.html">Asn1Structure.Iterator</a><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="decode-rethrowing.html">R</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="decode-rethrowing.html">R</a></div><div class="brief "><p class="paragraph">Decodes this ASN.1 structure using the provided <a href="decode-rethrowing.html">decoder</a> lambda, rethrowing any caught exception as an <a href="-asn1-exception/index.html">Asn1Exception</a>. This is a wrapper around <a href="-asn1-structure/decode-as.html">Asn1Structure.decodeAs</a> that ensures exceptions thrown during decoding are consistently rethrown as <a href="-asn1-exception/index.html">Asn1Exception</a>, using the <a href="run-rethrowing.html">runRethrowing</a> utility.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1454076021%2FFunctions%2F1980981104" anchor-label="encodeToPEM" id="1454076021%2FFunctions%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="encode-to-p-e-m.html"><span>encode</span><wbr><span>To</span><wbr><span><span>PEM</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1454076021%2FFunctions%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-pem-encodable/index.html">PemEncodable</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="encode-to-p-e-m.html"><span class="token function">encodeToPEM</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="at.asitplus/KmmResult///PointingToDeclaration/">KmmResult</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Encodes this <a href="-pem-encodable/index.html">PemEncodable</a> into a PEM-encoded string</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1187904965%2FFunctions%2F1980981104" anchor-label="memDump" id="-1187904965%2FFunctions%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="mem-dump.html"><span>mem</span><wbr><span><span>Dump</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1187904965%2FFunctions%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">.</span><a href="mem-dump.html"><span class="token function">memDump</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">Returns a binary representation of this byte array's memory layout Bytes are separated by a single space. An empty byte array results in an empty string.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-812181321%2FFunctions%2F1980981104" anchor-label="readOid" id="-812181321%2FFunctions%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="read-oid.html"><span>read</span><wbr><span><span>Oid</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-812181321%2FFunctions%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-asn1-primitive/index.html">Asn1Primitive</a><span class="token punctuation">.</span><a href="read-oid.html"><span class="token function">readOid</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-object-identifier/index.html">ObjectIdentifier</a></div><div class="brief "><p class="paragraph">decodes this <a href="-asn1-primitive/index.html">Asn1Primitive</a>'s content into an <a href="-object-identifier/index.html">ObjectIdentifier</a></p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="446062227%2FFunctions%2F1980981104" anchor-label="runRethrowing" id="446062227%2FFunctions%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="run-rethrowing.html"><span>run</span><wbr><span><span>Rethrowing</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="446062227%2FFunctions%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">inline </span><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="run-rethrowing.html">R</a><span class="token operator">&gt; </span><a href="run-rethrowing.html"><span class="token function">runRethrowing</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">block<span class="token operator">: </span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="run-rethrowing.html">R</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="run-rethrowing.html">R</a></div><div class="brief "><p class="paragraph">Runs <a href="run-rethrowing.html">block</a> inside <span data-unresolved-link="at.asitplus//catching/#kotlin.Function0[TypeParam(bounds=[kotlin.Any?])]/PointingToDeclaration/">catching</span> and encapsulates any thrown exception in an <a href="-asn1-exception/index.html">Asn1Exception</a> unless it already is one</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1473085930%2FFunctions%2F277585654" anchor-label="toAsn1Integer" id="1473085930%2FFunctions%2F277585654" data-filterable-set=":indispensable-asn1/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable-asn1/androidJvmMain" data-filterable-set=":indispensable-asn1/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="to-asn1-integer.html"><span>to</span><wbr><span><span>Asn1Integer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1473085930%2FFunctions%2F277585654"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable-asn1/androidJvmMain" data-filterable-set=":indispensable-asn1/androidJvmMain" data-active="" data-toggle=":indispensable-asn1/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/androidJvmMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="https://developer.android.com/reference/kotlin/java/math/BigInteger.html">BigInteger</a><span class="token punctuation">.</span><a href="to-asn1-integer.html"><span class="token function">toAsn1Integer</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-asn1-integer/index.html">Asn1Integer</a></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-299643730%2FFunctions%2F1980981104" anchor-label="toBitSet" id="-299643730%2FFunctions%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="to-bit-set.html"><span>to</span><wbr><span>Bit</span><wbr><span><span>Set</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-299643730%2FFunctions%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">.</span><a href="to-bit-set.html"><span class="token function">toBitSet</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-bit-set/index.html">BitSet</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-290054111%2FFunctions%2F1980981104" anchor-label="toBitString" id="-290054111%2FFunctions%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="to-bit-string.html"><span>to</span><wbr><span>Bit</span><wbr><span><span>String</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-290054111%2FFunctions%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">.</span><a href="to-bit-string.html"><span class="token function">toBitString</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">Returns all bits as they are accessible by the global bit index (i.e. after wrapping this ByteArray into a BitSet)</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1466114213%2FFunctions%2F277585654" anchor-label="toJavaBigInteger" id="-1466114213%2FFunctions%2F277585654" data-filterable-set=":indispensable-asn1/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable-asn1/androidJvmMain" data-filterable-set=":indispensable-asn1/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="to-java-big-integer.html"><span>to</span><wbr><span>Java</span><wbr><span>Big</span><wbr><span><span>Integer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1466114213%2FFunctions%2F277585654"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable-asn1/androidJvmMain" data-filterable-set=":indispensable-asn1/androidJvmMain" data-active="" data-toggle=":indispensable-asn1/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/androidJvmMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-asn1-integer/index.html">Asn1Integer</a><span class="token punctuation">.</span><a href="to-java-big-integer.html"><span class="token function">toJavaBigInteger</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/java/math/BigInteger.html">BigInteger</a></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1807397682%2FFunctions%2F1980981104" anchor-label="wrapInUnsafeSource" id="-1807397682%2FFunctions%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="wrap-in-unsafe-source.html"><span>wrap</span><wbr><span>In</span><wbr><span>Unsafe</span><wbr><span><span>Source</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1807397682%2FFunctions%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">.</span><a href="wrap-in-unsafe-source.html"><span class="token function">wrapInUnsafeSource</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="kotlinx.io/Source///PointingToDeclaration/">Source</span></div><div class="brief "><p class="paragraph">Directly moves the byte array to a buffer without copying. Thus, it keeps bytes managed by a Buffer accessible. The bytes may be overwritten through the Buffer or even recycled to be used by another buffer. Therefore, operating on these bytes after wrapping leads to undefined behaviour.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

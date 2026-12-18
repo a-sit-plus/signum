@@ -1,0 +1,1972 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://a-sit-plus.github.io/signum/3.26.0/indispensable-asn1/">
+      
+      
+        <link rel="prev" href="../examples/">
+      
+      
+        <link rel="next" href="../indispensable/">
+      
+      
+      <link rel="icon" href="../assets/schloss.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.40">
+    
+    
+      
+        <title>Indispensable ASN.1 - Signum</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.8c3ca2c6.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+      
+        <meta  property="og:type"  content="website" >
+      
+        <meta  property="og:title"  content="Indispensable ASN.1 - Signum" >
+      
+        <meta  property="og:description"  content="None" >
+      
+        <meta  property="og:image"  content="https://a-sit-plus.github.io/signum/3.26.0/assets/images/social/indispensable-asn1.png" >
+      
+        <meta  property="og:image:type"  content="image/png" >
+      
+        <meta  property="og:image:width"  content="1200" >
+      
+        <meta  property="og:image:height"  content="630" >
+      
+        <meta  property="og:url"  content="https://a-sit-plus.github.io/signum/3.26.0/indispensable-asn1/" >
+      
+        <meta  name="twitter:card"  content="summary_large_image" >
+      
+        <meta  name="twitter:title"  content="Indispensable ASN.1 - Signum" >
+      
+        <meta  name="twitter:description"  content="None" >
+      
+        <meta  name="twitter:image"  content="https://a-sit-plus.github.io/signum/3.26.0/assets/images/social/indispensable-asn1.png" >
+      
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#indispensable-asn1-engine" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+              <button class="md-banner__button md-icon" aria-label="Don't show this again">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+              </button>
+            
+            <div class="md-announce__inner">
+    <span>Crypto-Agile Signum 4 released. Upgrade now!</span>
+    <a href="../announcement/">Read the release notice</a>
+</div>
+          </div>
+          
+            <script>var el=document.querySelector("[data-md-component=announce]");if(el){var content=el.querySelector(".md-typeset");__md_hash(content.innerHTML)===__md_get("__announce")&&(el.hidden=!0)}</script>
+          
+        </aside>
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+<!-- Determine classes -->
+
+
+
+
+
+<!-- Header -->
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+    <nav
+            class="md-header__inner md-grid"
+            aria-label="Header"
+    >
+
+        <!-- Link to home -->
+        <a
+                href=".."
+                title="Signum"
+                class="md-header__button md-logo"
+                aria-label="Signum"
+                data-md-component="logo"
+        >
+            
+  <img src="../assets/signum-light-large.png" alt="logo">
+
+        </a>
+
+        <!-- Button to open drawer -->
+        <label class="md-header__button md-icon" for="__drawer">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+        </label>
+
+        <!-- Header title -->
+        <div class="md-header__title" data-md-component="header-title">
+            <div class="md-header__ellipsis">
+                <div class="md-header__topic">
+         <!-- <span class="md-ellipsis">
+            Signum
+          </span>-->
+                </div>
+                <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Indispensable ASN.1
+            
+          </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Color palette toggle -->
+        
+        
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="asp" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="asp-dark" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+        
+        
+
+        <!-- User preference: color palette -->
+        
+        <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+        
+
+        <!-- Site language selector -->
+        
+
+        <!-- Button to open search modal -->
+        
+        <label class="md-header__button md-icon" for="__search">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+
+        <!-- Search interface -->
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+        
+
+        <!-- Repository information -->
+        
+        <div class="md-header__source">
+            <a href="https://github.com/a-sit-plus/signum" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    a-sit-plus/signum
+  </div>
+</a>
+        </div>
+        
+    </nav>
+
+    <!-- Navigation tabs (sticky) -->
+    
+    
+    
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href=".." class="md-tabs__link">
+          
+  
+  Manual
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../features/" class="md-tabs__link">
+        
+  
+    
+  
+  Feature Matrix
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../app/" class="md-tabs__link">
+        
+  
+    
+  
+  Showcase App
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../dokka/" class="md-tabs__link">
+        
+  
+    
+  
+  API Docs
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+    
+</header>
+
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+<!-- Determine classes -->
+
+
+
+
+
+
+<!-- Navigation -->
+<nav
+        class="md-nav md-nav--primary md-nav--lifted"
+        aria-label="Navigation"
+        data-md-level="0"
+>
+
+    <!-- Site title -->
+    <label class="md-nav__title" for="__drawer">
+        <a
+                href=".."
+                title="Signum"
+                class="md-nav__button md-logo"
+                aria-label="Signum"
+                data-md-component="logo"
+        >
+            
+  <img src="../assets/signum-light-large.png" alt="logo">
+
+        </a>
+    </label>
+
+    <!-- Repository information -->
+    
+    <div class="md-nav__source">
+        <a href="https://github.com/a-sit-plus/signum" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    a-sit-plus/signum
+  </div>
+</a>
+    </div>
+    
+
+    <!-- Navigation list -->
+    <ul class="md-nav__list" data-md-scrollfix>
+        
+        
+        
+  
+  
+    
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Manual
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            Manual
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CHANGELOG/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Changelog
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Examples
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_1_4" id="__nav_1_4_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Modules
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_1_4">
+            <span class="md-nav__icon md-icon"></span>
+            Modules
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  <span class="md-ellipsis">
+    Indispensable ASN.1
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  <span class="md-ellipsis">
+    Indispensable ASN.1
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#using-it-in-your-projects" class="md-nav__link">
+    <span class="md-ellipsis">
+      Using it in your Projects
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#structure-and-class-overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      Structure and Class Overview
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Structure and Class Overview">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#package-organisation" class="md-nav__link">
+    <span class="md-ellipsis">
+      Package Organisation
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#asn1-core" class="md-nav__link">
+    <span class="md-ellipsis">
+      ASN.1 Core
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ASN.1 Core">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#generic-patterns" class="md-nav__link">
+    <span class="md-ellipsis">
+      Generic Patterns
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decoding" class="md-nav__link">
+    <span class="md-ellipsis">
+      Decoding
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Decoding">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#high-level" class="md-nav__link">
+    <span class="md-ellipsis">
+      High-Level
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#low-level" class="md-nav__link">
+    <span class="md-ellipsis">
+      Low-Level
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#encoding" class="md-nav__link">
+    <span class="md-ellipsis">
+      Encoding
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Encoding">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#high-level_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      High-Level
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#low-level_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      Low-Level
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#custom-tagging" class="md-nav__link">
+    <span class="md-ellipsis">
+      Custom Tagging
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Custom Tagging">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#explicit" class="md-nav__link">
+    <span class="md-ellipsis">
+      Explicit
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#implicit" class="md-nav__link">
+    <span class="md-ellipsis">
+      Implicit
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#object-identifiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      Object Identifiers
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#asn1-integer" class="md-nav__link">
+    <span class="md-ellipsis">
+      ASN.1 Integer
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#asn1-real" class="md-nav__link">
+    <span class="md-ellipsis">
+      ASN.1 Real
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#asn1-builder-dsl" class="md-nav__link">
+    <span class="md-ellipsis">
+      ASN.1 Builder DSL
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#debugging-and-pretty-printing" class="md-nav__link">
+    <span class="md-ellipsis">
+      Debugging and Pretty-Printing
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../indispensable/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Indispensable
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../indispensable-josef/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Indispensable Josef
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../indispensable-cosef/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Indispensable Cosef
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../supreme/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Signum Supreme
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+        
+        
+        
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../features/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Feature Matrix
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+        
+        
+        
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../app/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Showcase App
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+        
+        
+        
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dokka/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    API Docs
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+        
+    </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#using-it-in-your-projects" class="md-nav__link">
+    <span class="md-ellipsis">
+      Using it in your Projects
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#structure-and-class-overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      Structure and Class Overview
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Structure and Class Overview">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#package-organisation" class="md-nav__link">
+    <span class="md-ellipsis">
+      Package Organisation
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#asn1-core" class="md-nav__link">
+    <span class="md-ellipsis">
+      ASN.1 Core
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ASN.1 Core">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#generic-patterns" class="md-nav__link">
+    <span class="md-ellipsis">
+      Generic Patterns
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decoding" class="md-nav__link">
+    <span class="md-ellipsis">
+      Decoding
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Decoding">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#high-level" class="md-nav__link">
+    <span class="md-ellipsis">
+      High-Level
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#low-level" class="md-nav__link">
+    <span class="md-ellipsis">
+      Low-Level
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#encoding" class="md-nav__link">
+    <span class="md-ellipsis">
+      Encoding
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Encoding">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#high-level_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      High-Level
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#low-level_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      Low-Level
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#custom-tagging" class="md-nav__link">
+    <span class="md-ellipsis">
+      Custom Tagging
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Custom Tagging">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#explicit" class="md-nav__link">
+    <span class="md-ellipsis">
+      Explicit
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#implicit" class="md-nav__link">
+    <span class="md-ellipsis">
+      Implicit
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#object-identifiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      Object Identifiers
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#asn1-integer" class="md-nav__link">
+    <span class="md-ellipsis">
+      ASN.1 Integer
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#asn1-real" class="md-nav__link">
+    <span class="md-ellipsis">
+      ASN.1 Real
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#asn1-builder-dsl" class="md-nav__link">
+    <span class="md-ellipsis">
+      ASN.1 Builder DSL
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#debugging-and-pretty-printing" class="md-nav__link">
+    <span class="md-ellipsis">
+      Debugging and Pretty-Printing
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+  
+
+
+<p><img alt="Indispensable ASN.1" src="../assets/asn1-dark-large.png#only-light" />
+<img alt="Indispensable ASN.1" src="../assets/asn1-light-large.png#only-dark" /></p>
+<p><a href="https://mvnrepository.com/artifact/at.asitplus.signum.indispensable/"><img alt="Maven Central" src="https://img.shields.io/maven-central/v/at.asitplus.signum/indispensable-asn1?label=maven-central" /></a></p>
+<h1 id="indispensable-asn1-engine">Indispensable ASN.1 Engine</h1>
+<p>This <a href="https://kotlinlang.org/docs/multiplatform.html">Kotlin Multiplatform</a> library provides the most sophisticated KMP ASN.1 engine in the known universe. kotlinx-* dependencies aside, it only depends only on <a href="https://github.com/a-sit-plus/kmmresult">KmmResult</a> for extra-smooth iOS interop.
+It features:</p>
+<ul>
+<li><strong>ASN.1 Parser and Encoder including a DSL to generate ASN.1 structures</strong></li>
+<li>ObjectIdentifier Class with human-readable notation (e.g. 1.2.9.6245.3.72.13.4.7.6)</li>
+<li>ASN.1 Integer (variable length integer)</li>
+<li>100% pure Kotlin BitSet</li>
+<li>Generic ASN.1 abstractions to operate on and create arbitrary ASN.1 Data</li>
+<li>Support for all targets but wasm/WASI (due to Kotest not supporting it)</li>
+</ul>
+<p>This in short, you can work with arbitrary ASN.1 structures anywhere!</p>
+<div class="admonition tip">
+<p class="admonition-title">Tip</p>
+<p><strong>Do check out the full API docs <a href="../dokka/indispensable-asn1/">here</a></strong>!</p>
+</div>
+<h2 id="using-it-in-your-projects">Using it in your Projects</h2>
+<p>This library was built for <a href="https://kotlinlang.org/docs/multiplatform.html">Kotlin Multiplatform</a>. Currently, it supports all KMP targets.</p>
+<p>Simply declare the desired dependency to get going:</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">implementation</span><span class="p">(</span><span class="s">"at.asitplus.signum:indispensable-asn1:</span><span class="si">$</span><span class="n">version</span><span class="s">"</span><span class="p">)</span>
+</span></code></pre></div>
+<h2 id="structure-and-class-overview">Structure and Class Overview</h2>
+<p>As the name <em>Indispensable ASN.1</em> implies, this module is indispensable, if you work with ASN.1 structures.</p>
+<h3 id="package-organisation">Package Organisation</h3>
+<p>The <code>asn1</code> package contains a 100% pure Kotlin (read: no platform dependencies) ASN.1 engine and data types:</p>
+<ul>
+<li><code>Asn1Elements.kt</code> contains all ASN.1 element types<ul>
+<li><code>Asn1Element</code> is an abstract, generic ASN.1 element. Has a tag and content. Can be DER-encoded<ul>
+<li><code>Asn1Element.Tag</code> representing an ASN.1 tag. Contains user-friendly representations of:<ul>
+<li>Tag number</li>
+<li><code>CONSTRUCTED</code> bit</li>
+<li>Tag Class</li>
+<li>A set of predefined tag constants that are often encountered such as <code>INTEGER</code>, <code>OCTET STRING</code>, <code>BIT STRING</code>, etc…</li>
+</ul>
+</li>
+</ul>
+</li>
+<li><code>Asn1Primitive</code> is an ASN.1 element containing primitive data (string, byte strings, numbers, null, …)</li>
+<li><code>Asn1Structure</code> is a <code>CONSTRUCTED</code> ASN.1 type, containing zero or more ASN.1 child elements<ul>
+<li><code>Asn1Sequence</code> has sequence semantics (order-preserving!)</li>
+<li><code>Asn1SequenceOf</code> has sequence semantics but allows only child nodes of the same tag</li>
+<li><code>Asn1Set</code> has set semantics, i.e. sorts all child nodes by tag in accordance with DER</li>
+<li><code>Asn1SetOf</code> has set semantics but allows only child nodes of the same tag</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<p>In addition, some convenience types are also present:</p>
+<ul>
+<li><code>Asn1ExplicitlyTagged</code>, which is essentially a sequence, but with a user-defined <code>CONTEXT_SPECIFIC</code> tag</li>
+<li><code>Asn1BitString</code>, wich is an ASN.1 primitive containing bit strings, which are not necessarily byte-aligned.
+  Heavily relies on the included <code>BitSet</code> type to work its magic.</li>
+<li><code>Asn1OctetString</code>, wich is often encountered in one of two flavours:<ul>
+<li><code>Asn1PrimitiveOctetString</code> containing raw bytes</li>
+<li><code>Asn1EncapsulatingOctetString</code> containing any number of children. This is a structure, without the <code>CONSTRUCTED</code> bit set, using tag number <code>4</code>.</li>
+</ul>
+</li>
+<li><code>Asn1CustomStructure</code> representing a structure with a custom tag, that does not align with any predefined tag.
+  Can be constructed to auto-sort children to conform with DER set semantics.</li>
+<li><code>ObjectIdentifier</code> represents an ASN.1 OID</li>
+<li><code>Asn1String</code> contains different String types (printable, UTF-8, numeric, …)</li>
+<li><code>Asn1Time</code> maps from/to kotlinx-datetime <code>Instant</code>s and supports both UTC time and generalized time</li>
+</ul>
+<p>The <code>asn1.encoding</code> package contains the ASN.1 builder DSL, as well as encoding and decoding functions
+-- both for whole ASN.1 elements, as well as for encoding/decoding primitive data types to/from DER-conforming byte arrays.
+Most prominently, it comes with ASN.1 unsigned varint and minimum-length encoding of signed numbers.</p>
+<h2 id="asn1-core">ASN.1 Core</h2>
+<p>The ASN.1 engine allows decoding and encoding arbitrary structures from/to <code>ByteArray</code>s, as well as kotlinx.io <code>Source</code> and <code>Sink</code>.</p>
+<p>Relevant <em>Indispensable</em> classes like <code>CryptoPublicKey</code>, <code>X509Certificate</code>, <code>Pkcs10CertificationRequest</code>, etc. all
+implement <code>Asn1Encodable</code> and their respective companions implement <code>Asn1Decodable</code>.
+This is an essential pattern, making the ASN.1 engine work the way it does.
+We have opted against using kotlinx.serialization for maximum flexibility and more convenient debugging.<br />
+The following section provides more details on the various patterns used for ASN.1 encoding and decoding.</p>
+<h3 id="generic-patterns">Generic Patterns</h3>
+<p>Recalling the classes in the <code>asn1</code> package described before already hints how ASN.1 elements are constructed.
+In effect, it is just a nesting of those classes.
+This works well for parsing and encoding but lacks higher-level semantics (in contrast to <code>X509Certificate</code> from the <em>Indispensable</em> module, for example).</p>
+<h3 id="decoding">Decoding</h3>
+<p>Decoding functions come in two categories: high-level functions, wich are used to map ASN.1 elements to types with enriched semantics
+(such as certificates, public keys, etc.) and low-level ones, operating on the encoded values of TLV structures (i.e. decoding the <em>V</em> in TLV).
+Hence, a typical decoding pipeline looks as follows:</p>
+<table>
+<thead>
+<tr>
+<th>Encoded Bytes</th>
+<th style="text-align: center;">––––&rarr;</th>
+<th style="text-align: center;">ASN.1 Element</th>
+<th style="text-align: center;">––––&rarr;</th>
+<th><code>Asn1Encodable</code> rich type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>06052B81040022</code></td>
+<td style="text-align: center;"><code>Asn1Element.parse()</code></td>
+<td style="text-align: center;"><code>Primitive(tag=6 (=06), length=5, overallLength=7) 2B81040022</code></td>
+<td style="text-align: center;"><code>ObjectIdentifier.decodeFromTlv()</code></td>
+<td><code>ObjectIdentifier("1.3.132.0.34")</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="high-level">High-Level</h4>
+<div class="admonition tip">
+<p class="admonition-title">Tip</p>
+<p>Structured, iterator-based decoding of <code>Asn1Structure</code> has been introduced, by letting <code>Asn1Structure</code> implement <code>Iterable&lt;Asn1Element&gt;</code>.
+The functions <code>nextChild()</code>, <code>nextChildOrNull()</code>, <code>hasMoreChildren()</code>, and <code>peek()</code> are now deprecated in favor of the new iterator approach.
+Child access is now performed using the inner iterator, which provides the following methods: <code>next()</code>, <code>nextOrNull()</code>, <code>hasNext()</code>, <code>peek()</code>, and <code>reversed()</code>.<br>
+The iterator also exposed the <code>Asn1Structure</code> it belongs to through the <code>containingStructure</code> property.</p>
+</div>
+<p><code>Asn1Decodable</code> provides the following functions for decoding data:</p>
+<ul>
+<li><code>doDecode()</code>, which is the only function that needs to be implemented by high-level types implementing <code>Asn1Encodable</code>.
+  To provide a concrete example: This function needs to contain all parsing/decoding logic to construct a <code>CryptoPublicKey</code> from an <code>Asn1Sequence</code>,
+  as demonstrated in the <a href="https://github.com/a-sit-plus/signum/blob/main/indispensable/src/commonMain/kotlin/at/asitplus/signum/indispensable/CryptoPublicKey.kt#L109"><em>Indispensable</em> source code</a>.</li>
+<li><code>verifyTag()</code> already implements optional tag assertion. The default implementation of  <code>decodeFromTlv()</code> (see below) calls this before invoking <code>doDecode()</code>.</li>
+<li><code>decodeFromTlv()</code> takes an ASN.1 element and optional tag to assert, and returns a high-level type. Throws!</li>
+<li><code>decodeFromTlvSafe()</code> does not throw, but returns a KmmResult, encapsulating the result of <code>decodeFromTlv()</code></li>
+<li><code>decodeFromTlvorNull()</code> does not throw, but returns null when decoding fails</li>
+<li><code>decodeFromDer()</code> takes DER-encoded bytes, parses them into an ASN.1 element and calls <code>decodeFromTlv()</code>. Throws!</li>
+<li><code>decodeFromDerSafe()</code> takes DER-encoded bytes. Does not throw, but returns a KmmResult, encapsulating the result of <code>decodeFromDer()</code></li>
+<li><code>decodeFromDerOrNull()</code> takes DER-encoded bytes. Does not throw, but returns null on decoding errors.</li>
+</ul>
+<p>In addition, the companion of <code>Asn1Element</code> exposes the following functions:</p>
+<ul>
+<li><code>parse()</code> parses a single ASN.1 element from the input and throws on error, or when additional input is left after parsing.
+  This ensures that the input contains a single, top-level ASN.1 element.</li>
+<li><code>parseAll()</code> consumes all input and returns a list of parsed ASN.1 elements. Throws on error.</li>
+<li><code>Source.readAsn1Element()</code> decodes a single ASN.1 element (can be a structure or a primitive) from a kotlix.io Source.</li>
+<li><code>parseFirst()</code> comes in two flavours, both of which parse only a single, top-level ASN.1 element from the passed input<ul>
+<li>Variant 1 takes a <code>Source</code> and advances it until after the first parsed element.</li>
+<li>Variant 2 takes a <code>ByteArray</code> and returns the first parses element, as well as the remaining bytes (as <code>Pair&lt;Asn1Element, ByteArray&gt;</code>)</li>
+</ul>
+</li>
+<li><code>decodeFromDerHexString()</code> strips all whitespace before trying to decode an ASN.1 element from the provided hex string.
+This function throws various exceptions on illegal input. Has the same semantics as <code>parse()</code>.</li>
+</ul>
+<p>All of these return one or more <code>Asn1Element</code>s, which can then be passed to <code>decodeFromTlv()</code> if desired.
+Low-level decoding functions deal with the actual decoding of payloads in TLV structures.</p>
+<h4 id="low-level">Low-Level</h4>
+<p>Some low-level decoding functions are implemented as extension functions in <code>Asn1Primitive</code> for convenience (since CONSTRUCTED elements contain child nodes, but no raw data).
+The base decoding function is called <code>decode()</code> and has the following signature:
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="k">reified</span><span class="w"> </span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Asn1Primitive</span><span class="p">.</span><span class="nf">decode</span><span class="p">(</span><span class="n">assertTag</span><span class="p">:</span><span class="w"> </span><span class="n">ULong</span><span class="p">,</span><span class="w"> </span><span class="n">transform</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="n">content</span><span class="p">:</span><span class="w"> </span><span class="n">ByteArray</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">T</span><span class="p">):</span><span class="w"> </span><span class="n">T</span>
+</span></code></pre></div>
+An alternative exists, taking a <code>Tag</code> instead of an <code>Ulong</code>. in both cases a tag to assert and a user-defined transformation function is expected, which operates on
+the content of the ASN.1 primitive. Moreover, a non-throwing <code>decodeOrNull</code> variant is present.
+In addition, the following self-describing shorthands are defined:</p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Asn1Primitive.decodeToBoolean()</code></td>
+<td>throws</td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToBooleanOrNull()</code></td>
+<td>returns <code>null</code> on error</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToInt()</code></td>
+<td>throws</td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToIntOrNull()</code></td>
+<td>returns <code>null</code> on error</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToLong()</code></td>
+<td>throws</td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToLongOrNull()</code></td>
+<td>returns <code>null</code> on error</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToUInt()</code></td>
+<td>throws</td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToUIntOrNull()</code></td>
+<td>returns <code>null</code> on error</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToULong()</code></td>
+<td>throws</td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToULongOrNull()</code></td>
+<td>returns <code>null</code> on error</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToDouble()</code></td>
+<td>throws</td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToDoubleOrNull()</code></td>
+<td>returns <code>null</code> on error</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToFloat()</code></td>
+<td>throws</td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToFloatOrNull()</code></td>
+<td>returns <code>null</code> on error</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToAsn1Integer()</code></td>
+<td>throws</td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToAsn1IntegerOrNull()</code></td>
+<td>returns <code>null</code> on error</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToAsn1Real()</code></td>
+<td>throws</td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToAsn1RealOrNull()</code></td>
+<td>returns <code>null</code> on error</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToEnumOrdinal()</code></td>
+<td>throws</td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToEnumOrdinalOrNull()</code></td>
+<td>returns <code>null</code> on error</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToEnum()</code></td>
+<td>throws</td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToEnumOrNull()</code></td>
+<td>returns <code>null</code> on error</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToEnumOrdinal()</code></td>
+<td>throws</td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToEnumOrdinalOrNull()</code></td>
+<td>returns <code>null</code> on error</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToString()</code></td>
+<td>throws</td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToStringOrNull()</code></td>
+<td>returns <code>null</code> on error</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToInstant()</code></td>
+<td>throws</td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.decodeToInstantOrNull()</code></td>
+<td>returns <code>null</code> on error</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.readNull()</code></td>
+<td>validates that the ASN.1 primitive is indeed an ASN.1 NULL. throws on error</td>
+</tr>
+<tr>
+<td><code>Asn1Primitive.readNullOrNull()</code></td>
+<td>validates that the ASN.1 primitive is indeed an ASN.1 NULL. returns <code>null</code> on error</td>
+</tr>
+</tbody>
+</table>
+<p>In addition, an <code>asAsn1String()</code> conversion function exists that checks an ASN.1 primitive's tag and returns the correct <code>Asn1String</code> subtype (UTF-8, NUMERIC, BMP, …).
+Manually working on DER-encoded payloads is also supported through the following extensions (each taking a <code>ByteArray</code> as input):</p>
+<ul>
+<li><code>Int.decodeFromAsn1ContentBytes()</code></li>
+<li><code>UInt.decodeFromAsn1ContentBytes()</code></li>
+<li><code>Long.decodeFromAsn1ContentBytes()</code></li>
+<li><code>ULong.decodeFromAsn1ContentBytes()</code></li>
+<li><code>Double.decodeFromAsn1ContentBytes()</code></li>
+<li><code>Float.decodeFromAsn1ContentBytes()</code></li>
+<li><code>Asn1Integer.decodeFromAsn1ContentBytes()</code></li>
+<li><code>Asn1Real.decodeFromAsn1ContentBytes()</code></li>
+<li><code>Boolean.decodeFromAsn1ContentBytes()</code></li>
+<li><code>String.decodeFromAsn1ContentBytes()</code></li>
+<li><code>Instant.decodeGeneralizedTimeFromAsn1ContentBytes()</code></li>
+<li><code>Instant.decodeUtcTimeFromAsn1ContentBytes()</code></li>
+</ul>
+<p>All of these functions throw an <code>Asn1Exception</code> when decoding fails.</p>
+<p>Moreover, a generic tag assertion function is present on <code>Asn1Element</code>, which throws an <code>Asn1TagMisMatchException</code> on error
+and returns the tag-asserted element on success:</p>
+<ul>
+<li><code>Asn1Element.assertTag()</code> takes either an <code>Asn1Element.Tag</code> or an <code>ULong</code> tag number</li>
+</ul>
+<h3 id="encoding">Encoding</h3>
+<p>Similarly to decoding function, encoding function also come as high-level and low-level ones.
+The general idea is the same: <code>Asn1Encodable</code> should be implemented by any custom type that needs encoding to ASN.1,
+while low-level encoding functions create the raw bytes contained in an <code>Asn1Primitive</code>.
+Hence, a typical encoding pipeline looks as follows:</p>
+<table>
+<thead>
+<tr>
+<th><code>Asn1Encodable</code> rich type</th>
+<th style="text-align: center;">––––&rarr;</th>
+<th style="text-align: center;">ASN.1 Element</th>
+<th style="text-align: center;">––––&rarr;</th>
+<th>Encoded Bytes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ObjectIdentifier("1.3.132.0.34")</code></td>
+<td style="text-align: center;"><code>oid.encodeToTlv()</code></td>
+<td style="text-align: center;"><code>Primitive(tag=6 (=06), length=5, overallLength=7) 2B81040022</code></td>
+<td style="text-align: center;"><code>Asn1Element.derEncoded</code></td>
+<td><code>06052B81040022</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="high-level_1">High-Level</h4>
+<p><code>Asn1Encodable</code> defines the following functions:</p>
+<ul>
+<li><code>encodeToTlv()</code> is the only function that need to be implemented. It defines how user-defined types are converted to an ASN.1 element. Throws on error.</li>
+<li><code>encodeToTlvOrNull()</code> is a non-throwing variant of the above, returning <code>null</code> on error.</li>
+<li><code>encodeToTlvOrSafe()</code> encapsulates the encoding result into a <code>KmmResult</code>.</li>
+<li><code>encodeToDer()</code> invokes <code>encodeToTlv().derEncoded</code> to produce a <code>ByteArray</code> conforming to DER. Throws on error.</li>
+<li><code>encodeToDerOrNull()</code> is a non-throwing variant of the above, returning <code>null</code> on error.</li>
+<li><code>encodeToDerSafe()</code> encapsulates the encoding result into a <code>KmmResult</code>.</li>
+</ul>
+<p><code>Asn1Element</code> and its subclasses come with the lazily-evaluated property <code>derEncoded</code> which produces a <code>ByteArray</code> conforming to DER.</p>
+<h4 id="low-level_1">Low-Level</h4>
+<p>Low-level encoding functions come in two flavours:
+On the one hand, functions exist to produce correctly tagged ASN.1 primitives exist, including tag, length, and the encoded value.
+On the other hand, there are functions responsible for producing only the content bytes of an <code>Asn1Primitive</code>. The first kind of functions rely on this second kind to encode values.
+Both kind of encoding functions follow a simple naming convention:</p>
+<ul>
+<li><code>encodeToAsn1Primitive()</code> produces an ASN.1 primitive corresponding to the input.
+This is implemented for <code>Int</code>, <code>UInt</code>, <code>Long</code>, <code>ULong</code>, <code>Double</code>,  <code>Float</code>, <code>Asn1Integer</code>, <code>Asn1Real</code>, <code>Boolean</code>, <code>Enum</code> and <code>String</code></li>
+<li><code>encodeToAsn1ContentBytes()</code> producing the content bytes of an <code>Asn1Primitive</code>.
+This is implemented for <code>Int</code>, <code>UInt</code>, <code>Long</code>, <code>ULong</code>, <code>Double</code>, <code>Float</code>, <code>Asn1Integer</code>, <code>Asn1Real</code>, <code>Boolean</code>, and <code>Enum</code>.</li>
+<li>As for strings: An UTF-8 string is just its bytes.</li>
+</ul>
+<p>In addition, some more specialized encoding functions exist for cases that are not as straight-forward:</p>
+<ul>
+<li><code>ByteArray.encodeToAsn1OctetStringPrimitive()</code> produces an ASN.1 OCTET STRING containing the source bytes.</li>
+<li><code>ByteArray.encodeToAsn1BitStringPrimitive()</code> produces an ASN.1 BIT STRING, prepending the source bytes with a single <code>0x00</code> byte.</li>
+<li><code>ByteArray.encodeToAsn1BitStringContentBytes()</code> produces a <code>ByteArray</code> containing the source bytes, prepended with a single <code>0x00</code> byte.</li>
+<li><code>Instant.encodeToAsn1UtcTimePrimitive()</code> produces an ASN.1 UTC TIME primitive</li>
+<li><code>Instant.encodeToAsn1GeneralizedTimePrimitive()</code> produces an ASN.1 GENERALIZED TIME primitive</li>
+</ul>
+<h3 id="custom-tagging">Custom Tagging</h3>
+<p>This library comes with extensive tagging support and an expressive <code>Asn1Element.Tag</code> class.
+ASN.1 knows EXPLICIT and IMPLICIT tags.
+The former is simply a structure with SEQUENCE semantics and a user-defined CONSTRUCTED, CONTEXT_SPECIFIC tag, while the latter replaces an ASN.1 element's tag.</p>
+<h4 id="explicit">Explicit</h4>
+<p>To explicitly tag any number of elements, simply invoke <code>Asn1.ExplicitlyTagged</code>, set the desired tag and add the desired elements using the ASN.1 builder DSL:</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">ExplicitlyTagged</span><span class="p">(</span><span class="m">1</span><span class="n">uL</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Bool</span><span class="p">(</span><span class="kc">false</span><span class="p">)</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>To create an explicit tag (to compare it to a parsed, explicitly tagged element, for example), just pass tag number (and optionally) tag class to <code>Asn1.ExplicitTag</code>.</p>
+<h4 id="implicit">Implicit</h4>
+<p>Implicit tagging is implemented differently. Any element can be implicitly tagged, after it was constructed, by invoking the
+<code>withImplicitTag</code> infix function on it. There's, of course, also an option to override the tag class.
+Creating an implicitly tagged UTF-8 String using the ASN.1 builder DSL with a custom tag class works as follows:</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">Asn1</span><span class="p">.</span><span class="na">Utf8String</span><span class="p">(</span><span class="s">"Foo"</span><span class="p">)</span><span class="w"> </span><span class="n">withImplicitTag</span><span class="w"> </span><span class="p">(</span><span class="m">0</span><span class="n">xCAFEuL</span><span class="w"> </span><span class="n">withClass</span><span class="w"> </span><span class="n">TagClass</span><span class="p">.</span><span class="na">PRIVATE</span><span class="p">)</span>
+</span></code></pre></div>
+<p>It is also possible to unset the CONSTRUCTED bit from any ASN.1 structure or Tag by invoking the infix function <code>without</code> as follows:
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">Asn1</span><span class="p">.</span><span class="na">Sequence</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Int</span><span class="p">(</span><span class="m">42</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">withImplicitTag</span><span class="w"> </span><span class="p">(</span><span class="m">0</span><span class="n">x5EUL</span><span class="w"> </span><span class="n">without</span><span class="w"> </span><span class="n">CONSTRUCTED</span><span class="p">)</span>
+</span></code></pre></div></p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>It is perfectly possible to use abuse implicit tagging in ways that produces UNIVERSAL tags that are reserved for well-defined types.
+If you really think you must create a faux ASN.1 NULL from an X.509 certificate go ahead, we dare you!
+Just blame the mess you created only on yourself and nobody else!</p>
+</div>
+<h3 id="object-identifiers">Object Identifiers</h3>
+<p>Signum's <em>Indispensable ASN.1</em> engine comes with an expressive, convenient, and efficient ASN.1 <code>ObjectIdentifier</code> class.
+It can be constructed by either parsing a <code>ByteArray</code> containing ASN.1-encoded representation of an OID,
+or constructing it from a humanly-readable string representation (<code>"1.2.96"</code>, <code>"1 2 96"</code>).
+In addition, it is possible to pass OID node components as either <code>UInt</code> or decimal string representation to construct an OID:
+<code>ObjectIdentifier(1u, 3u, 6u, 1u)</code>, <code>ObjectIdentifier("1.2.3.234567898765434567")</code>.</p>
+<p>The OID class exposes a <code>nodes</code> property, corresponding to the individual components that make up an OID node for convenience,
+as well as a <code>bytes</code> property, corresponding to its ASN.1-encoded <code>ByteArray</code> representation.<br />
+One peculiar characteristic of the <code>ObjectIdentifier</code> class is that both <code>nodes</code> and <code>bytes</code> properties are lazily evaluated.
+This means that if the OID was constructed from raw bytes, accessing <code>bytes</code> is a NOOP, but operating on <code>nodes</code> is initially
+quite expensive, since the bytes have yet to be parsed.
+Conversely, if an OID was constructed from a string, accessing <code>bytes</code> is slow.
+If, however, an OID was constructed from <code>UInt</code> components, those are eagerly encoded into bytes and the <code>nodes</code> property
+is not immediately initialized.<br />
+Finally, it is possible to directly construct an OID from a <code>Uuid</code>, which directly constructs an OID in Subtree <code>2.35</code>, which
+takes the same path as evaluating a String, but with some shortcuts.</p>
+<p>This lazy-evaluation behaviour boils down to performance: Only very rarely will you want to create an OID with components exceeding <code>UInt.MAX_VALUE</code>,
+but you will almost certainly want to encode an OID you created to ASN.1.
+On the other hand, parsing an OID from ASN.1-encoded bytes and re-encoding it are both close to a NOOP (object creation aside).</p>
+<p>For debug purposes, it is possible to add descriptions to OIDs (or override existing ones) by associating an OID with its description.
+For example, using <code>KnownOIDs[theExpressionistsOid] = "Edvard Munch"</code> will cause <code>KnownOIDs[theExpressionistsOid]</code> to yield <code>"Edvard Munch"</code>.</p>
+<h3 id="asn1-integer">ASN.1 Integer</h3>
+<p>The ASN.1 engine provides its own bigint-like class, <code>Asn1Integer</code>. It is capable of encoding arbitrary length signed integers
+to write and read them from ASN.1 structures.
+It natively supports encoding from/to a two's complement <code>ByteArray</code>, and sign + magnitude representation,
+making it interoperable with <a href="https://github.com/ionspin/kotlin-multiplatform-bignum">Kotlin MP BigNum</a>
+and JVM's <code>BigInteger</code>.</p>
+<h3 id="asn1-real">ASN.1 Real</h3>
+<p>The ASN.1 engine provides its variable-precision floating-point class, <code>Asn1Real</code>. It is capable of encoding arbitrary
+length signed floating point numbers to write and read them from ASN.1 structures.
+It natively supports encoding from/to Kotlin's built-in <code>Float</code> and <code>Double</code>.</p>
+<p>Encoding and Decoding a Kotlin double-precision floating point number will result in the same <code>Double</code>.
+<strong>However</strong>, an ASN.1 REAL can use a higher precision than 64 bit. Hence, decoding arbitrary ASN.1 REAL numbers to <code>Double</code>
+can result in a loss of precision.
+When decoding to <code>Float</code>, this is even more likely to happen.
+To avoid this, simply keep the <code>Asn1Real</code> as-is.</p>
+<h2 id="asn1-builder-dsl">ASN.1 Builder DSL</h2>
+<p>So far, custom high-level types and manually constructing low-level types was discussed.
+When actually constructing ASN.1 structures, a far more streamlined and intuitive approach exists.
+Signum's Indispensable ASN.1 engine comes with a powerful, expressive ASN.1 builder DSL, including shorthand functions
+covering CONSTRUCTED types and primitives.
+Everything is grouped under a namespace object called <code>Asn1</code>. It not only streamlines the creation of complex ASN.1
+structures, but also provides maximum flexibility. The following snippet showcases how it can be used in practice:</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">Asn1</span><span class="p">.</span><span class="na">Sequence</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="o">+</span><span class="n">ExplicitlyTagged</span><span class="p">(</span><span class="m">1</span><span class="n">uL</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">        </span><span class="o">+</span><span class="n">Asn1Primitive</span><span class="p">(</span><span class="n">Asn1Element</span><span class="p">.</span><span class="na">Tag</span><span class="p">.</span><span class="na">BOOL</span><span class="p">,</span><span class="w"> </span><span class="n">byteArrayOf</span><span class="p">(</span><span class="m">0</span><span class="n">x00</span><span class="p">))</span><span class="w"> </span><span class="c1">//or +Asn1.Bool(false)</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Set</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">        </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Sequence</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">            </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">SetOf</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">                </span><span class="o">+</span><span class="n">PrintableString</span><span class="p">(</span><span class="s">"World"</span><span class="p">)</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">                </span><span class="o">+</span><span class="n">PrintableString</span><span class="p">(</span><span class="s">"Hello"</span><span class="p">)</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">            </span><span class="p">}</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">            </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Set</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">                </span><span class="o">+</span><span class="n">PrintableString</span><span class="p">(</span><span class="s">"World"</span><span class="p">)</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">                </span><span class="o">+</span><span class="n">PrintableString</span><span class="p">(</span><span class="s">"Hello"</span><span class="p">)</span>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">                </span><span class="o">+</span><span class="n">Utf8String</span><span class="p">(</span><span class="s">"!!!"</span><span class="p">)</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="w">            </span><span class="p">}</span>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="w">        </span><span class="p">}</span>
+</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a><span class="w">    </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Null</span><span class="p">()</span>
+</span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>
+</span><span id="__span-5-21"><a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a><span class="w">    </span><span class="o">+</span><span class="n">ObjectIdentifier</span><span class="p">(</span><span class="s">"1.2.603.624.97"</span><span class="p">)</span>
+</span><span id="__span-5-22"><a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a>
+</span><span id="__span-5-23"><a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a><span class="w">    </span><span class="o">+</span><span class="p">(</span><span class="n">Utf8String</span><span class="p">(</span><span class="s">"Foo"</span><span class="p">)</span><span class="w"> </span><span class="n">withImplicitTag</span><span class="w"> </span><span class="p">(</span><span class="m">0</span><span class="n">xCAFEuL</span><span class="w"> </span><span class="n">withClass</span><span class="w"> </span><span class="n">TagClass</span><span class="p">.</span><span class="na">PRIVATE</span><span class="p">))</span>
+</span><span id="__span-5-24"><a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a><span class="w">    </span><span class="o">+</span><span class="n">PrintableString</span><span class="p">(</span><span class="s">"Bar"</span><span class="p">)</span>
+</span><span id="__span-5-25"><a id="__codelineno-5-25" name="__codelineno-5-25" href="#__codelineno-5-25"></a>
+</span><span id="__span-5-26"><a id="__codelineno-5-26" name="__codelineno-5-26" href="#__codelineno-5-26"></a><span class="w">                                                            </span><span class="c1">// ↓ faux primitive ↓</span>
+</span><span id="__span-5-27"><a id="__codelineno-5-27" name="__codelineno-5-27" href="#__codelineno-5-27"></a><span class="w">    </span><span class="o">+</span><span class="p">(</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Sequence</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Int</span><span class="p">(</span><span class="m">42</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">withImplicitTag</span><span class="w"> </span><span class="p">(</span><span class="m">0</span><span class="n">x5EUL</span><span class="w"> </span><span class="n">without</span><span class="w"> </span><span class="n">CONSTRUCTED</span><span class="p">))</span>
+</span><span id="__span-5-28"><a id="__codelineno-5-28" name="__codelineno-5-28" href="#__codelineno-5-28"></a>
+</span><span id="__span-5-29"><a id="__codelineno-5-29" name="__codelineno-5-29" href="#__codelineno-5-29"></a><span class="w">    </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Set</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-30"><a id="__codelineno-5-30" name="__codelineno-5-30" href="#__codelineno-5-30"></a><span class="w">        </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Int</span><span class="p">(</span><span class="m">3</span><span class="p">)</span>
+</span><span id="__span-5-31"><a id="__codelineno-5-31" name="__codelineno-5-31" href="#__codelineno-5-31"></a><span class="w">        </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Int</span><span class="p">(</span><span class="o">-</span><span class="m">65789876543L</span><span class="p">)</span>
+</span><span id="__span-5-32"><a id="__codelineno-5-32" name="__codelineno-5-32" href="#__codelineno-5-32"></a><span class="w">        </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Bool</span><span class="p">(</span><span class="kc">false</span><span class="p">)</span>
+</span><span id="__span-5-33"><a id="__codelineno-5-33" name="__codelineno-5-33" href="#__codelineno-5-33"></a><span class="w">        </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Bool</span><span class="p">(</span><span class="kc">true</span><span class="p">)</span>
+</span><span id="__span-5-34"><a id="__codelineno-5-34" name="__codelineno-5-34" href="#__codelineno-5-34"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-5-35"><a id="__codelineno-5-35" name="__codelineno-5-35" href="#__codelineno-5-35"></a><span class="w">    </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Sequence</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-36"><a id="__codelineno-5-36" name="__codelineno-5-36" href="#__codelineno-5-36"></a><span class="w">        </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Null</span><span class="p">()</span>
+</span><span id="__span-5-37"><a id="__codelineno-5-37" name="__codelineno-5-37" href="#__codelineno-5-37"></a><span class="w">        </span><span class="o">+</span><span class="n">Asn1String</span><span class="p">.</span><span class="na">Numeric</span><span class="p">(</span><span class="s">"12345"</span><span class="p">)</span>
+</span><span id="__span-5-38"><a id="__codelineno-5-38" name="__codelineno-5-38" href="#__codelineno-5-38"></a><span class="w">        </span><span class="o">+</span><span class="n">UtcTime</span><span class="p">(</span><span class="n">Clock</span><span class="p">.</span><span class="na">System</span><span class="p">.</span><span class="na">now</span><span class="p">())</span>
+</span><span id="__span-5-39"><a id="__codelineno-5-39" name="__codelineno-5-39" href="#__codelineno-5-39"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-5-40"><a id="__codelineno-5-40" name="__codelineno-5-40" href="#__codelineno-5-40"></a><span class="p">}</span><span class="w"> </span><span class="n">withImplicitTag</span><span class="w"> </span><span class="p">(</span><span class="m">1337</span><span class="n">uL</span><span class="w"> </span><span class="n">withClass</span><span class="w"> </span><span class="n">TagClass</span><span class="p">.</span><span class="na">APPLICATION</span><span class="p">)</span>
+</span></code></pre></div>
+<p>This produces the following ASN.1 structure:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Application 1337 (9 elem)
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    [1] (1 elem)
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>        BOOLEAN false
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    SET (1 elem)
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>        SEQUENCE (2 elem)
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>            SET (2 elem)
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>                PrintableString World
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>                PrintableString Hello
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>            SET (3 elem)
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>                UTF8String !!!
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>                PrintableString World
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>                PrintableString Hello
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>    NULL
+</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>    OBJECT IDENTIFIER 1.2.603.624.97
+</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>    Private 51966 (3 byte) Foo
+</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>    PrintableString Bar
+</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>    [94] (3 byte) 02012A
+</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>    SET (4 elem)
+</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>        BOOLEAN false
+</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>        BOOLEAN true
+</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>        INTEGER 3
+</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>        INTEGER (36 bit) -65789876543
+</span><span id="__span-6-24"><a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>    SEQUENCE (3 elem)
+</span><span id="__span-6-25"><a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>        NULL
+</span><span id="__span-6-26"><a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a>        NumericString 12345
+</span><span id="__span-6-27"><a id="__codelineno-6-27" name="__codelineno-6-27" href="#__codelineno-6-27"></a>        UTCTime 2024-09-16 11:53:51 UTC
+</span></code></pre></div>
+<p>You can, of course, also create primitives, by directly invoking builder functions, like <code>Asn1.Int()</code> and use the resulting
+ASN.1 primitive as-is.</p>
+<div class="admonition tip">
+<p class="admonition-title">Tip</p>
+<p>The builder also takes any <code>Asn1Encodable</code>, so you can also add an <code>X509Certificate</code>, or a <code>CryptoPublicKey</code> using
+the same concise syntax.<br />
+<strong>Do checkout the <a href="../dokka/indispensable-asn1/at.asitplus.signum.indispensable.asn1.encoding/-asn1/">API docs</a> for a full list of builder functions!</strong></p>
+</div>
+<h2 id="debugging-and-pretty-printing">Debugging and Pretty-Printing</h2>
+<p>Signum's ASN.1 engine provides pretty-printing capabilities: 
+<code>Asn1Encodable</code> and <code>Asn1Element</code> feature a <code>prettyPrint()</code> function.
+The output of this function is very verbose and aimed at humans debugging ASN.1 structures.
+It also ties in with OID descriptions;
+any OIDs described using <code>KnownOIDs</code> will be annotated.
+You likely want to call <code>KnownOIDs.describeAll()</code> (a part of <a href="../indispensable/#notes-on-object-identifiers">indispensable's ASN.1 addons</a>) before pretty printing.
+For tags that are well-known, pretty-printing will automatically decode contents on a best-effort basis and display them.
+A pretty-printed certificate will look as follows:</p>
+<div class="language-protobuf highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">Sequence</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">16</span><span class="w"> </span><span class="n">CONSTRUCTED</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">SEQUENCE</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">305</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">309</span><span class="p">)</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="p">{</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="n">Sequence</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">16</span><span class="w"> </span><span class="n">CONSTRUCTED</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">SEQUENCE</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">216</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">219</span><span class="p">)</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">  </span><span class="p">{</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="n">Tagged</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="n">CONTEXT_SPECIFIC</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="n">CONSTRUCTED</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="n">A0</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">    </span><span class="p">{</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">      </span><span class="n">Primitive</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">2</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mo">02</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">INTEGER</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span><span class="w"> </span><span class="mi">2</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">    </span><span class="n">Primitive</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">2</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mo">02</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">INTEGER</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span><span class="w"> </span><span class="n">Non</span><span class="o">-</span><span class="n">complaint</span><span class="w"> </span><span class="n">content</span><span class="o">:</span><span class="w"> </span><span class="mh">0x3546897BCA2ACCCB</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="w">    </span><span class="n">Sequence</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">16</span><span class="w"> </span><span class="n">CONSTRUCTED</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">SEQUENCE</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="w">    </span><span class="p">{</span>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="w">      </span><span class="n">Primitive</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">6</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mo">06</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">OBJECT</span><span class="w"> </span><span class="n">IDENTIFIER</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span><span class="w"> </span><span class="n">ecdsaWithSHA256</span><span class="w"> </span><span class="p">(</span><span class="n">ANSI</span><span class="w"> </span><span class="n">X9.62</span><span class="w"> </span><span class="n">ECDSA</span><span class="w"> </span><span class="n">algorithm</span><span class="w"> </span><span class="n">with</span><span class="w"> </span><span class="n">SHA256</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="mf">1.2.840.10045.4.3.2</span><span class="p">)</span>
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="w">    </span><span class="n">Sequence</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">16</span><span class="w"> </span><span class="n">CONSTRUCTED</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">SEQUENCE</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">31</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">33</span><span class="p">)</span>
+</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="w">    </span><span class="p">{</span>
+</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a><span class="w">      </span><span class="n">Set</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">17</span><span class="w"> </span><span class="n">CONSTRUCTED</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mi">31</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">SET</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">29</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">31</span><span class="p">)</span>
+</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="w">      </span><span class="p">{</span>
+</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a><span class="w">        </span><span class="n">Sequence</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">16</span><span class="w"> </span><span class="n">CONSTRUCTED</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">SEQUENCE</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">27</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">29</span><span class="p">)</span>
+</span><span id="__span-7-19"><a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a><span class="w">        </span><span class="p">{</span>
+</span><span id="__span-7-20"><a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a><span class="w">          </span><span class="n">Primitive</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">6</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mo">06</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">OBJECT</span><span class="w"> </span><span class="n">IDENTIFIER</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span><span class="w"> </span><span class="n">commonName</span><span class="w"> </span><span class="p">(</span><span class="n">X.520</span><span class="w"> </span><span class="n">DN</span><span class="w"> </span><span class="n">component</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="mf">2.5.4.3</span><span class="p">)</span>
+</span><span id="__span-7-21"><a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a><span class="w">          </span><span class="n">Primitive</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">12</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mi">0</span><span class="n">C</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">UTF8</span><span class="w"> </span><span class="n">STRING</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">22</span><span class="p">)</span><span class="w"> </span><span class="n">DefaultCryptoService</span>
+</span><span id="__span-7-22"><a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a><span class="w">        </span><span class="p">}</span>
+</span><span id="__span-7-23"><a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a><span class="w">      </span><span class="p">}</span>
+</span><span id="__span-7-24"><a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-7-25"><a id="__codelineno-7-25" name="__codelineno-7-25" href="#__codelineno-7-25"></a><span class="w">    </span><span class="n">Sequence</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">16</span><span class="w"> </span><span class="n">CONSTRUCTED</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">SEQUENCE</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">32</span><span class="p">)</span>
+</span><span id="__span-7-26"><a id="__codelineno-7-26" name="__codelineno-7-26" href="#__codelineno-7-26"></a><span class="w">    </span><span class="p">{</span>
+</span><span id="__span-7-27"><a id="__codelineno-7-27" name="__codelineno-7-27" href="#__codelineno-7-27"></a><span class="w">      </span><span class="n">Primitive</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">23</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mi">17</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">UTC</span><span class="w"> </span><span class="n">TIME</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">13</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">15</span><span class="p">)</span><span class="w"> </span><span class="mi">2025</span><span class="o">-</span><span class="mo">07</span><span class="o">-</span><span class="mi">09</span><span class="n">T16</span><span class="o">:</span><span class="mi">36</span><span class="o">:</span><span class="mi">43</span><span class="n">Z</span>
+</span><span id="__span-7-28"><a id="__codelineno-7-28" name="__codelineno-7-28" href="#__codelineno-7-28"></a><span class="w">      </span><span class="n">Primitive</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">23</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mi">17</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">UTC</span><span class="w"> </span><span class="n">TIME</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">13</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">15</span><span class="p">)</span><span class="w"> </span><span class="mi">2025</span><span class="o">-</span><span class="mi">08</span><span class="o">-</span><span class="mi">08</span><span class="n">T16</span><span class="o">:</span><span class="mi">36</span><span class="o">:</span><span class="mi">43</span><span class="n">Z</span>
+</span><span id="__span-7-29"><a id="__codelineno-7-29" name="__codelineno-7-29" href="#__codelineno-7-29"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-7-30"><a id="__codelineno-7-30" name="__codelineno-7-30" href="#__codelineno-7-30"></a><span class="w">    </span><span class="n">Sequence</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">16</span><span class="w"> </span><span class="n">CONSTRUCTED</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">SEQUENCE</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">31</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">33</span><span class="p">)</span>
+</span><span id="__span-7-31"><a id="__codelineno-7-31" name="__codelineno-7-31" href="#__codelineno-7-31"></a><span class="w">    </span><span class="p">{</span>
+</span><span id="__span-7-32"><a id="__codelineno-7-32" name="__codelineno-7-32" href="#__codelineno-7-32"></a><span class="w">      </span><span class="n">Set</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">17</span><span class="w"> </span><span class="n">CONSTRUCTED</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mi">31</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">SET</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">29</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">31</span><span class="p">)</span>
+</span><span id="__span-7-33"><a id="__codelineno-7-33" name="__codelineno-7-33" href="#__codelineno-7-33"></a><span class="w">      </span><span class="p">{</span>
+</span><span id="__span-7-34"><a id="__codelineno-7-34" name="__codelineno-7-34" href="#__codelineno-7-34"></a><span class="w">        </span><span class="n">Sequence</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">16</span><span class="w"> </span><span class="n">CONSTRUCTED</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">SEQUENCE</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">27</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">29</span><span class="p">)</span>
+</span><span id="__span-7-35"><a id="__codelineno-7-35" name="__codelineno-7-35" href="#__codelineno-7-35"></a><span class="w">        </span><span class="p">{</span>
+</span><span id="__span-7-36"><a id="__codelineno-7-36" name="__codelineno-7-36" href="#__codelineno-7-36"></a><span class="w">          </span><span class="n">Primitive</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">6</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mo">06</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">OBJECT</span><span class="w"> </span><span class="n">IDENTIFIER</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span><span class="w"> </span><span class="n">commonName</span><span class="w"> </span><span class="p">(</span><span class="n">X.520</span><span class="w"> </span><span class="n">DN</span><span class="w"> </span><span class="n">component</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="mf">2.5.4.3</span><span class="p">)</span>
+</span><span id="__span-7-37"><a id="__codelineno-7-37" name="__codelineno-7-37" href="#__codelineno-7-37"></a><span class="w">          </span><span class="n">Primitive</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">12</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mi">0</span><span class="n">C</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">UTF8</span><span class="w"> </span><span class="n">STRING</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">22</span><span class="p">)</span><span class="w"> </span><span class="n">DefaultCryptoService</span>
+</span><span id="__span-7-38"><a id="__codelineno-7-38" name="__codelineno-7-38" href="#__codelineno-7-38"></a><span class="w">        </span><span class="p">}</span>
+</span><span id="__span-7-39"><a id="__codelineno-7-39" name="__codelineno-7-39" href="#__codelineno-7-39"></a><span class="w">      </span><span class="p">}</span>
+</span><span id="__span-7-40"><a id="__codelineno-7-40" name="__codelineno-7-40" href="#__codelineno-7-40"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-7-41"><a id="__codelineno-7-41" name="__codelineno-7-41" href="#__codelineno-7-41"></a><span class="w">    </span><span class="n">Sequence</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">16</span><span class="w"> </span><span class="n">CONSTRUCTED</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">SEQUENCE</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">89</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">91</span><span class="p">)</span>
+</span><span id="__span-7-42"><a id="__codelineno-7-42" name="__codelineno-7-42" href="#__codelineno-7-42"></a><span class="w">    </span><span class="p">{</span>
+</span><span id="__span-7-43"><a id="__codelineno-7-43" name="__codelineno-7-43" href="#__codelineno-7-43"></a><span class="w">      </span><span class="n">Sequence</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">16</span><span class="w"> </span><span class="n">CONSTRUCTED</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">SEQUENCE</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">19</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">21</span><span class="p">)</span>
+</span><span id="__span-7-44"><a id="__codelineno-7-44" name="__codelineno-7-44" href="#__codelineno-7-44"></a><span class="w">      </span><span class="p">{</span>
+</span><span id="__span-7-45"><a id="__codelineno-7-45" name="__codelineno-7-45" href="#__codelineno-7-45"></a><span class="w">        </span><span class="n">Primitive</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">6</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mo">06</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">OBJECT</span><span class="w"> </span><span class="n">IDENTIFIER</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">9</span><span class="p">)</span><span class="w"> </span><span class="n">ecPublicKey</span><span class="w"> </span><span class="p">(</span><span class="n">ANSI</span><span class="w"> </span><span class="n">X9.62</span><span class="w"> </span><span class="n">public</span><span class="w"> </span><span class="n">key</span><span class="w"> </span><span class="n">type</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="mf">1.2.840.10045.2.1</span><span class="p">)</span>
+</span><span id="__span-7-46"><a id="__codelineno-7-46" name="__codelineno-7-46" href="#__codelineno-7-46"></a><span class="w">        </span><span class="n">Primitive</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">6</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mo">06</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">OBJECT</span><span class="w"> </span><span class="n">IDENTIFIER</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span><span class="w"> </span><span class="n">prime256v1</span><span class="w"> </span><span class="p">(</span><span class="n">ANSI</span><span class="w"> </span><span class="n">X9.62</span><span class="w"> </span><span class="n">named</span><span class="w"> </span><span class="n">elliptic</span><span class="w"> </span><span class="n">curve</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="mf">1.2.840.10045.3.1.7</span><span class="p">)</span>
+</span><span id="__span-7-47"><a id="__codelineno-7-47" name="__codelineno-7-47" href="#__codelineno-7-47"></a><span class="w">      </span><span class="p">}</span>
+</span><span id="__span-7-48"><a id="__codelineno-7-48" name="__codelineno-7-48" href="#__codelineno-7-48"></a><span class="w">      </span><span class="n">Primitive</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">3</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mo">03</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">BIT</span><span class="w"> </span><span class="n">STRING</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">66</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">68</span><span class="p">)</span><span class="w"> </span><span class="mf">00041F2F</span><span class="mi">8</span><span class="n">DE2979325CBB6E6244D2197BD911CE9EC14B64ADB308C4564CC6004D8DDAA7368B1D6E5D5C01D9D43D5777F2A63EA63565469CA050A9F5F0D1EFF0A59C6</span>
+</span><span id="__span-7-49"><a id="__codelineno-7-49" name="__codelineno-7-49" href="#__codelineno-7-49"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-7-50"><a id="__codelineno-7-50" name="__codelineno-7-50" href="#__codelineno-7-50"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-7-51"><a id="__codelineno-7-51" name="__codelineno-7-51" href="#__codelineno-7-51"></a><span class="w">  </span><span class="n">Sequence</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">16</span><span class="w"> </span><span class="n">CONSTRUCTED</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">SEQUENCE</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+</span><span id="__span-7-52"><a id="__codelineno-7-52" name="__codelineno-7-52" href="#__codelineno-7-52"></a><span class="w">  </span><span class="p">{</span>
+</span><span id="__span-7-53"><a id="__codelineno-7-53" name="__codelineno-7-53" href="#__codelineno-7-53"></a><span class="w">    </span><span class="n">Primitive</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">6</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mo">06</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">OBJECT</span><span class="w"> </span><span class="n">IDENTIFIER</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span><span class="w"> </span><span class="n">ecdsaWithSHA256</span><span class="w"> </span><span class="p">(</span><span class="n">ANSI</span><span class="w"> </span><span class="n">X9.62</span><span class="w"> </span><span class="n">ECDSA</span><span class="w"> </span><span class="n">algorithm</span><span class="w"> </span><span class="n">with</span><span class="w"> </span><span class="n">SHA256</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="mf">1.2.840.10045.4.3.2</span><span class="p">)</span>
+</span><span id="__span-7-54"><a id="__codelineno-7-54" name="__codelineno-7-54" href="#__codelineno-7-54"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-7-55"><a id="__codelineno-7-55" name="__codelineno-7-55" href="#__codelineno-7-55"></a><span class="w">  </span><span class="n">Primitive</span><span class="p">(</span><span class="na">tag</span><span class="o">=</span><span class="mi">3</span><span class="w"> </span><span class="p">(</span><span class="o">=</span><span class="mo">03</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">BIT</span><span class="w"> </span><span class="n">STRING</span><span class="p">),</span><span class="w"> </span><span class="na">length</span><span class="o">=</span><span class="mi">72</span><span class="p">,</span><span class="w"> </span><span class="na">overallLength</span><span class="o">=</span><span class="mi">74</span><span class="p">)</span><span class="w"> </span><span class="mo">00304502202</span><span class="n">ACD359890E9532398B1761133124750B8DB5719B032160F0E31233383F9A2E8022100BAEC2C1FA464003A2E8FD2ED15E02E178CA58EB7B14CEA7560C30BAB08CDC3CB</span>
+</span><span id="__span-7-56"><a id="__codelineno-7-56" name="__codelineno-7-56" href="#__codelineno-7-56"></a><span class="p">}</span>
+</span></code></pre></div>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2024-2025 A-SIT Plus GmbH
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        <div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://a-sit-plus.github.io" target="_blank" rel="noopener" title="a-sit-plus.github.io" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="m57.7 193 9.4 16.4c8.3 14.5 21.9 25.2 38 29.8l57.9 16.5c17.2 4.9 29 20.6 29 38.5v39.9c0 11 6.2 21 16 25.9s16 14.9 16 25.9v39c0 15.6 14.9 26.9 29.9 22.6 16.1-4.6 28.6-17.5 32.7-33.8l2.8-11.2c4.2-16.9 15.2-31.4 30.3-40l8.1-4.6c15-8.5 24.2-24.5 24.2-41.7v-8.3c0-12.7-5.1-24.9-14.1-33.9l-3.9-3.9c-9-9-21.2-14.1-33.9-14.1H257c-11.1 0-22.1-2.9-31.8-8.4l-34.5-19.7c-4.3-2.5-7.6-6.5-9.2-11.2-3.2-9.6 1.1-20 10.2-24.5l5.9-3c6.6-3.3 14.3-3.9 21.3-1.5l23.2 7.7c8.2 2.7 17.2-.4 21.9-7.5 4.7-7 4.2-16.3-1.2-22.8l-13.6-16.3c-10-12-9.9-29.5.3-41.3l15.7-18.3c8.8-10.3 10.2-25 3.5-36.7l-2.4-4.2c-3.5-.2-6.9-.3-10.4-.3-92.8 0-171.5 60.9-198.2 145M464 256c0-36.8-9.6-71.4-26.4-101.5L412 164.8c-15.7 6.3-23.8 23.8-18.5 39.8l16.9 50.7c3.5 10.4 12 18.3 22.6 20.9l29.1 7.3c1.2-9 1.8-18.2 1.8-27.5zM0 256a256 256 0 1 1 512 0 256 256 0 1 1-512 0"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="mailto:<opensource@a-sit.at>" target="_blank" rel="noopener" title="" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M498.1 5.6c10.1 7 15.4 19.1 13.5 31.2l-64 416c-1.5 9.7-7.4 18.2-16 23s-18.9 5.4-28 1.6L284 427.7l-68.5 74.1c-8.9 9.7-22.9 12.9-35.2 8.1S160 493.2 160 480v-83.6c0-4 1.5-7.8 4.2-10.8l167.6-182.8c5.8-6.3 5.6-16-.4-22s-15.7-6.4-22-.7L106 360.8l-88.3-44.2C7.1 311.3.3 300.7 0 288.9s5.9-22.8 16.1-28.7l448-256c10.7-6.1 23.9-5.5 34 1.4"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "search.suggest", "search.highlight", "announce.dismiss"], "search": "../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.525ec568.min.js"></script>
+      
+    
+  </body>
+</html>

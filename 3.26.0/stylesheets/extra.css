@@ -1,0 +1,178 @@
+[data-md-color-scheme="asp"] {
+    --md-primary-fg-color: #005b79;
+    --md-typeset-color: #1F2328;
+    --md-typeset-a-color: #009ed1;
+    --md-accent-fg-color: #005b79;
+    --md-default-bg-color: #fff;
+    --md-code-bg-color: #F6F8FA;
+    --md-default-fg-color--light: #1F2328;
+    --md-primary-fg-color--dark: #002A38;
+}
+
+[data-md-color-scheme="asp"] img[src$="#only-dark"],
+[data-md-color-scheme="asp"] img[src$="#gh-dark-mode-only"] {
+    display: none; /* Hide dark images in light mode */
+}
+
+[data-md-color-scheme="asp-dark"] {
+    --md-primary-fg-color: #005b79;
+    --md-typeset-color: #f0f6fc;
+    --md-typeset-a-color: #009dcf;
+    --md-accent-fg-color: #00c1ff;
+    --md-default-bg-color: #0D1117;
+    --md-default-fg-color: var(--md-typeset-color);
+    --md-default-fg-color--light: white;
+    --md-code-fg-color: #f0f6fc;
+    --md-code-bg-color: #1E242A;
+    --md-primary-fg-color--dark: #002A38;
+    --md-code-hl-variable-color: #fff;
+    --md-code-hl-operator-color: #f0f6fc;
+    --md-code-hl-string-color: rgb(47, 177, 112);
+    --md-code-hl-keyword-color: rgb(103, 145, 224);
+    --md-code-hl-number-color: rgb(230, 105, 91);
+    --md-code-hl-comment-color: rgba(226, 228, 233, 0.56);
+    --md-code-hl-punctuation-color: rgba(226, 228, 233, 0.56);
+    --md-code-hl-name-color: rgba(213, 216, 226, 0.82);
+    --md-typeset-table-color: rgba(213, 216, 226, 0.2);
+    --md-admonition-fg-color:            var(--md-typeset-color);
+    --md-admonition-bg-color:            var(--md-default-bg-color);
+}
+
+[data-md-color-scheme="asp-dark"] img[src$="#only-light"],
+[data-md-color-scheme="asp-dark"] img[src$="#gh-light-mode-only"] {
+    display: none; /* Hide light images in dark mode */
+}
+
+
+@font-face {
+    font-family: 'Fantasque';
+    src: url('../fonts/FantasqueSansMono-Regular.woff2') format('woff2'),
+    url('../fonts/FantasqueSansMono-Regular.woff') format('woff'), /* Firefox >= 3.6, any other modern browser */
+    url('../fonts/FantasqueSansMono-Regular.ttf') format('truetype'), /* Safari, Android, iOS */
+    url('../fonts/FantasqueSansMono-Regular.svg#FantasqueSansMono-Regular') format('svg'); /* Chrome < 4, Legacy iOS */
+    font-weight: 400;
+    font-style: normal;
+}
+
+:root {
+    --md-code-font: "Fantasque";
+}
+
+.md-typeset {
+    font-size: .8rem;
+}
+
+.md-typeset code {
+    font-size: .8rem;
+    font-feature-settings: "kern", "liga";
+}
+
+.admonition code {
+    font-size: .7rem;
+    font-feature-settings: "kern", "liga";
+}
+
+.md-typeset details code {
+    font-size: .7rem;
+}
+
+.linenodiv {
+    padding-top: .12rem;
+}
+
+ .linenodiv .normal {
+     font-size: .8rem;
+     font-feature-settings: "kern", "liga";
+ }
+
+.md-typeset h2 code {
+    font-size: 1.2rem;
+    font-feature-settings: "kern", "liga";
+}
+
+.md-typeset .winline{
+  max-width: 500px; /* <-- adjust to fit */
+  margin-inline: auto;
+    margin-bottom: .8rem;
+    margin-top: 0;
+    float: right;
+}
+
+@media screen and (max-width: 1200px) {
+  .md-typeset .winline {
+    max-width: 400px;
+  }
+}
+
+@media screen and (max-width: 1100px) {
+  .md-typeset .winline {
+    max-width: 300px;
+  }
+}
+
+@media screen and (max-width: 980px) {
+  .md-typeset .winline {
+    max-width: 250px;
+  }
+}
+
+@media screen and (max-width: 960px) {
+  .md-typeset .winline {
+    max-width: 400px;
+  }
+}
+
+@media screen and (max-width: 840px) {
+  .md-typeset .winline {
+    max-width: 250px;
+  }
+}
+
+@media screen and (max-width: 840px) {
+  .md-typeset .winline {
+      max-width: 100%; /* <-- adjust to fit */
+      margin-inline: auto;
+  }
+}
+
+.euflag {
+    text-align: center;
+    width: 150px !important;
+    display: inline !important;
+}
+.valign {
+    padding: 25px 0;
+}
+/* Lead paragraph opening a page (`{ .sg-lead }` on the paragraph). */
+.md-typeset .sg-lead {
+    font-size: 1.2em;
+    line-height: 1.55;
+    margin-bottom: 1.6em;
+}
+
+/* Release announcement banner (overrides/partials/announce.html, configured under `extra.announcement`). */
+.md-banner {
+    background-color: var(--md-primary-fg-color--dark);
+    color: #fff;
+}
+
+.md-banner__inner {
+    font-size: .75rem;
+}
+
+.md-announce__inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: .2rem .6rem;
+}
+
+.md-banner a,
+.md-banner a:focus {
+    color: #00c1ff;
+}
+
+.md-banner a:hover {
+    color: #fff;
+}

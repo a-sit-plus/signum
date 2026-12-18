@@ -1,0 +1,2983 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://a-sit-plus.github.io/signum/3.26.0/CHANGELOG/">
+      
+      
+        <link rel="prev" href="..">
+      
+      
+        <link rel="next" href="../examples/">
+      
+      
+      <link rel="icon" href="../assets/schloss.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.40">
+    
+    
+      
+        <title>Changelog - Signum</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.8c3ca2c6.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+      
+        <meta  property="og:type"  content="website" >
+      
+        <meta  property="og:title"  content="Changelog - Signum" >
+      
+        <meta  property="og:description"  content="None" >
+      
+        <meta  property="og:image"  content="https://a-sit-plus.github.io/signum/3.26.0/assets/images/social/CHANGELOG.png" >
+      
+        <meta  property="og:image:type"  content="image/png" >
+      
+        <meta  property="og:image:width"  content="1200" >
+      
+        <meta  property="og:image:height"  content="630" >
+      
+        <meta  property="og:url"  content="https://a-sit-plus.github.io/signum/3.26.0/CHANGELOG/" >
+      
+        <meta  name="twitter:card"  content="summary_large_image" >
+      
+        <meta  name="twitter:title"  content="Changelog - Signum" >
+      
+        <meta  name="twitter:description"  content="None" >
+      
+        <meta  name="twitter:image"  content="https://a-sit-plus.github.io/signum/3.26.0/assets/images/social/CHANGELOG.png" >
+      
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#changelog" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+              <button class="md-banner__button md-icon" aria-label="Don't show this again">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+              </button>
+            
+            <div class="md-announce__inner">
+    <span>Crypto-Agile Signum 4 released. Upgrade now!</span>
+    <a href="../announcement/">Read the release notice</a>
+</div>
+          </div>
+          
+            <script>var el=document.querySelector("[data-md-component=announce]");if(el){var content=el.querySelector(".md-typeset");__md_hash(content.innerHTML)===__md_get("__announce")&&(el.hidden=!0)}</script>
+          
+        </aside>
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+<!-- Determine classes -->
+
+
+
+
+
+<!-- Header -->
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+    <nav
+            class="md-header__inner md-grid"
+            aria-label="Header"
+    >
+
+        <!-- Link to home -->
+        <a
+                href=".."
+                title="Signum"
+                class="md-header__button md-logo"
+                aria-label="Signum"
+                data-md-component="logo"
+        >
+            
+  <img src="../assets/signum-light-large.png" alt="logo">
+
+        </a>
+
+        <!-- Button to open drawer -->
+        <label class="md-header__button md-icon" for="__drawer">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+        </label>
+
+        <!-- Header title -->
+        <div class="md-header__title" data-md-component="header-title">
+            <div class="md-header__ellipsis">
+                <div class="md-header__topic">
+         <!-- <span class="md-ellipsis">
+            Signum
+          </span>-->
+                </div>
+                <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Changelog
+            
+          </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Color palette toggle -->
+        
+        
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="asp" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="asp-dark" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+        
+        
+
+        <!-- User preference: color palette -->
+        
+        <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+        
+
+        <!-- Site language selector -->
+        
+
+        <!-- Button to open search modal -->
+        
+        <label class="md-header__button md-icon" for="__search">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+
+        <!-- Search interface -->
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+        
+
+        <!-- Repository information -->
+        
+        <div class="md-header__source">
+            <a href="https://github.com/a-sit-plus/signum" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    a-sit-plus/signum
+  </div>
+</a>
+        </div>
+        
+    </nav>
+
+    <!-- Navigation tabs (sticky) -->
+    
+    
+    
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href=".." class="md-tabs__link">
+          
+  
+  Manual
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../features/" class="md-tabs__link">
+        
+  
+    
+  
+  Feature Matrix
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../app/" class="md-tabs__link">
+        
+  
+    
+  
+  Showcase App
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../dokka/" class="md-tabs__link">
+        
+  
+    
+  
+  API Docs
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+    
+</header>
+
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+<!-- Determine classes -->
+
+
+
+
+
+
+<!-- Navigation -->
+<nav
+        class="md-nav md-nav--primary md-nav--lifted"
+        aria-label="Navigation"
+        data-md-level="0"
+>
+
+    <!-- Site title -->
+    <label class="md-nav__title" for="__drawer">
+        <a
+                href=".."
+                title="Signum"
+                class="md-nav__button md-logo"
+                aria-label="Signum"
+                data-md-component="logo"
+        >
+            
+  <img src="../assets/signum-light-large.png" alt="logo">
+
+        </a>
+    </label>
+
+    <!-- Repository information -->
+    
+    <div class="md-nav__source">
+        <a href="https://github.com/a-sit-plus/signum" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    a-sit-plus/signum
+  </div>
+</a>
+    </div>
+    
+
+    <!-- Navigation list -->
+    <ul class="md-nav__list" data-md-scrollfix>
+        
+        
+        
+  
+  
+    
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Manual
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            Manual
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  <span class="md-ellipsis">
+    Changelog
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  <span class="md-ellipsis">
+    Changelog
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#3260-0160" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.26.0 / 0.16.0
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3250-supreme-unaffected" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.25.0 (Supreme unaffected)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3240-supreme-0150" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.24.0 / Supreme 0.15.0
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#supreme-0140-indispensable-unaffected" class="md-nav__link">
+    <span class="md-ellipsis">
+      Supreme 0.14.0 (Indispensable Unaffected)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3230-supreme-unaffected" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.23.0 / (Supreme unaffected)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3220-supreme-unaffected" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.22.0 / (Supreme unaffected)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3210-supreme-0130" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.21.0 / Supreme 0.13.0
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3201-supreme-0121" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.20.1 / Supreme 0.12.1
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3200-supreme-0120" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.20.0 / Supreme 0.12.0
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3193-supreme-0113" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.19.3 / Supreme 0.11.3
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3192-supreme-0112" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.19.2 / Supreme 0.11.2
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.19.2 / Supreme 0.11.2">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3191-supreme-0111" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.19.1 / Supreme 0.11.1
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3190-supreme-0110" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.19.0 / Supreme 0.11.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3182-supreme-0102" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.18.2 / Supreme 0.10.2
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3181-supreme-0101" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.18.1 / Supreme 0.10.1
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3180-supreme-0100" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.18.0 / Supreme 0.10.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3170-supreme-090" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.17.0 (Supreme 0.9.0)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3163-083-indispensable-only-hotfix" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.16.3 / 0.8.3 indispensable-only Hotfix
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3162-083-supreme-only-hotfix" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.16.2 / 0.8.3 Supreme-Only Hotfix
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3162" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.16.2
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3161-supreme-081-hotfix" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.16.1 (Supreme 0.8.1) Hotfix
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3160-supreme-080-symmetric-encryption-and-major-cleanups" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.16.0 (Supreme 0.8.0) Symmetric Encryption and Major Cleanups
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3152" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.15.2
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3151-supreme-072" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.15.1 (Supreme 0.7.2)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3150-supreme-071" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.15.0 (Supreme 0.7.1)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3140-supreme-070" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.14.0 (Supreme 0.7.0)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3130-supreme-064" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.13.0 (Supreme 0.6.4)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3121-supreme-063" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.12.1 (Supreme 0.6.3)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3120-supreme-062" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.12.0 (Supreme 0.6.2)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3111-supreme-061" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.11.1 (Supreme 0.6.1)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3110-supreme-060" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.11.0 (Supreme 0.6.0)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3100-supreme-050-more-cowbell-targets" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.10.0 (Supreme 0.5.0) More cowbell targets!
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#390-supreme-040" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.9.0 (Supreme 0.4.0)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#382-supreme-032" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.8.2 (Supreme 0.3.2)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#381-supreme-031" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.8.1 (Supreme 0.3.1)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#380-supreme-030-breaking-changes-ahead" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.8.0 (Supreme 0.3.0) Breaking Changes Ahead!
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#370-supreme-020" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.7.0 (Supreme 0.2.0)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#361" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.6.1
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#360" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.6.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#351" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.5.1
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#350" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.5.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#322" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.2.2
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#321" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.2.1
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#320" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.2.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#310" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.1.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#300" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.0.0
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#20" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.0
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2.0">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#260" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.6.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#250" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.5.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#240" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.4.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#230" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.3.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#221" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.2.1
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#220" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.2.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#210" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.1.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#200" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.0.0
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.0
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.0">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#100" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.0.0
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Examples
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_1_4" id="__nav_1_4_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Modules
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1_4">
+            <span class="md-nav__icon md-icon"></span>
+            Modules
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../indispensable-asn1/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Indispensable ASN.1
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../indispensable/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Indispensable
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../indispensable-josef/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Indispensable Josef
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../indispensable-cosef/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Indispensable Cosef
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../supreme/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Signum Supreme
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+        
+        
+        
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../features/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Feature Matrix
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+        
+        
+        
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../app/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Showcase App
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+        
+        
+        
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dokka/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    API Docs
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+        
+    </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#3260-0160" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.26.0 / 0.16.0
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3250-supreme-unaffected" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.25.0 (Supreme unaffected)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3240-supreme-0150" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.24.0 / Supreme 0.15.0
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#supreme-0140-indispensable-unaffected" class="md-nav__link">
+    <span class="md-ellipsis">
+      Supreme 0.14.0 (Indispensable Unaffected)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3230-supreme-unaffected" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.23.0 / (Supreme unaffected)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3220-supreme-unaffected" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.22.0 / (Supreme unaffected)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3210-supreme-0130" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.21.0 / Supreme 0.13.0
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3201-supreme-0121" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.20.1 / Supreme 0.12.1
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3200-supreme-0120" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.20.0 / Supreme 0.12.0
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3193-supreme-0113" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.19.3 / Supreme 0.11.3
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3192-supreme-0112" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.19.2 / Supreme 0.11.2
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.19.2 / Supreme 0.11.2">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3191-supreme-0111" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.19.1 / Supreme 0.11.1
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3190-supreme-0110" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.19.0 / Supreme 0.11.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3182-supreme-0102" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.18.2 / Supreme 0.10.2
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3181-supreme-0101" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.18.1 / Supreme 0.10.1
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3180-supreme-0100" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.18.0 / Supreme 0.10.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3170-supreme-090" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.17.0 (Supreme 0.9.0)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3163-083-indispensable-only-hotfix" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.16.3 / 0.8.3 indispensable-only Hotfix
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3162-083-supreme-only-hotfix" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.16.2 / 0.8.3 Supreme-Only Hotfix
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3162" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.16.2
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3161-supreme-081-hotfix" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.16.1 (Supreme 0.8.1) Hotfix
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3160-supreme-080-symmetric-encryption-and-major-cleanups" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.16.0 (Supreme 0.8.0) Symmetric Encryption and Major Cleanups
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3152" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.15.2
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3151-supreme-072" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.15.1 (Supreme 0.7.2)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3150-supreme-071" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.15.0 (Supreme 0.7.1)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3140-supreme-070" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.14.0 (Supreme 0.7.0)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3130-supreme-064" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.13.0 (Supreme 0.6.4)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3121-supreme-063" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.12.1 (Supreme 0.6.3)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3120-supreme-062" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.12.0 (Supreme 0.6.2)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3111-supreme-061" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.11.1 (Supreme 0.6.1)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3110-supreme-060" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.11.0 (Supreme 0.6.0)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3100-supreme-050-more-cowbell-targets" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.10.0 (Supreme 0.5.0) More cowbell targets!
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#390-supreme-040" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.9.0 (Supreme 0.4.0)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#382-supreme-032" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.8.2 (Supreme 0.3.2)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#381-supreme-031" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.8.1 (Supreme 0.3.1)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#380-supreme-030-breaking-changes-ahead" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.8.0 (Supreme 0.3.0) Breaking Changes Ahead!
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#370-supreme-020" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.7.0 (Supreme 0.2.0)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#361" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.6.1
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#360" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.6.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#351" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.5.1
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#350" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.5.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#322" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.2.2
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#321" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.2.1
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#320" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.2.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#310" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.1.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#300" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.0.0
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#20" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.0
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2.0">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#260" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.6.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#250" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.5.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#240" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.4.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#230" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.3.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#221" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.2.1
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#220" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.2.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#210" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.1.0
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#200" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.0.0
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.0
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.0">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#100" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.0.0
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+  
+
+
+<h1 id="changelog">Changelog</h1>
+<h2 id="3260-0160">3.26.0 / 0.16.0</h2>
+<ul>
+<li>Fix StrongBox <code>PREFERRED</code> actually preferring strongbox, which is now the default for HW-backed keys on Android</li>
+<li>Fix AndroidKeyStore not verifying security level</li>
+<li>Dependency Updates:<ul>
+<li>Kotlin 2.4.10</li>
+<li>AGP 9.1.1</li>
+<li>Gradle 9.6.1</li>
+<li>ASP Gradle Conventions 20260722</li>
+<li>Multibase 1.3.0</li>
+<li>Bouncy Castle 1.85</li>
+<li>kotlinx-datetime 0.8.0</li>
+<li>Ktor 3.5.1</li>
+<li>TestBalloon 1.0.1-K2.4.0</li>
+<li>TestBalloon Addons 0.16.0</li>
+</ul>
+</li>
+</ul>
+<h2 id="3250-supreme-unaffected">3.25.0 (Supreme unaffected)</h2>
+<ul>
+<li>Add <code>challenge</code> to <code>JsonWebToken</code>, used in <a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-attestation-based-client-auth-10">OAuth 2.0 Attestation-Based Client Authentication</a></li>
+</ul>
+<h2 id="3240-supreme-0150">3.24.0 / Supreme 0.15.0</h2>
+<ul>
+<li>HPKE support</li>
+<li>Defence-in-depth</li>
+</ul>
+<h2 id="supreme-0140-indispensable-unaffected">Supreme 0.14.0 (Indispensable Unaffected)</h2>
+<ul>
+<li>iOS: enable sharing keychain keys between an app and its extensions (<a href="https://github.com/a-sit-plus/signum/issues/436">#436</a>)<ul>
+<li>New keys use a bundle-id-free keychain tag, so app and extensions resolve the same key</li>
+<li>Existing (legacy, bundle-id-tagged) keys keep working via a backwards-compatible fallback lookup; recreate a key to share it across extensions</li>
+<li><code>deleteSigningKey(alias)</code> is unchanged and now removes both new- and legacy-tagged items</li>
+</ul>
+</li>
+</ul>
+<h2 id="3230-supreme-unaffected">3.23.0 / (Supreme unaffected)</h2>
+<ul>
+<li>Rework JWS support around explicit compact, flattened, and general representations<ul>
+<li>Add sealed <code>JWS</code> support with dedicated <code>JwsCompact</code>, <code>JwsFlattened</code>, <code>JwsGeneral</code></li>
+<li>Add conversions between compact, flattened, and general JWS representations</li>
+<li>Represent protected and unprotected header fragments explicitly via <code>JwsHeader.Part</code>, merging them into a <code>JwsHeader</code> only when the combined header is valid</li>
+<li>Parse <code>JwsHeader.attestationJwt</code> and <code>JwsHeader.keyAttestation</code> as <code>JwsCompact</code> instead of raw strings</li>
+<li>Deprecate <code>JwsSigned</code> in favor of <code>JwsCompact</code></li>
+<li>Typed payloads remain supported via <code>JwsTyped</code></li>
+</ul>
+</li>
+<li>Dependency Updates:<ul>
+<li>Bouncy Castle 1.84</li>
+<li>kotlinx.serialization 1.11.0</li>
+</ul>
+</li>
+<li>Matrix testing</li>
+</ul>
+<h2 id="3220-supreme-unaffected">3.22.0 / (Supreme unaffected)</h2>
+<ul>
+<li>Update <code>KeyAttestationJwt</code> to <a href="https://github.com/eu-digital-identity-wallet/eudi-doc-standards-and-technical-specifications/blob/main/docs/technical-specifications/ts3-wallet-unit-attestation.md">EUDI Wallet TS3</a> from 2026-03-15</li>
+</ul>
+<h2 id="3210-supreme-0130">3.21.0 / Supreme 0.13.0</h2>
+<ul>
+<li>Drop Apple X64 targets</li>
+<li>Move <code>InstantLongSerializer</code> from indispensable-josef/indispensable-cosef to indispensable</li>
+<li>More lenient boolean decoding</li>
+<li>Preserve cursed CSR and PKCS1 encodings</li>
+</ul>
+<h2 id="3201-supreme-0121">3.20.1 / Supreme 0.12.1</h2>
+<ul>
+<li>Kotlinx serialization 1.11.0 <a href="https://github.com/Kotlin/kotlinx.serialization/pull/3167">fixing CBOR number decoding</a></li>
+</ul>
+<h2 id="3200-supreme-0120">3.20.0 / Supreme 0.12.0</h2>
+<ul>
+<li>Fix ASN.1 SET ordering and Tag comparator</li>
+<li>Add AES.ECB_NOPADDING</li>
+<li>Fatal crash if decline FaceID permission and cancel Passcode input</li>
+<li>Fix ASN.1 REAL parsing causing a crash on WASM</li>
+<li>fix build setup on non-macOS hosts</li>
+<li>Dependency Updates:<ul>
+<li>Kotlin 2.3.20</li>
+<li>Kotlinx serialization 1.10.0</li>
+<li>Kotlinx IO 0.9.0</li>
+</ul>
+</li>
+</ul>
+<h2 id="3193-supreme-0113">3.19.3 / Supreme 0.11.3</h2>
+<ul>
+<li>Support CURSED X.509 Certificate extensions that encode critical=false instead of omitting it</li>
+</ul>
+<h2 id="3192-supreme-0112">3.19.2 / Supreme 0.11.2</h2>
+<ul>
+<li>Introduce CURSED RSA X.509 signature algorithm profiles to support CURSED certificates produced by some devices in the field produced by OEMs with impressive market shares<ul>
+<li><strong>THIS IS A BINARY-BREAKING CHANGE.</strong></li>
+<li>This is also a source-breaking change for some rare code paths</li>
+<li>Signum now s every RSA PKCS1 X.509 Signature algorithm twice<ul>
+<li>Once with correct encoding (a single ASN.1 NULL)</li>
+<li>Once with cursed encoding (no content)</li>
+<li>Both share the same OID</li>
+<li>Both do the same</li>
+<li>There is only one canonical encoding</li>
+<li>There is only one correct encoding</li>
+<li>But reality is ugly and not everyone observes specs the world has agreed upon, so here we are</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>Gradle 9.2.0</li>
+<li>Kotlin 2.3.0</li>
+<li>Dokka 2.10.0</li>
+<li>Return value checker set to <code>full</code></li>
+<li>Dependency Updates:<ul>
+<li>AGP 8.12.3</li>
+<li>Ktor 3.3.3</li>
+<li>Bouncy Castle 1.83 (no more forcing exact version)</li>
+<li>TestBalloon 0.8.2-K2.3.0</li>
+<li>TestBalloon Addons 0.7.1</li>
+</ul>
+</li>
+</ul>
+<h3 id="3191-supreme-0111">3.19.1 / Supreme 0.11.1</h3>
+<ul>
+<li>Bouncy Castle 1.83</li>
+</ul>
+<h3 id="3190-supreme-0110">3.19.0 / Supreme 0.11.0</h3>
+<ul>
+<li>Fix a glaring JWS bug that caused an error whenever trying to get the digest of a JWS signature algorithm</li>
+<li>Add <code>Enumerable</code> and <code>Enumeration</code> interfaces to support the pattern in sealed types where the companion object provides <code>entries</code> containing all possible instances<ul>
+<li>Classes and interfaces refactored to use <code>Set</code> as <code>entries</code> to follow  the standardized pattern:<ul>
+<li><code>Asn1Element.Tag</code></li>
+<li><code>CoseAlgorithm</code> and its nested implementations</li>
+<li><code>JsonWebAlgorithm</code></li>
+<li><code>JwsAlgorithm</code> and its nested implementations</li>
+<li><code>DataIntegrityAlgorithm</code></li>
+<li><code>MessageAuthenticationCode</code></li>
+<li><code>SignatureAlgorithm</code></li>
+<li><code>RSAPadding</code></li>
+<li><code>SymmetricEncryptionAlgorithm</code> and its nested implementations</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>Fix project setup on non-macOS build hosts</li>
+<li>COSE: Add identifiers <code>-9</code>, <code>-51</code>, <code>-53</code> for fully-specified algorithms for ECDSA, see <a href="https://www.rfc-editor.org/rfc/rfc9864.html#name-elliptic-curve-digital-sign">RFC 9864</a></li>
+<li>Fix Android project setup</li>
+<li>Limit Keystore operations with <code>limitedParallelism</code> from <code>kotlinx.coroutines</code></li>
+</ul>
+<h3 id="3182-supreme-0102">3.18.2 / Supreme 0.10.2</h3>
+<ul>
+<li>Fixes<ul>
+<li>Fix memory management on iOS</li>
+</ul>
+</li>
+<li>Dependency Updates:<ul>
+<li>Kotlin 2.2.21</li>
+<li>Kotlinx.io 0.8.0</li>
+<li>crypto-rand 0.6.0</li>
+</ul>
+</li>
+<li>Build Setup:<ul>
+<li>Remove Swift-Klib and massively cleanup Swift Interop</li>
+</ul>
+</li>
+</ul>
+<h3 id="3181-supreme-0101">3.18.1 / Supreme 0.10.1</h3>
+<p>Fix Android target pulling in JDK-21-specifics (<a href="https://youtrack.jetbrains.com/issue/KT-71375/Prevent-Kotlins-removeFirst-and-removeLast-from-causing-crashes-on-Android-14-and-below-after-upgrading-to-Android-API-Level-35">KT-71375</a>)</p>
+<h3 id="3180-supreme-0100">3.18.0 / Supreme 0.10.0</h3>
+<ul>
+<li><strong>Fixes:</strong><ul>
+<li>Fix memleak on iOS targets</li>
+<li>Add stricter length checks to be more resilient towards adversarial inputs</li>
+<li>Fix RSA signing on Android</li>
+<li>Correct serialization logic for symmetric <code>CoseKey</code> in <code>CoseKeySerializer</code></li>
+<li>Fix <code>prettyPrint</code> for structures</li>
+</ul>
+</li>
+<li><code>Asn1String</code> revamp<ul>
+<li>Deprecated <code>Asn1Primitive.asAsn1String()</code>, moved decoding logic into <code>Asn1String.doDecode()</code></li>
+<li>Added specific decodeTo functions in <code>Asn1Primitive</code> for every string type that follow usual pattern for decoding primitive, when dealing with implicit tags caller should call function for decoding specific string type. If we do something like 'Asn1String.decodeFromTlv()` we expect explicit tag.</li>
+<li>Added <code>Asn1String.rawValue</code> property for storing raw ByteArray of the string, used in checks for several charsets and good for reencoding Asn1String, it will be encoded as it was before decoding</li>
+</ul>
+</li>
+<li>Add COSE_Mac0 support with <code>CoseMac</code> class</li>
+<li>Introduce <code>ProtectedCoseHeaderSerializer</code> for serialization/deserialization protected header</li>
+<li>Replace raw-byte protected header and its ByteArray extension serialization with <code>CoseHeader</code> using the new serializer</li>
+<li>Allow overriding randomness source for symmetric key generation<ul>
+<li>requires HazMat opt in</li>
+<li>provides only secure random (insecure/test/faux RNGs need to be implemented by consumers)</li>
+</ul>
+</li>
+<li>Extend properties in <code>JweHeader</code></li>
+<li>Strictly enforce RFC3394 key wrapping on Android</li>
+<li>Build Setup:<ul>
+<li>Kotlin 2.2.20</li>
+<li>TestBalloon-powered tests</li>
+<li>New KMP-AGP Plugin</li>
+<li>Raise Android minSDK to 26 (Android 8.0 Oreo)</li>
+<li>Make it possible to disable all apple targets by setting Gradle property <code>disableAppleTargets=true</code> (either through <code>gradle.properties</code>/<code>local.properties</code> or as env variable)</li>
+<li>Auto-setup unsupported JVM toolchains</li>
+</ul>
+</li>
+</ul>
+<h3 id="3170-supreme-090">3.17.0 (Supreme 0.9.0)</h3>
+<ul>
+<li><strong>KDF Support</strong><ul>
+<li>PBKDF2</li>
+<li>HKDF</li>
+<li>scrypt</li>
+</ul>
+</li>
+<li>X.509 Revamp<ul>
+<li>Introduce <code>X509SignatureAlgorithmDescription</code>, which is the OID + params pair that identifies a <code>X509SignatureAlgorithm</code><ul>
+<li>Instances of <code>X509SignatureAlgorithm</code> represent algorithms that are known to Signum</li>
+<li>Test <code>.isSupported()</code> or <code>.requireSupported()</code> (with contract smart-cast support)</li>
+</ul>
+</li>
+<li><code>X509Certificate</code> and <code>Pkcs10CertificationRequest</code> now use <code>X509SignatureAlgorithmDescription</code> to represent a non-validated signature algorithm</li>
+<li>Refactor <code>X509Certificate</code> and <code>TbsCertificate</code> to store the raw signature as <code>Asn1Primitive</code> and the raw public key as <code>Asn1Sequence</code> enabling support for certificates with unsupported signature algorithms<ul>
+<li>Use the new KmmResult-returning <code>decodedSignature</code> and <code>decodedPublicKey</code> members to replace <code>publicKey</code> and <code>signature</code>, respectively.</li>
+<li>The old <code>publicKey</code> and <code>signature</code> are being deprecated.</li>
+</ul>
+</li>
+<li>Refactor <code>Pkcs10CertificationRequest</code> to store the raw signature as <code>Asn1Primitive</code> enabling unsupported signature algorithms<ul>
+<li>Use the new KmmResult-returning <code>decodedSignature</code> and <code>decodedPublicKey</code>, respectively.</li>
+</ul>
+</li>
+</ul>
+</li>
+<li><strong>RSA encryption</strong> using in-memory keys (no hardware-backed key management yet)</li>
+<li>Add structured iterator-based decoding of <code>Asn1Structure</code>. <code>Asn1Structure</code> now implements <code>Iterable&lt;Asn1Element&gt;</code>:<ul>
+<li>Deprecate child accessors in <code>Asn1Structure</code> with deprecation level ERROR:<ul>
+<li><code>nextChild()</code></li>
+<li><code>nextChildOrNull()</code></li>
+<li><code>hasMoreChildren()</code></li>
+<li><code>peek()</code></li>
+</ul>
+</li>
+<li>Add inner <code>Iterator</code> for child accesses<ul>
+<li>Add <code>Iterator.reversed()</code> method for getting a new iterator from an existing one, but with reversed direction, <strong>keeping the current index</strong></li>
+<li>Add <code>Asn1Structure.reverseIterator()</code> to get a reversed iterator right away, to iterate over all child elements in reverse.</li>
+</ul>
+</li>
+<li>Add <code>decodeAs()</code> for decoding ASN.1 structures via iterator-based lambda, moved trailing data check from <code>decodeFromTlv()</code> to <code>decodeAs()</code></li>
+<li>Refactor <code>doDecode()</code> implementations in <code>Asn1Structure</code> subclasses to use the new <code>decodeAs()</code> iterator-based API instead of deprecated child access methods.</li>
+</ul>
+</li>
+<li>Add <code>SpecializedSymmetricEncryptionAlgorithm</code><ul>
+<li>This allows <code>randomKey()</code> etc to operate on COSE/JWE algorithms</li>
+</ul>
+</li>
+<li>Move constants of <code>KnownOIDs</code> into a discrete module <code>indispensable-oids</code> as extensions on the <code>KnownOIDs</code> object<ul>
+<li><strong>→ update your imports!</strong></li>
+</ul>
+</li>
+<li>ASN.1 polishing:<ul>
+<li>rename <code>Asn1Element.length</code> property to <code>Asn1Element.contentLength</code> (and add a delegate with the old name and deprecation annotation to the new property)</li>
+<li>Add missing <code>Asn1.Real</code> shorthand to the ASN.1 builder</li>
+<li>Add <code>Asn1Null</code> constant</li>
+<li>Add human-readable ASN.1 element <code>prettyPrint()</code> method</li>
+<li>Make <code>Asn1OctetString</code> interface sealed</li>
+</ul>
+</li>
+<li>Strippable <code>KnownOIDs</code><ul>
+<li>Move <code>KnownOIDs</code> into a discrete module <code>indispensable-oids</code></li>
+</ul>
+</li>
+<li>OID descriptions:<ul>
+<li><code>KnownOIDs</code> now implements <code>MutableMap&lt;ObjectIdentifier, String&gt;</code> to store and look up descriptions of Object Identifiers</li>
+<li>OIDs can hence be described using <code>KnownOIDs[theExpressionistsOid] = "Edvard Munch"</code></li>
+<li>OID descriptions are exposed in accordance with the map interface: <code>KnownOIDs[theExpressionistsOid]</code> will yield <code>"Edvard Munch"</code> if this description was added prior.</li>
+<li>All OIDs present in <code>KnownOIDs</code> shipped with the <code>indispensable-oids</code> module come with a description. To actually add them to all known descriptions, call <code>KnownOIDs.describeAll()</code> once.</li>
+</ul>
+</li>
+<li>Deprecate <code>serialize()</code> and <code>deserialize()</code> methods in COSE+ JOSE data classes</li>
+<li>Clean up some function signatures:<ul>
+<li><code>SymmetricKey.toJsonWebKey</code> now returns <code>KmmResult</code></li>
+<li><code>SymmetricEncryptionAlgorithm.toJweKwAlgorithm</code> now returns <code>KmmResult</code></li>
+<li><code>SymmetricEncryptionAlgorithm.toJweEncryptionAlgorithm</code> removed</li>
+</ul>
+</li>
+<li>In <code>JwsHeader</code> add property <code>vcTypeMetadata</code> with key <code>vctm</code>, see <a href="https://www.ietf.org/archive/id/draft-ietf-oauth-sd-jwt-vc-10.html#name-sd-jwt-vc-type-metadata">SD-JWT VC</a></li>
+<li>Dependency Updates:<ul>
+<li>Kotlin 2.2.0</li>
+<li>AGP 8.10.0</li>
+<li><code>kotlincrypto:secure-random:0.3.2</code> -&gt; <code>kotlincrypto.random:crypto-rand:0.5.0</code><ul>
+<li>This fixes key generation in WASM/JS</li>
+</ul>
+</li>
+<li>kotlinx.io 0.7.0</li>
+<li>Update to kotlinx.datetime 0.7.1.<ul>
+<li>This moves Instant and Clock to stdlib</li>
+<li>(but introduces typealiases for easier migration)</li>
+<li>Also forces serialization 1.9.0</li>
+</ul>
+</li>
+<li>Update to latest conventions plugin:<ul>
+<li>Bouncy Castle 1.81!!</li>
+<li>Serialization 1.9.0</li>
+<li>Coroutines 1.10.2</li>
+<li>Ktor 3.2.2</li>
+<li>Kotest 6.0.0.M5</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="3163-083-indispensable-only-hotfix">3.16.3 / 0.8.3 indispensable-only Hotfix</h3>
+<ul>
+<li>Fix erroneous Base64URL encoding in JOSE data classes<ul>
+<li><code>toString()</code> of <code>X509Certificate</code> and <code>TbsCertificate</code> have also been adapted to use Base64 Strict</li>
+</ul>
+</li>
+<li>Add missing serializers in addition to Base64Url encoding:<ul>
+<li><code>X509CertificateBase64Serializer</code></li>
+<li><code>CertificateChainBase64Serializer</code></li>
+</ul>
+</li>
+<li>More targets:<ul>
+<li>watchosSimulatorArm64</li>
+<li>watchosX64</li>
+<li>watchosArm32</li>
+<li>watchosArm64</li>
+<li>androidNativeX64</li>
+<li>androidNativeX86</li>
+<li>androidNativeArm32</li>
+<li>androidNativeArm64</li>
+</ul>
+</li>
+<li>Drop OKIO dependency from <code>indispensable-josef</code> which was only ever used for to compute a SHA-256 thumbprint and replace it by a pure kotlin SHA-256 implementation</li>
+</ul>
+<h3 id="3162-083-supreme-only-hotfix">3.16.2 / 0.8.3 Supreme-Only Hotfix</h3>
+<ul>
+<li>Set minimum iOS version to 15</li>
+<li>Fix Swift compat linker errors</li>
+</ul>
+<h3 id="3162">3.16.2</h3>
+<ul>
+<li>Lower Android <code>minSDK</code> to 21 (5.0 Lollipop) for all modules Except <em>Supreme</em></li>
+<li>Update AGP to 8.6.1</li>
+<li>Dependency Updates:<ul>
+<li>KmmResult 1.9.2 (for Android SDK 21 compat)</li>
+</ul>
+</li>
+</ul>
+<h3 id="3161-supreme-081-hotfix">3.16.1 (Supreme 0.8.1) Hotfix</h3>
+<ul>
+<li>Generalized, proper COSE to MAC mapping, preventing unexpected behaviour for <code>HS265_24</code></li>
+</ul>
+<h3 id="3160-supreme-080-symmetric-encryption-and-major-cleanups">3.16.0 (Supreme 0.8.0) Symmetric Encryption and Major Cleanups</h3>
+<ul>
+<li><strong>Note: All debug-only kotlinx.serialization for cryptographic datatypes like certificates, public keys, etc. was removed!</strong><ul>
+<li>We support robust ASN.1 encoding and mapping from/to JOSE and COSE datatypes and our ASN.1 structures support pretty printing.</li>
+<li>-&gt; There is no need for this misleading serialization support for debugging anymore.</li>
+<li><code>@Serializable</code> suggests deserialization from JSON, CBOR, etc. works, which was never universally true.</li>
+<li>Getting native ASN.1 serialization for kotlinx-serialization is now a no-brainer given we support every primitive required.</li>
+<li><strong>Serializers like <code>X509CertificateBase64UrlSerializer</code> are here to stay because those are universally useful!</strong></li>
+<li><code>ObjectIdSerializer</code> was renamed to <code>ObjectIdentifierStringSerializer</code></li>
+</ul>
+</li>
+<li>HMAC Support<ul>
+<li><strong>This finally cleans up the <code>RSAorHMAC</code> mess, which is a breaking change</strong></li>
+<li>Introduce umbrella <code>DataIntegrityAlgorithms</code>, which is the parent of <code>SignatureAlgorithm</code> and <code>MessageAuthenticationCode</code></li>
+<li><code>JwsAlgorithm</code> and <code>CoseAlgorithm</code> are now abstract, having subclasses.</li>
+<li><code>JwsAlgorithm</code>s and <code>CoseAlgorithm</code>s are now available under <code>.Signature</code> and <code>.MAC</code> respectively. There are no toplevel constants of predefined algorithms anymore!</li>
+</ul>
+</li>
+<li>Symmetric Encryption<ul>
+<li>Supported Algorithms<ul>
+<li>AES<ul>
+<li>GCM</li>
+<li>CBC-HMAC</li>
+<li>CBC</li>
+<li>ECB</li>
+<li>KW</li>
+</ul>
+</li>
+<li>ChaCha-Poly1305</li>
+</ul>
+</li>
+<li>Add algorithm mappings to indispensable-josef <strong>This is a binary-incompatible change</strong><ul>
+<li><code>ivLength</code> and <code>encryptionKeyLength</code> now return <code>BitLength</code> instead of <code>Int</code></li>
+<li><code>text</code> is now properly called <code>identifier</code></li>
+</ul>
+</li>
+</ul>
+</li>
+<li>Move <code>HazardousMaterials</code> annotation from <code>supreme</code> to <code>indispensable</code> <strong>This is a breaking change</strong></li>
+<li>Move <code>SecretExposure</code> annotation from <code>supreme</code> to <code>indispensable</code> <strong>This is a breaking change</strong></li>
+<li>
+<p>Expose <code>SecureRandom</code> as API dependency in <code>indispensable</code></p>
+</li>
+<li>
+<p>Rename <code>CoseAlgorithm.value</code> -&gt; <code>CoseAlgorithm.coseValue</code></p>
+</li>
+<li>Fix COSE key parsing for unordered properties</li>
+<li>Remove code elements deprecated in 3.15.0, related to OID4VCI and HAIP</li>
+</ul>
+<h3 id="3152">3.15.2</h3>
+<ul>
+<li>Parse not-implemented EC curves as <code>null</code>, e.g. in Json Web Keys</li>
+</ul>
+<h3 id="3151-supreme-072">3.15.1 (Supreme 0.7.2)</h3>
+<ul>
+<li>Fix decoding <code>did:key:</code> key identifiers containing a <code>#</code></li>
+<li>Fix missing android artefact publishing for Supreme (thanks to @ephemient)</li>
+<li>Kotlin 2.1.20</li>
+</ul>
+<h3 id="3150-supreme-071">3.15.0 (Supreme 0.7.1)</h3>
+<ul>
+<li><strong>Note: We are deprecating and will soon be removing the debug-only serialization for cryptographic datatypes like certificates, public keys, etc.</strong><ul>
+<li>We support robust ASN.1 encoding and mapping from/to JOSE and COSE datatypes and our ASN.1 structures support pretty printing.</li>
+<li>-&gt; There is no need for this misleading serialization support for debugging anymore</li>
+<li><code>@Serializable</code> suggests deserialization from JSON, CBOR, etc. works, which was never universally true</li>
+<li>Getting native ASN.1 serialization for kotlinx-serialization is now a no-brainer given we support every primitive required.</li>
+<li>This note will be prepended to the changelog entries until the <code>@Serialization</code> annotations have been removed.<ul>
+<li>This will happen by Indispensable 4.0.0 / Supreme 1.0.0, if not before then.</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>Introduce support for ASN.1 REAL</li>
+<li>Add built-in ASN.1 ENUMERATED support</li>
+<li>Rename <code>ObjectIdentifier.parse</code> -&gt; <code>ObjectIdentifier.decodeFromAsn1ContentBytes</code> in accordance with other similar functions</li>
+<li>Update data classes for Wallet Attestation from <a href="https://openid.net/specs/openid4vc-high-assurance-interoperability-profile-1_0.html">OpenID4VC HAIP</a> and <a href="https://openid.net/specs/openid4vc-high-assurance-interoperability-profile-1_0.html">OpenID4VCI</a>:<ul>
+<li>Deprecate <code>authenticationLevel</code> (<code>aal</code>) in <code>JsonWebToken</code>, removed from standards</li>
+<li>Deprecate <code>key_type</code>, <code>user_authentication</code> in <code>ConfirmationClaim</code>, removed from standards</li>
+<li>Deprecate types <code>WalletAttestationUserAuthentication</code>, <code>WalletAttestationKeyType</code>, removed from standards</li>
+<li>Add <code>wallet_name</code>, <code>wallet_link</code>, <code>status</code> to <code>JsonWebToken</code>, used in Key Attestation JWT</li>
+<li>Add <code>KeyAttestationJwt</code> from OpenID4VCI</li>
+</ul>
+</li>
+<li>Add dedicated Android targets (SDK 30 / JDK 1.8) to all modules</li>
+<li>Fix internal deprecations</li>
+<li>Raise deprecation level to ERROR for deprecated functions:<ul>
+<li><code>Asn1Element.Companion.parseAll</code></li>
+<li><code>Asn1Element.Companion.parse</code></li>
+<li><code>Asn1Element.Companion.decodeFromDerHexString</code></li>
+<li><code>Asn1Element.asPrimitiveOctetString</code></li>
+<li><code>CryptoPublicKey.fromJcaPublicKey</code></li>
+<li><code>CryptoPublicKey.RSA.fromJcaPublicKey</code></li>
+<li><code>CryptoPublicKey.EC.fromJcaPublicKey</code></li>
+<li><code>CryptoSignature.invoke</code></li>
+<li><code>CryptoPublicKey.RSA(n: ByteArray, e: ByteArray)</code></li>
+<li><code>CryptoPublicKey.EC(curve: ECCurve, x: ByteArray, usePositiveY: Boolean)</code></li>
+<li><code>CryptoPublicKey.EC(curve: ECCurve, x: ByteArray, y: ByteArray)</code></li>
+<li><code>ECCurve.keyLengthBits</code></li>
+<li><code>ECCurve.coordinateLengthBytes</code></li>
+<li><code>ECCurve.signatureLengthBytes</code></li>
+</ul>
+</li>
+</ul>
+<h3 id="3140-supreme-070">3.14.0 (Supreme 0.7.0)</h3>
+<ul>
+<li>Certificate Improvements:<ul>
+<li>Parse X.509 certificates in V1 too</li>
+<li>Change UniqueIDs from BitSet to <code>Asn1BitString</code>, enabling correct encoding of borked bit strings</li>
+</ul>
+</li>
+<li>Change variance of generic on <code>Asn1Encodable</code> and <code>Asn1Decodable</code></li>
+<li><strong>Key Agreement Support</strong><ul>
+<li>ECDH</li>
+</ul>
+</li>
+</ul>
+<h3 id="3130-supreme-064">3.13.0 (Supreme 0.6.4)</h3>
+<ul>
+<li>Fix COSE key serialization</li>
+<li>Refactor <code>Asn1Integer</code> to use <code>UByteArray</code> internally instead of a list</li>
+<li>Fix ASN.1 decoding flaw for a very specific length encoding</li>
+<li>Performance optimization: Instantiate fewer <code>KmmResult</code>s</li>
+<li>Move <code>PemEncodable</code>/<code>PemDecodable</code> from <em>indispensable</em> to <em>indispensable-asn1</em> module.</li>
+<li>More comprehensive PEM encoding/decoding support:<ul>
+<li><code>CryptoPublicKey</code><ul>
+<li>Note that PKCS1 encoding of RSA keys is not supported as it is discouraged (decoding is supported)</li>
+<li>ANSI encoding and decoding is also unsupported, because decoding requires context and encoding this way is incomplete</li>
+</ul>
+</li>
+<li><code>X509Certificate</code></li>
+<li>CSR (<code>Pkcs10CertificationRequest</code>)</li>
+</ul>
+</li>
+<li>Change <code>CoseHeader.certificateChain</code> (CBOR element 33 <code>x5chain</code>) from a single byte array to a list of byte arrays, acc. to specification</li>
+<li>Remove <code>CoseHeader.coseKey</code>, which has been an unofficial addition from OID4VCI, but has been removed since</li>
+</ul>
+<h3 id="3121-supreme-063">3.12.1 (Supreme 0.6.3)</h3>
+<ul>
+<li>Add COSE object creation with detached payload, i.e. setting a <code>null</code> payload in <code>CoseSigned</code>, and clients are responsible to transport the payload separately</li>
+</ul>
+<h3 id="3120-supreme-062">3.12.0 (Supreme 0.6.2)</h3>
+<ul>
+<li>Fix COSE signature verification (this is breaking change in <code>indispensable-cosef</code>):<ul>
+<li>Introduce class <code>CoseSignedBytes</code> which holds the bytes as transmitted on the wire</li>
+<li>Add property <code>wireFormat</code> to <code>CoseSigned</code> to hold those bytes</li>
+<li>Create new <code>CoseSigned</code> objects by calling <code>CoseSigned.create()</code> instead of using a constructor</li>
+<li>Prepare COSE signature input by calling <code>CoseSigned.prepare()</code></li>
+<li>In <code>CoseSigned</code>, member <code>protectedHeader</code> is now a <code>CoseHeader</code>, not a <code>ByteStringWrapper&lt;CoseHeader&gt;</code></li>
+<li>In <code>CoseSigned</code>, member <code>rawSignature</code> (<code>ByteArray</code>) is now <code>signature</code> (<code>CryptoSignature.RawByteEncodable</code>)</li>
+</ul>
+</li>
+</ul>
+<h3 id="3111-supreme-061">3.11.1 (Supreme 0.6.1)</h3>
+<ul>
+<li>Fix <code>CoseSigned</code> JSON serialization</li>
+</ul>
+<h3 id="3110-supreme-060">3.11.0 (Supreme 0.6.0)</h3>
+<ul>
+<li>Kotlin 2.1.0</li>
+<li>Bouncy Castle 1.79!! for JVM targets</li>
+<li>Implement members in <code>JsonWebToken</code> and <code>ConfirmationClaim</code> for OpenID4VC High Assurance Interoperability Profile with SD-JWT VC</li>
+<li>Add utility methods to <code>Asn1Integer</code><ul>
+<li>Additional constructor methods: <code>fromByteArray</code>, <code>fromUnsignedByteArray</code></li>
+<li>Additional instance methods: <code>isZero</code>, <code>magnitude</code>, <code>bitLength</code></li>
+<li>Additional conversion methods for Java BigInteger and iospin BigInteger</li>
+</ul>
+</li>
+<li>Refactor <code>CryptoPublicKey.Rsa</code> to use <code>Asn1Integer</code><ul>
+<li>Fixes JWS/COSE encoding for non-standard exponents (with MSBit 1)</li>
+</ul>
+</li>
+<li>Add type parameter to <code>CoseSigned</code> for its payload (tagging with tag 24 when necessary)<ul>
+<li>Changes primary constructor visibility to <code>internal</code> to check for <code>ByteStringWrapper</code> as payload type, which shall be rejected</li>
+<li>Fix serialization with Json</li>
+</ul>
+</li>
+<li>Do not use DID key identifiers as keyId for <code>CoseKey</code></li>
+<li>Fix BitSet iterator</li>
+<li>Add cose header <code>typ</code></li>
+<li>Allow <code>assertTag</code> override also for <code>Asn1Integer</code> (was missing before)</li>
+<li>Sanitized <code>Asn1OctetString</code> inheritors' equality behavior<ul>
+<li>Two <code>Asn1OctetString</code>s are always equal if their contents are equal</li>
+</ul>
+</li>
+<li>Make <code>Asn1Integer</code> an <code>Asn1Encodable&lt;String&gt;</code></li>
+<li><strong>PEM Encoding</strong><ul>
+<li>Introduce <code>PemEncodable</code> interface, derived from <code>Asn1Encodable</code></li>
+<li>Introduce <code>PemDecodable</code> interface, derived from <code>Asn1Decodable</code></li>
+</ul>
+</li>
+<li>Add <strong>Private Key</strong><ul>
+<li>Add <strong>Private Key Representation</strong> to <code>indispensable</code></li>
+<li>Parsing of PEM and DER-encoded private keys in  <code>indispensable</code></li>
+<li>Introduce <code>SignatureAlgorithm.signerFor(privateKey)</code> in <code>supreme</code> to create signers backed by (previously parsed, or manually constructed) private keys</li>
+<li>Export of private keys from ephemeral signers (and only ephemeral signers) in combination with a new <code>@SecretExposure</code> annotation in <code>supreme</code></li>
+</ul>
+</li>
+<li>Add helpers for smoother iOS interop:<ul>
+<li><code>ECCurve.iosEncodedPublicKeyLength</code></li>
+<li><code>ECCurve.iosEncodedPrivateKeyLength</code></li>
+<li><code>ECCurve.Companion.fromIosEncodedPublicKeyLength</code></li>
+<li><code>ECCurve.Companion.fromIosEncodedPrivateKeyLength</code></li>
+</ul>
+</li>
+<li>Renames (old names are kept with a deprecation warning):<ul>
+<li><code>getJcaPublicKey()</code> -&gt; <code>toJcaPublicKey()</code></li>
+</ul>
+</li>
+<li>Support RSA8192</li>
+</ul>
+<h3 id="3100-supreme-050-more-cowbell-targets">3.10.0 (Supreme 0.5.0) More <del>cowbell</del> targets!</h3>
+<p>A new artifact, minor breaking changes and a lot more targets ahead!</p>
+<p>The public API remains <em>almost</em> unchanged. Breaking API changes are:</p>
+<ul>
+<li>Some parsing methods migrating from a <code>ByteIterator</code> to kotlinx-io <code>Source</code></li>
+<li>Move <code>ensureSize</code> from package <code>asn1</code> to <code>misc</code></li>
+<li>Change CSR to take an actual <code>CryptoSignature</code> instead of a ByteArray</li>
+<li>Remove Legacy iOS Attestation</li>
+<li>Add type parameter to <code>JwsSigned</code> for its payload</li>
+<li>Add type parameter to <code>JweDecrypted</code> for its payload</li>
+<li><code>JwsSigned.prepareSignatureInput</code> now returns a raw ByteArray</li>
+<li>Move <code>BitSet</code> from <code>io</code> to <code>asn1</code> package</li>
+</ul>
+<p>The internals have changed substantially, however, and some fixes lead to behavioural changes.
+Therefore, be sure to match Signum versions if multiple libraries pull it in as transitive dependency.
+Better safe than sorry!<br />
+The full list of changes is:</p>
+<ul>
+<li>Discrete ASN.1 module <code>indispensable-asn1</code> supporting the following platforms:<ul>
+<li>JVM</li>
+<li>Android</li>
+<li>iOS</li>
+<li>watchOS</li>
+<li>tvOS</li>
+<li>JS</li>
+<li>wasm/JS</li>
+<li>Linux X64</li>
+<li>Linux AARCH64</li>
+<li>MinGw X64</li>
+</ul>
+</li>
+<li>More targets for <code>indispensable</code>,  <code>indispensable-josef</code>, <code>indispensable-cosef</code><ul>
+<li>JVM</li>
+<li>Android</li>
+<li>iOS</li>
+<li>watchOS</li>
+<li>tvOS</li>
+<li>JS</li>
+<li>wasm/JS</li>
+<li>Linux X64</li>
+<li>Linux AARCH64</li>
+<li>MinGw X64</li>
+</ul>
+</li>
+<li>KmmResult 1.9.0</li>
+<li>Multibase 1.2.1</li>
+<li>Introduce generic tag assertion to <code>Asn1Element</code></li>
+<li>Change CSR to take an actual <code>CryptoSignature</code> instead of a ByteArray</li>
+<li>Introduce shorthand to create CSR from TbsCSR</li>
+<li>Introduce shorthand to create certificate from TbsCertificate</li>
+<li>Remove requirement from CSR to have certificate extensions</li>
+<li>Fix CoseSigned equals</li>
+<li>Base OIDs on unsigned varint instead of UInt</li>
+<li>Directly support UUID-based OID creation</li>
+<li>Implement hash-to-curve and hash-to-scalar as per RFC9380</li>
+<li>Rename <code>decodeFromDerHexString</code> to <code>parseFromDerHexString</code></li>
+<li>Move <code>ensureSize</code> from package <code>asn1</code> to <code>misc</code></li>
+<li>Move <code>BitSet</code> from <code>io</code> to <code>asn1</code> package</li>
+<li>Use kotlinx-io as primary source for parsing<ul>
+<li>Base number encoding/decoding on kotlinx-io<ul>
+<li>Remove parsing from iterator</li>
+</ul>
+</li>
+<li>Base ASN.1 encoding and decoding on kotlinx-io<ul>
+<li>Remove single element decoding from Iterator</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>Introduce <code>prepareDigestInput()</code> to <code>IosHomebrewAttestation</code></li>
+<li>Remove Legacy iOS Attestation</li>
+<li>Add type parameter to <code>JwsSigned</code> for its payload</li>
+<li>Add type parameter to <code>JweDecrypted</code> for its payload</li>
+<li><code>JwsSigned.prepareSignatureInput</code> now returns a raw ByteArray</li>
+<li>Tests that do not depend on BouncyCastle/JCA are now performed for all targets</li>
+<li>Remove Napier dependency</li>
+</ul>
+<h3 id="390-supreme-040">3.9.0 (Supreme 0.4.0)</h3>
+<ul>
+<li>Move <code>Attestation</code> from Supreme to Indispensable</li>
+<li>Rename <code>parse()</code> to <code>deserialize()</code> in <code>JwsSigned</code> and <code>JweEncrypted</code> to align with COSE</li>
+<li>Rename <code>CryptoPublicKey.Rsa</code> -&gt; <code>CryptoPublicKey.RSA</code> for consistency reasons</li>
+<li>Add HMAC JCA names, properties used in JSON Web Encryption</li>
+</ul>
+<h3 id="382-supreme-032">3.8.2 (Supreme 0.3.2)</h3>
+<ul>
+<li>Less destructive Hotfix for <a href="https://youtrack.jetbrains.com/issue/KT-71650/Invalid-Objective-C-Header-in-XCFramework">KT-71650</a></li>
+<li>Re-enables export of <code>Asn1Element.Tag</code> class to ObjC.</li>
+</ul>
+<h3 id="381-supreme-031">3.8.1 (Supreme 0.3.1)</h3>
+<ul>
+<li>Hotfix for <a href="https://youtrack.jetbrains.com/issue/KT-71650/Invalid-Objective-C-Header-in-XCFramework">KT-71650</a></li>
+<li>Disables export of <code>Asn1Element.Tag</code> class to ObjC. Signum remains usable for KMP projects,
+  the Tag class just cannot be directly accessed from Swift and ObjC any more.</li>
+</ul>
+<h3 id="380-supreme-030-breaking-changes-ahead">3.8.0 (Supreme 0.3.0) Breaking Changes Ahead!</h3>
+<ul>
+<li>Completely revamped ASN.1 Tag Handling<ul>
+<li>Properly handle multi-byte tags</li>
+<li>Introduce a new data structure <code>TLV.Tag</code> with an accompanying <code>TagClass</code> enum and a <code>constructed</code> flag to accurately represent arbitrary tags up to <code>ULong.MAX_VALUE</code></li>
+<li>Make all <code>tag</code> parameters <code>ULong</code> to reflect support for multi-byte tags</li>
+<li>Remove <code>DERTags</code></li>
+<li>Revamp implicit tagging (there is still work to be done, but at least it supports CONSTRUCTED ASN.1 elements)</li>
+</ul>
+</li>
+<li>Refactor <code>Int.Companion.decodeFromDer</code> -&gt; <code>Int.Companion.decodeFromDerValue()</code></li>
+<li>Refactor <code>Long.Companion.decodeFromDer</code> -&gt; <code>Long.Companion.decodeFromDerValue()</code></li>
+<li>Introduce <code>ULong.Companion.decodeFromDer</code> which can handle overlong inputs, as long as they start with a valid ULong encoding</li>
+<li>Changed return type of <code>Verifier::verify</code> from <code>KmmResult&lt;Unit&gt;</code> to <code>KmmResult&lt;Success&gt;</code>. Usage is unchanged.</li>
+<li>Add <code>ConfirmationClaim</code> to represent <a href="https://datatracker.ietf.org/doc/html/rfc7800">Proof-of-Possesion Key Semantics for JWTs</a></li>
+<li>Add claims to <code>JsonWebToken</code> to implement <a href="https://datatracker.ietf.org/doc/html/rfc9449">Demonstrating Proof of Possession</a></li>
+<li>Replace <code>JsonWebToken.confirmationKey</code> by <code>JsonWebToken.confirmationClaim</code>, the implementation was wrong</li>
+<li>Introduce <code>ULong.toAsn1VarInt()</code> to encode ULongs into ASN.1 unsigned VarInts (<strong>not to be confused with
+  multi^2_base's<code>UVarInt</code>!</strong>)</li>
+<li>Introduce <code>decodeAsn1VarULong()</code> and <code>decodeAsn1VarUInt()</code> which can handle overlong inputs, as long as they start with a valid unsigned number encoding.<ul>
+<li>Comes in three ULong flavours:<ul>
+<li><code>Iterator&lt;Byte&gt;.decodeAsn1VarULong()</code></li>
+<li><code>Iterable&lt;Byte&gt;.decodeAsn1VarULong()</code></li>
+<li><code>ByteArray.decodeAsn1VarULong()</code></li>
+</ul>
+</li>
+<li>and three UInt flavours:<ul>
+<li><code>Iterator&lt;Byte&gt;.decodeAsn1VarUInt()</code></li>
+<li><code>Iterable&lt;Byte&gt;.decodeAsn1VarUInt()</code></li>
+<li><code>ByteArray.decodeAsn1VarUInt()</code></li>
+</ul>
+</li>
+</ul>
+</li>
+<li>Revamp implicit tagging</li>
+<li>Revamp <code>Asn1Element.parse()</code>, introducing new variants. This yields:<ul>
+<li><code>Asn1Element.parse()</code> with the same semantics as before</li>
+<li><code>Asn1Element.parse()</code> alternative introduced, which takes a <code>ByteIterator</code> instead of a <code>ByteArray</code></li>
+<li><code>Asn1Element.parseAll()</code> introduced, which consumes all bytes and returns a list of all ASN.1 elements (if parsing works)<ul>
+<li>Variant 1 takes a <code>ByteIterator</code></li>
+<li>Variant 2 takes a <code>ByteArray</code></li>
+</ul>
+</li>
+<li><code>Asn1Element.parseFirst()</code> introduced, which tries to only parse a single ASN.1 element from the input and leaves the rest untouched.<ul>
+<li>Variant 1 takes a <code>ByteIterator</code> and returns the element; the <code>ByteIterator</code> is advanced accordingly</li>
+<li>Variant 2 takes a <code>ByteArray</code> and returns a <code>Pair</code> of <code>(element, remainingBytes)</code></li>
+</ul>
+</li>
+</ul>
+</li>
+<li>More consistent low-level encoding and decoding function names:<ul>
+<li><code>encodeToAsn1Primitive</code> to produce an <code>Asn1Primitive</code> that can directly be DER-encoded</li>
+<li><code>encodeToAsn1ContentBytes</code> to produce the content bytes of a TLV primitive (the <em>V</em> in TLV)</li>
+<li><code>decodeToXXX</code> to be invoked on an <code>Asn1Primitive</code> to decode a DER-encoded primitive into the target type</li>
+<li><code>decodeFromAsn1ContentBytes</code> to be invoked on the companion of the target type to decode the content bytes of a TLV primitive (the <em>V</em> in TLV)</li>
+</ul>
+</li>
+<li>Update conventions -&gt; Coroutines 1.9.0</li>
+<li>replace <code>runCatching</code> with <code>catching</code> to be extra-safe</li>
+</ul>
+<h3 id="370-supreme-020">3.7.0 (Supreme 0.2.0)</h3>
+<ul>
+<li>Remove Swift verifier logic to obtain a general speed-up</li>
+<li>Implement supreme signing capabilities</li>
+<li>Introduce Attestation Data Structure</li>
+<li>Dependency Updates:<ul>
+<li>Kotlin 2.0.20</li>
+<li>kotlinx.serialization 1.7.2 stable (bye, bye unofficial snapshot dependency!)</li>
+<li>kotlinx-datetime 0.6.1</li>
+</ul>
+</li>
+</ul>
+<h3 id="361">3.6.1</h3>
+<ul>
+<li>Externalise <code>UVarInt</code> to  multibase</li>
+</ul>
+<h3 id="360">3.6.0</h3>
+<ul>
+<li>Rebranding to Signum<ul>
+<li>maven coordinates: <code>at.asitplus.signum:$module</code></li>
+<li>modules<ul>
+<li>datatypes -&gt; indispensable</li>
+<li>datatypes-jws -&gt; indispensable-josef</li>
+<li>datatypes-cose -&gt; indispensable-cosef</li>
+<li>provider -&gt; supreme</li>
+</ul>
+</li>
+<li>package renames</li>
+<li><code>crypto</code> -&gt; <code>signum</code></li>
+<li><code>datatypes</code> -&gt; <code>indispensable</code></li>
+<li><code>jws</code> -&gt; <code>josef</code></li>
+<li><code>cose</code> -&gt; <code>cosef</code></li>
+<li><code>provider</code> -&gt; <code>supreme</code></li>
+</ul>
+</li>
+</ul>
+<h3 id="351">3.5.1</h3>
+<p>** Fixes **</p>
+<ul>
+<li>Publish provider pre-release to maven central</li>
+</ul>
+<p>** Changes **</p>
+<ul>
+<li>Depend on newer conventions, which don't pull serialization snapshots in:<ul>
+<li><code>datatypes</code>, <code>datatypes-jws</code>, and <code>provider</code> depend on stable serialization <strong>WITHOUT COSE SUPPORT</strong></li>
+<li><code>datatypes-cose</code> pulls in latest 1.8.0 serialization SNAPSHOT from upstream</li>
+</ul>
+</li>
+<li><code>ByteStringWrapper</code> is not part of upstream snapshot cose serialization anymore,
+  but implemented as part of <code>datatypes-cose</code> in package <code>at.asitplus.crypto.datatypes.cose.io</code></li>
+</ul>
+<h3 id="350">3.5.0</h3>
+<p><strong>Fixes</strong></p>
+<ul>
+<li>Fix calculation of JWK thumbprints according to <a href="https://www.rfc-editor.org/rfc/rfc7638.html">RFC7638</a></li>
+</ul>
+<p><strong>Changes</strong></p>
+<ul>
+<li>Add <code>provider</code> module that actually implements cryptography! (Currently in preview, signature verification only)</li>
+<li>Add <code>COSE_Key</code> header to <code>CoseHeader</code>, defined in OpenID for Verifiable Credential Issuance draft 13</li>
+<li>Fix serialization of COSE signature structures</li>
+<li>Refactor <code>JsonWebKey</code>:<ul>
+<li>Remove <code>identifier</code>, please use <code>keyId</code> or <code>jwkThumbprint</code> directly</li>
+<li>Add <code>equalsCryptographically()</code> to compare two keys by their cryptographic properties only</li>
+</ul>
+</li>
+<li>Externalise multibase implementation</li>
+</ul>
+<h3 id="322">3.2.2</h3>
+<ul>
+<li>KmmResult 1.7.0</li>
+<li>Bignum 0.3.10 stable</li>
+<li>okio 3.9.0</li>
+</ul>
+<h3 id="321">3.2.1</h3>
+<p><strong>Fixes</strong>
+* Correct serialization of COSE signature structures</p>
+<h3 id="320">3.2.0</h3>
+<ul>
+<li>Kotlin 2.0</li>
+<li>Gradle 8.8</li>
+<li>Bouncy Castle 1.78.1</li>
+<li>Kotest 5.9.1</li>
+<li>Coroutines 1.8.1</li>
+<li>Serialization 1.7.1-SNAPSHOT</li>
+<li>KmmResult 1.6.2</li>
+</ul>
+<p><strong>Fixes</strong></p>
+<ul>
+<li>Move <code>curve</code> from <code>CryptoAlgorithm</code> to <code>JwsAlgorithm</code></li>
+<li>Don't assume curve information for the X.509 signature when, in fact, none exists<ul>
+<li><code>CryptoSignature</code>s in X.509 are now indefinite length</li>
+</ul>
+</li>
+</ul>
+<p><strong>Changes</strong></p>
+<ul>
+<li>Always DID-encode keys in compressed form (but keep decoding support)</li>
+<li>Rename <code>CryptoAlgorithm</code> to <code>X509SignatureAlgorithm</code> to better describe what it is<ul>
+<li>Rename <code>toCryptoAlgorithm</code> to <code>toX509SignatureAlgorithm</code> accordingly</li>
+</ul>
+</li>
+<li>Rework CryptoSignature to two-dimensional interface:<ul>
+<li>CryptoSignature &lt;- {EC &lt;- {IndefiniteLength, DefiniteLength}, RsaOrHmac}</li>
+<li>CryptoSignature &lt;- {RawByteEncodable &lt;- {EC.DefiniteLength, RsaOrHmac}, NotRawByteEncodable &lt;- EC.IndefiniteLength}</li>
+</ul>
+</li>
+</ul>
+<h3 id="310">3.1.0</h3>
+<p><strong>Fixes</strong></p>
+<ul>
+<li>Standardize class names: <code>Ec</code> -&gt; <code>EC</code> everywhere</li>
+<li>Fix an edge case where very small <code>r</code>/<code>s</code> in <code>CryptoSignature.EC</code> would be corrupted</li>
+<li>Remove bogus ASN.1 encoding from JWS Algorithms<ul>
+<li><code>CryptoSignature.EC</code> now requires specification of a curve or size when reading raw bytes</li>
+</ul>
+</li>
+</ul>
+<p><strong>Features</strong></p>
+<ul>
+<li>Support ASN.1 encoding/decoding for <code>BigInteger</code></li>
+<li>Expose <code>generator</code>, <code>order</code> and <code>cofactor</code> of <code>ECCurve</code></li>
+<li>Extend list of values in <code>JweAlgorithm</code> and <code>JweEncryption</code></li>
+<li>Extend properties in <code>JweHeader</code></li>
+<li>Extend properties in <code>JwsHeader</code></li>
+<li><strong>BREAKING CHANGE:</strong> Completely revamp the ASN.1 builder DSL<ul>
+<li>explicitly require <code>+</code> to add some ASN.1 element to a builder</li>
+<li>Make convenience functions like <code>Bool(&lt;boolean value&gt;)</code>work stand-alone</li>
+</ul>
+</li>
+<li>Introduce common interface <code>JsonWebAlgorithm</code> for Jw{s,e}Algorithm</li>
+<li>JsonWebKey Changes:<ul>
+<li>do not generate kid when there is none and allow removing it</li>
+<li>reference <code>JsonWebAlgorithm</code> instead of <code>JwsAlgorithm</code></li>
+<li>add <code>.didEncoded</code>, which may return null, if encoding fails</li>
+</ul>
+</li>
+<li>add <code>.curve</code> to EC CryptoAlgorithms</li>
+<li>Change JweAlgorithm to sealed class to support unknown algorithms</li>
+<li>Add generic <code>ECPoint</code> class</li>
+<li>Implement elliptic-curve arithmetic</li>
+</ul>
+<h3 id="300">3.0.0</h3>
+<p><strong>Fixes</strong></p>
+<ul>
+<li>Restructure and fix <code>RelativeDistinguishedName</code>. <strong>THIS IS A BREAKING CHANGE</strong></li>
+<li>Fix <code>Asn1Time</code> not truncating to seconds</li>
+<li>Fix parsing of CryptoSignature when decoding Certificates</li>
+<li>Remove bogus <code>serialize()</code> function from <code>CryptoSignature</code>  <strong>THIS IS A BREAKING CHANGE</strong></li>
+</ul>
+<p><strong>Features</strong></p>
+<ul>
+<li>Wrap exceptions during deserialization in <code>KmmResult</code>, i.e. changing all <code>deserialize()</code> methods in companion objects  <strong>THIS IS A BREAKING CHANGE</strong></li>
+<li>Move class <code>JweDecrypted</code> from package <code>at.asitplus.wallet.lib.jws</code> to <code>at.asitplus.crypto.datatypes.jws</code>  <strong>THIS IS A BREAKING CHANGE</strong></li>
+<li>Support more JWE algorithms, e.g. AES</li>
+<li>Add <code>header</code> to constructor parameters of <code>JweEncrypted</code></li>
+<li>Extend properties of <code>JsonWebKey</code></li>
+<li>Introduce <code>CertificateChain</code> typealias with <code>.leaf</code> and <code>.root</code> convenience properties</li>
+<li>Use <code>CertificateChain</code> inside <code>JwsHeader</code> instead of `Array<ByteArray>'</li>
+<li>
+<p>Use <code>CertificateChain</code> inside <code>JsonWebKey</code> instead of `Array<ByteArray>'</p>
+</li>
+<li>
+<p>SubjectAltNames and IssuerAltNames:</p>
+<ul>
+<li>Perform some structural validations on SAN and IAN</li>
+<li>Expose <code>TbsCertificate.issuerAltNames</code> and <code>TbsCertificte.subjectAltnames</code>, which contain (somewhat) parsed
+  <code>AlternativeNames</code> structures for easy access to <code>dnsName</code>. <code>iPAddress</code>, etc.</li>
+</ul>
+</li>
+</ul>
+<h2 id="20">2.0</h2>
+<h3 id="260">2.6.0</h3>
+<ul>
+<li>Pull in <code>JsonWebKeySet</code> from <code>vclib</code></li>
+<li>Implement JWK Set Url (<code>jku</code>) in JWS headers</li>
+<li>Implement Attestation JWT (<code>jwt</code>) in JWS headers</li>
+<li>Implement Confirmation keys (<code>cnf</code>) in JWT</li>
+<li>Implement <code>CborWebToken</code> (RFC 8392)</li>
+<li>Boolean ASN.1 decoding helper function</li>
+<li>Certificate to/from JCA certificate conversion functions</li>
+</ul>
+<h3 id="250">2.5.0</h3>
+<ul>
+<li>Parse more certificates from <code>x5c</code> in JWS headers</li>
+<li>Kotlin 1.9.23 thanks to updated conventions</li>
+<li>Generate <code>KnownOIDs</code> using <a href="https://square.github.io/kotlinpoet/">KotlinPoet</a></li>
+<li>Work around KT-65315 thanks to updated conventions</li>
+<li>BigNum as API dependency and iOS export (seems nonsensical,
+  but is somehow required when using this inside a compose multiplatform app)</li>
+<li>Rename <code>BERTags.NULL</code> to <code>BERTags.ASN1_NULL</code> to fix broken ObjC export</li>
+</ul>
+<h3 id="240">2.4.0</h3>
+<ul>
+<li>Add Support for EC Point compression</li>
+<li>Add Support for full Cose-Key Spec</li>
+<li>Correct Multibase Encoding</li>
+<li>Change <code>DID:KEY</code> encoding to Base58_BTC to comply with draft</li>
+<li>Add Multibase Encoder/Decoder</li>
+<li>Add UVarInt datatype (63 bit max)</li>
+<li>Remove MultibaseHelper</li>
+<li>Finally make <code>CoseKey</code>'s EC Point compression play nicely with kotlinx.serialization</li>
+<li>Rename <code>CoseKey.fromKeyId</code> to <code>CoseKey.fromDid</code></li>
+<li>Rename <code>JsonWebKey.fromKeyId</code> to <code>JsonWebKey.fromDid</code></li>
+</ul>
+<h3 id="230">2.3.0</h3>
+<ul>
+<li>Change <code>CryptoPublicKey.toJsonWebKey()</code> return type from <code>KmmResult&lt;JsonWebKey&gt;</code> to <code>JsonWebKey</code></li>
+<li>Add <code>CryptoSignature.parseFromJca</code> function</li>
+<li>Refactor <code>CryptoPublicKey.keyID</code> to <code>CryptoPublicKey.didEncoded</code> to better reflect what it actually is</li>
+<li>Rename <code>CryptoPublicKey.fromKeyId</code> to <code>CryptoPublicKey.fromDid</code></li>
+</ul>
+<h3 id="221">2.2.1</h3>
+<ul>
+<li>Update conventions<ul>
+<li>Rename CBOR annotations</li>
+<li>Target Java 17</li>
+</ul>
+</li>
+</ul>
+<h3 id="220">2.2.0</h3>
+<ul>
+<li>Dependency Updates<ul>
+<li>KmmResult 1.5.4</li>
+</ul>
+</li>
+<li>Refactor <code>MultiBaseHelper</code> to only handle conversion</li>
+<li>Change <code>JwsHeader.publicKey</code> from JsonWebKey to CryptoPublicKey</li>
+<li>Remove <code>SignatureValueLength</code> parameters from JWS &amp; COSE Algorithm Enum class</li>
+<li>Remove deprecated functions</li>
+<li>Rename <code>Jws</code> classes<ul>
+<li>New <code>CryptoAlgorithm</code> class</li>
+<li>New <code>CryptoSignature</code> class for easy Asn1 - RawByteArray conversion</li>
+</ul>
+</li>
+<li>Rename function in file <code>JcaExtensions.kt</code> from <code>.toPublicKey</code> to <code>.toJcaPublicKey</code> to reflect connection to JVM</li>
+<li>Remove VcLib-specific constants</li>
+</ul>
+<h3 id="210">2.1.0</h3>
+<ul>
+<li>Kotlin 1.9.20</li>
+<li>COSE Support</li>
+<li>Full RSA and HMAC Support</li>
+<li>New interface <code>Asn1OctetString</code> to unify both ASN.1 OCTET STREAM classes</li>
+<li>Fix broken <code>content</code> property of <code>Asn1EncapsulatingOctetString</code></li>
+<li>Refactor <code>.derEncoded</code> property of <code>Asn1Encodable</code> interface to function <code>.encodeToDer()</code></li>
+<li>Consistent exception handling behaviour<ul>
+<li>Throw new type <code>Asn1Exception</code> for ASN.1-related errors</li>
+<li>Throw <code>IllegalArgumentException</code> for input-related errors</li>
+<li>Add <code>xxxOrNull()</code> functions for all encoding/decoding/parsing functions</li>
+<li>Add <code>xxxSafe()</code> functions to encapsulate encoding/decoding in <code>KmmResult</code></li>
+<li>Return <code>KmmResult</code> for conversions between different key representations ( i.e. <code>CryptoPublicKey</code>, <code>CoseKey</code> and <code>JsonWebKey</code>)</li>
+</ul>
+</li>
+</ul>
+<h3 id="200">2.0.0</h3>
+<ul>
+<li>JWS Support</li>
+<li>Bugfixes and streamlining all over the place</li>
+<li>Proper BIT STRING</li>
+<li>BitSet (100% Kotlin BitSet implementation)</li>
+<li>Recursively parsing (and encapsulating) ASN.1 structures in OCTET Strings</li>
+<li>Initial pretty-printing of ASN.1 Strucutres</li>
+<li>Massive ASN.1 builder DSL streamlining</li>
+<li>More convenient explicit tagging</li>
+</ul>
+<h2 id="10">1.0</h2>
+<h3 id="100">1.0.0</h3>
+<p>First public release</p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2024-2025 A-SIT Plus GmbH
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        <div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://a-sit-plus.github.io" target="_blank" rel="noopener" title="a-sit-plus.github.io" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="m57.7 193 9.4 16.4c8.3 14.5 21.9 25.2 38 29.8l57.9 16.5c17.2 4.9 29 20.6 29 38.5v39.9c0 11 6.2 21 16 25.9s16 14.9 16 25.9v39c0 15.6 14.9 26.9 29.9 22.6 16.1-4.6 28.6-17.5 32.7-33.8l2.8-11.2c4.2-16.9 15.2-31.4 30.3-40l8.1-4.6c15-8.5 24.2-24.5 24.2-41.7v-8.3c0-12.7-5.1-24.9-14.1-33.9l-3.9-3.9c-9-9-21.2-14.1-33.9-14.1H257c-11.1 0-22.1-2.9-31.8-8.4l-34.5-19.7c-4.3-2.5-7.6-6.5-9.2-11.2-3.2-9.6 1.1-20 10.2-24.5l5.9-3c6.6-3.3 14.3-3.9 21.3-1.5l23.2 7.7c8.2 2.7 17.2-.4 21.9-7.5 4.7-7 4.2-16.3-1.2-22.8l-13.6-16.3c-10-12-9.9-29.5.3-41.3l15.7-18.3c8.8-10.3 10.2-25 3.5-36.7l-2.4-4.2c-3.5-.2-6.9-.3-10.4-.3-92.8 0-171.5 60.9-198.2 145M464 256c0-36.8-9.6-71.4-26.4-101.5L412 164.8c-15.7 6.3-23.8 23.8-18.5 39.8l16.9 50.7c3.5 10.4 12 18.3 22.6 20.9l29.1 7.3c1.2-9 1.8-18.2 1.8-27.5zM0 256a256 256 0 1 1 512 0 256 256 0 1 1-512 0"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="mailto:<opensource@a-sit.at>" target="_blank" rel="noopener" title="" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M498.1 5.6c10.1 7 15.4 19.1 13.5 31.2l-64 416c-1.5 9.7-7.4 18.2-16 23s-18.9 5.4-28 1.6L284 427.7l-68.5 74.1c-8.9 9.7-22.9 12.9-35.2 8.1S160 493.2 160 480v-83.6c0-4 1.5-7.8 4.2-10.8l167.6-182.8c5.8-6.3 5.6-16-.4-22s-15.7-6.4-22-.7L106 360.8l-88.3-44.2C7.1 311.3.3 300.7 0 288.9s5.9-22.8 16.1-28.7l448-256c10.7-6.1 23.9-5.5 34 1.4"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "search.suggest", "search.highlight", "announce.dismiss"], "search": "../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.525ec568.min.js"></script>
+      
+    
+  </body>
+</html>

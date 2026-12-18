@@ -1,0 +1,1544 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://a-sit-plus.github.io/signum/3.26.0/">
+      
+      
+      
+        <link rel="next" href="CHANGELOG/">
+      
+      
+      <link rel="icon" href="assets/schloss.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.40">
+    
+    
+      
+        <title>Overview - Signum</title>
+      
+    
+    
+      <link rel="stylesheet" href="assets/stylesheets/main.8c3ca2c6.min.css">
+      
+        
+        <link rel="stylesheet" href="assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="stylesheets/extra.css">
+    
+    <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+      
+        <meta  property="og:type"  content="website" >
+      
+        <meta  property="og:title"  content="Overview - Signum" >
+      
+        <meta  property="og:description"  content="None" >
+      
+        <meta  property="og:image"  content="https://a-sit-plus.github.io/signum/3.26.0/assets/images/social/index.png" >
+      
+        <meta  property="og:image:type"  content="image/png" >
+      
+        <meta  property="og:image:width"  content="1200" >
+      
+        <meta  property="og:image:height"  content="630" >
+      
+        <meta  property="og:url"  content="https://a-sit-plus.github.io/signum/3.26.0/" >
+      
+        <meta  name="twitter:card"  content="summary_large_image" >
+      
+        <meta  name="twitter:title"  content="Overview - Signum" >
+      
+        <meta  name="twitter:description"  content="None" >
+      
+        <meta  name="twitter:image"  content="https://a-sit-plus.github.io/signum/3.26.0/assets/images/social/index.png" >
+      
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#signum-kotlin-multiplatform-cryptopki-library-and-asn1-parser-encoder" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+              <button class="md-banner__button md-icon" aria-label="Don't show this again">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+              </button>
+            
+            <div class="md-announce__inner">
+    <span>Crypto-Agile Signum 4 released. Upgrade now!</span>
+    <a href="announcement/">Read the release notice</a>
+</div>
+          </div>
+          
+            <script>var el=document.querySelector("[data-md-component=announce]");if(el){var content=el.querySelector(".md-typeset");__md_hash(content.innerHTML)===__md_get("__announce")&&(el.hidden=!0)}</script>
+          
+        </aside>
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+<!-- Determine classes -->
+
+
+
+
+
+<!-- Header -->
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+    <nav
+            class="md-header__inner md-grid"
+            aria-label="Header"
+    >
+
+        <!-- Link to home -->
+        <a
+                href="."
+                title="Signum"
+                class="md-header__button md-logo"
+                aria-label="Signum"
+                data-md-component="logo"
+        >
+            
+  <img src="assets/signum-light-large.png" alt="logo">
+
+        </a>
+
+        <!-- Button to open drawer -->
+        <label class="md-header__button md-icon" for="__drawer">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+        </label>
+
+        <!-- Header title -->
+        <div class="md-header__title" data-md-component="header-title">
+            <div class="md-header__ellipsis">
+                <div class="md-header__topic">
+         <!-- <span class="md-ellipsis">
+            Signum
+          </span>-->
+                </div>
+                <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Overview
+            
+          </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Color palette toggle -->
+        
+        
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="asp" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="asp-dark" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+        
+        
+
+        <!-- User preference: color palette -->
+        
+        <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+        
+
+        <!-- Site language selector -->
+        
+
+        <!-- Button to open search modal -->
+        
+        <label class="md-header__button md-icon" for="__search">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+
+        <!-- Search interface -->
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+        
+
+        <!-- Repository information -->
+        
+        <div class="md-header__source">
+            <a href="https://github.com/a-sit-plus/signum" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    a-sit-plus/signum
+  </div>
+</a>
+        </div>
+        
+    </nav>
+
+    <!-- Navigation tabs (sticky) -->
+    
+    
+    
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="." class="md-tabs__link">
+          
+  
+  Manual
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="features/" class="md-tabs__link">
+        
+  
+    
+  
+  Feature Matrix
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="app/" class="md-tabs__link">
+        
+  
+    
+  
+  Showcase App
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="dokka/" class="md-tabs__link">
+        
+  
+    
+  
+  API Docs
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+    
+</header>
+
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+<!-- Determine classes -->
+
+
+
+
+
+
+<!-- Navigation -->
+<nav
+        class="md-nav md-nav--primary md-nav--lifted"
+        aria-label="Navigation"
+        data-md-level="0"
+>
+
+    <!-- Site title -->
+    <label class="md-nav__title" for="__drawer">
+        <a
+                href="."
+                title="Signum"
+                class="md-nav__button md-logo"
+                aria-label="Signum"
+                data-md-component="logo"
+        >
+            
+  <img src="assets/signum-light-large.png" alt="logo">
+
+        </a>
+    </label>
+
+    <!-- Repository information -->
+    
+    <div class="md-nav__source">
+        <a href="https://github.com/a-sit-plus/signum" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    a-sit-plus/signum
+  </div>
+</a>
+    </div>
+    
+
+    <!-- Navigation list -->
+    <ul class="md-nav__list" data-md-scrollfix>
+        
+        
+        
+  
+  
+    
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Manual
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            Manual
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="." class="md-nav__link md-nav__link--active">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#using-it-in-your-projects" class="md-nav__link">
+    <span class="md-ellipsis">
+      Using it in your Projects
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rationale" class="md-nav__link">
+    <span class="md-ellipsis">
+      Rationale
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#demo-reel" class="md-nav__link">
+    <span class="md-ellipsis">
+      Demo Reel
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Demo Reel">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#signature-creation-supreme" class="md-nav__link">
+    <span class="md-ellipsis">
+      Signature Creation (Supreme)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#signature-verification-supreme" class="md-nav__link">
+    <span class="md-ellipsis">
+      Signature Verification (Supreme)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#symmetric-encryption-supreme" class="md-nav__link">
+    <span class="md-ellipsis">
+      Symmetric Encryption (Supreme)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#asn1-parsing-and-encoding" class="md-nav__link">
+    <span class="md-ellipsis">
+      ASN.1 Parsing and Encoding
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#asn1-builder-dsl" class="md-nav__link">
+    <span class="md-ellipsis">
+      ASN.1 Builder DSL
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cose-and-jose" class="md-nav__link">
+    <span class="md-ellipsis">
+      COSE and JOSE
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="COSE and JOSE">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cose-parsing-indidpensable-cosef" class="md-nav__link">
+    <span class="md-ellipsis">
+      COSE Parsing (Indidpensable Cosef)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jwk-creation-indispensable-josef" class="md-nav__link">
+    <span class="md-ellipsis">
+      JWK creation (Indispensable Josef)
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      Further Reading
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="CHANGELOG/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Changelog
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="examples/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Examples
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_1_4" id="__nav_1_4_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Modules
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1_4">
+            <span class="md-nav__icon md-icon"></span>
+            Modules
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="indispensable-asn1/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Indispensable ASN.1
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="indispensable/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Indispensable
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="indispensable-josef/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Indispensable Josef
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="indispensable-cosef/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Indispensable Cosef
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="supreme/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Signum Supreme
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+        
+        
+        
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="features/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Feature Matrix
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+        
+        
+        
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="app/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Showcase App
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+        
+        
+        
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="dokka/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    API Docs
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+        
+    </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#using-it-in-your-projects" class="md-nav__link">
+    <span class="md-ellipsis">
+      Using it in your Projects
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rationale" class="md-nav__link">
+    <span class="md-ellipsis">
+      Rationale
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#demo-reel" class="md-nav__link">
+    <span class="md-ellipsis">
+      Demo Reel
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Demo Reel">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#signature-creation-supreme" class="md-nav__link">
+    <span class="md-ellipsis">
+      Signature Creation (Supreme)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#signature-verification-supreme" class="md-nav__link">
+    <span class="md-ellipsis">
+      Signature Verification (Supreme)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#symmetric-encryption-supreme" class="md-nav__link">
+    <span class="md-ellipsis">
+      Symmetric Encryption (Supreme)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#asn1-parsing-and-encoding" class="md-nav__link">
+    <span class="md-ellipsis">
+      ASN.1 Parsing and Encoding
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#asn1-builder-dsl" class="md-nav__link">
+    <span class="md-ellipsis">
+      ASN.1 Builder DSL
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cose-and-jose" class="md-nav__link">
+    <span class="md-ellipsis">
+      COSE and JOSE
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="COSE and JOSE">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cose-parsing-indidpensable-cosef" class="md-nav__link">
+    <span class="md-ellipsis">
+      COSE Parsing (Indidpensable Cosef)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jwk-creation-indispensable-josef" class="md-nav__link">
+    <span class="md-ellipsis">
+      JWK creation (Indispensable Josef)
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      Further Reading
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+  
+
+
+<p><img alt="Signum" src="assets/signum-dark-large.png#only-light" />
+<img alt="Signum" src="assets/signum-light-large.png#only-dark" /></p>
+<p align="center">
+
+<a href="https://plus.a-sit.at/open-source.html"><img alt="A-SIT Plus Official" src="https://raw.githubusercontent.com/a-sit-plus/a-sit-plus.github.io/709e802b3e00cb57916cbb254ca5e1a5756ad2a8/A-SIT%20Plus_%20official_opt.svg" /></a>
+<a href="http://kotlinlang.org"><img alt="Kotlin" src="https://img.shields.io/badge/kotlin-multiplatform-orange.svg?logo=kotlin" /></a>
+<a href="http://kotlinlang.org"><img alt="Kotlin" src="https://img.shields.io/badge/kotlin-2.3.20-blue.svg?logo=kotlin" /></a>
+<a href="https://www.oracle.com/java/technologies/downloads/#java11"><img alt="Java" src="https://img.shields.io/badge/java-17+-blue.svg?logo=OPENJDK" /></a>
+<a href="https://support.apple.com/en-gb/108051"><img alt="iOS" src="https://img.shields.io/badge/iOS-15-white?logo=apple" /></a>
+
+</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: center;"><a href="https://developer.android.com/tools/releases/platforms#8.0"><img alt="Android" src="https://img.shields.io/badge/Android_(indispensable)-SDK--26-37AA55?logo=android" /></a></th>
+<th style="text-align: center;"><a href="https://mvnrepository.com/artifact/at.asitplus.signum/"><img alt="Maven Central (indispensable)" src="https://img.shields.io/maven-central/v/at.asitplus.signum/indispensable?label=maven-central%20%28indispensable%29" /></a></th>
+<th style="text-align: center;"><a href="https://s01.oss.sonatype.org/content/repositories/snapshots/at/asitplus/signum/indispensable/"><img alt="Maven SNAPSHOT (indispensable)" src="https://img.shields.io/nexus/snapshots/https/s01.oss.sonatype.org/at.asitplus.signum/indispensable?label=SNAPSHOT%20%28indispensable%29" /></a></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;"><a href="https://developer.android.com/tools/releases/platforms#11"><img alt="Android" src="https://img.shields.io/badge/Android_(Supreme)-SDK--30-37AA55?logo=android" /></a></td>
+<td style="text-align: center;"><a href="https://mvnrepository.com/artifact/at.asitplus.signum/supreme"><img alt="Maven Central (Supreme)" src="https://img.shields.io/maven-central/v/at.asitplus.signum/supreme?label=maven-central%20%28Supreme%29" /></a></td>
+<td style="text-align: center;"><a href="https://s01.oss.sonatype.org/content/repositories/snapshots/at/asitplus/signum/supreme/"><img alt="Maven SNAPSHOT (Supreme)" src="https://img.shields.io/nexus/snapshots/https/s01.oss.sonatype.org/at.asitplus.signum/supreme?label=SNAPSHOT%20%28Supreme%29" /></a></td>
+</tr>
+</tbody>
+</table>
+<h1 id="signum-kotlin-multiplatform-cryptopki-library-and-asn1-parser-encoder">Signum – Kotlin Multiplatform Crypto/PKI Library and ASN1 Parser + Encoder</h1>
+<p>This <a href="https://kotlinlang.org/docs/multiplatform.html">Kotlin Multiplatform</a> library provides platform-independent data
+types and platform-native functionality related to crypto and PKI applications:</p>
+<ul>
+<li><strong>Multiplatform, platform-native crypto</strong> &rarr; Check out the included <a href="app/">CMP demo App</a> to see it in
+  action!<ul>
+<li><strong>ECDSA and RSA Signer and Verifier</strong></li>
+<li><strong>Multiplatform ECDH key agreement</strong></li>
+<li><strong>Hardware-Backed crypto on Android and iOS</strong></li>
+<li><strong>Platform-native attestation on iOS and Android</strong></li>
+<li><strong>Configurable biometric authentication on Android and iOS without callbacks or activity passing</strong> (✨Magic!✨)</li>
+<li><strong>Multiplatform AES</strong></li>
+<li><strong>Multiplatform HMAC</strong></li>
+</ul>
+</li>
+<li><strong>Multiplatform KDF</strong> (using platform-native hashing)<ul>
+<li>PBKDF2</li>
+<li>HKDF</li>
+<li>scrypt</li>
+</ul>
+</li>
+<li>Public Keys (RSA and EC)</li>
+<li>Private Keys (RSA and EC)</li>
+<li>Algorithm Identifiers (Signatures, Hashing)</li>
+<li>X509 Certificate Class (create, encode, decode)</li>
+<li>Certification Request (CSR)</li>
+<li>ObjectIdentifier Class with human-readable notation (e.g. 1.2.9.6245.3.72.13.4.7.6)</li>
+<li>Generic ASN.1 abstractions to operate on and create arbitrary ASN.1 Data</li>
+<li>JOSE-related data structures (JSON Web Keys, JWT, etc…)</li>
+<li>COSE-related data structures (COSE Keys, CWT, etc…)</li>
+<li>100% pure Kotlin BitSet</li>
+<li>Exposes Multibase Encoder/Decoder as an API dependency
+  including <a href="https://github.com/05nelsonm/encoding">Matthew Nelson's smashing Base16, Base32, and Base64 encoders</a></li>
+<li><strong>ASN.1 Parser and Encoder including a DSL to generate ASN.1 structures</strong><ul>
+<li>Parse, create, explore certificates, public keys, CSRs, and <em><em>arbitrary ASN.1</em> structures</em> on all supported platforms</li>
+<li>Powerful, expressive, type-safe ASN.1 DSL on all KMP targets except <code>watchosDeviceArm64</code>!</li>
+<li>Parse, create, explore certificates, public keys, CSRs, and <em><em>arbitrary ASN.1</em> structures</em> on all supported platforms</li>
+</ul>
+</li>
+</ul>
+<p>This last bit means that you can share ASN.1-related logic across platforms.
+The very first bit means that you can create and verify signatures on the JVM, Android and on iOS, using platform-native
+crypto hardware.
+<strong>We also provide comprehensive API docs <a href="dokka/">here</a></strong>!</p>
+<h2 id="using-it-in-your-projects">Using it in your Projects</h2>
+<p>This library was built for <a href="https://kotlinlang.org/docs/multiplatform.html">Kotlin Multiplatform</a>. Currently, it targets
+the JVM, Android and iOS.</p>
+<p>This library consists of four modules, each of which is published on maven central:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: center;">Name</th>
+<th>Info</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;"><img alt="indispensable-asn1" src="assets/asn1-dark.png#only-light" /> <img alt="indispensable-asn1" src="assets/asn1-light.png#only-dark" /></td>
+<td><strong>Indispensable ASN.1</strong> module containing the most sophisticated KMP ASN.1 engine in the known universe. kotlinx-* dependencies aside, it only depends only on <a href="https://github.com/a-sit-plus/kmmresult">KmmResult</a> for extra-smooth iOS interop.</td>
+</tr>
+<tr>
+<td style="text-align: center;"><img alt="indispensable" src="assets/core-dark.png#only-light" /> <img alt="indispensable" src="assets/core-light.png#only-dark" /></td>
+<td><strong>Indispensable</strong> base module containing the cryptographic data structures, algorithm identifiers, X.509 certificate, …. Depends on the ASN.1 engine.</td>
+</tr>
+<tr>
+<td style="text-align: center;"><img alt="indispensable-josef" src="assets/josef-dark.png#only-light" /> <img alt="indispensable-josef" src="assets/josef-light.png#only-dark" /></td>
+<td><strong>Indispensable Josef</strong> JOSE add-on module containing JWS/E/T-specific data structures and extensions to convert from/to types contained in the base module. Includes all required kotlinx-serialization magic to allow for spec-compliant de-/serialization.</td>
+</tr>
+<tr>
+<td style="text-align: center;"><img alt="indispensable-cosef" src="assets/cosef-dark.png#only-light" /> <img alt="indispensable-cosef" src="assets/cosef-light.png#only-dark" /></td>
+<td><strong>Indispensable Cosef</strong> COSE add-on module containing all COSE/CWT-specific data structures and extensions to convert from/to types contained in the base module. Includes all required kotlinx-serialization magic to allow for spec-compliant de-/serialization.</td>
+</tr>
+<tr>
+<td style="text-align: center;"><img alt="Supreme" src="assets/supreme-dark.png#only-light" /> <img alt="Supreme" src="assets/supreme-light.png#only-dark" /></td>
+<td><strong>Supreme</strong> KMP crypto provider implementing hardware-backed signature creation and verification across mobile platforms (Android KeyStore / iOS Secure Enclave) and JCA compatibility (on the JVM).</td>
+</tr>
+</tbody>
+</table>
+<p>This separation keeps dependencies to a minimum, i.e. it enables including only JOSE-related functionality, if COSE is irrelevant.
+More importantly, in a JVM, iOS, or Android-only project, it allows for processing cryptographic material without imposing the inclusion of a crypto provider.</p>
+<p>Simply declare the desired dependency to get going:</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">implementation</span><span class="p">(</span><span class="s">"at.asitplus.signum:indispensable:</span><span class="si">$</span><span class="n">version</span><span class="s">"</span><span class="p">)</span>
+</span></code></pre></div>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">implementation</span><span class="p">(</span><span class="s">"at.asitplus.signum:indispensable-josef:</span><span class="si">$</span><span class="n">version</span><span class="s">"</span><span class="p">)</span>
+</span></code></pre></div>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">implementation</span><span class="p">(</span><span class="s">"at.asitplus.signum:indispensable-cosef:</span><span class="si">$</span><span class="n">version</span><span class="s">"</span><span class="p">)</span>
+</span></code></pre></div>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">implementation</span><span class="p">(</span><span class="s">"at.asitplus.signum:supreme:</span><span class="si">$</span><span class="n">supreme_version</span><span class="s">"</span><span class="p">)</span>
+</span></code></pre></div>
+<h2 id="rationale">Rationale</h2>
+<p>Looking for a KMP cryptography framework, you have undoubtedly come across
+<a href="https://github.com/whyoleg/cryptography-kotlin">cryptography-kotlin</a>. So have we and it is a powerful
+library, supporting more platforms and more cryptographic operations than Signum Supreme.
+This begs the question: Why implement another, incompatible
+cryptography framework from scratch? The short answer is: Signum and cryptography-kotlin pursue different goals and priorities.</p>
+<div class="admonition tip inline end">
+<p class="admonition-title">Tip</p>
+<p>A feature comparison between Signum and cryptography-kotlin is part of the <a href="features/#signum-vs-cryptography-kotlin">feature matrix</a>.</p>
+</div>
+<p>cryptography-kotlin strives for covering a wide range of targets and a broad range of operations based on a flexible provider architecture.
+Signum, on the other hand, focuses on tight platform integration (<strong>including hardware-backed crypto and attestation!</strong>),
+and comprehensive ASN.1, JOSE, and COSE support.</p>
+<details class="info">
+<summary>More…</summary>
+<p>Signum was born from the need to have cryptographic data structures available across platforms, such as public keys, signatures,
+certificates, CSRs, as well as COSE and JOSE data. Hence, we needed a fully-featured ASN.1 engine and mappings from
+X.509 to COSE and JOSE datatypes. We required comprehensive ASN.1 introspection and builder capabilities across platforms.
+Most notably, Apple has been notoriously lacking anything even remotely usable
+and <a href="https://github.com/apple/swift-asn1">SwiftASN1</a> was out of the question for a couple of reasons.
+Most notably, it did not exist when we started work on Signum. Hence, there was <strong>neither ASN.1 parser nor encoder on Apple platforms</strong>
+that was actually usable. In effect: there was no KMP ASN.1 codec in sight, much less a type-safe, user-friendly one.
+As it stands now, our ASN.1 engine can handle almost anything you throw at it, in some areas even exceeding Bouncy Castle!
+cryptography-kotlin only added basic ASN.1 capabilities over a year after Signum's development started.
+<br>
+We are also unaware of any other library offering comprehensive JOSE and COSE data structures based on kotlinx-serialization.
+Hence, we implemented those ourselves, with first-class interop to our generic cryptographic data structures.
+We also support platform-native interop meaning that you can easily convert a JSON Web Key to a JCA key or even a <code>SecKeyRef</code> on iOS.</p>
+<p>Having actual implementations of cryptographic operations available was only second on our list of priorities. From the
+get-go, it was clear that we wanted the tightest possible platform integration on Android and iOS, including hardware-backed
+storage of key material and in-hardware execution of cryptographic operations whenever possible.
+We also needed platform-native attestation capabilities (and so will you sooner or later, if you are doing anything
+mission-critical on mobile targets!).
+While this approach does limit the number of available cryptographic operations, it also means that all cryptographic operations
+involving secrets (e.g. private keys) provide the same security guarantees as platform-native implementations do &mdash;
+<strong>because they are the same</strong> under the hood. Most notably: <strong>hardware-backed private keys
+never even leave the hardware crypto modules</strong>!<br>
+This tight integration and our focus on mobile comes at the cost of the <strong>Supreme KMP crypto provider only supporting JVM,
+Android, and iOS</strong>.</p>
+<p>cryptography-kotlin, on the other hand allows you to perform a wider range of cryptographic functions an all KMP targets,
+Most prominently, it already supports RSA encryption, key stretching, and key derivation, which Signum currently lacks.
+On the other hand, cryptography-kotlin currently offers neither hardware-backed crypto, nor attestation capabilities.</p>
+</details>
+<h2 id="demo-reel">Demo Reel</h2>
+<p>This section provides a quick overview to show how this library works.
+Since this is only a peek. more detailed information can be found in the corresponding sections dedicated to individual
+features.</p>
+<h3 id="signature-creation-supreme">Signature Creation (Supreme)</h3>
+<p>To create a signature, obtain a <code>Signer</code> instance.
+You can do this using <code>Signer.Ephemeral</code> to create a signer for a throwaway keypair:</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">signer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Signer</span><span class="p">.</span><span class="na">Ephemeral</span><span class="w"> </span><span class="p">{}.</span><span class="na">getOrThrow</span><span class="p">()</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kd">val</span><span class="w"> </span><span class="nv">plaintext</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"You have this."</span><span class="p">.</span><span class="na">encodeToByteArray</span><span class="p">()</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kd">val</span><span class="w"> </span><span class="nv">signature</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">signer</span><span class="p">.</span><span class="na">sign</span><span class="p">(</span><span class="n">plaintext</span><span class="p">).</span><span class="na">signature</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">println</span><span class="p">(</span><span class="s">"Signed using </span><span class="si">${</span><span class="n">signer</span><span class="p">.</span><span class="na">signatureAlgorithm</span><span class="si">}</span><span class="s">: </span><span class="si">$</span><span class="n">signature</span><span class="s">"</span><span class="p">)</span>
+</span></code></pre></div>
+<p>If you want to create multiple signatures using the same ephemeral key, you can obtain an <code>EphemeralKey</code> instance, then
+create signers from it:</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">EphemeralKey</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">rsa</span><span class="w"> </span><span class="p">{}</span><span class="w"> </span><span class="p">}.</span><span class="na">getOrThrow</span><span class="p">()</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kd">val</span><span class="w"> </span><span class="nv">sha256Signer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">key</span><span class="p">.</span><span class="na">getSigner</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">rsa</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">digest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Digests</span><span class="p">.</span><span class="na">SHA256</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}.</span><span class="na">getOrThrow</span><span class="p">()</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kd">val</span><span class="w"> </span><span class="nv">sha384Signer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">key</span><span class="p">.</span><span class="na">getSigner</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">rsa</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">digest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Digests</span><span class="p">.</span><span class="na">SHA384</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}.</span><span class="na">getOrThrow</span><span class="p">()</span>
+</span></code></pre></div>
+<p>The instances can be configured using the configuration DSL.
+Any unspecified parameters use sensible, secure defaults.</p>
+<h3 id="signature-verification-supreme">Signature Verification (Supreme)</h3>
+<p>To verify a signature, obtain a <code>Verifier</code> instance using <code>verifierFor(k: PublicKey)</code>, either directly on a
+<code>SignatureAlgorithm</code>, or on one of the specialized algorithms (<code>X509SignatureAlgorithm</code>, <code>CoseAlgorithm</code>, ...).
+A variety of constants, resembling the well-known JCA names, are also available in <code>SignatureAlgorithm</code>'s companion.</p>
+<p>As an example, here's how to verify a basic signature using a public key:</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">publicKey</span><span class="p">:</span><span class="w"> </span><span class="n">CryptoPublicKey</span><span class="p">.</span><span class="na">EC</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TODO</span><span class="p">(</span><span class="s">"You have this and trust it."</span><span class="p">)</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kd">val</span><span class="w"> </span><span class="nv">plaintext</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"You want to trust this."</span><span class="p">.</span><span class="na">encodeToByteArray</span><span class="p">()</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kd">val</span><span class="w"> </span><span class="nv">signature</span><span class="p">:</span><span class="w"> </span><span class="n">CryptoSignature</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TODO</span><span class="p">(</span><span class="s">"This was sent alongside the plaintext."</span><span class="p">)</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="kd">val</span><span class="w"> </span><span class="nv">verifier</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SignatureAlgorithm</span><span class="p">.</span><span class="na">ECDSAwithSHA256</span><span class="p">.</span><span class="na">verifierFor</span><span class="p">(</span><span class="n">publicKey</span><span class="p">).</span><span class="na">getOrThrow</span><span class="p">()</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="kd">val</span><span class="w"> </span><span class="nv">isValid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">verifier</span><span class="p">.</span><span class="na">verify</span><span class="p">(</span><span class="n">plaintext</span><span class="p">,</span><span class="w"> </span><span class="n">signature</span><span class="p">).</span><span class="na">isSuccess</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">println</span><span class="p">(</span><span class="s">"Looks good? </span><span class="si">$</span><span class="n">isValid</span><span class="s">"</span><span class="p">)</span>
+</span></code></pre></div>
+<h3 id="symmetric-encryption-supreme">Symmetric Encryption (Supreme)</h3>
+<p>We currently support AES-CBC, AES-GCM, and a very flexible flavour of AES-CBC-HMAC.
+This is supported across all <em>Supreme</em> targets and works as follows:
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">payload</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"More matter, with less Art!"</span><span class="p">.</span><span class="na">encodeToByteArray</span><span class="p">()</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="c1">//define parameters</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="kd">val</span><span class="w"> </span><span class="nv">algorithm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SymmetricEncryptionAlgorithm</span><span class="p">.</span><span class="na">AES_192</span><span class="p">.</span><span class="na">CBC</span><span class="p">.</span><span class="na">HMAC</span><span class="p">.</span><span class="na">SHA_512</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="kd">val</span><span class="w"> </span><span class="nv">secretKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">algorithm</span><span class="p">.</span><span class="na">randomKey</span><span class="p">()</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="kd">val</span><span class="w"> </span><span class="nv">macKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">algorithm</span><span class="p">.</span><span class="na">randomKey</span><span class="p">()</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="kd">val</span><span class="w"> </span><span class="nv">aad</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Clock</span><span class="p">.</span><span class="na">System</span><span class="p">.</span><span class="na">now</span><span class="p">().</span><span class="na">toString</span><span class="p">().</span><span class="na">encodeToByteArray</span><span class="p">()</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="kd">val</span><span class="w"> </span><span class="nv">ciphertext</span><span class="w"> </span><span class="o">=</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="w">    </span><span class="c1">//You typically chain encryptorFor and encrypt</span>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="w">    </span><span class="c1">//because you should never re-use an IV</span>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="w">    </span><span class="n">algorithm</span><span class="p">.</span><span class="na">encryptorFor</span><span class="p">(</span>
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="w">        </span><span class="n">secretKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">secretKey</span><span class="p">,</span>
+</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="w">        </span><span class="n">dedicatedMacKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">macKey</span><span class="p">,</span>
+</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="w">        </span><span class="n">aad</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">aad</span>
+</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a><span class="w">    </span><span class="p">).</span><span class="na">getOrThrow</span><span class="p">(</span><span class="cm">/*TODO Error handling*/</span><span class="p">)</span>
+</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="w">        </span><span class="p">.</span><span class="na">encrypt</span><span class="p">(</span><span class="n">payload</span><span class="p">).</span><span class="na">getOrThrow</span><span class="p">(</span><span class="cm">/*TODO Error Handling*/</span><span class="p">)</span>
+</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a><span class="kd">val</span><span class="w"> </span><span class="nv">recovered</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ciphertext</span><span class="p">.</span><span class="na">decrypt</span><span class="p">(</span><span class="n">secretKey</span><span class="p">,</span><span class="w"> </span><span class="n">macKey</span><span class="p">)</span>
+</span><span id="__span-7-19"><a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a><span class="w">    </span><span class="p">.</span><span class="na">getOrThrow</span><span class="p">(</span><span class="cm">/*TODO Error handling*/</span><span class="p">)</span>
+</span><span id="__span-7-20"><a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>
+</span><span id="__span-7-21"><a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a><span class="n">recovered</span><span class="w"> </span><span class="n">shouldBe</span><span class="w"> </span><span class="n">payload</span><span class="w"> </span><span class="c1">//success!</span>
+</span></code></pre></div></p>
+<h3 id="asn1-parsing-and-encoding">ASN.1 Parsing and Encoding</h3>
+<p>Relevant classes like <code>CryptoPublicKey</code>, <code>X509Certificate</code>, <code>Pkcs10CertificationRequest</code>, etc. all
+implement <code>Asn1Encodable</code> and their respective companions implement <code>Asn1Decodable</code>.
+Which means that you can do things like parsing and examining certificates, creating CSRs, or transferring key
+material.
+Parsing and re-encoding an X.509 certificate works as follows:</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">cert</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">X509Certificate</span><span class="p">.</span><span class="na">decodeFromDer</span><span class="p">(</span><span class="n">certBytes</span><span class="p">)</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="k">when</span><span class="w"> </span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">pk</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cert</span><span class="p">.</span><span class="na">publicKey</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">    </span><span class="k">is</span><span class="w"> </span><span class="n">CryptoPublicKey</span><span class="p">.</span><span class="na">EC</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">println</span><span class="p">(</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">        </span><span class="s">"Certificate with serial no. </span><span class="si">${</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">            </span><span class="n">cert</span><span class="p">.</span><span class="na">tbsCertificate</span><span class="p">.</span><span class="na">serialNumber</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">        </span><span class="si">}</span><span class="s"> contains an EC public key using curve </span><span class="si">${</span><span class="n">pk</span><span class="p">.</span><span class="na">curve</span><span class="si">}</span><span class="s">"</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">    </span><span class="p">)</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="w">    </span><span class="k">is</span><span class="w"> </span><span class="n">CryptoPublicKey</span><span class="p">.</span><span class="na">RSA</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">println</span><span class="p">(</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="w">        </span><span class="s">"Certificate with serial no. </span><span class="si">${</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="w">            </span><span class="n">cert</span><span class="p">.</span><span class="na">tbsCertificate</span><span class="p">.</span><span class="na">serialNumber</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="w">        </span><span class="si">}</span><span class="s"> contains a </span><span class="si">${</span><span class="n">pk</span><span class="p">.</span><span class="na">bits</span><span class="p">.</span><span class="na">number</span><span class="si">}</span><span class="s"> bit RSA public key"</span>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="w">    </span><span class="p">)</span>
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a><span class="p">}</span>
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a><span class="n">println</span><span class="p">(</span><span class="s">"Re-encoding it produces the same bytes? </span><span class="si">${</span><span class="n">cert</span><span class="p">.</span><span class="na">encodeToDer</span><span class="p">()</span><span class="w"> </span><span class="n">contentEquals</span><span class="w"> </span><span class="n">certBytes</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Which produces the following output:</p>
+<div class="language-text highlight"><pre><span></span><code> Certificate with serial no. 19821EDCA68C59CF contains an EC public key using curve SECP_256_R_1
+ Re-encoding it produces the same bytes? true
+</code></pre></div>
+<h3 id="asn1-builder-dsl">ASN.1 Builder DSL</h3>
+<p>While predefined structures are essential for working with cryptographic material in a PKI context,
+full control is sometimes required.
+Signum directly support this with an ASN.1 builder DSL, including explicit and implicit tagging:</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">Asn1</span><span class="p">.</span><span class="na">Sequence</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">    </span><span class="o">+</span><span class="n">ExplicitlyTagged</span><span class="p">(</span><span class="m">1</span><span class="n">uL</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">        </span><span class="o">+</span><span class="n">Asn1Primitive</span><span class="p">(</span><span class="n">Asn1Element</span><span class="p">.</span><span class="na">Tag</span><span class="p">.</span><span class="na">BOOL</span><span class="p">,</span><span class="w"> </span><span class="n">byteArrayOf</span><span class="p">(</span><span class="m">0</span><span class="n">x00</span><span class="p">))</span><span class="w"> </span><span class="c1">//or +Asn1.Bool(false)</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">    </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Set</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">        </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Sequence</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">            </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">SetOf</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">                </span><span class="o">+</span><span class="n">PrintableString</span><span class="p">(</span><span class="s">"World"</span><span class="p">)</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">                </span><span class="o">+</span><span class="n">PrintableString</span><span class="p">(</span><span class="s">"Hello"</span><span class="p">)</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="w">            </span><span class="p">}</span>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="w">            </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Set</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="w">                </span><span class="o">+</span><span class="n">PrintableString</span><span class="p">(</span><span class="s">"World"</span><span class="p">)</span>
+</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="w">                </span><span class="o">+</span><span class="n">PrintableString</span><span class="p">(</span><span class="s">"Hello"</span><span class="p">)</span>
+</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a><span class="w">                </span><span class="o">+</span><span class="n">Utf8String</span><span class="p">(</span><span class="s">"!!!"</span><span class="p">)</span>
+</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a><span class="w">            </span><span class="p">}</span>
+</span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a>
+</span><span id="__span-9-17"><a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a><span class="w">        </span><span class="p">}</span>
+</span><span id="__span-9-18"><a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-9-19"><a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a><span class="w">    </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Null</span><span class="p">()</span>
+</span><span id="__span-9-20"><a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a>
+</span><span id="__span-9-21"><a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a><span class="w">    </span><span class="o">+</span><span class="n">ObjectIdentifier</span><span class="p">(</span><span class="s">"1.2.603.624.97"</span><span class="p">)</span>
+</span><span id="__span-9-22"><a id="__codelineno-9-22" name="__codelineno-9-22" href="#__codelineno-9-22"></a>
+</span><span id="__span-9-23"><a id="__codelineno-9-23" name="__codelineno-9-23" href="#__codelineno-9-23"></a><span class="w">    </span><span class="o">+</span><span class="p">(</span><span class="n">Utf8String</span><span class="p">(</span><span class="s">"Foo"</span><span class="p">)</span><span class="w"> </span><span class="n">withImplicitTag</span><span class="w"> </span><span class="p">(</span><span class="m">0</span><span class="n">xCAFEuL</span><span class="w"> </span><span class="n">withClass</span><span class="w"> </span><span class="n">TagClass</span><span class="p">.</span><span class="na">PRIVATE</span><span class="p">))</span>
+</span><span id="__span-9-24"><a id="__codelineno-9-24" name="__codelineno-9-24" href="#__codelineno-9-24"></a><span class="w">    </span><span class="o">+</span><span class="n">PrintableString</span><span class="p">(</span><span class="s">"Bar"</span><span class="p">)</span>
+</span><span id="__span-9-25"><a id="__codelineno-9-25" name="__codelineno-9-25" href="#__codelineno-9-25"></a>
+</span><span id="__span-9-26"><a id="__codelineno-9-26" name="__codelineno-9-26" href="#__codelineno-9-26"></a><span class="w">                                                            </span><span class="c1">// ↓ faux primitive ↓</span>
+</span><span id="__span-9-27"><a id="__codelineno-9-27" name="__codelineno-9-27" href="#__codelineno-9-27"></a><span class="w">    </span><span class="o">+</span><span class="p">(</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Sequence</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Int</span><span class="p">(</span><span class="m">42</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">withImplicitTag</span><span class="w"> </span><span class="p">(</span><span class="m">0</span><span class="n">x5EUL</span><span class="w"> </span><span class="n">without</span><span class="w"> </span><span class="n">CONSTRUCTED</span><span class="p">))</span>
+</span><span id="__span-9-28"><a id="__codelineno-9-28" name="__codelineno-9-28" href="#__codelineno-9-28"></a>
+</span><span id="__span-9-29"><a id="__codelineno-9-29" name="__codelineno-9-29" href="#__codelineno-9-29"></a><span class="w">    </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Set</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-30"><a id="__codelineno-9-30" name="__codelineno-9-30" href="#__codelineno-9-30"></a><span class="w">        </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Int</span><span class="p">(</span><span class="m">3</span><span class="p">)</span>
+</span><span id="__span-9-31"><a id="__codelineno-9-31" name="__codelineno-9-31" href="#__codelineno-9-31"></a><span class="w">        </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Int</span><span class="p">(</span><span class="o">-</span><span class="m">65789876543L</span><span class="p">)</span>
+</span><span id="__span-9-32"><a id="__codelineno-9-32" name="__codelineno-9-32" href="#__codelineno-9-32"></a><span class="w">        </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Bool</span><span class="p">(</span><span class="kc">false</span><span class="p">)</span>
+</span><span id="__span-9-33"><a id="__codelineno-9-33" name="__codelineno-9-33" href="#__codelineno-9-33"></a><span class="w">        </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Bool</span><span class="p">(</span><span class="kc">true</span><span class="p">)</span>
+</span><span id="__span-9-34"><a id="__codelineno-9-34" name="__codelineno-9-34" href="#__codelineno-9-34"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-9-35"><a id="__codelineno-9-35" name="__codelineno-9-35" href="#__codelineno-9-35"></a><span class="w">    </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Sequence</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-36"><a id="__codelineno-9-36" name="__codelineno-9-36" href="#__codelineno-9-36"></a><span class="w">        </span><span class="o">+</span><span class="n">Asn1</span><span class="p">.</span><span class="na">Null</span><span class="p">()</span>
+</span><span id="__span-9-37"><a id="__codelineno-9-37" name="__codelineno-9-37" href="#__codelineno-9-37"></a><span class="w">        </span><span class="o">+</span><span class="n">Asn1String</span><span class="p">.</span><span class="na">Numeric</span><span class="p">(</span><span class="s">"12345"</span><span class="p">)</span>
+</span><span id="__span-9-38"><a id="__codelineno-9-38" name="__codelineno-9-38" href="#__codelineno-9-38"></a><span class="w">        </span><span class="o">+</span><span class="n">UtcTime</span><span class="p">(</span><span class="n">Clock</span><span class="p">.</span><span class="na">System</span><span class="p">.</span><span class="na">now</span><span class="p">())</span>
+</span><span id="__span-9-39"><a id="__codelineno-9-39" name="__codelineno-9-39" href="#__codelineno-9-39"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-9-40"><a id="__codelineno-9-40" name="__codelineno-9-40" href="#__codelineno-9-40"></a><span class="p">}</span><span class="w"> </span><span class="n">withImplicitTag</span><span class="w"> </span><span class="p">(</span><span class="m">1337</span><span class="n">uL</span><span class="w"> </span><span class="n">withClass</span><span class="w"> </span><span class="n">TagClass</span><span class="p">.</span><span class="na">APPLICATION</span><span class="p">)</span>
+</span></code></pre></div>
+<p>This produces the following ASN.1 structure:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>Application 1337 (9 elem)
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>    [1] (1 elem)
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>        BOOLEAN false
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>    SET (1 elem)
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>        SEQUENCE (2 elem)
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>            SET (2 elem)
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>                PrintableString World
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>                PrintableString Hello
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>            SET (3 elem)
+</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>                UTF8String !!!
+</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>                PrintableString World
+</span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>                PrintableString Hello
+</span><span id="__span-10-14"><a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a>    NULL
+</span><span id="__span-10-15"><a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a>    OBJECT IDENTIFIER 1.2.603.624.97
+</span><span id="__span-10-16"><a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a>    Private 51966 (3 byte) Foo
+</span><span id="__span-10-17"><a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a>    PrintableString Bar
+</span><span id="__span-10-18"><a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a>    [94] (3 byte) 02012A
+</span><span id="__span-10-19"><a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a>    SET (4 elem)
+</span><span id="__span-10-20"><a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a>        BOOLEAN false
+</span><span id="__span-10-21"><a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a>        BOOLEAN true
+</span><span id="__span-10-22"><a id="__codelineno-10-22" name="__codelineno-10-22" href="#__codelineno-10-22"></a>        INTEGER 3
+</span><span id="__span-10-23"><a id="__codelineno-10-23" name="__codelineno-10-23" href="#__codelineno-10-23"></a>        INTEGER (36 bit) -65789876543
+</span><span id="__span-10-24"><a id="__codelineno-10-24" name="__codelineno-10-24" href="#__codelineno-10-24"></a>    SEQUENCE (3 elem)
+</span><span id="__span-10-25"><a id="__codelineno-10-25" name="__codelineno-10-25" href="#__codelineno-10-25"></a>        NULL
+</span><span id="__span-10-26"><a id="__codelineno-10-26" name="__codelineno-10-26" href="#__codelineno-10-26"></a>        NumericString 12345
+</span><span id="__span-10-27"><a id="__codelineno-10-27" name="__codelineno-10-27" href="#__codelineno-10-27"></a>        UTCTime 2024-09-16 11:53:51 UTC
+</span></code></pre></div>
+<h3 id="cose-and-jose">COSE and JOSE</h3>
+<p>The modules <em>Indispensable Josef</em> and <em>Indispensable Cosef</em> provide data structures to work within JOSE and COSE
+domains, respectively.
+Since these are essentially data classes, there's really not much magic to using them.
+The main reason those modules exist, is to keep the core <em>Indispensable</em> module small, so it can be used without pulling
+in unnecessary functionality.
+COSE and JOSE data types come with mapping functionality to core (<em>Indispensable</em>) data types,
+such as <code>CryptoPublicKey</code> and are guaranteed to parse and serialize correctly.</p>
+<h4 id="cose-parsing-indidpensable-cosef">COSE Parsing (Indidpensable Cosef)</h4>
+<p>As a quick self-contained example, deserializing the following <code>CoseSigned</code> structure works as expected:
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">input</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"d28443a10126a10442313154546869732069732074686520636f6e74656e"</span><span class="w"> </span><span class="o">+</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">                </span><span class="s">"742e58408eb33e4ca31d1c465ab05aac34cc6b23d58fef5c083106c4d25a"</span><span class="w"> </span><span class="o">+</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">                </span><span class="s">"91aef0b0117e2af9a291aa32e14ab834dc56ed2a223444547e01f11d3b09"</span><span class="w"> </span><span class="o">+</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">                </span><span class="s">"16e5a4c345cacb36"</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="kd">val</span><span class="w"> </span><span class="nv">cose</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CoseSigned</span><span class="p">.</span><span class="na">deserialize</span><span class="p">(</span><span class="n">input</span><span class="p">.</span><span class="na">uppercase</span><span class="p">().</span><span class="na">decodeToByteArray</span><span class="p">(</span><span class="n">Base16Strict</span><span class="p">))</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">    </span><span class="p">.</span><span class="na">also</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">println</span><span class="p">(</span><span class="nb">it</span><span class="p">.</span><span class="na">getOrNull</span><span class="p">())</span><span class="w"> </span><span class="p">}</span>
+</span></code></pre></div></p>
+<p>The output confirms that parsing was successful:</p>
+<div class="language-text highlight"><pre><span></span><code>CoseSigned(protectedHeader=CoseHeader(algorithm=ES256, criticalHeaders=null, contentType=null, kid=null, iv=null, partialIv=null, coseKey=null, certificateChain=null), unprotectedHeader=CoseHeader(algorithm=null, criticalHeaders=null, contentType=null, kid=3131, iv=null, partialIv=null, coseKey=null, certificateChain=null), payload=546869732069732074686520636F6E74656E742E, signature=8EB33E4CA31D1C465AB05AAC34CC6B23D58FEF5C083106C4D25A91AEF0B0117E2AF9A291AA32E14AB834DC56ED2A223444547E01F11D3B0916E5A4C345CACB36)
+</code></pre></div>
+<h4 id="jwk-creation-indispensable-josef">JWK creation (Indispensable Josef)</h4>
+<p>JsonWebKeys can be manually created (just as COSE keys) and converted to <code>CryptoPublicKey</code>, so we can pass it to a <em>Supreme</em> verifier:</p>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">parsedN</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="s">"0vx7agoebGcQSuuPiLJXZptN9nndrQmbXEps2"</span><span class="w"> </span><span class="o">+</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">        </span><span class="s">"aiAFbWhM78LhWx4cbbfAAtVT86zwu1RK7aPFFxuhDR1L6tSoc_BJECPebWKRXjBZCi"</span><span class="w"> </span><span class="o">+</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">        </span><span class="s">"FV4n3oknjhMstn64tZ_2W-5JsGY4Hc5n9yBXArwl93lqt7_RN5w6Cf0h4QyQ5v-65Y"</span><span class="w"> </span><span class="o">+</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">        </span><span class="s">"GjQR0_FDW2QvzqY368QQMicAtaSqzs8KJZgnYb9c7d0zgdAZHzu6qMQvRL5hajrn1n"</span><span class="w"> </span><span class="o">+</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">        </span><span class="s">"91CbOpbISD08qNLyrdkt-bFTWhAI4vMQFh6WeZu0fM4lFd2NcRwr3XPksINHaQ-G_x"</span><span class="w"> </span><span class="o">+</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">        </span><span class="s">"BniIqbw0Ls1jF44-csFCur-kEgU8awapJzKnqDKgw"</span><span class="p">).</span><span class="na">decodeToByteArray</span><span class="p">(</span><span class="n">Base64UrlStrict</span><span class="p">)</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="kd">val</span><span class="w"> </span><span class="nv">parsedE</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"AQAB"</span><span class="p">.</span><span class="na">decodeToByteArray</span><span class="p">(</span><span class="n">Base64UrlStrict</span><span class="p">)</span>
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="kd">val</span><span class="w"> </span><span class="nv">key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JsonWebKey</span><span class="p">(</span><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JwkType</span><span class="p">.</span><span class="na">RSA</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">parsedN</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">parsedE</span><span class="p">)</span>
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>
+</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="n">key</span><span class="p">.</span><span class="na">jwkThumbprint</span><span class="w"> </span><span class="c1">//this is "urn:ietf:params:oauth:jwk-thumbprint:sha256:NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs"</span>
+</span><span id="__span-12-11"><a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a><span class="n">key</span><span class="p">.</span><span class="na">toCryptoPublicKey</span><span class="p">().</span><span class="na">getOrThrow</span><span class="p">()</span><span class="w"> </span><span class="c1">//&lt;- this we can pass to a Supreme verifier</span>
+</span></code></pre></div>
+<h2 id="further-reading">Further Reading</h2>
+<p>Every module has dedicated documentation pages, and we provide full API docs.
+Also checkout the feature matrix to get an overview of what is and isn't supported.</p>
+<hr />
+<div class="inline euflag">
+<p><img alt="eu.svg" src="assets/eu.svg" />
+  <br> Co&#8209;Funded&nbsp;by&nbsp;the<br>European&nbsp;Union</p>
+</div>
+<div class="valign">
+<p>
+This project has received funding from the European Union’s <a href="https://digital-strategy.ec.europa.eu/en/activities/digital-programme">Digital Europe Programme (DIGITAL)</a>, Project 101102655 — POTENTIAL.
+</p>
+</div>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2024-2025 A-SIT Plus GmbH
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        <div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://a-sit-plus.github.io" target="_blank" rel="noopener" title="a-sit-plus.github.io" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="m57.7 193 9.4 16.4c8.3 14.5 21.9 25.2 38 29.8l57.9 16.5c17.2 4.9 29 20.6 29 38.5v39.9c0 11 6.2 21 16 25.9s16 14.9 16 25.9v39c0 15.6 14.9 26.9 29.9 22.6 16.1-4.6 28.6-17.5 32.7-33.8l2.8-11.2c4.2-16.9 15.2-31.4 30.3-40l8.1-4.6c15-8.5 24.2-24.5 24.2-41.7v-8.3c0-12.7-5.1-24.9-14.1-33.9l-3.9-3.9c-9-9-21.2-14.1-33.9-14.1H257c-11.1 0-22.1-2.9-31.8-8.4l-34.5-19.7c-4.3-2.5-7.6-6.5-9.2-11.2-3.2-9.6 1.1-20 10.2-24.5l5.9-3c6.6-3.3 14.3-3.9 21.3-1.5l23.2 7.7c8.2 2.7 17.2-.4 21.9-7.5 4.7-7 4.2-16.3-1.2-22.8l-13.6-16.3c-10-12-9.9-29.5.3-41.3l15.7-18.3c8.8-10.3 10.2-25 3.5-36.7l-2.4-4.2c-3.5-.2-6.9-.3-10.4-.3-92.8 0-171.5 60.9-198.2 145M464 256c0-36.8-9.6-71.4-26.4-101.5L412 164.8c-15.7 6.3-23.8 23.8-18.5 39.8l16.9 50.7c3.5 10.4 12 18.3 22.6 20.9l29.1 7.3c1.2-9 1.8-18.2 1.8-27.5zM0 256a256 256 0 1 1 512 0 256 256 0 1 1-512 0"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="mailto:<opensource@a-sit.at>" target="_blank" rel="noopener" title="" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M498.1 5.6c10.1 7 15.4 19.1 13.5 31.2l-64 416c-1.5 9.7-7.4 18.2-16 23s-18.9 5.4-28 1.6L284 427.7l-68.5 74.1c-8.9 9.7-22.9 12.9-35.2 8.1S160 493.2 160 480v-83.6c0-4 1.5-7.8 4.2-10.8l167.6-182.8c5.8-6.3 5.6-16-.4-22s-15.7-6.4-22-.7L106 360.8l-88.3-44.2C7.1 311.3.3 300.7 0 288.9s5.9-22.8 16.1-28.7l448-256c10.7-6.1 23.9-5.5 34 1.4"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": ".", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "search.suggest", "search.highlight", "announce.dismiss"], "search": "assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="assets/javascripts/bundle.525ec568.min.js"></script>
+      
+    
+  </body>
+</html>

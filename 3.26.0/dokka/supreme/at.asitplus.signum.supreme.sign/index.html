@@ -1,0 +1,623 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>at.asitplus.signum.supreme.sign</title>
+<link href="../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../styles/style.css" rel="Stylesheet">
+<link href="../../styles/main.css" rel="Stylesheet">
+<link href="../../styles/prism.css" rel="Stylesheet">
+<link href="../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../index.html" tabindex="1">
+                    Signum
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">3.26.0
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true" data-filter=":supreme/androidMain">android</button>
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":supreme/commonMain">common</button>
+                <button class="platform-tag platform-selector native-like" data-active="" aria-pressed="true" data-filter=":supreme/iosMain">ios</button>
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true" data-filter=":supreme/jvmMain">jvm</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":supreme/androidMain" data-filter=":supreme/androidMain">
+                                <span class="checkbox--icon"></span>
+                                android
+                            </label>
+                        </li>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":supreme/commonMain" data-filter=":supreme/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                        <li role="option" class="dropdown--option platform-selector-option native-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":supreme/iosMain" data-filter=":supreme/iosMain">
+                                <span class="checkbox--icon"></span>
+                                ios
+                            </label>
+                        </li>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":supreme/jvmMain" data-filter=":supreme/jvmMain">
+                                <span class="checkbox--icon"></span>
+                                jvm
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Signum
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="package" id="content" pageids="supreme::at.asitplus.signum.supreme.sign////PointingToDeclaration//-1787842020">
+  <div class="breadcrumbs"><a href="../index.html">supreme</a><span class="delimiter">/</span><span class="current">at.asitplus.signum.supreme.sign</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span><span>Package-level</span></span> <span><span>declarations</span></span></h1>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="TYPE">Types</button><button class="section-tab" data-togglable="FUNCTION,EXTENSION_FUNCTION">Functions</button><button class="section-tab" data-togglable="PROPERTY,EXTENSION_PROPERTY">Properties</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="291280409%2FClasslikes%2F1414500552" anchor-label="AndroidEphemeralSigner" id="291280409%2FClasslikes%2F1414500552" data-filterable-set=":supreme/androidMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-android-ephemeral-signer/index.html"><span>Android</span><wbr><span>Ephemeral</span><wbr><span><span>Signer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="291280409%2FClasslikes%2F1414500552"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain" data-active="" data-toggle=":supreme/androidMain">android</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="-android-ephemeral-signer/index.html">AndroidEphemeralSigner</a> : <a href="-signer/index.html">Signer</a></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1588660222%2FClasslikes%2F558018258" anchor-label="ConfigurePlatformVerifier" id="-1588660222%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-configure-platform-verifier/index.html"><span>Configure</span><wbr><span>Platform</span><wbr><span><span>Verifier</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1588660222%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">typealias </span><a href="-configure-platform-verifier/index.html">ConfigurePlatformVerifier</a><span class="token operator"> = </span><a href="../at.asitplus.signum.supreme.dsl/-d-s-l-configure-fn/index.html">DSLConfigureFn</a><span class="token operator">&lt;</span><a href="-platform-verifier-configuration/index.html">PlatformVerifierConfiguration</a><span class="token operator">&gt;</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1602803057%2FClasslikes%2F558018258" anchor-label="EphemeralKey" id="-1602803057%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-ephemeral-key/index.html"><span>Ephemeral</span><wbr><span><span>Key</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1602803057%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">interface </span><a href="-ephemeral-key/index.html">EphemeralKey</a></div><div class="brief "><p class="paragraph">An ephemeral keypair, not stored in any kind of persistent storage. Can be either <a href="-ephemeral-key/-e-c/index.html">EC</a> or <a href="-ephemeral-key/-r-s-a/index.html">RSA</a>. Has a <a href="../../indispensable/at.asitplus.signum.indispensable/-crypto-public-key/index.html">CryptoPublicKey</a>, and you can obtain a <a href="-signer/index.html">Signer</a> from it.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1269405878%2FClasslikes%2F-760051226" anchor-label="EphemeralSigner" id="-1269405878%2FClasslikes%2F-760051226" data-filterable-set=":supreme/iosMain,:supreme/jvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/iosMain,:supreme/jvmMain" data-filterable-set=":supreme/iosMain,:supreme/jvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../../supreme/at.asitplus.signum.supreme.sign/[jvm]-ephemeral-signer/index.html"><span>Ephemeral</span><wbr><span><span>Signer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1269405878%2FClasslikes%2F-760051226"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain" data-active="" data-toggle=":supreme/iosMain">ios</button><button class="platform-bookmark" data-filterable-current=":supreme/jvmMain" data-filterable-set=":supreme/jvmMain" data-toggle=":supreme/jvmMain">jvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/iosMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="[ios]-ephemeral-signer/index.html">EphemeralSigner</a> : <a href="-signer/index.html#-1513182233%2FMain%2F-1252576754">Signer</a></div></div><div class="content sourceset-dependent-content" data-togglable=":supreme/jvmMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="[jvm]-ephemeral-signer/index.html">EphemeralSigner</a> : <a href="-signer/index.html">Signer</a></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1516498338%2FClasslikes%2F-1787842020" anchor-label="EphemeralSignerConfiguration" id="1516498338%2FClasslikes%2F-1787842020" data-filterable-set=":supreme/androidMain,:supreme/commonMain,:supreme/jvmMain,:supreme/iosMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidMain,:supreme/commonMain,:supreme/jvmMain,:supreme/iosMain" data-filterable-set=":supreme/androidMain,:supreme/commonMain,:supreme/jvmMain,:supreme/iosMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-ephemeral-signer-configuration/index.html"><span>Ephemeral</span><wbr><span>Signer</span><wbr><span><span>Configuration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1516498338%2FClasslikes%2F-1787842020"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain" data-active="" data-toggle=":supreme/androidMain">android</button><button class="platform-bookmark" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain" data-toggle=":supreme/commonMain">common</button><button class="platform-bookmark" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain" data-toggle=":supreme/iosMain">ios</button><button class="platform-bookmark" data-filterable-current=":supreme/jvmMain" data-filterable-set=":supreme/jvmMain" data-toggle=":supreme/jvmMain">jvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidMain"><div class="symbol monospace"><span class="token keyword">actual </span><span class="token keyword">class </span><a href="-ephemeral-signer-configuration/index.html">EphemeralSignerConfiguration</a> : <a href="../at.asitplus.signum.supreme.os/-signer-configuration/index.html">SignerConfiguration</a></div></div><div class="content sourceset-dependent-content" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">expect </span><span class="token keyword">class </span><a href="-ephemeral-signer-configuration/index.html">EphemeralSignerConfiguration</a> : <a href="../at.asitplus.signum.supreme.os/-signer-configuration/index.html">SignerConfiguration</a></div></div><div class="content sourceset-dependent-content" data-togglable=":supreme/iosMain"><div class="symbol monospace"><span class="token keyword">actual </span><span class="token keyword">class </span><a href="-ephemeral-signer-configuration/index.html">EphemeralSignerConfiguration</a> : <a href="../../supreme/at.asitplus.signum.supreme.os/-signer-configuration/index.html">SignerConfiguration</a></div></div><div class="content sourceset-dependent-content" data-togglable=":supreme/jvmMain"><div class="symbol monospace"><span class="token keyword">actual </span><span class="token keyword">class </span><a href="-ephemeral-signer-configuration/index.html">EphemeralSignerConfiguration</a> : <a href="../at.asitplus.signum.supreme.os/-signer-configuration/index.html">SignerConfiguration</a>, <a href="-jvm-ephemeral-signer-compatible-configuration/index.html">JvmEphemeralSignerCompatibleConfiguration</a></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="737006417%2FClasslikes%2F558018258" anchor-label="EphemeralSignerConfigurationBase" id="737006417%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-ephemeral-signer-configuration-base/index.html"><span>Ephemeral</span><wbr><span>Signer</span><wbr><span>Configuration</span><wbr><span><span>Base</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="737006417%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">typealias </span><a href="-ephemeral-signer-configuration-base/index.html">EphemeralSignerConfigurationBase</a><span class="token operator"> = </span><a href="../at.asitplus.signum.supreme.os/-signer-configuration/index.html">SignerConfiguration</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-852452590%2FClasslikes%2F-1787842020" anchor-label="EphemeralSigningKeyConfiguration" id="-852452590%2FClasslikes%2F-1787842020" data-filterable-set=":supreme/androidMain,:supreme/commonMain,:supreme/jvmMain,:supreme/iosMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidMain,:supreme/commonMain,:supreme/jvmMain,:supreme/iosMain" data-filterable-set=":supreme/androidMain,:supreme/commonMain,:supreme/jvmMain,:supreme/iosMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-ephemeral-signing-key-configuration/index.html"><span>Ephemeral</span><wbr><span>Signing</span><wbr><span>Key</span><wbr><span><span>Configuration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-852452590%2FClasslikes%2F-1787842020"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain" data-active="" data-toggle=":supreme/androidMain">android</button><button class="platform-bookmark" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain" data-toggle=":supreme/commonMain">common</button><button class="platform-bookmark" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain" data-toggle=":supreme/iosMain">ios</button><button class="platform-bookmark" data-filterable-current=":supreme/jvmMain" data-filterable-set=":supreme/jvmMain" data-toggle=":supreme/jvmMain">jvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidMain"><div class="symbol monospace"><span class="token keyword">actual </span><span class="token keyword">class </span><a href="-ephemeral-signing-key-configuration/index.html">EphemeralSigningKeyConfiguration</a> : <a href="-ephemeral-signing-key-configuration-base/index.html">EphemeralSigningKeyConfigurationBase</a></div></div><div class="content sourceset-dependent-content" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">expect </span><span class="token keyword">class </span><a href="-ephemeral-signing-key-configuration/index.html">EphemeralSigningKeyConfiguration</a> : <a href="-ephemeral-signing-key-configuration-base/index.html">EphemeralSigningKeyConfigurationBase</a></div></div><div class="content sourceset-dependent-content" data-togglable=":supreme/iosMain"><div class="symbol monospace"><span class="token keyword">actual </span><span class="token keyword">class </span><a href="-ephemeral-signing-key-configuration/index.html">EphemeralSigningKeyConfiguration</a> : <a href="../../supreme/at.asitplus.signum.supreme.sign/-ephemeral-signing-key-configuration-base/index.html">EphemeralSigningKeyConfigurationBase</a></div></div><div class="content sourceset-dependent-content" data-togglable=":supreme/jvmMain"><div class="symbol monospace"><span class="token keyword">actual </span><span class="token keyword">class </span><a href="-ephemeral-signing-key-configuration/index.html">EphemeralSigningKeyConfiguration</a> : <a href="-ephemeral-signing-key-configuration-base/index.html">EphemeralSigningKeyConfigurationBase</a></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-456767295%2FClasslikes%2F558018258" anchor-label="EphemeralSigningKeyConfigurationBase" id="-456767295%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-ephemeral-signing-key-configuration-base/index.html"><span>Ephemeral</span><wbr><span>Signing</span><wbr><span>Key</span><wbr><span>Configuration</span><wbr><span><span>Base</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-456767295%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">class </span><a href="-ephemeral-signing-key-configuration-base/index.html">EphemeralSigningKeyConfigurationBase</a> : <a href="-signing-key-configuration/index.html">SigningKeyConfiguration</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="238118512%2FClasslikes%2F558018258" anchor-label="InvalidSignature" id="238118512%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-invalid-signature/index.html"><span>Invalid</span><wbr><span><span>Signature</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="238118512%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-invalid-signature/index.html">InvalidSignature</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">cause<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-throwable/index.html">Throwable</a><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span> : <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-throwable/index.html">Throwable</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1746357067%2FClasslikes%2F-821274652" anchor-label="JvmEphemeralSignerCompatibleConfiguration" id="-1746357067%2FClasslikes%2F-821274652" data-filterable-set=":supreme/jvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/jvmMain" data-filterable-set=":supreme/jvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jvm-ephemeral-signer-compatible-configuration/index.html"><span>Jvm</span><wbr><span>Ephemeral</span><wbr><span>Signer</span><wbr><span>Compatible</span><wbr><span><span>Configuration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1746357067%2FClasslikes%2F-821274652"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/jvmMain" data-filterable-set=":supreme/jvmMain" data-active="" data-toggle=":supreme/jvmMain">jvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/jvmMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-jvm-ephemeral-signer-compatible-configuration/index.html">JvmEphemeralSignerCompatibleConfiguration</a></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1857672984%2FClasslikes%2F558018258" anchor-label="KotlinECDSAVerifier" id="-1857672984%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-kotlin-e-c-d-s-a-verifier/index.html"><span>Kotlin</span><wbr><span><span>ECDSAVerifier</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1857672984%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-kotlin-e-c-d-s-a-verifier/index.html">KotlinECDSAVerifier</a> : <a href="-verifier/-e-c/index.html">Verifier.EC</a>, <a href="-kotlin-verifier/index.html">KotlinVerifier</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1535811398%2FClasslikes%2F558018258" anchor-label="KotlinVerifier" id="-1535811398%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-kotlin-verifier/index.html"><span>Kotlin</span><wbr><span><span>Verifier</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1535811398%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">interface </span><a href="-kotlin-verifier/index.html">KotlinVerifier</a> : <a href="-verifier/index.html">Verifier</a></div><div class="brief "><p class="paragraph">A distinguishing interface for verifiers that are implemented in pure Kotlin</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1531329242%2FClasslikes%2F558018258" anchor-label="PlatformECDSAVerifier" id="1531329242%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-platform-e-c-d-s-a-verifier/index.html"><span>Platform</span><wbr><span><span>ECDSAVerifier</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1531329242%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-platform-e-c-d-s-a-verifier/index.html">PlatformECDSAVerifier</a> : <a href="-verifier/-e-c/index.html">Verifier.EC</a>, <a href="-platform-verifier/index.html">PlatformVerifier</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-53950674%2FClasslikes%2F558018258" anchor-label="PlatformRSAVerifier" id="-53950674%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-platform-r-s-a-verifier/index.html"><span>Platform</span><wbr><span><span>RSAVerifier</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-53950674%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-platform-r-s-a-verifier/index.html">PlatformRSAVerifier</a> : <a href="-verifier/-r-s-a/index.html">Verifier.RSA</a>, <a href="-platform-verifier/index.html">PlatformVerifier</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1586864248%2FClasslikes%2F558018258" anchor-label="PlatformVerifier" id="-1586864248%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-platform-verifier/index.html"><span>Platform</span><wbr><span><span>Verifier</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1586864248%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">interface </span><a href="-platform-verifier/index.html">PlatformVerifier</a> : <a href="-verifier/index.html">Verifier</a></div><div class="brief "><p class="paragraph">A distinguishing interface for verifiers that delegate to the underlying platform (JCA, CryptoKit, ...)</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="322554404%2FClasslikes%2F-1787842020" anchor-label="PlatformVerifierConfiguration" id="322554404%2FClasslikes%2F-1787842020" data-filterable-set=":supreme/androidMain,:supreme/commonMain,:supreme/jvmMain,:supreme/iosMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidMain,:supreme/commonMain,:supreme/jvmMain,:supreme/iosMain" data-filterable-set=":supreme/androidMain,:supreme/commonMain,:supreme/jvmMain,:supreme/iosMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-platform-verifier-configuration/index.html"><span>Platform</span><wbr><span>Verifier</span><wbr><span><span>Configuration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="322554404%2FClasslikes%2F-1787842020"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain" data-active="" data-toggle=":supreme/androidMain">android</button><button class="platform-bookmark" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain" data-toggle=":supreme/commonMain">common</button><button class="platform-bookmark" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain" data-toggle=":supreme/iosMain">ios</button><button class="platform-bookmark" data-filterable-current=":supreme/jvmMain" data-filterable-set=":supreme/jvmMain" data-toggle=":supreme/jvmMain">jvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidMain"><div class="symbol monospace"><span class="token keyword">actual </span><span class="token keyword">class </span><a href="-platform-verifier-configuration/index.html">PlatformVerifierConfiguration</a> : <a href="../at.asitplus.signum.supreme.dsl/-d-s-l/-data/index.html">DSL.Data</a></div><div class="brief "><p class="paragraph">Configures JVM-specific properties.</p></div></div><div class="content sourceset-dependent-content" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">expect </span><span class="token keyword">class </span><a href="-platform-verifier-configuration/index.html">PlatformVerifierConfiguration</a> : <a href="../at.asitplus.signum.supreme.dsl/-d-s-l/-data/index.html">DSL.Data</a></div></div><div class="content sourceset-dependent-content" data-togglable=":supreme/iosMain"><div class="symbol monospace"><span class="token keyword">actual </span><span class="token keyword">class </span><a href="-platform-verifier-configuration/index.html">PlatformVerifierConfiguration</a> : <a href="../../supreme/at.asitplus.signum.supreme.dsl/-d-s-l/-data/index.html">DSL.Data</a></div><div class="brief "><p class="paragraph">Configures iOS-specific properties.</p></div></div><div class="content sourceset-dependent-content" data-togglable=":supreme/jvmMain"><div class="symbol monospace"><span class="token keyword">actual </span><span class="token keyword">class </span><a href="-platform-verifier-configuration/index.html">PlatformVerifierConfiguration</a> : <a href="../at.asitplus.signum.supreme.dsl/-d-s-l/-data/index.html">DSL.Data</a></div><div class="brief "><p class="paragraph">Configures JVM-specific properties.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1084500511%2FClasslikes%2F558018258" anchor-label="SignatureInput" id="1084500511%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-signature-input/index.html"><span>Signature</span><wbr><span><span>Input</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1084500511%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-signature-input/index.html">SignatureInput</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="34542440%2FClasslikes%2F558018258" anchor-label="SignatureInputFormat" id="34542440%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-signature-input-format/index.html"><span>Signature</span><wbr><span>Input</span><wbr><span><span>Format</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="34542440%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">typealias </span><a href="-signature-input-format/index.html">SignatureInputFormat</a><span class="token operator"> = </span><a href="../../indispensable/at.asitplus.signum.indispensable/-digest/index.html">Digest</a><span class="token operator">?</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1513182233%2FClasslikes%2F558018258" anchor-label="Signer" id="-1513182233%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-signer/index.html"><span><span>Signer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1513182233%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-signer/index.html">Signer</a></div><div class="brief "><p class="paragraph">Shared interface of all objects that can sign data. Signatures are created using the <a href="-signer/signature-algorithm.html">signatureAlgorithm</a>, and can be verified using <a href="-signer/public-key.html">publicKey</a>, potentially with a <a href="verifier-for.html">verifierFor</a> this object.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1212187669%2FClasslikes%2F558018258" anchor-label="SigningKeyConfiguration" id="1212187669%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-signing-key-configuration/index.html"><span>Signing</span><wbr><span>Key</span><wbr><span><span>Configuration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1212187669%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">class </span><a href="-signing-key-configuration/index.html">SigningKeyConfiguration</a> : <a href="../at.asitplus.signum.supreme.dsl/-d-s-l/-data/index.html">DSL.Data</a></div><div class="brief "><p class="paragraph">DSL for configuring a signing key.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1691300421%2FClasslikes%2F558018258" anchor-label="Verifier" id="-1691300421%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-verifier/index.html"><span><span>Verifier</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1691300421%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">interface </span><a href="-verifier/index.html">Verifier</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="EXTENSION_PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="1474222124%2FProperties%2F558018258" anchor-label="curve" id="1474222124%2FProperties%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="curve.html"><span><span>curve</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1474222124%2FProperties%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-signer/-e-c-d-s-a/index.html">Signer.ECDSA</a><span class="token punctuation">.</span><a href="curve.html">curve</a><span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-e-c-curve/index.html">ECCurve</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="454546482%2FProperties%2F558018258" anchor-label="preHashedSignatureFormat" id="454546482%2FProperties%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="pre-hashed-signature-format.html"><span>pre</span><wbr><span>Hashed</span><wbr><span>Signature</span><wbr><span><span>Format</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="454546482%2FProperties%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="../../indispensable/at.asitplus.signum.indispensable/-signature-algorithm/index.html">SignatureAlgorithm</a><span class="token punctuation">.</span><a href="pre-hashed-signature-format.html">preHashedSignatureFormat</a><span class="token operator">: </span><a href="-signature-input-format/index.html">SignatureInputFormat</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="-291001862%2FFunctions%2F558018258" anchor-label="makePlatformVerifier" id="-291001862%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="make-platform-verifier.html"><span>make</span><wbr><span>Platform</span><wbr><span><span>Verifier</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-291001862%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-signer/index.html">Signer</a><span class="token punctuation">.</span><a href="make-platform-verifier.html"><span class="token function">makePlatformVerifier</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">configure<span class="token operator">: </span><a href="-configure-platform-verifier/index.html">ConfigurePlatformVerifier</a><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="at.asitplus/KmmResult///PointingToDeclaration/">KmmResult</span><span class="token operator">&lt;</span><a href="-verifier/index.html">Verifier</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Gets a platform verifier for signatures generated by this <a href="-signer/index.html">Signer</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-439283340%2FFunctions%2F17949482" anchor-label="makePrivateKeySigner" id="-439283340%2FFunctions%2F17949482" data-filterable-set=":supreme/androidMain,:supreme/iosMain,:supreme/jvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidMain,:supreme/iosMain,:supreme/jvmMain" data-filterable-set=":supreme/androidMain,:supreme/iosMain,:supreme/jvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="make-private-key-signer.html"><span>make</span><wbr><span>Private</span><wbr><span>Key</span><wbr><span><span>Signer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-439283340%2FFunctions%2F17949482"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain" data-active="" data-toggle=":supreme/androidMain">android</button><button class="platform-bookmark" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain" data-toggle=":supreme/iosMain">ios</button><button class="platform-bookmark" data-filterable-current=":supreme/jvmMain" data-filterable-set=":supreme/jvmMain" data-toggle=":supreme/jvmMain">jvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidMain"><div class="symbol monospace"><span class="token keyword">actual </span><span class="token keyword">fun </span><a href="make-private-key-signer.html"><span class="token function">makePrivateKeySigner</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">key<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-crypto-private-key/-e-c/-with-public-key/index.html">CryptoPrivateKey.EC.WithPublicKey</a><span class="token punctuation">, </span></span><span class="parameter ">algorithm<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-signature-algorithm/-e-c-d-s-a/index.html">SignatureAlgorithm.ECDSA</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-signer/-e-c-d-s-a/index.html">Signer.ECDSA</a></div><div class="symbol monospace"><span class="token keyword">actual </span><span class="token keyword">fun </span><a href="make-private-key-signer.html"><span class="token function">makePrivateKeySigner</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">key<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-crypto-private-key/-r-s-a/index.html">CryptoPrivateKey.RSA</a><span class="token punctuation">, </span></span><span class="parameter ">algorithm<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-signature-algorithm/-r-s-a/index.html">SignatureAlgorithm.RSA</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-signer/-r-s-a/index.html">Signer.RSA</a></div></div><div class="content sourceset-dependent-content" data-togglable=":supreme/iosMain"><div class="symbol monospace"><span class="token keyword">actual </span><span class="token keyword">fun </span><a href="make-private-key-signer.html"><span class="token function">makePrivateKeySigner</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">key<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-crypto-private-key/-e-c/-with-public-key/index.html">CryptoPrivateKey.EC.WithPublicKey</a><span class="token punctuation">, </span></span><span class="parameter ">algorithm<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-signature-algorithm/-e-c-d-s-a/index.html">SignatureAlgorithm.ECDSA</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-signer/-e-c-d-s-a/index.html#-43215519%2FMain%2F-1252576754">Signer.ECDSA</a></div><div class="symbol monospace"><span class="token keyword">actual </span><span class="token keyword">fun </span><a href="make-private-key-signer.html"><span class="token function">makePrivateKeySigner</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">key<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-crypto-private-key/-r-s-a/index.html">CryptoPrivateKey.RSA</a><span class="token punctuation">, </span></span><span class="parameter ">algorithm<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-signature-algorithm/-r-s-a/index.html">SignatureAlgorithm.RSA</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-signer/-r-s-a/index.html#1751569909%2FMain%2F-1252576754">Signer.RSA</a></div></div><div class="content sourceset-dependent-content" data-togglable=":supreme/jvmMain"><div class="symbol monospace"><span class="token keyword">actual </span><span class="token keyword">fun </span><a href="make-private-key-signer.html"><span class="token function">makePrivateKeySigner</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">key<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-crypto-private-key/-e-c/-with-public-key/index.html">CryptoPrivateKey.EC.WithPublicKey</a><span class="token punctuation">, </span></span><span class="parameter ">algorithm<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-signature-algorithm/-e-c-d-s-a/index.html">SignatureAlgorithm.ECDSA</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-signer/-e-c-d-s-a/index.html">Signer.ECDSA</a></div><div class="symbol monospace"><span class="token keyword">actual </span><span class="token keyword">fun </span><a href="make-private-key-signer.html"><span class="token function">makePrivateKeySigner</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">key<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-crypto-private-key/-r-s-a/index.html">CryptoPrivateKey.RSA</a><span class="token punctuation">, </span></span><span class="parameter ">algorithm<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-signature-algorithm/-r-s-a/index.html">SignatureAlgorithm.RSA</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-signer/-r-s-a/index.html">Signer.RSA</a></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="921737837%2FFunctions%2F558018258" anchor-label="makeVerifier" id="921737837%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="make-verifier.html"><span>make</span><wbr><span><span>Verifier</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="921737837%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-signer/index.html">Signer</a><span class="token punctuation">.</span><a href="make-verifier.html"><span class="token function">makeVerifier</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">configure<span class="token operator">: </span><a href="-configure-platform-verifier/index.html">ConfigurePlatformVerifier</a><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="at.asitplus/KmmResult///PointingToDeclaration/">KmmResult</span><span class="token operator">&lt;</span><a href="-verifier/index.html">Verifier</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Get a verifier for signatures generated by this <a href="-signer/index.html">Signer</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1038892855%2FFunctions%2F558018258" anchor-label="platformVerifierFor" id="1038892855%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="platform-verifier-for.html"><span>platform</span><wbr><span>Verifier</span><wbr><span><span>For</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1038892855%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable/-signature-algorithm/index.html">SignatureAlgorithm</a><span class="token punctuation">.</span><a href="platform-verifier-for.html"><span class="token function">platformVerifierFor</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">publicKey<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-crypto-public-key/index.html">CryptoPublicKey</a><span class="token punctuation">, </span></span><span class="parameter ">configure<span class="token operator">: </span><a href="-configure-platform-verifier/index.html">ConfigurePlatformVerifier</a><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="at.asitplus/KmmResult///PointingToDeclaration/">KmmResult</span><span class="token operator">&lt;</span><a href="-verifier/index.html">Verifier</a><span class="token operator">&gt;</span></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable/-signature-algorithm/-e-c-d-s-a/index.html">SignatureAlgorithm.ECDSA</a><span class="token punctuation">.</span><a href="platform-verifier-for.html"><span class="token function">platformVerifierFor</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">publicKey<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-crypto-public-key/-e-c/index.html">CryptoPublicKey.EC</a><span class="token punctuation">, </span></span><span class="parameter ">configure<span class="token operator">: </span><a href="-configure-platform-verifier/index.html">ConfigurePlatformVerifier</a><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="at.asitplus/KmmResult///PointingToDeclaration/">KmmResult</span><span class="token operator">&lt;</span><a href="-verifier/-e-c/index.html">Verifier.EC</a><span class="token operator">&gt;</span></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable/-signature-algorithm/-r-s-a/index.html">SignatureAlgorithm.RSA</a><span class="token punctuation">.</span><a href="platform-verifier-for.html"><span class="token function">platformVerifierFor</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">publicKey<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-crypto-public-key/-r-s-a/index.html">CryptoPublicKey.RSA</a><span class="token punctuation">, </span></span><span class="parameter ">configure<span class="token operator">: </span><a href="-configure-platform-verifier/index.html">ConfigurePlatformVerifier</a><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="at.asitplus/KmmResult///PointingToDeclaration/">KmmResult</span><span class="token operator">&lt;</span><a href="-verifier/-r-s-a/index.html">Verifier.RSA</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Obtains a platform verifier.</p></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable/-specialized-signature-algorithm/index.html">SpecializedSignatureAlgorithm</a><span class="token punctuation">.</span><a href="platform-verifier-for.html"><span class="token function">platformVerifierFor</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">publicKey<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-crypto-public-key/index.html">CryptoPublicKey</a><span class="token punctuation">, </span></span><span class="parameter ">configure<span class="token operator">: </span><a href="-configure-platform-verifier/index.html">ConfigurePlatformVerifier</a><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="at.asitplus/KmmResult///PointingToDeclaration/">KmmResult</span><span class="token operator">&lt;</span><a href="-verifier/index.html">Verifier</a><span class="token operator">&gt;</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1138343106%2FFunctions%2F964407722" anchor-label="signerFor" id="1138343106%2FFunctions%2F964407722" data-filterable-set=":supreme/commonMain,:supreme/jvmMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":supreme/commonMain,:supreme/jvmMain" data-filterable-set=":supreme/commonMain,:supreme/jvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="signer-for.html"><span>signer</span><wbr><span><span>For</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1138343106%2FFunctions%2F964407722"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain" data-active="" data-toggle=":supreme/commonMain">common</button><button class="platform-bookmark" data-filterable-current=":supreme/jvmMain" data-filterable-set=":supreme/jvmMain" data-toggle=":supreme/jvmMain">jvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable/-signature-algorithm/index.html">SignatureAlgorithm</a><span class="token punctuation">.</span><a href="signer-for.html"><span class="token function">signerFor</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">privateKey<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-crypto-private-key/-with-public-key/index.html">CryptoPrivateKey.WithPublicKey</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="at.asitplus/KmmResult///PointingToDeclaration/">KmmResult</span><span class="token operator">&lt;</span><a href="-signer/index.html">Signer</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Creates a signer for the specified <a href="signer-for.html">privateKey</a>. Fails if the key type does not match the signature algorithm type (EC/RSA)</p></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable/-signature-algorithm/-e-c-d-s-a/index.html">SignatureAlgorithm.ECDSA</a><span class="token punctuation">.</span><a href="signer-for.html"><span class="token function">signerFor</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">privateKey<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-crypto-private-key/-e-c/-with-public-key/index.html">CryptoPrivateKey.EC.WithPublicKey</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="at.asitplus/KmmResult///PointingToDeclaration/">KmmResult</span><span class="token operator">&lt;</span><a href="-signer/-e-c-d-s-a/index.html">Signer.ECDSA</a><span class="token operator">&gt;</span></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable/-signature-algorithm/-r-s-a/index.html">SignatureAlgorithm.RSA</a><span class="token punctuation">.</span><a href="signer-for.html"><span class="token function">signerFor</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">privateKey<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-crypto-private-key/-r-s-a/index.html">CryptoPrivateKey.RSA</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="at.asitplus/KmmResult///PointingToDeclaration/">KmmResult</span><span class="token operator">&lt;</span><a href="-signer/-r-s-a/index.html">Signer.RSA</a><span class="token operator">&gt;</span></div></div><div class="content sourceset-dependent-content" data-togglable=":supreme/jvmMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable/-signature-algorithm/index.html">SignatureAlgorithm</a><span class="token punctuation">.</span><a href="signer-for.html"><span class="token function">signerFor</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">privateKey<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-crypto-private-key/-with-public-key/index.html">CryptoPrivateKey.WithPublicKey</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">configure<span class="token operator">: </span><a href="../at.asitplus.signum.supreme.dsl/-d-s-l-configure-fn/index.html">DSLConfigureFn</a><span class="token operator">&lt;</span><a href="-jvm-ephemeral-signer-compatible-configuration/index.html">JvmEphemeralSignerCompatibleConfiguration</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="at.asitplus/KmmResult///PointingToDeclaration/">KmmResult</span><span class="token operator">&lt;</span><a href="-signer/index.html">Signer</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Creates a signer for the specified <a href="signer-for.html">privateKey</a>. Fails if the key type does not match the signature algorithm type (EC/RSA) or if it has no public key attached This JVM-specific variant allows for optionally specifying a provider</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-169248201%2FFunctions%2F558018258" anchor-label="verifierFor" id="-169248201%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="verifier-for.html"><span>verifier</span><wbr><span><span>For</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-169248201%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable/-signature-algorithm/index.html">SignatureAlgorithm</a><span class="token punctuation">.</span><a href="verifier-for.html"><span class="token function">verifierFor</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">publicKey<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-crypto-public-key/index.html">CryptoPublicKey</a><span class="token punctuation">, </span></span><span class="parameter ">configure<span class="token operator">: </span><a href="-configure-platform-verifier/index.html">ConfigurePlatformVerifier</a><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="at.asitplus/KmmResult///PointingToDeclaration/">KmmResult</span><span class="token operator">&lt;</span><a href="-verifier/index.html">Verifier</a><span class="token operator">&gt;</span></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable/-signature-algorithm/-e-c-d-s-a/index.html">SignatureAlgorithm.ECDSA</a><span class="token punctuation">.</span><a href="verifier-for.html"><span class="token function">verifierFor</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">publicKey<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-crypto-public-key/-e-c/index.html">CryptoPublicKey.EC</a><span class="token punctuation">, </span></span><span class="parameter ">configure<span class="token operator">: </span><a href="-configure-platform-verifier/index.html">ConfigurePlatformVerifier</a><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="at.asitplus/KmmResult///PointingToDeclaration/">KmmResult</span><span class="token operator">&lt;</span><a href="-verifier/-e-c/index.html">Verifier.EC</a><span class="token operator">&gt;</span></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable/-signature-algorithm/-r-s-a/index.html">SignatureAlgorithm.RSA</a><span class="token punctuation">.</span><a href="verifier-for.html"><span class="token function">verifierFor</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">publicKey<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-crypto-public-key/-r-s-a/index.html">CryptoPublicKey.RSA</a><span class="token punctuation">, </span></span><span class="parameter ">configure<span class="token operator">: </span><a href="-configure-platform-verifier/index.html">ConfigurePlatformVerifier</a><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="at.asitplus/KmmResult///PointingToDeclaration/">KmmResult</span><span class="token operator">&lt;</span><a href="-verifier/-r-s-a/index.html">Verifier.RSA</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Obtains a verifier.</p></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable/-specialized-signature-algorithm/index.html">SpecializedSignatureAlgorithm</a><span class="token punctuation">.</span><a href="verifier-for.html"><span class="token function">verifierFor</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">publicKey<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-crypto-public-key/index.html">CryptoPublicKey</a><span class="token punctuation">, </span></span><span class="parameter ">configure<span class="token operator">: </span><a href="-configure-platform-verifier/index.html">ConfigurePlatformVerifier</a><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="at.asitplus/KmmResult///PointingToDeclaration/">KmmResult</span><span class="token operator">&lt;</span><a href="-verifier/index.html">Verifier</a><span class="token operator">&gt;</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="359433520%2FFunctions%2F558018258" anchor-label="verify" id="359433520%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="verify.html"><span><span>verify</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="359433520%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-verifier/index.html">Verifier</a><span class="token punctuation">.</span><a href="verify.html"><span class="token function">verify</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">data<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">sig<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-crypto-signature/index.html">CryptoSignature</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="at.asitplus/KmmResult///PointingToDeclaration/">KmmResult</span><span class="token operator">&lt;</span><a href="-verifier/-success/index.html">Verifier.Success</a><span class="token operator">&gt;</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

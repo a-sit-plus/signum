@@ -1,0 +1,1206 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>at.asitplus.signum.indispensable</title>
+<link href="../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../styles/style.css" rel="Stylesheet">
+<link href="../../styles/main.css" rel="Stylesheet">
+<link href="../../styles/prism.css" rel="Stylesheet">
+<link href="../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../index.html" tabindex="1">
+                    Signum
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">3.26.0
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true" data-filter=":indispensable/androidJvmMain">androidJvm</button>
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":indispensable/commonMain">common</button>
+                <button class="platform-tag platform-selector native-like" data-active="" aria-pressed="true" data-filter=":indispensable/iosMain">ios</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable/androidJvmMain" data-filter=":indispensable/androidJvmMain">
+                                <span class="checkbox--icon"></span>
+                                androidJvm
+                            </label>
+                        </li>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable/commonMain" data-filter=":indispensable/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                        <li role="option" class="dropdown--option platform-selector-option native-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable/iosMain" data-filter=":indispensable/iosMain">
+                                <span class="checkbox--icon"></span>
+                                ios
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Signum
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="package" id="content" pageids="indispensable::at.asitplus.signum.indispensable////PointingToDeclaration//419835340">
+  <div class="breadcrumbs"><a href="../index.html">indispensable</a><span class="delimiter">/</span><span class="current">at.asitplus.signum.indispensable</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span><span>Package-level</span></span> <span><span>declarations</span></span></h1>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="TYPE">Types</button><button class="section-tab" data-togglable="FUNCTION,EXTENSION_FUNCTION">Functions</button><button class="section-tab" data-togglable="PROPERTY,EXTENSION_PROPERTY">Properties</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="427938019%2FClasslikes%2F121999446" anchor-label="AndroidKeystoreAttestation" id="427938019%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-android-keystore-attestation/index.html"><span>Android</span><wbr><span>Keystore</span><wbr><span><span>Attestation</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="427938019%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span></div><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/SerialName///PointingToDeclaration/"><span class="token annotation builtin">SerialName</span></span><span class="token punctuation">(</span><span>value<span class="token operator"> = </span><span class="breakable-word"><span class="token string">"android-key"</span></span></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">data </span><span class="token keyword">class </span><a href="-android-keystore-attestation/index.html">AndroidKeystoreAttestation</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>certificateChain<span class="token operator">: </span><a href="../at.asitplus.signum.indispensable.pki/-certificate-chain/index.html">CertificateChain</a></span></span><span class="token punctuation">)</span> : <a href="-attestation/index.html">Attestation</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="913016592%2FClasslikes%2F121999446" anchor-label="Attestation" id="913016592%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-attestation/index.html"><span><span>Attestation</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="913016592%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span></div></div><span class="token keyword">sealed </span><span class="token keyword">interface </span><a href="-attestation/index.html">Attestation</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1883185403%2FClasslikes%2F121999446" anchor-label="CryptoPrivateKey" id="-1883185403%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-crypto-private-key/index.html"><span>Crypto</span><wbr><span>Private</span><wbr><span><span>Key</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1883185403%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">interface </span><a href="-crypto-private-key/index.html">CryptoPrivateKey</a> : <a href="../../indispensable-asn1/at.asitplus.signum.indispensable.asn1/-pem-encodable/index.html">PemEncodable</a><span class="token operator">&lt;</span><a href="../../indispensable-asn1/at.asitplus.signum.indispensable.asn1/-asn1-sequence/index.html">Asn1Sequence</a><span class="token operator">&gt; </span>, <a href="../../indispensable-asn1/at.asitplus.signum.indispensable.asn1/-identifiable/index.html">Identifiable</a></div><div class="brief "><p class="paragraph">PKCS#8 Representation of a private key structure as per <a href="https://datatracker.ietf.org/doc/html/rfc5208">RFC 5208</a> Equality checks are performed wrt. cryptographic properties.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2100215157%2FClasslikes%2F121999446" anchor-label="CryptoPublicKey" id="-2100215157%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-crypto-public-key/index.html"><span>Crypto</span><wbr><span>Public</span><wbr><span><span>Key</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2100215157%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="-crypto-public-key/index.html">CryptoPublicKey</a> : <a href="../../indispensable-asn1/at.asitplus.signum.indispensable.asn1/-pem-encodable/index.html">PemEncodable</a><span class="token operator">&lt;</span><a href="../../indispensable-asn1/at.asitplus.signum.indispensable.asn1/-asn1-sequence/index.html">Asn1Sequence</a><span class="token operator">&gt; </span>, <a href="../../indispensable-asn1/at.asitplus.signum.indispensable.asn1/-identifiable/index.html">Identifiable</a></div><div class="brief "><p class="paragraph">Representation of a public key structure</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="640544585%2FClasslikes%2F121999446" anchor-label="CryptoSignature" id="640544585%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-crypto-signature/index.html"><span>Crypto</span><wbr><span><span>Signature</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="640544585%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span><span class="token punctuation">(</span><span>with<span class="token operator"> = </span><a href="-crypto-signature/-crypto-signature-serializer/index.html">CryptoSignature.CryptoSignatureSerializer::class</a></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">sealed </span><span class="token keyword">interface </span><a href="-crypto-signature/index.html">CryptoSignature</a> : <a href="../../indispensable-asn1/at.asitplus.signum.indispensable.asn1/-asn1-encodable/index.html">Asn1Encodable</a><span class="token operator">&lt;</span><a href="../../indispensable-asn1/at.asitplus.signum.indispensable.asn1/-asn1-element/index.html">Asn1Element</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">Interface which holds Asn1 Encoding of a signature of a specified algorithm Allows simple ASN1 - Raw transformation of signature values</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2089194058%2FClasslikes%2F121999446" anchor-label="DataIntegrityAlgorithm" id="-2089194058%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-data-integrity-algorithm/index.html"><span>Data</span><wbr><span>Integrity</span><wbr><span><span>Algorithm</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2089194058%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">interface </span><a href="-data-integrity-algorithm/index.html">DataIntegrityAlgorithm</a> : <a href="../../indispensable-asn1/at.asitplus.signum/-enumerable/index.html">Enumerable</a></div><div class="brief "><p class="paragraph">Umbrella interface encompassing <i>data integrity algorithms</i>:</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="361301470%2FClasslikes%2F121999446" anchor-label="Digest" id="361301470%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-digest/index.html"><span><span>Digest</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="361301470%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">enum </span><a href="-digest/index.html">Digest</a> : <a href="../../indispensable-asn1/at.asitplus.signum.indispensable.asn1/-identifiable/index.html">Identifiable</a>, <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-enum/index.html">Enum</a><span class="token operator">&lt;</span><a href="-digest/index.html">Digest</a><span class="token operator">&gt; </span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-385274513%2FClasslikes%2F121999446" anchor-label="ECCurve" id="-385274513%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-e-c-curve/index.html"><span><span>ECCurve</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-385274513%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span><span class="token punctuation">(</span><span>with<span class="token operator"> = </span><a href="-e-c-curve-serializer/index.html">ECCurveSerializer::class</a></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">enum </span><a href="-e-c-curve/index.html">ECCurve</a> : <a href="../../indispensable-asn1/at.asitplus.signum.indispensable.asn1/-identifiable/index.html">Identifiable</a>, <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-enum/index.html">Enum</a><span class="token operator">&lt;</span><a href="-e-c-curve/index.html">ECCurve</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">EC Curve Class <a href="../../indispensable/at.asitplus.signum.indispensable/-e-c-curve/--root--.html">jwkName</a> really does use established JWK curve names</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-219721091%2FClasslikes%2F121999446" anchor-label="ECCurveSerializer" id="-219721091%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-e-c-curve-serializer/index.html"><span>ECCurve</span><wbr><span><span>Serializer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-219721091%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-e-c-curve-serializer/index.html">ECCurveSerializer</a> : <span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="-e-c-curve/index.html">ECCurve</a><span class="token operator">?</span><span class="token operator">&gt; </span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-741826578%2FClasslikes%2F121999446" anchor-label="ECPoint" id="-741826578%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-e-c-point/index.html"><span><span>ECPoint</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-741826578%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="-e-c-point/index.html">ECPoint</a></div><div class="brief "><p class="paragraph">elliptic curve point in homogeneous coordinates (X,Y,Z) to access affine coordinates, normalize the point. the point at infinity cannot be normalized.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1878323772%2FClasslikes%2F121999446" anchor-label="ECPointSerializer" id="1878323772%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-e-c-point-serializer/index.html"><span>ECPoint</span><wbr><span><span>Serializer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1878323772%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-e-c-point-serializer/index.html">ECPointSerializer</a> : <span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="-e-c-point/-normalized/index.html">ECPoint.Normalized</a><span class="token operator">&gt; </span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1660152288%2FClasslikes%2F121999446" anchor-label="EncryptedPrivateKey" id="-1660152288%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-encrypted-private-key/index.html"><span>Encrypted</span><wbr><span>Private</span><wbr><span><span>Key</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1660152288%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-encrypted-private-key/index.html">EncryptedPrivateKey</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>encryptionAlgorithm<span class="token operator">: </span><a href="../../indispensable-asn1/at.asitplus.signum.indispensable.asn1/-object-identifier/index.html">ObjectIdentifier</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>encryptedData<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span> : <a href="../../indispensable-asn1/at.asitplus.signum.indispensable.asn1/-pem-encodable/index.html">PemEncodable</a><span class="token operator">&lt;</span><a href="../../indispensable-asn1/at.asitplus.signum.indispensable.asn1/-asn1-sequence/index.html">Asn1Sequence</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">Representation of an encrypted private key structure as per <a href="https://datatracker.ietf.org/doc/html/rfc5208">RFC 5208</a></p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1980697221%2FClasslikes%2F121999446" anchor-label="HMAC" id="-1980697221%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-h-m-a-c/index.html"><span><span>HMAC</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1980697221%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">enum </span><a href="-h-m-a-c/index.html">HMAC</a> : <a href="-message-authentication-code/index.html">MessageAuthenticationCode</a>, <a href="../../indispensable-asn1/at.asitplus.signum.indispensable.asn1/-identifiable/index.html">Identifiable</a>, <a href="../../indispensable-asn1/at.asitplus.signum.indispensable.asn1/-asn1-encodable/index.html">Asn1Encodable</a><span class="token operator">&lt;</span><a href="../../indispensable-asn1/at.asitplus.signum.indispensable.asn1/-asn1-sequence/index.html">Asn1Sequence</a><span class="token operator">&gt; </span>, <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-enum/index.html">Enum</a><span class="token operator">&lt;</span><a href="-h-m-a-c/index.html">HMAC</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">RFC 2104 HMAC</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="599768832%2FClasslikes%2F121999446" anchor-label="IosHomebrewAttestation" id="599768832%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-ios-homebrew-attestation/index.html"><span>Ios</span><wbr><span>Homebrew</span><wbr><span><span>Attestation</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="599768832%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span></div><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/SerialName///PointingToDeclaration/"><span class="token annotation builtin">SerialName</span></span><span class="token punctuation">(</span><span>value<span class="token operator"> = </span><span class="breakable-word"><span class="token string">"ios-appattest"</span></span></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">data </span><span class="token keyword">class </span><a href="-ios-homebrew-attestation/index.html">IosHomebrewAttestation</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>attestation<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>clientDataJSON<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span> : <a href="-attestation/index.html">Attestation</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="7227209%2FClasslikes%2F121999446" anchor-label="KeyAgreementPrivateValue" id="7227209%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-key-agreement-private-value/index.html"><span>Key</span><wbr><span>Agreement</span><wbr><span>Private</span><wbr><span><span>Value</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="7227209%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">interface </span><a href="-key-agreement-private-value/index.html">KeyAgreementPrivateValue</a></div><div class="brief "><p class="paragraph">Key agreement private value. Always comes with the matching <a href="-key-agreement-private-value/public-value.html">publicValue</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1713031453%2FClasslikes%2F121999446" anchor-label="KeyAgreementPublicValue" id="-1713031453%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-key-agreement-public-value/index.html"><span>Key</span><wbr><span>Agreement</span><wbr><span>Public</span><wbr><span><span>Value</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1713031453%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">interface </span><a href="-key-agreement-public-value/index.html">KeyAgreementPublicValue</a> : <a href="../../indispensable-asn1/at.asitplus.signum.indispensable.asn1/-pem-encodable/index.html">PemEncodable</a><span class="token operator">&lt;</span><a href="../../indispensable-asn1/at.asitplus.signum.indispensable.asn1/-asn1-sequence/index.html">Asn1Sequence</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">Key agreement public value. Must be PEM encodable/decodable.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2048413236%2FClasslikes%2F121999446" anchor-label="MessageAuthenticationCode" id="2048413236%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-message-authentication-code/index.html"><span>Message</span><wbr><span>Authentication</span><wbr><span><span>Code</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2048413236%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">interface </span><a href="-message-authentication-code/index.html">MessageAuthenticationCode</a> : <a href="-data-integrity-algorithm/index.html">DataIntegrityAlgorithm</a>, <a href="../../indispensable-asn1/at.asitplus.signum/-enumerable/index.html">Enumerable</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="206701073%2FClasslikes%2F121999446" anchor-label="RSAPadding" id="206701073%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-r-s-a-padding/index.html"><span><span>RSAPadding</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="206701073%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">enum </span><a href="-r-s-a-padding/index.html">RSAPadding</a> : <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-enum/index.html">Enum</a><span class="token operator">&lt;</span><a href="-r-s-a-padding/index.html">RSAPadding</a><span class="token operator">&gt; </span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-572125653%2FClasslikes%2F121999446" anchor-label="SecretExposure" id="-572125653%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-secret-exposure/index.html"><span>Secret</span><wbr><span><span>Exposure</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-572125653%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-requires-opt-in/index.html"><span class="token annotation builtin">RequiresOptIn</span></a><span class="token punctuation">(</span><span>message<span class="token operator"> = </span><span class="breakable-word"><span class="token string">"Access to secret and private key material requires explicit opt-in. Specify @OptIn(SecretExposure::class). Make sure that you actually want to externalise a secret. Check yourself, before you really, really, wreck yourself!"</span></span></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">annotation class </span><a href="-secret-exposure/index.html">SecretExposure</a></div><div class="brief "><p class="paragraph">This guards a secret. Do not expose it lightly!</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1798907132%2FClasslikes%2F121999446" anchor-label="SelfAttestation" id="1798907132%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-self-attestation/index.html"><span>Self</span><wbr><span><span>Attestation</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1798907132%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span></div><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/SerialName///PointingToDeclaration/"><span class="token annotation builtin">SerialName</span></span><span class="token punctuation">(</span><span>value<span class="token operator"> = </span><span class="breakable-word"><span class="token string">"self"</span></span></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">data </span><span class="token keyword">class </span><a href="-self-attestation/index.html">SelfAttestation</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>certificate<span class="token operator">: </span><a href="../at.asitplus.signum.indispensable.pki/-x509-certificate/index.html">X509Certificate</a></span></span><span class="token punctuation">)</span> : <a href="-attestation/index.html">Attestation</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-252036373%2FClasslikes%2F121999446" anchor-label="SignatureAlgorithm" id="-252036373%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-signature-algorithm/index.html"><span>Signature</span><wbr><span><span>Algorithm</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-252036373%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">interface </span><a href="-signature-algorithm/index.html">SignatureAlgorithm</a> : <a href="-data-integrity-algorithm/index.html">DataIntegrityAlgorithm</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1155950518%2FClasslikes%2F121999446" anchor-label="SpecializedCryptoPublicKey" id="1155950518%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-specialized-crypto-public-key/index.html"><span>Specialized</span><wbr><span>Crypto</span><wbr><span>Public</span><wbr><span><span>Key</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1155950518%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-specialized-crypto-public-key/index.html">SpecializedCryptoPublicKey</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="773009963%2FClasslikes%2F121999446" anchor-label="SpecializedDataIntegrityAlgorithm" id="773009963%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-specialized-data-integrity-algorithm/index.html"><span>Specialized</span><wbr><span>Data</span><wbr><span>Integrity</span><wbr><span><span>Algorithm</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="773009963%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-specialized-data-integrity-algorithm/index.html">SpecializedDataIntegrityAlgorithm</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1982675359%2FClasslikes%2F121999446" anchor-label="SpecializedMessageAuthenticationCode" id="1982675359%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-specialized-message-authentication-code/index.html"><span>Specialized</span><wbr><span>Message</span><wbr><span>Authentication</span><wbr><span><span>Code</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1982675359%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-specialized-message-authentication-code/index.html">SpecializedMessageAuthenticationCode</a> : <a href="-specialized-data-integrity-algorithm/index.html">SpecializedDataIntegrityAlgorithm</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1951759904%2FClasslikes%2F121999446" anchor-label="SpecializedSignatureAlgorithm" id="-1951759904%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-specialized-signature-algorithm/index.html"><span>Specialized</span><wbr><span>Signature</span><wbr><span><span>Algorithm</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1951759904%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-specialized-signature-algorithm/index.html">SpecializedSignatureAlgorithm</a> : <a href="-specialized-data-integrity-algorithm/index.html">SpecializedDataIntegrityAlgorithm</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="191066373%2FClasslikes%2F121999446" anchor-label="X509SignatureAlgorithm" id="191066373%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-x509-signature-algorithm/index.html"><span>X509Signature</span><wbr><span><span>Algorithm</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="191066373%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="-x509-signature-algorithm/index.html">X509SignatureAlgorithm</a> : <a href="-x509-signature-algorithm-description/index.html">X509SignatureAlgorithmDescription</a>, <a href="-specialized-signature-algorithm/index.html">SpecializedSignatureAlgorithm</a>, <a href="../../indispensable-asn1/at.asitplus.signum/-enumerable/index.html">Enumerable</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2001431935%2FClasslikes%2F121999446" anchor-label="X509SignatureAlgorithmDescription" id="-2001431935%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-x509-signature-algorithm-description/index.html"><span>X509Signature</span><wbr><span>Algorithm</span><wbr><span><span>Description</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2001431935%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="-x509-signature-algorithm-description/index.html">X509SignatureAlgorithmDescription</a> : <a href="../../indispensable-asn1/at.asitplus.signum.indispensable.asn1/-asn1-encodable/index.html">Asn1Encodable</a><span class="token operator">&lt;</span><a href="../../indispensable-asn1/at.asitplus.signum.indispensable.asn1/-asn1-sequence/index.html">Asn1Sequence</a><span class="token operator">&gt; </span>, <a href="../../indispensable-asn1/at.asitplus.signum.indispensable.asn1/-identifiable/index.html">Identifiable</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="547626149%2FProperties%2F-1988983150" anchor-label="iosEncoded" id="547626149%2FProperties%2F-1988983150" data-filterable-set=":indispensable/iosMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/iosMain" data-filterable-set=":indispensable/iosMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="ios-encoded.html"><span>ios</span><wbr><span><span>Encoded</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="547626149%2FProperties%2F-1988983150"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/iosMain" data-filterable-set=":indispensable/iosMain" data-active="" data-toggle=":indispensable/iosMain">ios</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/iosMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-crypto-signature/index.html#640544585%2FMain%2F-1988983150">CryptoSignature</a><span class="token punctuation">.</span><a href="ios-encoded.html">iosEncoded</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1036914429%2FProperties%2F121999446" anchor-label="iosEncodedPrivateKeyLength" id="1036914429%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="ios-encoded-private-key-length.html"><span>ios</span><wbr><span>Encoded</span><wbr><span>Private</span><wbr><span>Key</span><wbr><span><span>Length</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1036914429%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-e-c-curve/index.html">ECCurve</a><span class="token punctuation">.</span><a href="ios-encoded-private-key-length.html">iosEncodedPrivateKeyLength</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a></div><div class="brief "><p class="paragraph">Returns the length of a private key, when it is exported from iOS. This is handy, because Apple does not encode curve identifiers, but implies them based on the length of the key</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1218907909%2FProperties%2F121999446" anchor-label="iosEncodedPublicKeyLength" id="1218907909%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="ios-encoded-public-key-length.html"><span>ios</span><wbr><span>Encoded</span><wbr><span>Public</span><wbr><span>Key</span><wbr><span><span>Length</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1218907909%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-e-c-curve/index.html">ECCurve</a><span class="token punctuation">.</span><a href="ios-encoded-public-key-length.html">iosEncodedPublicKeyLength</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a></div><div class="brief "><p class="paragraph">Returns the length of a public key, when it is exported from iOS. This is handy, because Apple does not encode curve identifiers, but implies them based on the length of the key</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1118846420%2FProperties%2F-541979184" anchor-label="jcaAlgorithmComponent" id="1118846420%2FProperties%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="jca-algorithm-component.html"><span>jca</span><wbr><span>Algorithm</span><wbr><span><span>Component</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1118846420%2FProperties%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-digest/index.html">Digest</a><span class="token operator">?</span><span class="token punctuation">.</span><a href="jca-algorithm-component.html">jcaAlgorithmComponent</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1772102851%2FProperties%2F-541979184" anchor-label="jcaKeySpec" id="1772102851%2FProperties%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="jca-key-spec.html"><span>jca</span><wbr><span>Key</span><wbr><span><span>Spec</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1772102851%2FProperties%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="../at.asitplus.signum.indispensable.symmetric/-symmetric-encryption-algorithm/index.html">SymmetricEncryptionAlgorithm</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token punctuation">, </span><span class="token operator">*</span><span class="token punctuation">, </span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="jca-key-spec.html">jcaKeySpec</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1270428050%2FProperties%2F-541979184" anchor-label="jcaName" id="1270428050%2FProperties%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="jca-name.html"><span>jca</span><wbr><span><span>Name</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1270428050%2FProperties%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-digest/index.html">Digest</a><span class="token punctuation">.</span><a href="jca-name.html">jcaName</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="symbol monospace"><span class="token keyword">val </span><a href="-e-c-curve/index.html">ECCurve</a><span class="token punctuation">.</span><a href="jca-name.html">jcaName</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="symbol monospace"><span class="token keyword">val </span><a href="-h-m-a-c/index.html">HMAC</a><span class="token punctuation">.</span><a href="jca-name.html">jcaName</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="symbol monospace"><span class="token keyword">val </span><a href="../at.asitplus.signum.indispensable.symmetric/-symmetric-encryption-algorithm/index.html">SymmetricEncryptionAlgorithm</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token punctuation">, </span><span class="token operator">*</span><span class="token punctuation">, </span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="jca-name.html">jcaName</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><br><div class="symbol monospace"><span class="token keyword">val </span><a href="../at.asitplus.signum.indispensable.asymmetric/-asymmetric-encryption-algorithm/index.html">AsymmetricEncryptionAlgorithm</a><span class="token punctuation">.</span><a href="jca-name.html">jcaName</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">An encryption algorithm's JCA name. This is publicly exposed because it could come in handy under <i>very specific</i> circumstances. <strong>Double and triple check before feeding this into </strong><code class="strong lang-kotlin"><strong>Cipher.getInstance</strong></code><strong>!</strong>. Then think again, pull in Signum Supreme and call <code class="lang-kotlin">encryptorFor</code>/<code class="lang-kotlin">decryptorFor</code> on whatever pre-configured instance of <a href="../at.asitplus.signum.indispensable.asymmetric/-asymmetric-encryption-algorithm/index.html">AsymmetricEncryptionAlgorithm</a> you will be actually using.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-372974297%2FProperties%2F-541979184" anchor-label="jcaParameterSpec" id="-372974297%2FProperties%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="jca-parameter-spec.html"><span>jca</span><wbr><span>Parameter</span><wbr><span><span>Spec</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-372974297%2FProperties%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="../at.asitplus.signum.indispensable.asymmetric/-asymmetric-encryption-algorithm/index.html">AsymmetricEncryptionAlgorithm</a><span class="token punctuation">.</span><a href="jca-parameter-spec.html">jcaParameterSpec</a><span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/java/security/spec/AlgorithmParameterSpec.html">AlgorithmParameterSpec</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">An encryption algorithm's JCA parameters. This is publicly exposed because it could come in handy under <i>very specific</i> circumstances. <strong>Double and triple check before feeding this into </strong><code class="strong lang-kotlin"><strong>Cipher.init</strong></code><strong>!</strong>. Then think again, pull in Signum Supreme and call <code class="lang-kotlin">encryptorFor</code>/<code class="lang-kotlin">decryptorFor</code> on whatever pre-configured instance of <a href="../at.asitplus.signum.indispensable.asymmetric/-asymmetric-encryption-algorithm/index.html">AsymmetricEncryptionAlgorithm</a> you will be actually using.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2080765697%2FProperties%2F-541979184" anchor-label="jcaPSSParams" id="-2080765697%2FProperties%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="jca-p-s-s-params.html"><span>jca</span><wbr><span><span>PSSParams</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2080765697%2FProperties%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-digest/index.html">Digest</a><span class="token punctuation">.</span><a href="jca-p-s-s-params.html">jcaPSSParams</a><span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/java/security/spec/PSSParameterSpec.html">PSSParameterSpec</a></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-388169429%2FProperties%2F-541979184" anchor-label="jcaSignatureBytes" id="-388169429%2FProperties%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="jca-signature-bytes.html"><span>jca</span><wbr><span>Signature</span><wbr><span><span>Bytes</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-388169429%2FProperties%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-crypto-signature/index.html">CryptoSignature</a><span class="token punctuation">.</span><a href="jca-signature-bytes.html">jcaSignatureBytes</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></div><div class="brief "><p class="paragraph">In Java EC signatures are returned as DER-encoded, RSA signatures however are raw bytearrays</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1898924583%2FProperties%2F121999446" anchor-label="jsonEncoded" id="-1898924583%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="json-encoded.html"><span>json</span><wbr><span><span>Encoded</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1898924583%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-attestation/index.html">Attestation</a><span class="token punctuation">.</span><a href="json-encoded.html">jsonEncoded</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-815931515%2FProperties%2F121999446" anchor-label="nativeDigest" id="-815931515%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="native-digest.html"><span>native</span><wbr><span><span>Digest</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-815931515%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-e-c-curve/index.html">ECCurve</a><span class="token punctuation">.</span><a href="native-digest.html">nativeDigest</a><span class="token operator">: </span><a href="-digest/index.html">Digest</a></div><div class="brief "><p class="paragraph">A digest well-suited to operations on this curve, with output length near the curve's coordinate length.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-413674927%2FProperties%2F-1988983150" anchor-label="secKeyAlgorithm" id="-413674927%2FProperties%2F-1988983150" data-filterable-set=":indispensable/iosMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/iosMain" data-filterable-set=":indispensable/iosMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="sec-key-algorithm.html"><span>sec</span><wbr><span>Key</span><wbr><span><span>Algorithm</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-413674927%2FProperties%2F-1988983150"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/iosMain" data-filterable-set=":indispensable/iosMain" data-active="" data-toggle=":indispensable/iosMain">ios</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/iosMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-signature-algorithm/index.html#-252036373%2FMain%2F-1988983150">SignatureAlgorithm</a><span class="token punctuation">.</span><a href="sec-key-algorithm.html">secKeyAlgorithm</a><span class="token operator">: </span><span data-unresolved-link="platform.Security/SecKeyAlgorithm///PointingToDeclaration/">SecKeyAlgorithm</span></div><div class="symbol monospace"><span class="token keyword">val </span><a href="-specialized-signature-algorithm/index.html#-1951759904%2FMain%2F-1988983150">SpecializedSignatureAlgorithm</a><span class="token punctuation">.</span><a href="sec-key-algorithm.html">secKeyAlgorithm</a><span class="token operator">: </span><span data-unresolved-link="platform.Security/SecKeyAlgorithm///PointingToDeclaration/">SecKeyAlgorithm</span></div><div class="symbol monospace"><span class="token keyword">val </span><a href="../at.asitplus.signum.indispensable.asymmetric/-asymmetric-encryption-algorithm/index.html#1727458726%2FMain%2F-1988983150">AsymmetricEncryptionAlgorithm</a><span class="token punctuation">.</span><a href="sec-key-algorithm.html">secKeyAlgorithm</a><span class="token operator">: </span><span data-unresolved-link="platform.Security/SecKeyAlgorithm///PointingToDeclaration/">SecKeyAlgorithm</span></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1857987321%2FProperties%2F-1988983150" anchor-label="secKeyAlgorithmPreHashed" id="1857987321%2FProperties%2F-1988983150" data-filterable-set=":indispensable/iosMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/iosMain" data-filterable-set=":indispensable/iosMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="sec-key-algorithm-pre-hashed.html"><span>sec</span><wbr><span>Key</span><wbr><span>Algorithm</span><wbr><span>Pre</span><wbr><span><span>Hashed</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1857987321%2FProperties%2F-1988983150"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/iosMain" data-filterable-set=":indispensable/iosMain" data-active="" data-toggle=":indispensable/iosMain">ios</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/iosMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-signature-algorithm/index.html#-252036373%2FMain%2F-1988983150">SignatureAlgorithm</a><span class="token punctuation">.</span><a href="sec-key-algorithm-pre-hashed.html">secKeyAlgorithmPreHashed</a><span class="token operator">: </span><span data-unresolved-link="platform.Security/SecKeyAlgorithm///PointingToDeclaration/">SecKeyAlgorithm</span></div><div class="symbol monospace"><span class="token keyword">val </span><a href="-specialized-signature-algorithm/index.html#-1951759904%2FMain%2F-1988983150">SpecializedSignatureAlgorithm</a><span class="token punctuation">.</span><a href="sec-key-algorithm-pre-hashed.html">secKeyAlgorithmPreHashed</a><span class="token operator">: </span><span data-unresolved-link="platform.Security/SecKeyAlgorithm///PointingToDeclaration/">SecKeyAlgorithm</span></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1416786028%2FProperties%2F121999446" anchor-label="StrictJson" id="1416786028%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-strict-json.html"><span>Strict</span><wbr><span><span>Json</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1416786028%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-strict-json.html">StrictJson</a><span class="token operator">: </span><span data-unresolved-link="kotlinx.serialization.json/Json///PointingToDeclaration/">Json</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="EXTENSION_FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="2046493058%2FFunctions%2F-541979184" anchor-label="byJcaName" id="2046493058%2FFunctions%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="by-jca-name.html"><span>by</span><wbr><span>Jca</span><wbr><span><span>Name</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2046493058%2FFunctions%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-e-c-curve/-companion/index.html">ECCurve.Companion</a><span class="token punctuation">.</span><a href="by-jca-name.html"><span class="token function">byJcaName</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">name<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-e-c-curve/index.html">ECCurve</a><span class="token operator">?</span></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="569927342%2FFunctions%2F121999446" anchor-label="ceilDiv" id="569927342%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="ceil-div.html"><span>ceil</span><wbr><span><span>Div</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="569927342%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">inline </span><span class="token keyword">fun </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token punctuation">.</span><a href="ceil-div.html"><span class="token function">ceilDiv</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">other<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a></div><div class="symbol monospace"><span class="token keyword">inline </span><span class="token keyword">fun </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-int/index.html">UInt</a><span class="token punctuation">.</span><a href="ceil-div.html"><span class="token function">ceilDiv</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">other<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-int/index.html">UInt</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-int/index.html">UInt</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1590857126%2FFunctions%2F121999446" anchor-label="contentEqualsIfArray" id="1590857126%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="content-equals-if-array.html"><span>content</span><wbr><span>Equals</span><wbr><span>If</span><wbr><span><span>Array</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1590857126%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">infix inline </span><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="content-equals-if-array.html">T</a><span class="token operator">&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a><span class="token punctuation">.</span><a href="content-equals-if-array.html"><span class="token function">contentEqualsIfArray</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">other<span class="token operator">: </span><a href="content-equals-if-array.html">T</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2059608972%2FFunctions%2F121999446" anchor-label="contentHashCodeIfArray" id="-2059608972%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="content-hash-code-if-array.html"><span>content</span><wbr><span>Hash</span><wbr><span>Code</span><wbr><span>If</span><wbr><span><span>Array</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2059608972%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">inline </span><span class="token keyword">fun </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a><span class="token punctuation">.</span><a href="content-hash-code-if-array.html"><span class="token function">contentHashCodeIfArray</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-801731442%2FFunctions%2F121999446" anchor-label="equalsCryptographically" id="-801731442%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="equals-cryptographically.html"><span>equals</span><wbr><span><span>Cryptographically</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-801731442%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-crypto-public-key/index.html">CryptoPublicKey</a><span class="token punctuation">.</span><a href="equals-cryptographically.html"><span class="token function">equalsCryptographically</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">other<span class="token operator">: </span><a href="-crypto-public-key/index.html">CryptoPublicKey</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Alias of <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.text/index.html">equals</a> provided for convenience (and alignment with <a href="-specialized-crypto-public-key/index.html">SpecializedCryptoPublicKey</a>)</p></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="-crypto-public-key/index.html">CryptoPublicKey</a><span class="token punctuation">.</span><a href="equals-cryptographically.html"><span class="token function">equalsCryptographically</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">other<span class="token operator">: </span><a href="-specialized-crypto-public-key/index.html">SpecializedCryptoPublicKey</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="-specialized-crypto-public-key/index.html">SpecializedCryptoPublicKey</a><span class="token punctuation">.</span><a href="equals-cryptographically.html"><span class="token function">equalsCryptographically</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">other<span class="token operator">: </span><a href="-crypto-public-key/index.html">CryptoPublicKey</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="-specialized-crypto-public-key/index.html">SpecializedCryptoPublicKey</a><span class="token punctuation">.</span><a href="equals-cryptographically.html"><span class="token function">equalsCryptographically</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">other<span class="token operator">: </span><a href="-specialized-crypto-public-key/index.html">SpecializedCryptoPublicKey</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Whether the actual underlying key (irrespective of any format-specific metadata) is equal</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2092210289%2FFunctions%2F121999446" anchor-label="fromIosEncodedPrivateKeyLength" id="-2092210289%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="from-ios-encoded-private-key-length.html"><span>from</span><wbr><span>Ios</span><wbr><span>Encoded</span><wbr><span>Private</span><wbr><span>Key</span><wbr><span><span>Length</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2092210289%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-e-c-curve/-companion/index.html">ECCurve.Companion</a><span class="token punctuation">.</span><a href="from-ios-encoded-private-key-length.html"><span class="token function">fromIosEncodedPrivateKeyLength</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">length<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-e-c-curve/index.html">ECCurve</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Returns the curve associated with a public key exported from iOS based on the length of the key material This is handy, because Apple does not encode curve identifiers, but implies them based on the length of the key</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-151503125%2FFunctions%2F121999446" anchor-label="fromIosEncodedPublicKeyLength" id="-151503125%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="from-ios-encoded-public-key-length.html"><span>from</span><wbr><span>Ios</span><wbr><span>Encoded</span><wbr><span>Public</span><wbr><span>Key</span><wbr><span><span>Length</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-151503125%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-e-c-curve/-companion/index.html">ECCurve.Companion</a><span class="token punctuation">.</span><a href="from-ios-encoded-public-key-length.html"><span class="token function">fromIosEncodedPublicKeyLength</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">length<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-e-c-curve/index.html">ECCurve</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Returns the curve associated with a public key exported from iOS based on the length of the key material This is handy, because Apple does not encode curve identifiers, but implies them based on the length of the key</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1114072062%2FFunctions%2F-541979184" anchor-label="fromJcaPublicKey" id="1114072062%2FFunctions%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="from-jca-public-key.html"><span>from</span><wbr><span>Jca</span><wbr><span>Public</span><wbr><span><span>Key</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1114072062%2FFunctions%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-crypto-public-key/-companion/index.html">CryptoPublicKey.Companion</a><span class="token punctuation">.</span><a href="from-jca-public-key.html"><span class="token function"><strike>fromJcaPublicKey</strike></span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">publicKey<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/java/security/PublicKey.html">PublicKey</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult&lt;at/asitplus/signum/indispensable/CryptoPublicKey&gt;</div><div class="symbol monospace"><span class="token keyword">fun </span><a href="-crypto-public-key/-e-c/-companion/index.html">CryptoPublicKey.EC.Companion</a><span class="token punctuation">.</span><a href="from-jca-public-key.html"><span class="token function"><strike>fromJcaPublicKey</strike></span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">publicKey<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/java/security/interfaces/ECPublicKey.html">ECPublicKey</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult&lt;at/asitplus/signum/indispensable/CryptoPublicKey.EC&gt;</div><div class="symbol monospace"><span class="token keyword">fun </span><a href="-crypto-public-key/-r-s-a/-companion/index.html">CryptoPublicKey.RSA.Companion</a><span class="token punctuation">.</span><a href="from-jca-public-key.html"><span class="token function"><strike>fromJcaPublicKey</strike></span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">publicKey<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/java/security/interfaces/RSAPublicKey.html">RSAPublicKey</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult&lt;at/asitplus/signum/indispensable/CryptoPublicKey.RSA&gt;</div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="134893111%2FFunctions%2F-541979184" anchor-label="getJCADecryptorInstance" id="134893111%2FFunctions%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="get-j-c-a-decryptor-instance.html"><span>get</span><wbr><span>JCADecryptor</span><wbr><span><span>Instance</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="134893111%2FFunctions%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../at.asitplus.signum.indispensable.asymmetric/-asymmetric-encryption-algorithm/index.html">AsymmetricEncryptionAlgorithm</a><span class="token punctuation">.</span><a href="get-j-c-a-decryptor-instance.html"><span class="token function">getJCADecryptorInstance</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">privateKey<span class="token operator">: </span><a href="-crypto-private-key/-r-s-a/index.html">CryptoPrivateKey.RSA</a><span class="token punctuation">, </span></span><span class="parameter ">provider<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Unresolved name: catching</div><div class="brief "><p class="paragraph">Get a pre-configured JCA Cipher instance for this algorithm to use for <strong>decryption</strong></p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1423635135%2FFunctions%2F-541979184" anchor-label="getJCAEncryptorInstance" id="-1423635135%2FFunctions%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="get-j-c-a-encryptor-instance.html"><span>get</span><wbr><span>JCAEncryptor</span><wbr><span><span>Instance</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1423635135%2FFunctions%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../at.asitplus.signum.indispensable.asymmetric/-asymmetric-encryption-algorithm/index.html">AsymmetricEncryptionAlgorithm</a><span class="token punctuation">.</span><a href="get-j-c-a-encryptor-instance.html"><span class="token function">getJCAEncryptorInstance</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">publicKey<span class="token operator">: </span><a href="-crypto-public-key/-r-s-a/index.html">CryptoPublicKey.RSA</a><span class="token punctuation">, </span></span><span class="parameter ">provider<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Unresolved name: catching</div><div class="brief "><p class="paragraph">Get a pre-configured JCA Cipher instance for this algorithm to use for <strong>encryption</strong></p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1844810662%2FFunctions%2F-541979184" anchor-label="getJcaPublicKey" id="-1844810662%2FFunctions%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="get-jca-public-key.html"><span>get</span><wbr><span>Jca</span><wbr><span>Public</span><wbr><span><span>Key</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1844810662%2FFunctions%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-crypto-public-key/index.html">CryptoPublicKey</a><span class="token punctuation">.</span><a href="get-jca-public-key.html"><span class="token function"><strike>getJcaPublicKey</strike></span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Cannot infer argument for type parameter K</div><div class="symbol monospace"><span class="token keyword">fun </span><a href="-crypto-public-key/-e-c/index.html">CryptoPublicKey.EC</a><span class="token punctuation">.</span><a href="get-jca-public-key.html"><span class="token function"><strike>getJcaPublicKey</strike></span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult</div><div class="symbol monospace"><span class="token keyword">fun </span><a href="-crypto-public-key/-r-s-a/index.html">CryptoPublicKey.RSA</a><span class="token punctuation">.</span><a href="get-jca-public-key.html"><span class="token function"><strike>getJcaPublicKey</strike></span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult&lt;java/security/interfaces/RSAPublicKey&gt;</div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="204814501%2FFunctions%2F-541979184" anchor-label="getJCASignatureInstance" id="204814501%2FFunctions%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="get-j-c-a-signature-instance.html"><span>get</span><wbr><span>JCASignature</span><wbr><span><span>Instance</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="204814501%2FFunctions%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-signature-algorithm/index.html">SignatureAlgorithm</a><span class="token punctuation">.</span><a href="get-j-c-a-signature-instance.html"><span class="token function">getJCASignatureInstance</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">provider<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult&lt;java/security/Signature&gt;</div><div class="symbol monospace"><span class="token keyword">fun </span><a href="-specialized-signature-algorithm/index.html">SpecializedSignatureAlgorithm</a><span class="token punctuation">.</span><a href="get-j-c-a-signature-instance.html"><span class="token function">getJCASignatureInstance</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">provider<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult</div><div class="brief "><p class="paragraph">Get a pre-configured JCA instance for this algorithm</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1211263821%2FFunctions%2F-541979184" anchor-label="getJCASignatureInstancePreHashed" id="1211263821%2FFunctions%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="get-j-c-a-signature-instance-pre-hashed.html"><span>get</span><wbr><span>JCASignature</span><wbr><span>Instance</span><wbr><span>Pre</span><wbr><span><span>Hashed</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1211263821%2FFunctions%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-signature-algorithm/index.html">SignatureAlgorithm</a><span class="token punctuation">.</span><a href="get-j-c-a-signature-instance-pre-hashed.html"><span class="token function">getJCASignatureInstancePreHashed</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">provider<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult&lt;java/security/Signature&gt;</div><div class="symbol monospace"><span class="token keyword">fun </span><a href="-specialized-signature-algorithm/index.html">SpecializedSignatureAlgorithm</a><span class="token punctuation">.</span><a href="get-j-c-a-signature-instance-pre-hashed.html"><span class="token function">getJCASignatureInstancePreHashed</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">provider<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult</div><div class="brief "><p class="paragraph">Get a pre-configured JCA instance for pre-hashed data for this algorithm</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1884465558%2FFunctions%2F121999446" anchor-label="isSupported" id="-1884465558%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="is-supported.html"><span>is</span><wbr><span><span>Supported</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1884465558%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-x509-signature-algorithm-description/index.html">X509SignatureAlgorithmDescription</a><span class="token punctuation">.</span><a href="is-supported.html"><span class="token function">isSupported</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">smart-casts the receiver to an X509SignatureAlgorithm.Supported if supported.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="690346681%2FFunctions%2F-541979184" anchor-label="parseFromJca" id="690346681%2FFunctions%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="parse-from-jca.html"><span>parse</span><wbr><span>From</span><wbr><span><span>Jca</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="690346681%2FFunctions%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-crypto-signature/-e-c/-companion/index.html">CryptoSignature.EC.Companion</a><span class="token punctuation">.</span><a href="parse-from-jca.html"><span class="token function">parseFromJca</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">input<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Unresolved name: decodeFromDer</div><div class="brief "><p class="paragraph">Parses a signature produced by the JCA digestwithECDSA algorithm.</p></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="-crypto-signature/-r-s-a/-companion/index.html">CryptoSignature.RSA.Companion</a><span class="token punctuation">.</span><a href="parse-from-jca.html"><span class="token function">parseFromJca</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">input<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-crypto-signature/-r-s-a/index.html">CryptoSignature.RSA</a></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="-crypto-signature/-companion/index.html">CryptoSignature.Companion</a><span class="token punctuation">.</span><a href="parse-from-jca.html"><span class="token function">parseFromJca</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">input<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">algorithm<span class="token operator">: </span><a href="-specialized-signature-algorithm/index.html">SpecializedSignatureAlgorithm</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-crypto-signature/index.html">CryptoSignature</a></div><br><div class="symbol monospace"><span class="token keyword">fun </span><a href="-crypto-signature/-companion/index.html">CryptoSignature.Companion</a><span class="token punctuation">.</span><a href="parse-from-jca.html"><span class="token function">parseFromJca</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">input<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">algorithm<span class="token operator">: </span><a href="-signature-algorithm/index.html">SignatureAlgorithm</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-crypto-signature/index.html">CryptoSignature</a></div><div class="brief "><p class="paragraph">In Java EC signatures are returned as DER-encoded, RSA signatures however are raw bytearrays</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2013850176%2FFunctions%2F-541979184" anchor-label="parseFromJcaP1363" id="-2013850176%2FFunctions%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="parse-from-jca-p1363.html"><span>parse</span><wbr><span>From</span><wbr><span>Jca</span><wbr><span><span>P1363</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2013850176%2FFunctions%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-crypto-signature/-e-c/-companion/index.html">CryptoSignature.EC.Companion</a><span class="token punctuation">.</span><a href="parse-from-jca-p1363.html"><span class="token function">parseFromJcaP1363</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">input<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-crypto-signature/-e-c/-definite-length/index.html">CryptoSignature.EC.DefiniteLength</a></div><div class="brief "><p class="paragraph">Parses a signature produced by the JCA digestWithECDSAinP1363Format algorithm.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="69084965%2FFunctions%2F121999446" anchor-label="requireSupported" id="69084965%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="require-supported.html"><span>require</span><wbr><span><span>Supported</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="69084965%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-x509-signature-algorithm-description/index.html">X509SignatureAlgorithmDescription</a><span class="token punctuation">.</span><a href="require-supported.html"><span class="token function">requireSupported</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">throws if the <a href="-x509-signature-algorithm/index.html">X509SignatureAlgorithm</a> is unsupported</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="563228977%2FFunctions%2F-1731541042" anchor-label="toCryptoPrivateKey" id="563228977%2FFunctions%2F-1731541042" data-filterable-set=":indispensable/androidJvmMain,:indispensable/iosMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/androidJvmMain,:indispensable/iosMain" data-filterable-set=":indispensable/androidJvmMain,:indispensable/iosMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="to-crypto-private-key.html"><span>to</span><wbr><span>Crypto</span><wbr><span>Private</span><wbr><span><span>Key</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="563228977%2FFunctions%2F-1731541042"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button><button class="platform-bookmark" data-filterable-current=":indispensable/iosMain" data-filterable-set=":indispensable/iosMain" data-toggle=":indispensable/iosMain">ios</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="https://developer.android.com/reference/kotlin/java/security/PrivateKey.html">PrivateKey</a><span class="token punctuation">.</span><a href="to-crypto-private-key.html"><span class="token function">toCryptoPrivateKey</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult&lt;at/asitplus/signum/indispensable/CryptoPrivateKey.WithPublicKey&lt;*&gt;&gt;</div><div class="symbol monospace"><span class="token keyword">fun </span><a href="https://developer.android.com/reference/kotlin/java/security/interfaces/ECPrivateKey.html">ECPrivateKey</a><span class="token punctuation">.</span><a href="to-crypto-private-key.html"><span class="token function">toCryptoPrivateKey</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult&lt;at/asitplus/signum/indispensable/CryptoPrivateKey.EC.WithPublicKey&gt;</div><div class="symbol monospace"><span class="token keyword">fun </span><a href="https://developer.android.com/reference/kotlin/java/security/interfaces/RSAPrivateKey.html">RSAPrivateKey</a><span class="token punctuation">.</span><a href="to-crypto-private-key.html"><span class="token function">toCryptoPrivateKey</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult&lt;at/asitplus/signum/indispensable/CryptoPrivateKey.RSA&gt;</div></div><div class="content sourceset-dependent-content" data-togglable=":indispensable/iosMain"><div class="symbol monospace"><span class="token keyword">fun </span><span data-unresolved-link="platform.Security/SecKeyRef///PointingToDeclaration/">SecKeyRef</span><span class="token operator">?</span><span class="token punctuation">.</span><a href="to-crypto-private-key.html"><span class="token function">toCryptoPrivateKey</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="at.asitplus/KmmResult///PointingToDeclaration/">KmmResult</span><span class="token operator">&lt;</span><a href="-crypto-private-key/-with-public-key/index.html#772516547%2FMain%2F-1988983150">CryptoPrivateKey.WithPublicKey</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1485352317%2FFunctions%2F-541979184" anchor-label="toCryptoPublicKey" id="-1485352317%2FFunctions%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="to-crypto-public-key.html"><span>to</span><wbr><span>Crypto</span><wbr><span>Public</span><wbr><span><span>Key</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1485352317%2FFunctions%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="https://developer.android.com/reference/kotlin/java/security/PublicKey.html">PublicKey</a><span class="token punctuation">.</span><a href="to-crypto-public-key.html"><span class="token function">toCryptoPublicKey</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult&lt;at/asitplus/signum/indispensable/CryptoPublicKey&gt;</div><div class="symbol monospace"><span class="token keyword">fun </span><a href="https://developer.android.com/reference/kotlin/java/security/interfaces/ECPublicKey.html">ECPublicKey</a><span class="token punctuation">.</span><a href="to-crypto-public-key.html"><span class="token function">toCryptoPublicKey</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult&lt;at/asitplus/signum/indispensable/CryptoPublicKey.EC&gt;</div><div class="symbol monospace"><span class="token keyword">fun </span><a href="https://developer.android.com/reference/kotlin/java/security/interfaces/RSAPublicKey.html">RSAPublicKey</a><span class="token punctuation">.</span><a href="to-crypto-public-key.html"><span class="token function">toCryptoPublicKey</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult&lt;at/asitplus/signum/indispensable/CryptoPublicKey.RSA&gt;</div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1736469270%2FFunctions%2F-541979184" anchor-label="toJcaCertificate" id="1736469270%2FFunctions%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="to-jca-certificate.html"><span>to</span><wbr><span>Jca</span><wbr><span><span>Certificate</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1736469270%2FFunctions%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="../at.asitplus.signum.indispensable.pki/-x509-certificate/index.html">X509Certificate</a><span class="token punctuation">.</span><a href="to-jca-certificate.html"><span class="token function">toJcaCertificate</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult&lt;java/security/cert/X509Certificate&gt;</div><div class="brief "><p class="paragraph">Converts this <a href="../at.asitplus.signum.indispensable.pki/-x509-certificate/index.html">X509Certificate</a> to a <a href="https://developer.android.com/reference/kotlin/java/security/cert/X509Certificate.html">java.security.cert.X509Certificate</a>. This function is suspending, because it uses a mutex to lock the underlying certificate factory (which is reused for performance reasons</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-351625503%2FFunctions%2F-541979184" anchor-label="toJcaCertificateBlocking" id="-351625503%2FFunctions%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="to-jca-certificate-blocking.html"><span>to</span><wbr><span>Jca</span><wbr><span>Certificate</span><wbr><span><span>Blocking</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-351625503%2FFunctions%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../at.asitplus.signum.indispensable.pki/-x509-certificate/index.html">X509Certificate</a><span class="token punctuation">.</span><a href="to-jca-certificate-blocking.html"><span class="token function">toJcaCertificateBlocking</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult&lt;java/security/cert/X509Certificate&gt;</div><div class="brief "><p class="paragraph">blocking implementation of <a href="to-jca-certificate.html">toJcaCertificate</a></p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="148621379%2FFunctions%2F-541979184" anchor-label="toJcaPrivateKey" id="148621379%2FFunctions%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="to-jca-private-key.html"><span>to</span><wbr><span>Jca</span><wbr><span>Private</span><wbr><span><span>Key</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="148621379%2FFunctions%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-crypto-private-key/-e-c/-with-public-key/index.html">CryptoPrivateKey.EC.WithPublicKey</a><span class="token punctuation">.</span><a href="to-jca-private-key.html"><span class="token function">toJcaPrivateKey</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult&lt;java/security/interfaces/ECPrivateKey&gt;</div><div class="symbol monospace"><span class="token keyword">fun </span><a href="-crypto-private-key/-r-s-a/index.html">CryptoPrivateKey.RSA</a><span class="token punctuation">.</span><a href="to-jca-private-key.html"><span class="token function">toJcaPrivateKey</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult&lt;java/security/interfaces/RSAPrivateKey&gt;</div><div class="symbol monospace"><span class="token keyword">fun </span><a href="-crypto-private-key/-with-public-key/index.html">CryptoPrivateKey.WithPublicKey</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="to-jca-private-key.html"><span class="token function">toJcaPrivateKey</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult&lt;java/security/PrivateKey&gt;</div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-778380483%2FFunctions%2F-541979184" anchor-label="toJcaPublicKey" id="-778380483%2FFunctions%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="to-jca-public-key.html"><span>to</span><wbr><span>Jca</span><wbr><span>Public</span><wbr><span><span>Key</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-778380483%2FFunctions%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-crypto-public-key/index.html">CryptoPublicKey</a><span class="token punctuation">.</span><a href="to-jca-public-key.html"><span class="token function">toJcaPublicKey</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Cannot infer argument for type parameter K</div><div class="symbol monospace"><span class="token keyword">fun </span><a href="-crypto-public-key/-e-c/index.html">CryptoPublicKey.EC</a><span class="token punctuation">.</span><a href="to-jca-public-key.html"><span class="token function">toJcaPublicKey</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult&lt;java/security/interfaces/ECPublicKey&gt;</div><div class="symbol monospace"><span class="token keyword">fun </span><a href="-crypto-public-key/-r-s-a/index.html">CryptoPublicKey.RSA</a><span class="token punctuation">.</span><a href="to-jca-public-key.html"><span class="token function">toJcaPublicKey</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Symbol not found for KmmResult&lt;java/security/interfaces/RSAPublicKey&gt;</div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-626026462%2FFunctions%2F-541979184" anchor-label="toKmpCertificate" id="-626026462%2FFunctions%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="to-kmp-certificate.html"><span>to</span><wbr><span>Kmp</span><wbr><span><span>Certificate</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-626026462%2FFunctions%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="https://developer.android.com/reference/kotlin/java/security/cert/X509Certificate.html">X509Certificate</a><span class="token punctuation">.</span><a href="to-kmp-certificate.html"><span class="token function">toKmpCertificate</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span>ERROR CLASS: Unresolved name: catching</div><div class="brief "><p class="paragraph">Converts this <a href="https://developer.android.com/reference/kotlin/java/security/cert/X509Certificate.html">java.security.cert.X509Certificate</a> to an <a href="../at.asitplus.signum.indispensable.pki/-x509-certificate/index.html">X509Certificate</a></p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1125890098%2FFunctions%2F-1988983150" anchor-label="toSecKey" id="1125890098%2FFunctions%2F-1988983150" data-filterable-set=":indispensable/iosMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/iosMain" data-filterable-set=":indispensable/iosMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="to-sec-key.html"><span>to</span><wbr><span>Sec</span><wbr><span><span>Key</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1125890098%2FFunctions%2F-1988983150"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/iosMain" data-filterable-set=":indispensable/iosMain" data-active="" data-toggle=":indispensable/iosMain">ios</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/iosMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-crypto-private-key/-with-public-key/index.html#772516547%2FMain%2F-1988983150">CryptoPrivateKey.WithPublicKey</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="to-sec-key.html"><span class="token function">toSecKey</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="at.asitplus/KmmResult///PointingToDeclaration/">KmmResult</span><span class="token operator">&lt;</span><span data-unresolved-link="at.asitplus.signum.internals/OwnedCFValue///PointingToDeclaration/">OwnedCFValue</span><span class="token operator">&lt;</span><span data-unresolved-link="platform.Security/SecKeyRef///PointingToDeclaration/">SecKeyRef</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Converts this privateKey into a <span data-unresolved-link="platform.Security/SecKeyRef///PointingToDeclaration/">SecKeyRef</span>, making it usable on iOS</p></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="-crypto-public-key/index.html#-2100215157%2FMain%2F-1988983150">CryptoPublicKey</a><span class="token punctuation">.</span><a href="to-sec-key.html"><span class="token function">toSecKey</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="at.asitplus/KmmResult///PointingToDeclaration/">KmmResult</span><span class="token operator">&lt;</span><span data-unresolved-link="at.asitplus.signum.internals/OwnedCFValue///PointingToDeclaration/">OwnedCFValue</span><span class="token operator">&lt;</span><span data-unresolved-link="platform.Security/SecKeyRef///PointingToDeclaration/">SecKeyRef</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-861079193%2FFunctions%2F121999446" anchor-label="toX509SignatureAlgorithm" id="-861079193%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="to-x509-signature-algorithm.html"><span>to</span><wbr><span>X509Signature</span><wbr><span><span>Algorithm</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-861079193%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-signature-algorithm/index.html">SignatureAlgorithm</a><span class="token punctuation">.</span><a href="to-x509-signature-algorithm.html"><span class="token function">toX509SignatureAlgorithm</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="at.asitplus/KmmResult///PointingToDeclaration/">KmmResult</span><span class="token operator">&lt;</span><a href="-x509-signature-algorithm/index.html">X509SignatureAlgorithm</a><span class="token operator">&gt;</span></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="-specialized-signature-algorithm/index.html">SpecializedSignatureAlgorithm</a><span class="token punctuation">.</span><a href="to-x509-signature-algorithm.html"><span class="token function">toX509SignatureAlgorithm</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><span data-unresolved-link="at.asitplus/KmmResult///PointingToDeclaration/">KmmResult</span><span class="token operator">&lt;</span><a href="-x509-signature-algorithm/index.html">X509SignatureAlgorithm</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Finds a X.509 signature algorithm matching this algorithm. Curve restrictions are not preserved.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

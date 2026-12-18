@@ -1,0 +1,771 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>BERTags</title>
+<link href="../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../styles/style.css" rel="Stylesheet">
+<link href="../../../styles/main.css" rel="Stylesheet">
+<link href="../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../index.html" tabindex="1">
+                    Signum
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">3.26.0
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":indispensable-asn1/commonMain">common</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable-asn1/commonMain" data-filter=":indispensable-asn1/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Signum
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageids="indispensable-asn1::at.asitplus.signum.indispensable.asn1/BERTags///PointingToDeclaration//1980981104">
+  <div class="breadcrumbs"><a href="../../index.html">indispensable-asn1</a><span class="delimiter">/</span><a href="../index.html">at.asitplus.signum.indispensable.asn1</a><span class="delimiter">/</span><span class="current">BERTags</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span><span>BERTags</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="index.html">BERTags</a><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/a-sit-plus/signum/tree/main//indispensable-asn1/src/commonMain/kotlin/at/asitplus/signum/indispensable/asn1/BERTags.kt#L8">source</a>)</span></span></div></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="-1936994208%2FProperties%2F1980981104" anchor-label="APPLICATION" id="-1936994208%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-a-p-p-l-i-c-a-t-i-o-n.html"><span><span>APPLICATION</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1936994208%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-a-p-p-l-i-c-a-t-i-o-n.html">APPLICATION</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1572503359%2FProperties%2F1980981104" anchor-label="ASN1_NULL" id="1572503359%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-a-s-n1_-n-u-l-l.html"><span>ASN1_</span><wbr><span>NULL</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1572503359%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-a-s-n1_-n-u-l-l.html">ASN1_NULL</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="38616903%2FProperties%2F1980981104" anchor-label="BIT_STRING" id="38616903%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-b-i-t_-s-t-r-i-n-g.html"><span>BIT_</span><wbr><span>STRING</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="38616903%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-b-i-t_-s-t-r-i-n-g.html">BIT_STRING</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-9609281%2FProperties%2F1980981104" anchor-label="BMP_STRING" id="-9609281%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-b-m-p_-s-t-r-i-n-g.html"><span>BMP_</span><wbr><span>STRING</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-9609281%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-b-m-p_-s-t-r-i-n-g.html">BMP_STRING</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-152095224%2FProperties%2F1980981104" anchor-label="BOOLEAN" id="-152095224%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-b-o-o-l-e-a-n.html"><span><span>BOOLEAN</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-152095224%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-b-o-o-l-e-a-n.html">BOOLEAN</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1896955322%2FProperties%2F1980981104" anchor-label="CONSTRUCTED" id="1896955322%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-c-o-n-s-t-r-u-c-t-e-d.html"><span><span>CONSTRUCTED</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1896955322%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-c-o-n-s-t-r-u-c-t-e-d.html">CONSTRUCTED</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="55339048%2FProperties%2F1980981104" anchor-label="CONTEXT_SPECIFIC" id="55339048%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-c-o-n-t-e-x-t_-s-p-e-c-i-f-i-c.html"><span>CONTEXT_</span><wbr><span>SPECIFIC</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="55339048%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-c-o-n-t-e-x-t_-s-p-e-c-i-f-i-c.html">CONTEXT_SPECIFIC</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1589240668%2FProperties%2F1980981104" anchor-label="DATE" id="1589240668%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-d-a-t-e.html"><span><span>DATE</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1589240668%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-d-a-t-e.html">DATE</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-374176430%2FProperties%2F1980981104" anchor-label="DATE_TIME" id="-374176430%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-d-a-t-e_-t-i-m-e.html"><span>DATE_</span><wbr><span>TIME</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-374176430%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-d-a-t-e_-t-i-m-e.html">DATE_TIME</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1886302794%2FProperties%2F1980981104" anchor-label="DURATION" id="-1886302794%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-d-u-r-a-t-i-o-n.html"><span><span>DURATION</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1886302794%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-d-u-r-a-t-i-o-n.html">DURATION</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1865007421%2FProperties%2F1980981104" anchor-label="EMBEDDED_PDV" id="1865007421%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-e-m-b-e-d-d-e-d_-p-d-v.html"><span>EMBEDDED_</span><wbr><span>PDV</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1865007421%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-e-m-b-e-d-d-e-d_-p-d-v.html">EMBEDDED_PDV</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1105405174%2FProperties%2F1980981104" anchor-label="ENUMERATED" id="-1105405174%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-e-n-u-m-e-r-a-t-e-d.html"><span><span>ENUMERATED</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1105405174%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-e-n-u-m-e-r-a-t-e-d.html">ENUMERATED</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="231854943%2FProperties%2F1980981104" anchor-label="EXTERNAL" id="231854943%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-e-x-t-e-r-n-a-l.html"><span><span>EXTERNAL</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="231854943%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-e-x-t-e-r-n-a-l.html">EXTERNAL</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-174454455%2FProperties%2F1980981104" anchor-label="FLAGS" id="-174454455%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-f-l-a-g-s.html"><span><span>FLAGS</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-174454455%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-f-l-a-g-s.html">FLAGS</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1772160862%2FProperties%2F1980981104" anchor-label="GENERAL_STRING" id="-1772160862%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-g-e-n-e-r-a-l_-s-t-r-i-n-g.html"><span>GENERAL_</span><wbr><span>STRING</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1772160862%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-g-e-n-e-r-a-l_-s-t-r-i-n-g.html">GENERAL_STRING</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1204258294%2FProperties%2F1980981104" anchor-label="GENERALIZED_TIME" id="1204258294%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-g-e-n-e-r-a-l-i-z-e-d_-t-i-m-e.html"><span>GENERALIZED_</span><wbr><span>TIME</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1204258294%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-g-e-n-e-r-a-l-i-z-e-d_-t-i-m-e.html">GENERALIZED_TIME</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-21781854%2FProperties%2F1980981104" anchor-label="GRAPHIC_STRING" id="-21781854%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-g-r-a-p-h-i-c_-s-t-r-i-n-g.html"><span>GRAPHIC_</span><wbr><span>STRING</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-21781854%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-g-r-a-p-h-i-c_-s-t-r-i-n-g.html">GRAPHIC_STRING</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1407412105%2FProperties%2F1980981104" anchor-label="IA5_STRING" id="-1407412105%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-i-a5_-s-t-r-i-n-g.html"><span>IA5_</span><wbr><span>STRING</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1407412105%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-i-a5_-s-t-r-i-n-g.html">IA5_STRING</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1272178098%2FProperties%2F1980981104" anchor-label="INTEGER" id="1272178098%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-i-n-t-e-g-e-r.html"><span><span>INTEGER</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1272178098%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-i-n-t-e-g-e-r.html">INTEGER</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1823459641%2FProperties%2F1980981104" anchor-label="NUMERIC_STRING" id="-1823459641%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-n-u-m-e-r-i-c_-s-t-r-i-n-g.html"><span>NUMERIC_</span><wbr><span>STRING</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1823459641%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-n-u-m-e-r-i-c_-s-t-r-i-n-g.html">NUMERIC_STRING</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1657175103%2FProperties%2F1980981104" anchor-label="OBJECT_DESCRIPTOR" id="-1657175103%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-o-b-j-e-c-t_-d-e-s-c-r-i-p-t-o-r.html"><span>OBJECT_</span><wbr><span>DESCRIPTOR</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1657175103%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-o-b-j-e-c-t_-d-e-s-c-r-i-p-t-o-r.html">OBJECT_DESCRIPTOR</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1361616839%2FProperties%2F1980981104" anchor-label="OBJECT_IDENTIFIER" id="1361616839%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-o-b-j-e-c-t_-i-d-e-n-t-i-f-i-e-r.html"><span>OBJECT_</span><wbr><span>IDENTIFIER</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1361616839%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-o-b-j-e-c-t_-i-d-e-n-t-i-f-i-e-r.html">OBJECT_IDENTIFIER</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-334986650%2FProperties%2F1980981104" anchor-label="OBJECT_IDENTIFIER_IRI" id="-334986650%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-o-b-j-e-c-t_-i-d-e-n-t-i-f-i-e-r_-i-r-i.html"><span>OBJECT_</span><wbr><span>IDENTIFIER_</span><wbr><span>IRI</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-334986650%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-o-b-j-e-c-t_-i-d-e-n-t-i-f-i-e-r_-i-r-i.html">OBJECT_IDENTIFIER_IRI</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1052872503%2FProperties%2F1980981104" anchor-label="OCTET_STRING" id="-1052872503%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-o-c-t-e-t_-s-t-r-i-n-g.html"><span>OCTET_</span><wbr><span>STRING</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1052872503%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-o-c-t-e-t_-s-t-r-i-n-g.html">OCTET_STRING</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1646738943%2FProperties%2F1980981104" anchor-label="PRINTABLE_STRING" id="-1646738943%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-p-r-i-n-t-a-b-l-e_-s-t-r-i-n-g.html"><span>PRINTABLE_</span><wbr><span>STRING</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1646738943%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-p-r-i-n-t-a-b-l-e_-s-t-r-i-n-g.html">PRINTABLE_STRING</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1367594739%2FProperties%2F1980981104" anchor-label="PRIVATE" id="-1367594739%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-p-r-i-v-a-t-e.html"><span><span>PRIVATE</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1367594739%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-p-r-i-v-a-t-e.html">PRIVATE</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="810125164%2FProperties%2F1980981104" anchor-label="REAL" id="810125164%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-r-e-a-l.html"><span><span>REAL</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="810125164%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-r-e-a-l.html">REAL</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-742812557%2FProperties%2F1980981104" anchor-label="RELATIVE_OID" id="-742812557%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-r-e-l-a-t-i-v-e_-o-i-d.html"><span>RELATIVE_</span><wbr><span>OID</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-742812557%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-r-e-l-a-t-i-v-e_-o-i-d.html">RELATIVE_OID</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="511131922%2FProperties%2F1980981104" anchor-label="RELATIVE_OID_IRI" id="511131922%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-r-e-l-a-t-i-v-e_-o-i-d_-i-r-i.html"><span>RELATIVE_</span><wbr><span>OID_</span><wbr><span>IRI</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="511131922%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-r-e-l-a-t-i-v-e_-o-i-d_-i-r-i.html">RELATIVE_OID_IRI</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-323223511%2FProperties%2F1980981104" anchor-label="SEQUENCE" id="-323223511%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-s-e-q-u-e-n-c-e.html"><span><span>SEQUENCE</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-323223511%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-s-e-q-u-e-n-c-e.html">SEQUENCE</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-176586213%2FProperties%2F1980981104" anchor-label="SEQUENCE_OF" id="-176586213%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-s-e-q-u-e-n-c-e_-o-f.html"><span>SEQUENCE_</span><wbr><span>OF</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-176586213%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-s-e-q-u-e-n-c-e_-o-f.html">SEQUENCE_OF</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2006031218%2FProperties%2F1980981104" anchor-label="SET" id="-2006031218%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-s-e-t.html"><span><span>SET</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2006031218%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-s-e-t.html">SET</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1842706538%2FProperties%2F1980981104" anchor-label="SET_OF" id="-1842706538%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-s-e-t_-o-f.html"><span>SET_</span><wbr><span>OF</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1842706538%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-s-e-t_-o-f.html">SET_OF</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2142271593%2FProperties%2F1980981104" anchor-label="T61_STRING" id="2142271593%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-t61_-s-t-r-i-n-g.html"><span>T61_</span><wbr><span>STRING</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2142271593%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-t61_-s-t-r-i-n-g.html">T61_STRING</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-385289955%2FProperties%2F1980981104" anchor-label="TIME" id="-385289955%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-t-i-m-e.html"><span><span>TIME</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-385289955%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-t-i-m-e.html">TIME</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-340140150%2FProperties%2F1980981104" anchor-label="TIME_OF_DAY" id="-340140150%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-t-i-m-e_-o-f_-d-a-y.html"><span>TIME_</span><wbr><span>OF_</span><wbr><span>DAY</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-340140150%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-t-i-m-e_-o-f_-d-a-y.html">TIME_OF_DAY</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1196110981%2FProperties%2F1980981104" anchor-label="UNIVERSAL" id="1196110981%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-u-n-i-v-e-r-s-a-l.html"><span><span>UNIVERSAL</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1196110981%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-u-n-i-v-e-r-s-a-l.html">UNIVERSAL</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1096910533%2FProperties%2F1980981104" anchor-label="UNIVERSAL_STRING" id="1096910533%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-u-n-i-v-e-r-s-a-l_-s-t-r-i-n-g.html"><span>UNIVERSAL_</span><wbr><span>STRING</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1096910533%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-u-n-i-v-e-r-s-a-l_-s-t-r-i-n-g.html">UNIVERSAL_STRING</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1019733740%2FProperties%2F1980981104" anchor-label="UNRESTRICTED_STRING" id="-1019733740%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-u-n-r-e-s-t-r-i-c-t-e-d_-s-t-r-i-n-g.html"><span>UNRESTRICTED_</span><wbr><span>STRING</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1019733740%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-u-n-r-e-s-t-r-i-c-t-e-d_-s-t-r-i-n-g.html">UNRESTRICTED_STRING</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1173955294%2FProperties%2F1980981104" anchor-label="UTC_TIME" id="-1173955294%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-u-t-c_-t-i-m-e.html"><span>UTC_</span><wbr><span>TIME</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1173955294%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-u-t-c_-t-i-m-e.html">UTC_TIME</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2070379505%2FProperties%2F1980981104" anchor-label="UTF8_STRING" id="2070379505%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-u-t-f8_-s-t-r-i-n-g.html"><span>UTF8_</span><wbr><span>STRING</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2070379505%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-u-t-f8_-s-t-r-i-n-g.html">UTF8_STRING</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2068106412%2FProperties%2F1980981104" anchor-label="VIDEOTEX_STRING" id="2068106412%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-v-i-d-e-o-t-e-x_-s-t-r-i-n-g.html"><span>VIDEOTEX_</span><wbr><span>STRING</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2068106412%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-v-i-d-e-o-t-e-x_-s-t-r-i-n-g.html">VIDEOTEX_STRING</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-672712660%2FProperties%2F1980981104" anchor-label="VISIBLE_STRING" id="-672712660%2FProperties%2F1980981104" data-filterable-set=":indispensable-asn1/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-asn1/commonMain" data-filterable-set=":indispensable-asn1/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-v-i-s-i-b-l-e_-s-t-r-i-n-g.html"><span>VISIBLE_</span><wbr><span>STRING</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-672712660%2FProperties%2F1980981104"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-asn1/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-v-i-s-i-b-l-e_-s-t-r-i-n-g.html">VISIBLE_STRING</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-u-byte/index.html">UByte</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

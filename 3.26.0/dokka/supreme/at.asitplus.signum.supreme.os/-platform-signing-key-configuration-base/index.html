@@ -1,0 +1,310 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>PlatformSigningKeyConfigurationBase</title>
+<link href="../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../styles/style.css" rel="Stylesheet">
+<link href="../../../styles/main.css" rel="Stylesheet">
+<link href="../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../index.html" tabindex="1">
+                    Signum
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">3.26.0
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":supreme/commonMain">common</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":supreme/commonMain" data-filter=":supreme/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Signum
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageids="supreme::at.asitplus.signum.supreme.os/PlatformSigningKeyConfigurationBase///PointingToDeclaration//558018258">
+  <div class="breadcrumbs"><a href="../../index.html">supreme</a><span class="delimiter">/</span><a href="../index.html">at.asitplus.signum.supreme.os</a><span class="delimiter">/</span><span class="current">PlatformSigningKeyConfigurationBase</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span>Platform</span><wbr><span>Signing</span><wbr><span>Key</span><wbr><span>Configuration</span><wbr><span><span>Base</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">class </span><a href="index.html">PlatformSigningKeyConfigurationBase</a><span class="token operator">&lt;</span><a href="index.html">SignerConfigurationT</a><span class="token operator"> : </span><a href="../-platform-signer-configuration-base/index.html">PlatformSignerConfigurationBase</a><span class="token operator">&gt;</span> : <a href="../-signing-provider-signing-key-configuration-base/index.html">SigningProviderSigningKeyConfigurationBase</a><span class="token operator">&lt;</span><a href="index.html">SignerConfigurationT</a><span class="token operator">&gt; </span><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/a-sit-plus/signum/tree/main//supreme/src/commonMain/kotlin/at/asitplus/signum/supreme/os/SigningProvider.kt#L25">source</a>)</span></span></div><h4 class="tableheader">Inheritors</h4><div class="table"><div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="../../../supreme/at.asitplus.signum.supreme.os/-ios-signing-key-configuration/index.html">IosSigningKeyConfiguration</a></div></span></div><div></div></div></div><div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="../../../supreme/at.asitplus.signum.supreme.os/-android-signing-key-configuration/index.html">AndroidSigningKeyConfiguration</a></div></span></div><div></div></div></div><div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="../../../supreme/at.asitplus.signum.supreme.os/-j-k-s-signing-key-configuration/index.html">JKSSigningKeyConfiguration</a></div></span></div><div></div></div></div></div></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="382341982%2FClasslikes%2F558018258" anchor-label="AttestationConfiguration" id="382341982%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-attestation-configuration/index.html"><span>Attestation</span><wbr><span><span>Configuration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="382341982%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">class </span><a href="-attestation-configuration/index.html">AttestationConfiguration</a> : <a href="../../at.asitplus.signum.supreme.dsl/-d-s-l/-data/index.html">DSL.Data</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1765716922%2FClasslikes%2F558018258" anchor-label="ECConfiguration" id="-1765716922%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-e-c-configuration/index.html"><span><span>ECConfiguration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1765716922%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">class </span><a href="-e-c-configuration/index.html">ECConfiguration</a> : <a href="../../at.asitplus.signum.supreme.sign/-signing-key-configuration/-e-c-configuration/index.html">SigningKeyConfiguration.ECConfiguration</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="749060110%2FClasslikes%2F558018258" anchor-label="ECPurposeConfiguration" id="749060110%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-e-c-purpose-configuration/index.html"><span>ECPurpose</span><wbr><span><span>Configuration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="749060110%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">class </span><a href="-e-c-purpose-configuration/index.html">ECPurposeConfiguration</a> : <a href="../../at.asitplus.signum.supreme.dsl/-d-s-l/-data/index.html">DSL.Data</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="840515937%2FClasslikes%2F558018258" anchor-label="ProtectionConfiguration" id="840515937%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-protection-configuration/index.html"><span>Protection</span><wbr><span><span>Configuration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="840515937%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">class </span><a href="-protection-configuration/index.html">ProtectionConfiguration</a> : <a href="../../at.asitplus.signum.supreme.dsl/-d-s-l/-data/index.html">DSL.Data</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1893961488%2FClasslikes%2F558018258" anchor-label="ProtectionFactorConfiguration" id="1893961488%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-protection-factor-configuration/index.html"><span>Protection</span><wbr><span>Factor</span><wbr><span><span>Configuration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1893961488%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">class </span><a href="-protection-factor-configuration/index.html">ProtectionFactorConfiguration</a> : <a href="../../at.asitplus.signum.supreme.dsl/-d-s-l/-data/index.html">DSL.Data</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-524690994%2FClasslikes%2F558018258" anchor-label="RSAConfiguration" id="-524690994%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-r-s-a-configuration/index.html"><span><span>RSAConfiguration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-524690994%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">class </span><a href="-r-s-a-configuration/index.html">RSAConfiguration</a> : <a href="../../at.asitplus.signum.supreme.sign/-signing-key-configuration/-r-s-a-configuration/index.html">SigningKeyConfiguration.RSAConfiguration</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1896114566%2FClasslikes%2F558018258" anchor-label="RSAPurposeConfiguration" id="1896114566%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-r-s-a-purpose-configuration/index.html"><span>RSAPurpose</span><wbr><span><span>Configuration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1896114566%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">class </span><a href="-r-s-a-purpose-configuration/index.html">RSAPurposeConfiguration</a> : <a href="../../at.asitplus.signum.supreme.dsl/-d-s-l/-data/index.html">DSL.Data</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1817647623%2FClasslikes%2F558018258" anchor-label="SecureHardwareConfiguration" id="1817647623%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-secure-hardware-configuration/index.html"><span>Secure</span><wbr><span>Hardware</span><wbr><span><span>Configuration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1817647623%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">class </span><a href="-secure-hardware-configuration/index.html">SecureHardwareConfiguration</a> : <a href="../../at.asitplus.signum.supreme.dsl/-d-s-l/-data/index.html">DSL.Data</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="-906305775%2FProperties%2F558018258" anchor-label="ec" id="-906305775%2FProperties%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="ec.html"><span><span>ec</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-906305775%2FProperties%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">val </span><a href="ec.html">ec</a><span class="token operator">: </span><a href="../../at.asitplus.signum.supreme.dsl/-d-s-l/-generalized/option/index.html">DSL.Generalized.option</a><span class="token operator">&lt;</span><a href="-e-c-configuration/index.html">PlatformSigningKeyConfigurationBase.ECConfiguration</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Generates an elliptic-curve key.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-10535033%2FProperties%2F558018258" anchor-label="hardware" id="-10535033%2FProperties%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="hardware.html"><span><span>hardware</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-10535033%2FProperties%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">val </span><a href="hardware.html">hardware</a><span class="token operator">: </span><a href="../../at.asitplus.signum.supreme.dsl/-d-s-l/-invokable/index.html">DSL.Invokable</a><span class="token operator">&lt;</span><a href="-secure-hardware-configuration/index.html">PlatformSigningKeyConfigurationBase.SecureHardwareConfiguration</a><span class="token operator">?</span><span class="token punctuation">, </span><a href="-secure-hardware-configuration/index.html">PlatformSigningKeyConfigurationBase.SecureHardwareConfiguration</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Require that this key is stored in some kind of hardware-backed storage, such as Android Keymaster or Apple Secure Enclave.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2128429685%2FProperties%2F558018258" anchor-label="rsa" id="-2128429685%2FProperties%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="rsa.html"><span><span>rsa</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2128429685%2FProperties%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">val </span><a href="rsa.html">rsa</a><span class="token operator">: </span><a href="../../at.asitplus.signum.supreme.dsl/-d-s-l/-generalized/option/index.html">DSL.Generalized.option</a><span class="token operator">&lt;</span><a href="-r-s-a-configuration/index.html">PlatformSigningKeyConfigurationBase.RSAConfiguration</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Generates an RSA key.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-297115116%2FProperties%2F558018258" anchor-label="signer" id="-297115116%2FProperties%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-signing-provider-signing-key-configuration-base/signer.html"><span><span>signer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-297115116%2FProperties%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">val </span><a href="../-signing-provider-signing-key-configuration-base/signer.html">signer</a><span class="token operator">: </span><a href="../../at.asitplus.signum.supreme.dsl/-d-s-l/-integrated/index.html">DSL.Integrated</a><span class="token operator">&lt;</span><a href="index.html">SignerConfigurationT</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Configure the signer that will be returned from <a href="../-signing-provider-i/create-signing-key.html">createSigningKey</a></p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

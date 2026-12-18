@@ -1,0 +1,52 @@
+$dokka.format:html-v1
+$dokka.linkExtension:html
+$dokka.location:at.asitplus.signum.supreme.sign/EphemeralSigner.EC///PointingToDeclaration/supreme/at.asitplus.signum.supreme.sign/[jvm]-ephemeral-signer/-e-c/index.html
+$dokka.location:at.asitplus.signum.supreme.sign/EphemeralSigner.EC/exportPrivateKey/#/PointingToDeclaration/supreme/at.asitplus.signum.supreme.sign/[jvm]-ephemeral-signer/-e-c/export-private-key.html
+$dokka.location:at.asitplus.signum.supreme.sign/EphemeralSigner.EC/keyAgreement/#at.asitplus.signum.indispensable.KeyAgreementPublicValue.ECDH/PointingToDeclaration/supreme/at.asitplus.signum.supreme.sign/[jvm]-ephemeral-signer/-e-c/key-agreement.html
+$dokka.location:at.asitplus.signum.supreme.sign/EphemeralSigner.EC/publicKey/#/PointingToDeclaration/supreme/at.asitplus.signum.supreme.sign/[jvm]-ephemeral-signer/-e-c/public-key.html
+$dokka.location:at.asitplus.signum.supreme.sign/EphemeralSigner.EC/signatureAlgorithm/#/PointingToDeclaration/supreme/at.asitplus.signum.supreme.sign/[jvm]-ephemeral-signer/-e-c/signature-algorithm.html
+$dokka.location:at.asitplus.signum.supreme.sign/EphemeralSigner.RSA///PointingToDeclaration/supreme/at.asitplus.signum.supreme.sign/[jvm]-ephemeral-signer/-r-s-a/index.html
+$dokka.location:at.asitplus.signum.supreme.sign/EphemeralSigner.RSA/exportPrivateKey/#/PointingToDeclaration/supreme/at.asitplus.signum.supreme.sign/[jvm]-ephemeral-signer/-r-s-a/export-private-key.html
+$dokka.location:at.asitplus.signum.supreme.sign/EphemeralSigner.RSA/publicKey/#/PointingToDeclaration/supreme/at.asitplus.signum.supreme.sign/[jvm]-ephemeral-signer/-r-s-a/public-key.html
+$dokka.location:at.asitplus.signum.supreme.sign/EphemeralSigner.RSA/signatureAlgorithm/#/PointingToDeclaration/supreme/at.asitplus.signum.supreme.sign/[jvm]-ephemeral-signer/-r-s-a/signature-algorithm.html
+$dokka.location:at.asitplus.signum.supreme.sign/EphemeralSigner///PointingToDeclaration/supreme/at.asitplus.signum.supreme.sign/[jvm]-ephemeral-signer/index.html
+$dokka.location:at.asitplus.signum.supreme.sign/EphemeralSigner/mayRequireUserUnlock/#/PointingToDeclaration/supreme/at.asitplus.signum.supreme.sign/[jvm]-ephemeral-signer/may-require-user-unlock.html
+$dokka.location:at.asitplus.signum.supreme.sign/EphemeralSigner/sign/#at.asitplus.signum.supreme.sign.SignatureInput/PointingToDeclaration/supreme/at.asitplus.signum.supreme.sign/[jvm]-ephemeral-signer/sign.html
+$dokka.location:at.asitplus.signum.supreme.sign/PlatformVerifierConfiguration/provider/#/PointingToDeclaration/supreme/at.asitplus.signum.supreme.sign/-platform-verifier-configuration/[jvm]provider.html
+module:indispensable
+at.asitplus.signum
+at.asitplus.signum.ecmath
+at.asitplus.signum.indispensable
+at.asitplus.signum.indispensable.asn1
+at.asitplus.signum.indispensable.asymmetric
+at.asitplus.signum.indispensable.io
+at.asitplus.signum.indispensable.kdf
+at.asitplus.signum.indispensable.misc
+at.asitplus.signum.indispensable.pki
+at.asitplus.signum.indispensable.symmetric
+module:indispensable-asn1
+at.asitplus.signum
+at.asitplus.signum.indispensable.asn1
+at.asitplus.signum.indispensable.asn1.encoding
+module:indispensable-cosef
+at.asitplus.signum.indispensable.cosef
+at.asitplus.signum.indispensable.cosef.io
+module:indispensable-josef
+at.asitplus.signum.indispensable.josef
+at.asitplus.signum.indispensable.josef.io
+module:indispensable-oids
+at.asitplus.signum.indispensable.asn1
+module:supreme
+at.asitplus.signum.ecmath
+at.asitplus.signum.supreme
+at.asitplus.signum.supreme.agree
+at.asitplus.signum.supreme.asymmetric
+at.asitplus.signum.supreme.dsl
+at.asitplus.signum.supreme.hash
+at.asitplus.signum.supreme.hazmat
+at.asitplus.signum.supreme.kdf
+at.asitplus.signum.supreme.mac
+at.asitplus.signum.supreme.os
+at.asitplus.signum.supreme.sign
+at.asitplus.signum.supreme.symmetric
+at.asitplus.signum.supreme.symmetric.discouraged
