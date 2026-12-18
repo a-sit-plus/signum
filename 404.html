@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Page not found - Signum</title>
+  <link rel="icon" href="/signum/latest/assets/schloss.svg">
+  <style>
+@font-face { font-family: 'Play'; src: url('/signum/legacy-assets/Play-Regular-latin.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Play'; src: url('/signum/legacy-assets/Play-Bold-latin.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+:root {
+  --teal: #005b79; --teal-light: #0a86ab; --cyan: #54c9e3; --bg: #0c1217; --surface: #141c23; --line: #1f2a33;
+  --text: #eef3f7; --muted: #8c9aa6; --radius: .45rem;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--text); }
+body {
+  margin: 0; font: 16px/1.6 "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+  display: flex; justify-content: center; padding: 3rem 1rem 4rem;
+}
+main { width: 100%; max-width: 44rem; }
+a { color: var(--cyan); }
+a:hover { color: var(--text); }
+code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .9em; background: var(--surface); padding: .1em .3em; border-radius: .25rem; }
+.logo { display: block; margin-bottom: 2.5rem; }
+.logo img { width: min(22rem, 70%); height: auto; }
+.kicker { font-family: "Play", sans-serif; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-size: .8rem; margin: 0 0 .4rem; }
+h1 { font-family: "Play", sans-serif; font-weight: 700; font-size: 2rem; line-height: 1.2; margin: 0 0 1.2rem; }
+h2 { font-family: "Play", sans-serif; font-size: 1.15rem; margin: 0 0 .5rem; }
+.lead { font-size: 1.15rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: 2rem 0; }
+.btn {
+  display: inline-block; padding: .6rem 1.1rem; border-radius: var(--radius); border: 1px solid var(--teal-light);
+  color: var(--text); text-decoration: none; font-family: "Play", sans-serif;
+}
+.btn:hover { border-color: var(--cyan); color: var(--text); }
+.btn.primary { background: var(--teal); border-color: var(--teal); }
+.btn.primary:hover { background: var(--teal-light); }
+.archive { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.2rem; color: var(--muted); }
+.archive p { margin: 0; }
+.archive a { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <a class="logo" href="/signum/"><img src="/signum/legacy-assets/signum-4.png" alt="Signum 4"></a>
+  <div id="content">
+  <p class="kicker">Signum's documentation is now versioned</p>
+  <h1>There is no page at this address</h1>
+  <p class="lead">Since Signum 4, every release keeps its own copy of the documentation, so some older links no longer
+    lead to a page. Start from the <a href="/signum/latest/">current documentation</a>, or browse the archived
+    <a href="/signum/3.26.0/">Signum 3.26.0 documentation</a>.</p>
+  <div class="actions">
+    <a class="btn primary" href="/signum/latest/announcement/">Signum 4 release announcement</a>
+    <a class="btn" href="/signum/latest/migration/">Migration guide</a>
+  </div>
+  </div>
+<script>
+(async () => {
+  const { base, archive } = {"base": "/signum/", "archive": "3.26.0"};
+  const path = location.pathname.startsWith(base) ? location.pathname.slice(base.length) : location.pathname.replace(/^\//, "");
+  const first = path.split("/")[0];
+  const content = document.getElementById("content");
+  const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const exists = async url => {
+    try { return (await fetch(url, { method: "HEAD", cache: "no-store" })).ok; } catch (e) { return false; }
+  };
+  const actions = `<div class="actions">
+    <a class="btn primary" href="/signum/latest/announcement/">Signum 4 release announcement</a>
+    <a class="btn" href="/signum/latest/migration/">Migration guide</a>
+  </div>`;
+  const archived = (url, what) => `<aside class="archive"><h2>Still on Signum 3.x?</h2><p>${what} archived, unchanged,
+    at <a href="${url}">${esc(url.slice(base.length))}</a>. All fixes, security fixes included, go into Signum 4
+    only, so plan your upgrade.</p></aside>`;
+
+  let versions = [];
+  try {
+    versions = (await (await fetch(base + "versions.json", { cache: "no-store" })).json())
+      .flatMap(v => [v.version, ...v.aliases]);
+  } catch (e) { /* keep the static content */ }
+
+  if (versions.includes(first)) {
+    // A page that does not exist in one of the published versions
+    const rest = path.slice(first.length + 1);
+    const docs = first === "latest" ? "the current documentation" : `the Signum ${esc(first)} documentation`;
+    const elsewhere = first === "latest" ? "" : `, or from the <a href="${base}latest/">current documentation</a>`;
+    content.innerHTML = `<p class="kicker">Page not found</p>
+      <h1>There is no page at this address</h1>
+      <p class="lead">There is no <code>${esc(rest)}</code> in ${docs}. Start from
+      <a href="${base + first}/">its overview</a>${elsewhere}.</p>
+      ${actions}`;
+    return;
+  }
+
+  if (first === "dokka") {
+    // The API docs of Signum 3.x
+    const old = base + archive + "/" + path + location.hash;
+    content.innerHTML = `<p class="kicker">Signum's documentation is now versioned</p>
+      <h1>The API documentation has moved</h1>
+      <p class="lead">This address used to hold the Signum 3.x API documentation. Signum 4 has since been released,
+      and Signum 3.x no longer receives updates.</p>
+      <p>Signum 4 renamed and moved many types, so a class you knew may live in another package or module now. The
+      migration guide maps old names to new ones.</p>
+      ${actions.replace("</div>", `<a class="btn" href="${base}latest/dokka/">Latest API docs</a></div>`)}
+      ${archived(old, "This page of the API documentation is")}`;
+    return;
+  }
+
+  const target = path + location.search + location.hash;
+  if (path && await exists(base + "latest/" + path)) {
+    // A version-less link to a page of the current documentation, such as /signum/migration/
+    location.replace(base + "latest/" + target);
+    return;
+  }
+  if (path && await exists(base + archive + "/" + path)) {
+    // Any other page of the Signum 3.x site
+    content.innerHTML = `<p class="kicker">Signum's documentation is now versioned</p>
+      <h1>This page has moved</h1>
+      <p class="lead">This address used to hold Signum 3.x documentation. Signum 4 has since been released, and
+      Signum 3.x no longer receives updates.</p>
+      ${actions}
+      ${archived(base + archive + "/" + target, "The page is")}`;
+  }
+})();
+</script>
+</main>
+</body>
+</html>
