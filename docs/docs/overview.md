@@ -65,7 +65,7 @@ modules you need, and you are good to go.
 
 ## Core Concepts
 
-The ideas from the top of this page in a little more detail, each with a pointer to where it is covered in full.
+This section offers a more comprehensive overview of the ideas sketched out so far, each with a pointer to where it is covered in full.
 
 ### Semantic Classes and Representations
 
@@ -75,7 +75,7 @@ further representations plug in without touching the semantic classes.
 
 Values decoded by _Indispensable_ and _Indispensable PKIX_ remember the representation they came from and re-encode to
 exactly the same bytes. That matters whenever bytes are signed: a certificate that re-encodes even slightly differently
-no longer matches its signature. _Indispensable Josef_ and _Indispensable Cosef_ keep received bytes in their own wire
+no longer matches its signature. _Indispensable Josef_ and _Indispensable Cosef_ keep their own wire
 models for the same reason. [Semantic Data Classes vs. Representations](indispensable.md#semantic-data-classes-vs-representations)
 and [Representations and Encoding](extensibility.md#representations-and-encoding) go into the details.
 
@@ -113,7 +113,9 @@ target. It grew so capable that it outgrew _Signum_ and became a project of its 
 
 ## Demo Reel
 
-A quick tour of what _Signum_ looks like in code. Each stop links to the page that covers it in depth.
+Below you'll find a _quick_ tour of what _Signum_ looks like in code. But it really is just that. In-depth information is available
+in the corresponding modules' pages, and the [examples page](examples.md) contains more comprehensive end-to-end workflows, while
+[the page on extensibility](extensibility.md) explains writing your own providers.
 
 ### Signature Creation and Verification (Supreme)
 

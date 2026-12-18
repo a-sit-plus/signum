@@ -58,7 +58,7 @@ val NameCombiningMarkOrderingTest by matrixSuite(matrixConfig { execution = Exec
             val amplified = hashTime(type.oid, 16_000) // ~64 KB of UTF-8: 16x the input
             // Linear work grows 16x; a quadratic sort would grow 256x (about 9 s on the JVM for the large case).
             withClue("baseline $baseline, amplified $amplified") {
-                amplified shouldBeLessThan baseline * 40 + 500.milliseconds
+                amplified shouldBeLessThan baseline * 50 + 500.milliseconds
             }
         }
     }

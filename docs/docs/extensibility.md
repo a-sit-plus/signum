@@ -64,8 +64,8 @@ custom provider can extend, what it cannot, and which interfaces to implement.
 | Signature algorithms and formats              | **Yes**                                                                                                                                                                                                                                                                                                                                                    | `Asn1SignatureAlgorithmProvider`, `SignatureFormatProvider`, `SignatureVerifierProvider`                                                                                                                              |
 | Keys (formats, derivation, in-memory signers) | **Yes**                                                                                                                                                                                                                                                                                                                                                    | `Asn1PublicKeyFormatProvider`, `Asn1PrivateKeyFormatProvider`, `EcdsaPublicKeyDerivationProvider`, `InMemoryKeysProvider`, `MlDsaPublicKeyDerivationProvider` (_Indispensable ML-DSA_)                                |
 | Elliptic curves                               | **Yes**: a curve is a type of your own                                                                                                                                                                                                                                                                                                                     | None: key representation providers carry keys on your curve                                                                                                                                                           |
-| Platform key stores                           | **Yes**                                                                                                                                                                                                                                                                                                                                                    | `AndroidKeyStoreOperationsProvider`, `IosKeychainOperationsProvider`, `JavaKeyStoreOperationsProvider`                                                                                                                |
-| A `SigningProvider` of your own               | **No**: its configuration types cannot be defined outside _Supreme_ yet. A remote HSM works through operation providers (see [Key Stores](#key-stores))                                                                                                                                                                                                    | n/a                                                                                                                                                                                                                   |
+| _Supreme_'s signing providers                 | **Yes**                                                                                                                                                                                                                                                                                                                                                    | `AndroidKeyStoreOperationsProvider`, `IosKeychainOperationsProvider`, `JavaKeyStoreOperationsProvider`                                                                                                                |
+| A `SigningProvider` of your own               | **Partly**: you can implement `SigningProviderI`, but not with configuration types of your own yet (see [Current Limitations](#current-limitations)). A key on a remote HSM needs no signing provider at all (see [Signing on a Remote HSM](#signing-on-a-remote-hsm))                                                                                     | `SigningProviderI`                                                                                                                                                                                                    |
 | Platform mappings                             | **Yes**                                                                                                                                                                                                                                                                                                                                                    | `JcaMappingProvider` (JVM and Android), `IosMappingProvider` (iOS)                                                                                                                                                    |
 | PKIX types                                    | **Yes**                                                                                                                                                                                                                                                                                                                                                    | `CertificateExtensionProvider`, `AttributeTypeAndValueProvider`, `AttributeTypeAndValueAsn1Provider`, `GeneralNameFormatProvider`, `OtherNameAsn1Provider`, `PolicyQualifierAsn1Provider`, `CsrAttributeAsn1Provider` |
 | Certificate validation                        | **Interfaces only**: you implement them yourself, there is no built-in implementation in this release                                                                                                                                                                                                                                                      | `CertificateValidator`, `CertificateChainValidator`, `ChainConstructor`, `TrustStore`                                                                                                                                 |
@@ -90,7 +90,7 @@ custom provider can extend, what it cannot, and which interfaces to implement.
 - **Key agreement** is extensible for ECDH only. Any other `KeyAgreementPrivateValue` makes `keyAgreement` throw `UnsupportedCryptoException`.
 - **Key encapsulation** has no API of its own. A KEM of yours, ML-KEM for example, plugs into `HPKE` as an `HPKE.KEM`, and nowhere else. _Signum_ does not ship ML-KEM.
 - **HPKE** asks no providers. A KEM, KDF or AEAD of your own is an object that you pass to `HPKE`. The built-in X25519 and X448 KEMs throw `UnsupportedCryptoException`.
-- **A `SigningProvider` of your own**, next to `JKSProvider`, `AndroidKeyStoreProvider` and `IosKeychainProvider`, is not possible yet: it needs configuration types for its keys and signers, and their base classes have internal constructors. What you can do is take part in the existing ones, and run operations elsewhere. See [Key Stores](#key-stores). A later release will open this up.
+- **A `SigningProvider` with configuration types of its own**, next to `JKSProvider`, `AndroidKeyStoreProvider` and `IosKeychainProvider`, is not possible yet: the base classes of the key and signer configurations have internal constructors. You can implement `SigningProviderI` all the same. On the JVM and Android, it can evaluate a caller's `configure` block with JKS's configuration classes, which are public. On iOS, it cannot evaluate one at all. A later release will open this up. A key on a remote HSM needs no signing provider; see [Signing on a Remote HSM](#signing-on-a-remote-hsm).
 - **Attestation** knows the formats of Android, iOS and the JVM only, and `Attestation` is sealed on purpose: you cannot add a format. We are surveying industry standards and best practices, to adopt and adapt them for _Signum_. When we add a format, an exhaustive `when` over an `Attestation` stops compiling, and it should: you have to decide what a new kind of evidence is worth to you.
 - **did:key** has no representation provider of its own. `Asn1PublicKeyFormatProvider` decodes it, because some key types, RSA among them, carry ASN.1 inside a did:key. It should be a representation in its own right, and we still have to sort out what that looks like.
 - **Custom digests** work in ECDSA signatures with in-memory keys and Java key stores. A Java key store keeps a self-signed certificate with every key, so it also needs the ASN.1 providers of your digest and of its signature algorithm. RSA is different: its padding depends on the digest, and the platform does the padding. With in-memory RSA keys, the JVM and Android support any digest for which your `JcaMappingProvider` returns a JCA signature, and iOS supports any digest for which your `IosMappingProvider` returns a `SecKeyAlgorithm`. The Android Keystore and the iOS Keychain know the built-in digests only, for EC keys, too.
@@ -98,7 +98,14 @@ custom provider can extend, what it cannot, and which interfaces to implement.
 - **KDFs** have an operation provider only. They have no ASN.1 representation, the built-in ones included, so nothing looks up a KDF by its OID.
 - **Platform mappings** cover keys, signature algorithms and signatures, and on the JVM and Android also digests and curve names. The mappings of MAC and encryption algorithms are fixed.
 - **Random numbers** do not come from providers. The symmetric keys and nonces _Signum_ generates draw on the platform's secure random number generator, unless you pass a `CryptoRand` of your own, which needs an opt-in to `@HazardousMaterials`.
-- **JOSE and COSE** take part in provider-based extension for signature algorithms and public keys. A custom signature scheme works in a JWS or a COSE structure once it brings a `JwsSignatureAlgorithmProvider` or a `CoseSignatureAlgorithmProvider`, and its public keys become JWKs and COSE_Keys once it brings a `JwkPublicKeyFormatProvider` or a `CosePublicKeyFormatProvider`; see [JOSE and COSE](#jose-and-cose). MAC, JWE, content encryption, hash and HPKE algorithms, JWE encryption identifiers and the JWK and COSE_Key types (`JwkType`, `CoseKeyType`, `CoseKeyParams`) are fixed sets, so keys of new schemes use the generic AKP key type of RFC 9964. The built-in providers convert EC keys on P-256, P-384 and P-521 only; keys on your own curves need a provider of yours. Private keys have no JWK or COSE_Key representation at all. The message types are fixed as well: compact, flattened and general JWS, compact JWE without encryption or decryption, and `COSE_Sign1`, `COSE_Sign` and `COSE_Mac0`. There is no `COSE_Encrypt`, `COSE_Encrypt0` or `COSE_Mac`.
+- **JOSE and COSE** take part in provider-based extension for signature algorithms and public keys only. See [JOSE and COSE](#jose-and-cose).
+    - **Signature schemes:** a custom scheme works in a JWS or a COSE structure once it brings a `JwsSignatureAlgorithmProvider` or a `CoseSignatureAlgorithmProvider`.
+    - **Public keys** become JWKs and COSE_Keys once their scheme brings a `JwkPublicKeyFormatProvider` or a `CosePublicKeyFormatProvider`.
+    - **Key types** are a fixed set (`JwkType`, `CoseKeyType`, `CoseKeyParams`), so keys of new schemes use the generic AKP key type of RFC 9964.
+    - **Curves:** the built-in providers convert EC keys on P-256, P-384 and P-521 only. Keys on your own curves need a provider of yours.
+    - **Private keys** have no JWK or COSE_Key representation at all.
+    - **Other algorithms** are fixed sets: MAC, JWE, content encryption, hash and HPKE algorithms, and JWE encryption identifiers.
+    - **Message types** are fixed: compact, flattened and general JWS, compact JWE without encryption or decryption, and `COSE_Sign1`, `COSE_Sign` and `COSE_Mac0`. There is no `COSE_Encrypt`, `COSE_Encrypt0` or `COSE_Mac`.
 - **Custom curves** are types of your own: there is no curve registry and no lookup by OID or name. Your own verifier and key representation providers can use them. _Signum_'s built-in EC arithmetic and _Supreme_'s built-in operations support P-256, P-384 and P-521 only, so _Supreme_ cannot generate a key on a custom curve. An `InMemoryKeysProvider` or `JavaKeyStoreOperationsProvider` of yours can. A custom curve has no default digest, so callers have to name one.
 - **Unknown key types and parameters** are partly lost on decoding. A JWK or COSE_Key with an unknown `kty` or `crv` keeps it as an `UNKNOWN` value, but the parameters of an unknown key type are dropped, and so are members or labels nobody models, so a key you decode and encode again is not the key you received. See [JOSE](indispensable-josef.md#unknown-members) and [COSE](indispensable-cosef.md#unknown-members).
 - **Certificate validation** has interfaces only. `CertificateValidator`, `CertificateChainValidator`, `ChainConstructor` and `TrustStore` are there for you to implement, and there is no built-in validator or chain constructor in this release. `TrustStore(anchors)` wraps a fixed set of anchors. They are marked `@ExperimentalPkiApi`, so they may change in any release. `TrustAnchor` is sealed: an anchor is a certificate, or a public key with a name.
@@ -426,10 +433,10 @@ For the operations, implement:
 - `SignatureVerifierProvider`, which hands out verifiers for your algorithm.
     - If you depend on _Supreme_, its platform verifiers make good templates: adapt `SupremeJVMVerifierProvider` and
       `SupremeCCVerifierProvider`. These templates need the [platform mapping providers](#platform-mappings), too.
-- `InMemoryKeysProvider`, which performs in-memory signing:
+- `InMemoryKeysProvider`, which creates signers:
     - `makeEphemeralSigner` creates ephemeral keys (for `Signer.Ephemeral`).
         - It needs a DSL extension property for an `EphemeralSignerConfiguration._algSpecific` option; see [DSL Extensibility](#dsl-extensibility).
-    - `createSignerForKey` creates in-memory signers for existing keys.
+    - `createSignerForKey` creates signers for existing keys, in memory or [elsewhere](#signing-on-a-remote-hsm).
         - With _Supreme_, you can once again reuse its platform classes as templates: `SupremeJVMInMemoryKeysProvider`
           and `SupremeIosInMemoryKeysProvider`. These, too, need the platform mapping providers.
 
@@ -524,9 +531,9 @@ Registration is a plain extension function on `Signum`, called once at startup:
 --8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-register"
 ```
 
-1. An extension function on `Signum`, named `installXxx`: the pattern to follow for any extension library, just like `Signum.installSupreme()`.
-2. Every provider interface is registered separately, even though one object implements the four representation providers.
-3. Providers registered later are tried first.
+1. Every provider interface is registered separately, even though one object implements the four representation providers.
+2. Providers registered later are tried first.
+3. An extension function on `Signum`, named `installXxx`: the pattern to follow for any extension library, just like `Signum.installSupreme()`. The `lazy` above registers the providers on the first call only, so further calls do nothing.
 
 ```kotlin
 --8<-- "at/asitplus/signum/examples/ext/CursorySignatureExample.kt:ext-cursory-register-call"
@@ -591,19 +598,48 @@ Three details are worth knowing, because they apply to any provider that wraps a
   Two providers that each define an `ec` block do not share configuration vocabulary.
 - WebCrypto cannot sign pre-hashed input, so the signer rejects it. The typed `EcdsaAlgorithm.signerFor` casts to `ECDSASigner`, which that signer is not, so the example uses `SignatureAlgorithm.signerFor`.
 
+### Signing on a Remote HSM
+
+A key on a remote HSM or in a cloud KMS needs no new semantic types. The algorithm, the public key and the signature
+are the built-in ones; only the private key is out of reach. What changes is where the signing happens, and that is the
+job of an operation provider.
+
+The signer hashes locally and sends the HSM only the digest. Its `sign` computes the digest with
+`SignatureInput.convertTo(digest)`, makes the network call and turns the reply into a `Signature`. `sign` suspends,
+so it can wait for the reply. For schemes that hash as part of signing, such as EdDSA and ML-DSA, the HSM usually
+needs the message itself. Verification needs nothing but the public key, so it stays local.
+
+Such a `Signer`, handed out by a function of yours, already works with everything that takes a `Signer`, JWS and COSE
+included. For `signerFor` to find it, you need one small type: `createSignerForKey` claims private keys, so the HSM key
+gets a `PrivateKey.WithPublicKey` of its own that holds a handle instead of key material. An `InMemoryKeysProvider`
+then claims that type and declines everything else. Its signers are `Signer.WithExportableKey`, and exporting returns
+the handle, which reveals nothing. Despite the provider's name, nothing requires the key to be in memory. Call
+`SignatureAlgorithm.signerFor`, because the typed `EcdsaAlgorithm.signerFor` only takes an `EcdsaPrivateKey`.
+
+Network failures are ordinary provider failures: [Cancellation](#cancellation) and [Outages](#outages) say how to
+report them.
+
+MAC keys are the exception. A `MessageAuthenticationCodeOperationProvider` receives the key as bytes, so a MAC key that
+never leaves the HSM does not fit.
+
 ### App Attest Client Data
 
 `IosHomebrewAttestation.ClientData` encodes RSA keys and EC keys on the built-in curves in the original JSON form.
 For any other key, it emits an integer `version` of `2` and encodes and decodes the key as a base64url DER
 SubjectPublicKeyInfo through the registered public-key representation provider, so install that provider before preparing or
 parsing client data. App Attest binds the exact `clientDataJSON` bytes to the App Attest key. That proves nothing
-about possession of the public key inside them, so use a separate proof of possession for it.
+about possession of the key inside them, so use a separate proof of possession for it, like signing an `IosHomebrewAttestation`
+with the key it is supposed to attest.
 
 ## JOSE and COSE
 
-_Indispensable Josef_ and _Indispensable Cosef_ ask providers three things about signature algorithms: which identifiers
-exist, which identifier the signers of an algorithm emit, and how signature values are parsed and encoded. Implement
-`JwsSignatureAlgorithmProvider` for JWS and `CoseSignatureAlgorithmProvider` for COSE. Everything else about your
+_Indispensable Josef_ and _Indispensable Cosef_ ask providers three things about signature algorithms:
+
+1. Which identifiers exist
+2. Which identifier the signers of an algorithm emit
+3. Wow signature values are parsed and encoded
+
+Implement `JwsSignatureAlgorithmProvider` for JWS and `CoseSignatureAlgorithmProvider` for COSE. Everything else about your
 scheme (signers, verifiers, ASN.1 formats) stays with the core providers from [Signatures](#signatures), except its
 public keys as JWKs and COSE_Keys, which have providers of their own
 ([Keys as JWK and COSE_Key](#keys-as-jwk-and-cose_key)).
@@ -828,20 +864,14 @@ ECDH is the exception. _Signum_ selects an `InMemoryKeysProvider` whose signer i
 
 So a provider backed by another crypto library can run _Signum_'s ECDH entry points, as long as its signers implement `UsableECDHPrivateValue`. Ephemeral ECDH lives in _Supreme_; without it, only agreement with an `EcdsaPrivateKey` is there.
 
-## Key Stores
+## Extending Supreme's Signing Providers
 
-Calling a concrete store selects that store, also through the common `SigningProvider` interface. Each store owns its
-aliases and enforces the meaning of its DSL, and it can consult its own operation providers under the same selection
-rules. The tabs below show how to take part in the three stores that come with _Supreme_.
+_Supreme_ comes with three signing providers: `JKSProvider` on the JVM and Android, `AndroidKeyStoreProvider` and
+`IosKeychainProvider`. Each keeps its keys under aliases and interprets its own DSL. For key generation and for the
+signers of stored keys, each asks operation providers of its own, newest first. Register one to add a key type that a
+signing provider does not know, or to watch what it does. The tabs below show how.
 
-A remote HSM does not need a store. Run its operations through providers: `InMemoryKeysProvider` for keys and signing,
-`SignatureVerifierProvider`, `DigestOperationProvider` and `MessageAuthenticationCodeOperationProvider`. All of them
-suspend, so they can wait for the network. The signers of an `InMemoryKeysProvider` are `Signer.WithExportableKey`, so if
-the HSM keeps the key, have `exportPrivateKey` throw. For a key that already exists on the HSM, implement `Signer` (or
-`ECDSASigner`) and hand it out from a function of your own.
-
-What you cannot do yet is put such an HSM behind the common `SigningProvider` interface, with aliases and its DSL; see
-[Current Limitations](#current-limitations).
+A key on a remote HSM needs none of this; see [Signing on a Remote HSM](#signing-on-a-remote-hsm).
 
 === "JVM and Android JKS"
 

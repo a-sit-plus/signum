@@ -182,14 +182,16 @@ import at.asitplus.signum.indispensable.Signature as SignumSignature
 // --8<-- [end:ext-cursory-provider]
 
 // --8<-- [start:ext-cursory-register]
-/* (1)! */ fun Signum.installCursory() {
-    /* (2)! */ ServiceLoader.register<Asn1SignatureAlgorithmProvider>(CursoryFormats)
+    private val cursoryScheme by lazy {
+    /* (1)! */ ServiceLoader.register<Asn1SignatureAlgorithmProvider>(CursoryFormats)
         ServiceLoader.register<Asn1PublicKeyFormatProvider>(CursoryFormats)
         ServiceLoader.register<Asn1PrivateKeyFormatProvider>(CursoryFormats)
         ServiceLoader.register<SignatureFormatProvider>(CursoryFormats)
-    /* (3)! */ ServiceLoader.register<InMemoryKeysProvider>(CursoryProvider)
+    /* (2)! */ ServiceLoader.register<InMemoryKeysProvider>(CursoryProvider)
         ServiceLoader.register<SignatureVerifierProvider>(CursoryProvider)
     }
+
+/* (3)! */ fun Signum.installCursory() { cursoryScheme }
 // --8<-- [end:ext-cursory-register]
 
 private suspend fun cursorySigner(keyBit: Boolean) = Signer.Ephemeral { cursory { bit = keyBit } }

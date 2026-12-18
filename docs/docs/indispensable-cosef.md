@@ -315,7 +315,7 @@ An attached empty byte string stays attached, and detached payload bytes for an 
 
 !!! tip "CWT claims, certificate, signature and verification in one example"
     A full example, with CWT claims and a certificate in the protected header, can be found at
-    [COSE_Sign1 as a CWT](examples.md#cose_sign1-as-a-cwt).
+    [COSE_Sign1 with CWT Claims](examples.md#cose_sign1-with-cwt-claims).
 
 A CWT in the sense of [RFC 8392](https://www.rfc-editor.org/rfc/rfc8392.html) carries its claims in the payload. The
 payload has to be the encoded claims map itself, so encode your claims model with `coseCompliantSerializer` and pass the

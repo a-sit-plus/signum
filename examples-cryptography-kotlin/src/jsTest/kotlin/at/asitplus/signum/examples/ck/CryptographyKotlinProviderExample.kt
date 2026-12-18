@@ -153,11 +153,13 @@ import io.kotest.matchers.types.shouldBeInstanceOf
         }
     }
 
-/* (20)! */ fun Signum.installCK() {
-    /* (21)! */ installIndispensable()
-    /* (22)! */ ServiceLoader.register<SignatureVerifierProvider>(CryptographyKotlinProvider)
+    private val cryptographyKotlin by lazy {
+    /* (20)! */ Signum.installIndispensable()
+    /* (21)! */ ServiceLoader.register<SignatureVerifierProvider>(CryptographyKotlinProvider)
         ServiceLoader.register<InMemoryKeysProvider>(CryptographyKotlinProvider)
     }
+
+/* (22)! */ fun Signum.installCK() { cryptographyKotlin }
 // --8<-- [end:ck-provider]
 
 // Self-signed P-384 / ecdsa-with-SHA384 certificate (CN=Signum Docs Example), the fixture of the core examples.

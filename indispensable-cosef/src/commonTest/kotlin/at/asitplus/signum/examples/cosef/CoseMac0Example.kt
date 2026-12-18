@@ -67,9 +67,8 @@ val CoseMac0Example by matrixSuite(matrixConfig { execution = ExecutionMode.Sequ
 
             // --8<-- [start:cose-mac0-verify]
         /* (1)! */ val received = CoseMac0<CwtHeader, SensorReading>(bytes)
-            val receivedAlgorithm = received.header.algorithm
-        /* (2)! */ require(receivedAlgorithm is CoseAlgorithm.MAC) { "Not a COSE MAC algorithm" }
-        /* (3)! */ val expected = receivedAlgorithm.mac(key, received.macInput())
+        /* (2)! */ require(received.header.algorithm == CoseAlgorithm.MAC.HS256) { "Unexpected algorithm" }
+        /* (3)! */ val expected = CoseAlgorithm.MAC.HS256.mac(key, received.macInput())
         /* (4)! */ val authentic = expected.contentEquals(received.tag)
             // --8<-- [end:cose-mac0-verify]
             authentic shouldBe true

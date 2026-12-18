@@ -44,10 +44,9 @@ reads it as a sign that 256-bit elliptic curves, P-256 and Ed25519 among them, a
 than we thought (see [What to Make of the NSA Advisory](https://words.filippo.io/nsa-advisory/)). That is his reading,
 and the advisory itself does not say so outright. However, we would not bet our keys against it.
 
-Chrome does not bet on it either. From 15 March 2027, it will block TLS server certificates that chain to a root in the
-Chrome Root Store through a P-256 CA key
-([Chrome will soon block certificate chains that include P-256 CA keys](https://groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o)).
-**Chrome has told the certification authorities concerned to stop issuing from P-256 CAs now**: a 90-day certificate
+Chrome does not bet on it either. From 15 March 2027, [it will block TLS server certificates that chain to a root in the
+Chrome Root Store through a P-256 CA key](https://groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o).
+Which is why **Chrome has told the certification authorities concerned to stop issuing from P-256 CAs now**: a 90-day certificate
 issued from one on or after 15 December 2026 stops working in Chrome before it expires. These CAs account for about a
 quarter of the unexpired TLS certificates Chrome trusts. P-256 leaf keys are not affected, for now.
 
@@ -151,7 +150,7 @@ Some things did not make the cut for the alpha. We will address them in the comi
 * **The API of the ML-DSA add-on is experimental.** The add-on itself works, in software and in hardware where supported
   (Android with KeyMint 5, iOS 26 and later), and integrators need it _now_. But we reserve the right to change its API,
   which is why it carries a version of its own, 0.1.0. On Android, expect integration hiccups, too: the device landscape
-  is diverse.
+  is diverse and OEMs have a long history of messing up.
 * **Multiplatform certificate validation has interfaces only.** You implement `CertificateValidator` and its siblings
   yourself; there is no built-in implementation yet, but we have one on the back burner.
 * **Hardening is an ongoing effort.** We have run automated analyses of _Signum_ 4's codebase and fixed what we found.

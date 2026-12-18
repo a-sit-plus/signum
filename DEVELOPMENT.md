@@ -27,8 +27,8 @@ Each pull request will result in a single squashed feature commit on `developmen
 | Path | Contents |
 |------|----------|
 | `internals` | Shared internals of all modules (not documented in the manual, no API docs) |
-| `indispensable` | Data types, providers and the provider registry (`Signum`) |
-| `indispensable-pkix` | X.509 certificates, CSRs and PKIX types |
+| `indispensable` | Data types (keys, signatures, X.509 certificates, CSRs and names), providers and the provider registry (`Signum`) |
+| `indispensable-pkix` | Typed PKIX content: X.509 extensions, general names, attribute types, trust anchors and the validation interfaces |
 | `indispensable-mldsa` | Post-quantum signature algorithms, keys and formats on Indispensable targets |
 | `josef-mldsa`, `cosef-mldsa` | ML-DSA for JOSE and COSE: modulator bridges between `indispensable-josef`/`indispensable-cosef` and `indispensable-mldsa` |
 | `indispensable-josef` | JOSE types (JWS, JWE, JWK) |

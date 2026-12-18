@@ -133,7 +133,7 @@ which has the hooks and the details.
 
 ## Built-In Algorithms
 
-Every algorithm _Supreme_ brings, with platform differences in the last column. Your own providers can add more; see
+The table below shows every algorithm _Supreme_ brings, and lists platform-specifics where relevant. Your own providers can add more; see
 [Extensibility](extensibility.md#what-can-be-extended).
 _Supreme_ hands the work to each platform's native crypto, so in the end the platform decides what a given
 configuration can do.
@@ -168,7 +168,8 @@ They come as an add-on with its own modules and version; [ML-DSA](mldsa.md) has 
 
 ## Data Structures and Formats
 
-The data structures each data module brings. The ASN.1 groundwork (integers, times, strings, OIDs, octet and bit
+Signum defines semantic data structures and groups them by modules. This helps keep the core focused to the essentials, while providing well-defined extensions points.
+The ASN.1 groundwork (integers, times, strings, OIDs, octet and bit
 strings, the builder DSL, parsing) comes from awesn1; see [ASN.1 and awesn1](migration.md#asn1-and-awesn1).
 
 | Module                | Data structures and formats                                                                                                                                                                                            |
