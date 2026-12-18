@@ -1,0 +1,450 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>Certificate</title>
+<link href="../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../styles/style.css" rel="Stylesheet">
+<link href="../../../styles/main.css" rel="Stylesheet">
+<link href="../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../index.html" tabindex="1">
+                    Signum
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">4.0.0-alpha
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true" data-filter=":indispensable/androidJvmMain">androidJvm</button>
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":indispensable/commonMain">common</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable/androidJvmMain" data-filter=":indispensable/androidJvmMain">
+                                <span class="checkbox--icon"></span>
+                                androidJvm
+                            </label>
+                        </li>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable/commonMain" data-filter=":indispensable/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Signum
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageids="indispensable::at.asitplus.signum.indispensable.pki/Certificate///PointingToDeclaration//121999446">
+  <div class="breadcrumbs"><a href="../../index.html">indispensable</a><span class="delimiter">/</span><a href="../index.html">at.asitplus.signum.indispensable.pki</a><span class="delimiter">/</span><span class="current">Certificate</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span><span>Certificate</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="index.html">Certificate</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>tbsCertificate<span class="token operator">: </span><a href="../-tbs-certificate/index.html">TbsCertificate</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>signatureValue<span class="token operator">: </span><a href="../../at.asitplus.signum.indispensable/-abstract-signature/index.html">AbstractSignature</a></span></span><span class="token punctuation">)</span> : <a href="../../at.asitplus.signum.indispensable/-with-source-representation/index.html">WithSourceRepresentation</a><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/a-sit-plus/signum/tree/main//indispensable/src/commonMain/kotlin/at/asitplus/signum/indispensable/pki/Certificate.kt#L14">source</a>)</span></span></div><p class="paragraph">Signed certificate contents, with the original decoded source retained separately.</p></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button><button class="section-tab" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION,EXTENSION_PROPERTY,EXTENSION_FUNCTION">Members &amp; Extensions</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="CONSTRUCTOR">
+        <h2 class="tableheader">Constructors</h2>
+        <div class="table"><a data-name="2121763906%2FConstructors%2F121999446" anchor-label="Certificate" id="2121763906%2FConstructors%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="CONSTRUCTOR" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-certificate.html"><span><span>Certificate</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2121763906%2FConstructors%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">tbsCertificate<span class="token operator">: </span><a href="../-tbs-certificate/index.html">TbsCertificate</a><span class="token punctuation">, </span></span><span class="parameter ">signatureValue<span class="token operator">: </span><a href="../../at.asitplus.signum.indispensable/-abstract-signature/index.html">AbstractSignature</a></span></span><span class="token punctuation">)</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="2005481611%2FClasslikes%2F121999446" anchor-label="Companion" id="2005481611%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-companion/index.html"><span><span>Companion</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2005481611%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-companion/index.html">Companion</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="-1153660239%2FProperties%2F121999446" anchor-label="asn1" id="-1153660239%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../../at.asitplus.signum.indispensable/asn1.html"><span><span>asn1</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1153660239%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="index.html">Certificate</a><span class="token punctuation">.</span><a href="../../at.asitplus.signum.indispensable/asn1.html">asn1</a><span class="token operator">: </span><a href="../../at.asitplus.signum.indispensable/-asn1-encoding-helpers/-asn1-encoders/-with-p-e-m/index.html">Asn1EncodingHelpers.Asn1Encoders.WithPEM</a><span class="token operator">&lt;</span><span data-unresolved-link="at.asitplus.awesn1.crypto.pki/X509Certificate///PointingToDeclaration/">X509Certificate</span><span class="token operator">&gt;</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1795003771%2FProperties%2F121999446" anchor-label="criticalExtensionOids" id="1795003771%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="critical-extension-oids.html"><span>critical</span><wbr><span>Extension</span><wbr><span><span>Oids</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1795003771%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="critical-extension-oids.html">criticalExtensionOids</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-set/index.html">Set</a><span class="token operator">&lt;</span><a href="../../../indispensable/at.asitplus.awesn1/-object-identifier/index.html">ObjectIdentifier</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">OIDs of all extensions marked critical.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1877008590%2FProperties%2F121999446" anchor-label="publicKey" id="1877008590%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="public-key.html"><span>public</span><wbr><span><span>Key</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1877008590%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="public-key.html">publicKey</a><span class="token operator">: </span><a href="../../at.asitplus.signum.indispensable/-public-key/index.html">PublicKey</a></div><div class="brief "><p class="paragraph">convenience getter for the contained <a href="../-tbs-certificate/public-key.html">TbsCertificate.publicKey</a></p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="322801036%2FProperties%2F121999446" anchor-label="signature" id="322801036%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="signature.html"><span><span>signature</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="322801036%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="signature.html">signature</a><span class="token operator">: </span><a href="../../at.asitplus.signum.indispensable/-signature/index.html">Signature</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1179736737%2FProperties%2F121999446" anchor-label="signatureAlgorithm" id="-1179736737%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="signature-algorithm.html"><span>signature</span><wbr><span><span>Algorithm</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1179736737%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="signature-algorithm.html">signatureAlgorithm</a><span class="token operator">: </span><a href="../../at.asitplus.signum.indispensable.sign/-signature-algorithm/index.html">SignatureAlgorithm</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="674713373%2FProperties%2F121999446" anchor-label="signatureValue" id="674713373%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="signature-value.html"><span>signature</span><wbr><span><span>Value</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="674713373%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="signature-value.html">signatureValue</a><span class="token operator">: </span><a href="../../at.asitplus.signum.indispensable/-abstract-signature/index.html">AbstractSignature</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="756912013%2FProperties%2F121999446" anchor-label="sourceFormat" id="756912013%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../../at.asitplus.signum.indispensable/source-format.html"><span>source</span><wbr><span><span>Format</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="756912013%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="../../at.asitplus.signum.indispensable/-with-source-representation/index.html">WithSourceRepresentation</a><span class="token punctuation">.</span><a href="../../at.asitplus.signum.indispensable/source-format.html">sourceFormat</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">The source format that this was parsed from, if any, in human-readable form.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1330150130%2FProperties%2F121999446" anchor-label="sourceRepresentation" id="-1330150130%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="source-representation.html"><span>source</span><wbr><span><span>Representation</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1330150130%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">val </span><a href="source-representation.html">sourceRepresentation</a><span class="token operator">: </span><a href="../../at.asitplus.signum.indispensable/-source-representation-storage/index.html">SourceRepresentationStorage</a></div><div class="brief "><p class="paragraph">The cached source representation. No, you aren't allowed to mess with it directly. Can't be <code class="lang-kotlin">internal</code> because interface.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1759238212%2FProperties%2F121999446" anchor-label="tbsCertificate" id="1759238212%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="tbs-certificate.html"><span>tbs</span><wbr><span><span>Certificate</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1759238212%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="tbs-certificate.html">tbsCertificate</a><span class="token operator">: </span><a href="../-tbs-certificate/index.html">TbsCertificate</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="512424171%2FFunctions%2F121999446" anchor-label="equals" id="512424171%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="equals.html"><span><span>equals</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="512424171%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">operator override </span><span class="token keyword">fun </span><a href="equals.html"><span class="token function">equals</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">other<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a><span class="token operator">?</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-251764384%2FFunctions%2F121999446" anchor-label="findExtension" id="-251764384%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../find-extension.html"><span>find</span><wbr><span><span>Extension</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-251764384%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">inline </span><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="../find-extension.html">T</a><span class="token operator"> : </span><a href="../-certificate-extension/index.html">CertificateExtension</a><span class="token operator">&gt; </span><a href="index.html">Certificate</a><span class="token punctuation">.</span><a href="../find-extension.html"><span class="token function">findExtension</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../find-extension.html">T</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Returns the first extension of type <a href="../find-extension.html">T</a> (e.g. a typed <a href="../-certificate-extension/index.html">CertificateExtension</a>), or <code class="lang-kotlin">null</code>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1335858277%2FFunctions%2F121999446" anchor-label="hashCode" id="-1335858277%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="hash-code.html"><span>hash</span><wbr><span><span>Code</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1335858277%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="hash-code.html"><span class="token function">hashCode</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1742207476%2FFunctions%2F121999446" anchor-label="isExpired" id="-1742207476%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="is-expired.html"><span>is</span><wbr><span><span>Expired</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1742207476%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="is-expired.html"><span class="token function">isExpired</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">date<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-instant/index.html">Instant</a><span class="token operator"> = </span>Clock.System.now()</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Whether this certificate is expired at <a href="is-expired.html">date</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1881256370%2FFunctions%2F121999446" anchor-label="isNotYetValid" id="-1881256370%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="is-not-yet-valid.html"><span>is</span><wbr><span>Not</span><wbr><span>Yet</span><wbr><span><span>Valid</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1881256370%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="is-not-yet-valid.html"><span class="token function">isNotYetValid</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">date<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-instant/index.html">Instant</a><span class="token operator"> = </span>Clock.System.now()</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Whether this certificate is not yet valid at <a href="is-not-yet-valid.html">date</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1222566404%2FFunctions%2F-541979184" anchor-label="toJcaCertificate" id="-1222566404%2FFunctions%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../../at.asitplus.signum.indispensable/to-jca-certificate.html"><span>to</span><wbr><span>Jca</span><wbr><span><span>Certificate</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1222566404%2FFunctions%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="index.html">Certificate</a><span class="token punctuation">.</span><a href="../../at.asitplus.signum.indispensable/to-jca-certificate.html"><span class="token function">toJcaCertificate</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/java/security/cert/X509Certificate.html">X509Certificate</a></div><div class="brief "><p class="paragraph">Converts this <a href="index.html">Certificate</a> to a <a href="https://developer.android.com/reference/kotlin/java/security/cert/X509Certificate.html">java.security.cert.X509Certificate</a>. This function is suspending, because it uses a mutex to lock the underlying certificate factory (which is reused for performance reasons</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1176834233%2FFunctions%2F-541979184" anchor-label="toJcaCertificateBlocking" id="-1176834233%2FFunctions%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../../at.asitplus.signum.indispensable/to-jca-certificate-blocking.html"><span>to</span><wbr><span>Jca</span><wbr><span>Certificate</span><wbr><span><span>Blocking</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1176834233%2FFunctions%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="index.html">Certificate</a><span class="token punctuation">.</span><a href="../../at.asitplus.signum.indispensable/to-jca-certificate-blocking.html"><span class="token function">toJcaCertificateBlocking</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/java/security/cert/X509Certificate.html">X509Certificate</a></div><div class="brief "><p class="paragraph">blocking implementation of <a href="../../at.asitplus.signum.indispensable/to-jca-certificate.html">toJcaCertificate</a></p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1514024342%2FFunctions%2F121999446" anchor-label="toString" id="-1514024342%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="to-string.html"><span>to</span><wbr><span><span>String</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1514024342%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="to-string.html"><span class="token function">toString</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1174126389%2FFunctions%2F121999446" anchor-label="verifier" id="1174126389%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../../at.asitplus.signum.indispensable.sign/verifier.html"><span><span>verifier</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1174126389%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="index.html">Certificate</a><span class="token punctuation">.</span><a href="../../at.asitplus.signum.indispensable.sign/verifier.html"><span class="token function">verifier</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">configure<span class="token operator">: </span><a href="../../at.asitplus.signum.dsl/-d-s-l-configure-fn/index.html">DSLConfigureFn</a><span class="token operator">&lt;</span><a href="../../at.asitplus.signum.dsl/-verifier-configuration/index.html">VerifierConfiguration</a><span class="token operator">&gt;</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../../at.asitplus.signum.indispensable.sign/-signature-verifier/index.html">SignatureVerifier</a></div><div class="brief "><p class="paragraph">Creates a verifier for the signature algorithm and public key of this certificate, i.e. for self-signed certificates. <a href="../../at.asitplus.signum.indispensable.sign/verifier.html">configure</a> adjusts the <a href="../../at.asitplus.signum.dsl/-verifier-configuration/index.html">VerifierConfiguration</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

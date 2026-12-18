@@ -1,0 +1,117 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>toString</title>
+<link href="../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../styles/style.css" rel="Stylesheet">
+<link href="../../../styles/main.css" rel="Stylesheet">
+<link href="../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../index.html" tabindex="1">
+                    Signum
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">4.0.0-alpha
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":indispensable/commonMain">common</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable/commonMain" data-filter=":indispensable/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Signum
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="member" id="content" pageids="indispensable::at.asitplus.signum.indispensable.pki/Name/toString/#/PointingToDeclaration//121999446">
+  <div class="breadcrumbs"><a href="../../index.html">indispensable</a><span class="delimiter">/</span><a href="../index.html">at.asitplus.signum.indispensable.pki</a><span class="delimiter">/</span><a href="index.html">Name</a><span class="delimiter">/</span><span class="current">toString</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span>to</span><wbr><span><span>String</span></span></h1>
+  </div>
+  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="to-string.html"><span class="token function">toString</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/a-sit-plus/signum/tree/main//indispensable/src/commonMain/kotlin/at/asitplus/signum/indispensable/pki/Name.kt#L53">source</a>)</span></span></div><p class="paragraph">The string representation of RFC 4514 Section 2, for example <code class="lang-kotlin">CN=Alice,O=Example,C=AT</code>. Exactly:</p><ul><li><p class="paragraph">The RDNs are written in reverse order: the most specific RDN, the last one of the ASN.1 <code class="lang-kotlin">RDNSequence</code>, comes first. They are separated by <code class="lang-kotlin">,</code>, without spaces.</p></li><li><p class="paragraph">Each RDN is written as <a href="../-relative-distinguished-name/to-string.html">RelativeDistinguishedName.toString</a> does: its attributes sorted by OID and joined by <code class="lang-kotlin">+</code>.</p></li><li><p class="paragraph">Each attribute is written as <code class="lang-kotlin">type=value</code>. The type is the upper-case short name a registered <a href="../-attribute-type-and-value-provider/index.html">AttributeTypeAndValueProvider</a> knows (<code class="lang-kotlin">CN</code>, <code class="lang-kotlin">O</code>, <code class="lang-kotlin">OU</code>, <code class="lang-kotlin">C</code>, <code class="lang-kotlin">DC</code>, <code class="lang-kotlin">UID</code>, … and any name a third-party provider adds), otherwise the dotted OID (<code class="lang-kotlin">2.5.4.65</code>).</p></li><li><p class="paragraph">A value with text keeps every character, escaped as RFC 4514 Section 2.4 prescribes, except for leading and trailing spaces, which are insignificant and dropped. A value without well-defined text (a TeletexString, an invalid encoding, a non-string value) is written as <code class="lang-kotlin">#</code> followed by the hex of its DER encoding.</p></li><li><p class="paragraph">The empty name is the empty string.</p></li></ul><p class="paragraph"><a href="-companion/from-string.html">fromString</a> parses the result back into an equal name with the same attribute values. It does not restore the ASN.1 string type of a text value (PrintableString, UTF8String, …): encoding uses the type the attribute's provider prefers.</p><p class="paragraph">The string is a normal form of the syntax, not of the name. Names that are <a href="equals.html">equal</a> can have different strings: <code class="lang-kotlin">CN=Alice</code> equals <code class="lang-kotlin">CN=alice</code>, and <code class="lang-kotlin">CN=a b</code> equals <code class="lang-kotlin">CN=a  b</code>. Compare names with <a href="equals.html">equals</a>, never by their strings. The string also depends on the registered providers, because they choose the short names.</p></div></div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,783 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>HPKE</title>
+<link href="../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../styles/style.css" rel="Stylesheet">
+<link href="../../../styles/main.css" rel="Stylesheet">
+<link href="../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../index.html" tabindex="1">
+                    Signum
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">4.0.0-alpha
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":supreme/commonMain">common</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":supreme/commonMain" data-filter=":supreme/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Signum
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageids="supreme::at.asitplus.signum.supreme.asymmetric/HPKE///PointingToDeclaration//558018258">
+  <div class="breadcrumbs"><a href="../../index.html">supreme</a><span class="delimiter">/</span><a href="../index.html">at.asitplus.signum.supreme.asymmetric</a><span class="delimiter">/</span><span class="current">HPKE</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span><span>HPKE</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="index.html">HPKE</a><span class="token operator">&lt;</span><a href="index.html">SecretKey</a><span class="token punctuation">, </span><a href="index.html">PublicKey</a><span class="token operator">&gt;</span><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>kem<span class="token operator">: </span><a href="-k-e-m/index.html">HPKE.KEM</a><span class="token operator">&lt;</span><a href="index.html">PublicKey</a><span class="token punctuation">, </span><a href="index.html">SecretKey</a><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>kdf<span class="token operator">: </span><a href="-k-d-f/index.html">HPKE.KDF</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>aead<span class="token operator">: </span><a href="-a-e-a-d/index.html">HPKE.AEAD</a></span></span><span class="token punctuation">)</span> : <a href="../../../supreme/at.asitplus.signum.supreme.asymmetric/-suite-k-d-f-context/index.html">SuiteKDFContext</a><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/a-sit-plus/signum/tree/main//supreme/src/commonMain/kotlin/at/asitplus/signum/supreme/asymmetric/HPKE.kt#L67">source</a>)</span></span></div><p class="paragraph">RFC 9180 HPKE</p></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="CONSTRUCTOR">
+        <h2 class="tableheader">Constructors</h2>
+        <div class="table"><a data-name="278546064%2FConstructors%2F558018258" anchor-label="HPKE" id="278546064%2FConstructors%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="CONSTRUCTOR" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-h-p-k-e.html"><span><span>HPKE</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="278546064%2FConstructors%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">kem<span class="token operator">: </span><a href="-k-e-m/index.html">HPKE.KEM</a><span class="token operator">&lt;</span><a href="index.html">PublicKey</a><span class="token punctuation">, </span><a href="index.html">SecretKey</a><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">kdf<span class="token operator">: </span><a href="-k-d-f/index.html">HPKE.KDF</a><span class="token punctuation">, </span></span><span class="parameter ">aead<span class="token operator">: </span><a href="-a-e-a-d/index.html">HPKE.AEAD</a></span></span><span class="token punctuation">)</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="714918693%2FClasslikes%2F558018258" anchor-label="AEAD" id="714918693%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-a-e-a-d/index.html"><span><span>AEAD</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="714918693%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-a-e-a-d/index.html">AEAD</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-134883510%2FClasslikes%2F558018258" anchor-label="Companion" id="-134883510%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-companion/index.html"><span><span>Companion</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-134883510%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-companion/index.html">Companion</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1811552071%2FClasslikes%2F558018258" anchor-label="Context" id="1811552071%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-context/index.html"><span><span>Context</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1811552071%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-context/index.html">Context</a> : <a href="../../../supreme/at.asitplus.signum.supreme.asymmetric/-h-p-k-e/-context-shared-interface/index.html">HPKE.ContextSharedInterface</a></div><div class="brief "><p class="paragraph">An HPKE encryption context (RFC 9180 Section 5.2). It is stateful: every message advances its sequence number. It is <strong>not thread-safe</strong>. Concurrent <code class="lang-kotlin">Seal</code> or <code class="lang-kotlin">Open</code> calls on one context can reuse a nonce, so use a context from one coroutine at a time.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-44725529%2FClasslikes%2F558018258" anchor-label="DHKEM" id="-44725529%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-d-h-k-e-m/index.html"><span><span>DHKEM</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-44725529%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">class </span><a href="-d-h-k-e-m/index.html">DHKEM</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>kemId<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>kdf<span class="token operator">: </span><a href="-k-d-f/index.html">HPKE.KDF</a><span class="token punctuation">, </span></span><span class="parameter ">dhGroup<span class="token operator">: </span><a href="../../../indispensable/at.asitplus.signum.indispensable/-e-c-curve/index.html">ECCurve</a></span></span><span class="token punctuation">)</span> : <a href="-k-e-m/index.html">HPKE.KEM</a><span class="token operator">&lt;</span><a href="../../../indispensable/at.asitplus.signum.indispensable.agree/-key-agreement-public-value/-e-c-d-h/index.html">KeyAgreementPublicValue.ECDH</a><span class="token punctuation">, </span><a href="../../../indispensable/at.asitplus.signum.indispensable.agree/-key-agreement-private-value/-e-c-d-h/index.html">KeyAgreementPrivateValue.ECDH</a><span class="token operator">&gt; </span>, <a href="-k-e-m/-with-auth-encap-decap/index.html">HPKE.KEM.WithAuthEncapDecap</a><span class="token operator">&lt;</span><a href="../../../indispensable/at.asitplus.signum.indispensable.agree/-key-agreement-public-value/-e-c-d-h/index.html">KeyAgreementPublicValue.ECDH</a><span class="token punctuation">, </span><a href="../../../indispensable/at.asitplus.signum.indispensable.agree/-key-agreement-private-value/-e-c-d-h/index.html">KeyAgreementPrivateValue.ECDH</a><span class="token operator">&gt; </span>, <a href="-k-e-m/-with-serializable-private-key/index.html">HPKE.KEM.WithSerializablePrivateKey</a><span class="token operator">&lt;</span><a href="../../../indispensable/at.asitplus.signum.indispensable.agree/-key-agreement-public-value/-e-c-d-h/index.html">KeyAgreementPublicValue.ECDH</a><span class="token punctuation">, </span><a href="../../../indispensable/at.asitplus.signum.indispensable.agree/-key-agreement-private-value/-e-c-d-h/index.html">KeyAgreementPrivateValue.ECDH</a><span class="token operator">&gt; </span>, <a href="../../../supreme/at.asitplus.signum.supreme.asymmetric/-suite-k-d-f-context/index.html">SuiteKDFContext</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1345102416%2FClasslikes%2F558018258" anchor-label="EncapResult" id="1345102416%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-encap-result/index.html"><span>Encap</span><wbr><span><span>Result</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1345102416%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">class </span><a href="-encap-result/index.html">EncapResult</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>sharedSecret<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>encapsulatedSecret<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2140533656%2FClasslikes%2F558018258" anchor-label="ExportOneShotSenderResult" id="2140533656%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-export-one-shot-sender-result/index.html"><span>Export</span><wbr><span>One</span><wbr><span>Shot</span><wbr><span>Sender</span><wbr><span><span>Result</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2140533656%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">class </span><a href="-export-one-shot-sender-result/index.html">ExportOneShotSenderResult</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>encapsulatedSecret<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>exported<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="43964169%2FClasslikes%2F558018258" anchor-label="KDF" id="43964169%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-k-d-f/index.html"><span><span>KDF</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="43964169%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-k-d-f/index.html">KDF</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1222716835%2FClasslikes%2F558018258" anchor-label="KEM" id="1222716835%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-k-e-m/index.html"><span><span>KEM</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1222716835%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-k-e-m/index.html">KEM</a><span class="token operator">&lt;</span><a href="-k-e-m/index.html">PublicKey</a><span class="token punctuation">, </span><a href="-k-e-m/index.html">SecretKey</a><span class="token operator">&gt;</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-237190563%2FClasslikes%2F558018258" anchor-label="KeyPair" id="-237190563%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-key-pair/index.html"><span>Key</span><wbr><span><span>Pair</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-237190563%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">class </span><a href="-key-pair/index.html">KeyPair</a><span class="token operator">&lt;</span><a href="-key-pair/index.html">SecretKey</a><span class="token punctuation">, </span><a href="-key-pair/index.html">PublicKey</a><span class="token operator">&gt;</span><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>sk<span class="token operator">: </span><a href="-key-pair/index.html">SecretKey</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>pk<span class="token operator">: </span><a href="-key-pair/index.html">PublicKey</a></span></span><span class="token punctuation">)</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1573013950%2FClasslikes%2F558018258" anchor-label="MessageLimitReachedError" id="-1573013950%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-message-limit-reached-error/index.html"><span>Message</span><wbr><span>Limit</span><wbr><span>Reached</span><wbr><span><span>Error</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1573013950%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-message-limit-reached-error/index.html">MessageLimitReachedError</a> : <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-throwable/index.html">Throwable</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1346389975%2FClasslikes%2F558018258" anchor-label="Mode" id="-1346389975%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-mode/index.html"><span><span>Mode</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1346389975%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">enum </span><a href="-mode/index.html">Mode</a> : <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-enum/index.html">Enum</a><span class="token operator">&lt;</span><a href="-mode/index.html">HPKE.Mode</a><span class="token operator">&gt; </span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-81083370%2FClasslikes%2F558018258" anchor-label="SealOneShotResult" id="-81083370%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-seal-one-shot-result/index.html"><span>Seal</span><wbr><span>One</span><wbr><span>Shot</span><wbr><span><span>Result</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-81083370%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">class </span><a href="-seal-one-shot-result/index.html">SealOneShotResult</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>encapsulatedSecret<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>ciphertext<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1980291087%2FClasslikes%2F558018258" anchor-label="SenderSetupResult" id="-1980291087%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-sender-setup-result/index.html"><span>Sender</span><wbr><span>Setup</span><wbr><span><span>Result</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1980291087%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">class </span><a href="-sender-setup-result/index.html">SenderSetupResult</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>encapsulatedSecret<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>context<span class="token operator">: </span><a href="-context/-s/index.html">HPKE.Context.S</a></span></span><span class="token punctuation">)</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="77642832%2FProperties%2F558018258" anchor-label="aead" id="77642832%2FProperties%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="aead.html"><span><span>aead</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="77642832%2FProperties%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="aead.html">aead</a><span class="token operator">: </span><a href="-a-e-a-d/index.html">HPKE.AEAD</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-615943946%2FProperties%2F558018258" anchor-label="kdf" id="-615943946%2FProperties%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="kdf.html"><span><span>kdf</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-615943946%2FProperties%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">val </span><a href="kdf.html">kdf</a><span class="token operator">: </span><a href="-k-d-f/index.html">HPKE.KDF</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="562808720%2FProperties%2F558018258" anchor-label="kem" id="562808720%2FProperties%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="kem.html"><span><span>kem</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="562808720%2FProperties%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="kem.html">kem</a><span class="token operator">: </span><a href="-k-e-m/index.html">HPKE.KEM</a><span class="token operator">&lt;</span><a href="index.html">PublicKey</a><span class="token punctuation">, </span><a href="index.html">SecretKey</a><span class="token operator">&gt;</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2036935856%2FProperties%2F558018258" anchor-label="suiteId" id="2036935856%2FProperties%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="suite-id.html"><span>suite</span><wbr><span><span>Id</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2036935856%2FProperties%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">val </span><a href="suite-id.html">suiteId</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></div><div class="brief "><p class="paragraph">RFC 9180 suite_id</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="1851046181%2FFunctions%2F558018258" anchor-label="Context" id="1851046181%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-context.html"><span><span>Context</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1851046181%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-context.html"><span class="token function">Context</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">mode<span class="token operator">: </span><a href="-mode/index.html">HPKE.Mode</a><span class="token punctuation">, </span></span><span class="parameter ">shared_secret<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk_id<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-context/index.html">HPKE.Context</a></div><div class="brief "><p class="paragraph">Suspending faux-constructor for <a href="-context.html">Context</a> (public API: <code class="lang-kotlin">hpke.Context(mode, …)</code>). Runs the RFC 9180 key schedule (VerifyPSKInputs + the suspending <code class="lang-kotlin">LabeledExtract</code>/<code class="lang-kotlin">LabeledExpand</code>) against this suite, then hands the fully-derived key material to <a href="-context.html">Context</a>'s private constructor. A member function rather than an <code class="lang-kotlin">init</code> block, because the key schedule is suspending.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2087802714%2FFunctions%2F558018258" anchor-label="OpenAuth" id="2087802714%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-open-auth.html"><span>Open</span><wbr><span><span>Auth</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2087802714%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-open-auth.html"><span class="token function">OpenAuth</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">enc<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">skR<span class="token operator">: </span><a href="index.html">SecretKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">aad<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">ct<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">pkS<span class="token operator">: </span><a href="index.html">PublicKey</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></div><div class="brief "><p class="paragraph">One-shot decryption in <a href="-mode/-a-u-t-h/index.html">Mode.AUTH</a>: sets up a receiving context from <a href="-open-auth.html">enc</a>, <a href="-open-auth.html">skR</a> and <a href="-open-auth.html">info</a>, then decrypts <a href="-open-auth.html">ct</a> with associated data <a href="-open-auth.html">aad</a>. The sender is authenticated using its public key <a href="-open-auth.html">pkS</a>; the KEM needs to support authenticated encapsulation (<a href="-k-e-m/-with-auth-encap-decap/index.html">KEM.WithAuthEncapDecap</a>). Returns the plaintext.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-14997070%2FFunctions%2F558018258" anchor-label="OpenAuthPSK" id="-14997070%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-open-auth-p-s-k.html"><span>Open</span><wbr><span>Auth</span><wbr><span><span>PSK</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-14997070%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-open-auth-p-s-k.html"><span class="token function">OpenAuthPSK</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">enc<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">skR<span class="token operator">: </span><a href="index.html">SecretKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">aad<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">ct<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk_id<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">pkS<span class="token operator">: </span><a href="index.html">PublicKey</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></div><div class="brief "><p class="paragraph">One-shot decryption in <a href="-mode/-a-u-t-h_-p-s-k/index.html">Mode.AUTH_PSK</a>: sets up a receiving context from <a href="-open-auth-p-s-k.html">enc</a>, <a href="-open-auth-p-s-k.html">skR</a> and <a href="-open-auth-p-s-k.html">info</a>, then decrypts <a href="-open-auth-p-s-k.html">ct</a> with associated data <a href="-open-auth-p-s-k.html">aad</a>. The pre-shared key <a href="-open-auth-p-s-k.html">psk</a> and its identifier <a href="-open-auth-p-s-k.html">psk_id</a> are mixed into the key schedule. The sender is authenticated using its public key <a href="-open-auth-p-s-k.html">pkS</a>; the KEM needs to support authenticated encapsulation (<a href="-k-e-m/-with-auth-encap-decap/index.html">KEM.WithAuthEncapDecap</a>). Returns the plaintext.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="769392996%2FFunctions%2F558018258" anchor-label="OpenBase" id="769392996%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-open-base.html"><span>Open</span><wbr><span><span>Base</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="769392996%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-open-base.html"><span class="token function">OpenBase</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">enc<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">skR<span class="token operator">: </span><a href="index.html">SecretKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">aad<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">ct<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></div><div class="brief "><p class="paragraph">One-shot decryption in <a href="-mode/-b-a-s-e/index.html">Mode.BASE</a>: sets up a receiving context from <a href="-open-base.html">enc</a>, <a href="-open-base.html">skR</a> and <a href="-open-base.html">info</a>, then decrypts <a href="-open-base.html">ct</a> with associated data <a href="-open-base.html">aad</a>. Returns the plaintext.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2135490267%2FFunctions%2F558018258" anchor-label="OpenPSK" id="2135490267%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-open-p-s-k.html"><span>Open</span><wbr><span><span>PSK</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2135490267%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-open-p-s-k.html"><span class="token function">OpenPSK</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">enc<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">skR<span class="token operator">: </span><a href="index.html">SecretKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">aad<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">ct<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk_id<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></div><div class="brief "><p class="paragraph">One-shot decryption in <a href="-mode/-p-s-k/index.html">Mode.PSK</a>: sets up a receiving context from <a href="-open-p-s-k.html">enc</a>, <a href="-open-p-s-k.html">skR</a> and <a href="-open-p-s-k.html">info</a>, then decrypts <a href="-open-p-s-k.html">ct</a> with associated data <a href="-open-p-s-k.html">aad</a>. The pre-shared key <a href="-open-p-s-k.html">psk</a> and its identifier <a href="-open-p-s-k.html">psk_id</a> are mixed into the key schedule. Returns the plaintext.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-142218750%2FFunctions%2F558018258" anchor-label="ReceiveExportAuth" id="-142218750%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-receive-export-auth.html"><span>Receive</span><wbr><span>Export</span><wbr><span><span>Auth</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-142218750%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-receive-export-auth.html"><span class="token function">ReceiveExportAuth</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">enc<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">skR<span class="token operator">: </span><a href="index.html">SecretKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">exporter_context<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">L<span class="token operator">: </span><a href="../../../indispensable/at.asitplus.signum.indispensable.misc/-bit-length/index.html">BitLength</a><span class="token punctuation">, </span></span><span class="parameter ">pkS<span class="token operator">: </span><a href="index.html">PublicKey</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></div><div class="brief "><p class="paragraph">One-shot secret export (receiver side) in <a href="-mode/-a-u-t-h/index.html">Mode.AUTH</a>: sets up a receiving context from <a href="-receive-export-auth.html">enc</a>, <a href="-receive-export-auth.html">skR</a> and <a href="-receive-export-auth.html">info</a>, then exports <a href="-receive-export-auth.html">L</a> bits of secret for <a href="-receive-export-auth.html">exporter_context</a>. The sender is authenticated using its public key <a href="-receive-export-auth.html">pkS</a>; the KEM needs to support authenticated encapsulation (<a href="-k-e-m/-with-auth-encap-decap/index.html">KEM.WithAuthEncapDecap</a>). Returns the exported secret.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-849054324%2FFunctions%2F558018258" anchor-label="ReceiveExportAuthPSK" id="-849054324%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-receive-export-auth-p-s-k.html"><span>Receive</span><wbr><span>Export</span><wbr><span>Auth</span><wbr><span><span>PSK</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-849054324%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-receive-export-auth-p-s-k.html"><span class="token function">ReceiveExportAuthPSK</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">enc<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">skR<span class="token operator">: </span><a href="index.html">SecretKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">exporter_context<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">L<span class="token operator">: </span><a href="../../../indispensable/at.asitplus.signum.indispensable.misc/-bit-length/index.html">BitLength</a><span class="token punctuation">, </span></span><span class="parameter ">psk<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk_id<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">pkS<span class="token operator">: </span><a href="index.html">PublicKey</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></div><div class="brief "><p class="paragraph">One-shot secret export (receiver side) in <a href="-mode/-a-u-t-h_-p-s-k/index.html">Mode.AUTH_PSK</a>: sets up a receiving context from <a href="-receive-export-auth-p-s-k.html">enc</a>, <a href="-receive-export-auth-p-s-k.html">skR</a> and <a href="-receive-export-auth-p-s-k.html">info</a>, then exports <a href="-receive-export-auth-p-s-k.html">L</a> bits of secret for <a href="-receive-export-auth-p-s-k.html">exporter_context</a>. The pre-shared key <a href="-receive-export-auth-p-s-k.html">psk</a> and its identifier <a href="-receive-export-auth-p-s-k.html">psk_id</a> are mixed into the key schedule. The sender is authenticated using its public key <a href="-receive-export-auth-p-s-k.html">pkS</a>; the KEM needs to support authenticated encapsulation (<a href="-k-e-m/-with-auth-encap-decap/index.html">KEM.WithAuthEncapDecap</a>). Returns the exported secret.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1702466458%2FFunctions%2F558018258" anchor-label="ReceiveExportBase" id="1702466458%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-receive-export-base.html"><span>Receive</span><wbr><span>Export</span><wbr><span><span>Base</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1702466458%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-receive-export-base.html"><span class="token function">ReceiveExportBase</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">enc<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">skR<span class="token operator">: </span><a href="index.html">SecretKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">exporter_context<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">L<span class="token operator">: </span><a href="../../../indispensable/at.asitplus.signum.indispensable.misc/-bit-length/index.html">BitLength</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></div><div class="brief "><p class="paragraph">One-shot secret export (receiver side) in <a href="-mode/-b-a-s-e/index.html">Mode.BASE</a>: sets up a receiving context from <a href="-receive-export-base.html">enc</a>, <a href="-receive-export-base.html">skR</a> and <a href="-receive-export-base.html">info</a>, then exports <a href="-receive-export-base.html">L</a> bits of secret for <a href="-receive-export-base.html">exporter_context</a>. Returns the exported secret.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="194367653%2FFunctions%2F558018258" anchor-label="ReceiveExportPSK" id="194367653%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-receive-export-p-s-k.html"><span>Receive</span><wbr><span>Export</span><wbr><span><span>PSK</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="194367653%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-receive-export-p-s-k.html"><span class="token function">ReceiveExportPSK</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">enc<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">skR<span class="token operator">: </span><a href="index.html">SecretKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">exporter_context<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">L<span class="token operator">: </span><a href="../../../indispensable/at.asitplus.signum.indispensable.misc/-bit-length/index.html">BitLength</a><span class="token punctuation">, </span></span><span class="parameter ">psk<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk_id<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></div><div class="brief "><p class="paragraph">One-shot secret export (receiver side) in <a href="-mode/-p-s-k/index.html">Mode.PSK</a>: sets up a receiving context from <a href="-receive-export-p-s-k.html">enc</a>, <a href="-receive-export-p-s-k.html">skR</a> and <a href="-receive-export-p-s-k.html">info</a>, then exports <a href="-receive-export-p-s-k.html">L</a> bits of secret for <a href="-receive-export-p-s-k.html">exporter_context</a>. The pre-shared key <a href="-receive-export-p-s-k.html">psk</a> and its identifier <a href="-receive-export-p-s-k.html">psk_id</a> are mixed into the key schedule. Returns the exported secret.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1975613070%2FFunctions%2F558018258" anchor-label="SealAuth" id="1975613070%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-seal-auth.html"><span>Seal</span><wbr><span><span>Auth</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1975613070%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-seal-auth.html"><span class="token function">SealAuth</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">pkR<span class="token operator">: </span><a href="index.html">PublicKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">aad<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">pt<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">skS<span class="token operator">: </span><a href="index.html">SecretKey</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-seal-one-shot-result/index.html">HPKE.SealOneShotResult</a></div><div class="brief "><p class="paragraph">One-shot encryption in <a href="-mode/-a-u-t-h/index.html">Mode.AUTH</a>: sets up a sending context for <a href="-seal-auth.html">pkR</a> and <a href="-seal-auth.html">info</a>, then encrypts <a href="-seal-auth.html">pt</a> with associated data <a href="-seal-auth.html">aad</a>. The sender authenticates with its private key <a href="-seal-auth.html">skS</a>; the KEM needs to support authenticated encapsulation (<a href="-k-e-m/-with-auth-encap-decap/index.html">KEM.WithAuthEncapDecap</a>). Returns the encapsulated key and the ciphertext.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="633768188%2FFunctions%2F558018258" anchor-label="SealAuthPSK" id="633768188%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-seal-auth-p-s-k.html"><span>Seal</span><wbr><span>Auth</span><wbr><span><span>PSK</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="633768188%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-seal-auth-p-s-k.html"><span class="token function">SealAuthPSK</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">pkR<span class="token operator">: </span><a href="index.html">PublicKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">aad<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">pt<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk_id<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">skS<span class="token operator">: </span><a href="index.html">SecretKey</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-seal-one-shot-result/index.html">HPKE.SealOneShotResult</a></div><div class="brief "><p class="paragraph">One-shot encryption in <a href="-mode/-a-u-t-h_-p-s-k/index.html">Mode.AUTH_PSK</a>: sets up a sending context for <a href="-seal-auth-p-s-k.html">pkR</a> and <a href="-seal-auth-p-s-k.html">info</a>, then encrypts <a href="-seal-auth-p-s-k.html">pt</a> with associated data <a href="-seal-auth-p-s-k.html">aad</a>. The pre-shared key <a href="-seal-auth-p-s-k.html">psk</a> and its identifier <a href="-seal-auth-p-s-k.html">psk_id</a> are mixed into the key schedule. The sender authenticates with its private key <a href="-seal-auth-p-s-k.html">skS</a>; the KEM needs to support authenticated encapsulation (<a href="-k-e-m/-with-auth-encap-decap/index.html">KEM.WithAuthEncapDecap</a>). Returns the encapsulated key and the ciphertext.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="703871526%2FFunctions%2F558018258" anchor-label="SealBase" id="703871526%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-seal-base.html"><span>Seal</span><wbr><span><span>Base</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="703871526%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-seal-base.html"><span class="token function">SealBase</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">pkR<span class="token operator">: </span><a href="index.html">PublicKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">aad<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">pt<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-seal-one-shot-result/index.html">HPKE.SealOneShotResult</a></div><div class="brief "><p class="paragraph">One-shot encryption in <a href="-mode/-b-a-s-e/index.html">Mode.BASE</a>: sets up a sending context for <a href="-seal-base.html">pkR</a> and <a href="-seal-base.html">info</a>, then encrypts <a href="-seal-base.html">pt</a> with associated data <a href="-seal-base.html">aad</a>. Returns the encapsulated key and the ciphertext.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-575697643%2FFunctions%2F558018258" anchor-label="SealPSK" id="-575697643%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-seal-p-s-k.html"><span>Seal</span><wbr><span><span>PSK</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-575697643%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-seal-p-s-k.html"><span class="token function">SealPSK</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">pkR<span class="token operator">: </span><a href="index.html">PublicKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">aad<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">pt<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk_id<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-seal-one-shot-result/index.html">HPKE.SealOneShotResult</a></div><div class="brief "><p class="paragraph">One-shot encryption in <a href="-mode/-p-s-k/index.html">Mode.PSK</a>: sets up a sending context for <a href="-seal-p-s-k.html">pkR</a> and <a href="-seal-p-s-k.html">info</a>, then encrypts <a href="-seal-p-s-k.html">pt</a> with associated data <a href="-seal-p-s-k.html">aad</a>. The pre-shared key <a href="-seal-p-s-k.html">psk</a> and its identifier <a href="-seal-p-s-k.html">psk_id</a> are mixed into the key schedule. Returns the encapsulated key and the ciphertext.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1090905042%2FFunctions%2F558018258" anchor-label="SendExportAuth" id="-1090905042%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-send-export-auth.html"><span>Send</span><wbr><span>Export</span><wbr><span><span>Auth</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1090905042%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-send-export-auth.html"><span class="token function">SendExportAuth</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">pkR<span class="token operator">: </span><a href="index.html">PublicKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">exporter_context<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">L<span class="token operator">: </span><a href="../../../indispensable/at.asitplus.signum.indispensable.misc/-bit-length/index.html">BitLength</a><span class="token punctuation">, </span></span><span class="parameter ">skS<span class="token operator">: </span><a href="index.html">SecretKey</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-export-one-shot-sender-result/index.html">HPKE.ExportOneShotSenderResult</a></div><div class="brief "><p class="paragraph">One-shot secret export (sender side) in <a href="-mode/-a-u-t-h/index.html">Mode.AUTH</a>: sets up a sending context for <a href="-send-export-auth.html">pkR</a> and <a href="-send-export-auth.html">info</a>, then exports <a href="-send-export-auth.html">L</a> bits of secret for <a href="-send-export-auth.html">exporter_context</a>. The sender authenticates with its private key <a href="-send-export-auth.html">skS</a>; the KEM needs to support authenticated encapsulation (<a href="-k-e-m/-with-auth-encap-decap/index.html">KEM.WithAuthEncapDecap</a>). Returns the encapsulated key and the exported secret.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="244572450%2FFunctions%2F558018258" anchor-label="SendExportAuthPSK" id="244572450%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-send-export-auth-p-s-k.html"><span>Send</span><wbr><span>Export</span><wbr><span>Auth</span><wbr><span><span>PSK</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="244572450%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-send-export-auth-p-s-k.html"><span class="token function">SendExportAuthPSK</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">pkR<span class="token operator">: </span><a href="index.html">PublicKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">exporter_context<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">L<span class="token operator">: </span><a href="../../../indispensable/at.asitplus.signum.indispensable.misc/-bit-length/index.html">BitLength</a><span class="token punctuation">, </span></span><span class="parameter ">psk<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk_id<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">skS<span class="token operator">: </span><a href="index.html">SecretKey</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-export-one-shot-sender-result/index.html">HPKE.ExportOneShotSenderResult</a></div><div class="brief "><p class="paragraph">One-shot secret export (sender side) in <a href="-mode/-a-u-t-h_-p-s-k/index.html">Mode.AUTH_PSK</a>: sets up a sending context for <a href="-send-export-auth-p-s-k.html">pkR</a> and <a href="-send-export-auth-p-s-k.html">info</a>, then exports <a href="-send-export-auth-p-s-k.html">L</a> bits of secret for <a href="-send-export-auth-p-s-k.html">exporter_context</a>. The pre-shared key <a href="-send-export-auth-p-s-k.html">psk</a> and its identifier <a href="-send-export-auth-p-s-k.html">psk_id</a> are mixed into the key schedule. The sender authenticates with its private key <a href="-send-export-auth-p-s-k.html">skS</a>; the KEM needs to support authenticated encapsulation (<a href="-k-e-m/-with-auth-encap-decap/index.html">KEM.WithAuthEncapDecap</a>). Returns the encapsulated key and the exported secret.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2046985608%2FFunctions%2F558018258" anchor-label="SendExportBase" id="-2046985608%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-send-export-base.html"><span>Send</span><wbr><span>Export</span><wbr><span><span>Base</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2046985608%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-send-export-base.html"><span class="token function">SendExportBase</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">pkR<span class="token operator">: </span><a href="index.html">PublicKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">exporter_context<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">L<span class="token operator">: </span><a href="../../../indispensable/at.asitplus.signum.indispensable.misc/-bit-length/index.html">BitLength</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-export-one-shot-sender-result/index.html">HPKE.ExportOneShotSenderResult</a></div><div class="brief "><p class="paragraph">One-shot secret export (sender side) in <a href="-mode/-b-a-s-e/index.html">Mode.BASE</a>: sets up a sending context for <a href="-send-export-base.html">pkR</a> and <a href="-send-export-base.html">info</a>, then exports <a href="-send-export-base.html">L</a> bits of secret for <a href="-send-export-base.html">exporter_context</a>. Returns the encapsulated key and the exported secret.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1124614325%2FFunctions%2F558018258" anchor-label="SendExportPSK" id="-1124614325%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-send-export-p-s-k.html"><span>Send</span><wbr><span>Export</span><wbr><span><span>PSK</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1124614325%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-send-export-p-s-k.html"><span class="token function">SendExportPSK</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">pkR<span class="token operator">: </span><a href="index.html">PublicKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">exporter_context<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">L<span class="token operator">: </span><a href="../../../indispensable/at.asitplus.signum.indispensable.misc/-bit-length/index.html">BitLength</a><span class="token punctuation">, </span></span><span class="parameter ">psk<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk_id<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-export-one-shot-sender-result/index.html">HPKE.ExportOneShotSenderResult</a></div><div class="brief "><p class="paragraph">One-shot secret export (sender side) in <a href="-mode/-p-s-k/index.html">Mode.PSK</a>: sets up a sending context for <a href="-send-export-p-s-k.html">pkR</a> and <a href="-send-export-p-s-k.html">info</a>, then exports <a href="-send-export-p-s-k.html">L</a> bits of secret for <a href="-send-export-p-s-k.html">exporter_context</a>. The pre-shared key <a href="-send-export-p-s-k.html">psk</a> and its identifier <a href="-send-export-p-s-k.html">psk_id</a> are mixed into the key schedule. Returns the encapsulated key and the exported secret.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="23914155%2FFunctions%2F558018258" anchor-label="SetupAuthPSKR" id="23914155%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-setup-auth-p-s-k-r.html"><span>Setup</span><wbr><span>Auth</span><wbr><span><span>PSKR</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="23914155%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-setup-auth-p-s-k-r.html"><span class="token function">SetupAuthPSKR</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">enc<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">skR<span class="token operator">: </span><a href="index.html">SecretKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk_id<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">pkS<span class="token operator">: </span><a href="index.html">PublicKey</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-context/-r/index.html">HPKE.Context.R</a></div><div class="brief "><p class="paragraph">Sets up a receiving <a href="-context/index.html">Context</a> in <a href="-mode/-a-u-t-h_-p-s-k/index.html">Mode.AUTH_PSK</a> from the encapsulated key <a href="-setup-auth-p-s-k-r.html">enc</a>, the recipient's private key <a href="-setup-auth-p-s-k-r.html">skR</a> and application <a href="-setup-auth-p-s-k-r.html">info</a>. The pre-shared key <a href="-setup-auth-p-s-k-r.html">psk</a> and its identifier <a href="-setup-auth-p-s-k-r.html">psk_id</a> are mixed into the key schedule. The sender is authenticated using its public key <a href="-setup-auth-p-s-k-r.html">pkS</a>; the KEM needs to support authenticated encapsulation (<a href="-k-e-m/-with-auth-encap-decap/index.html">KEM.WithAuthEncapDecap</a>). Returns the receiving context.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-880140145%2FFunctions%2F558018258" anchor-label="SetupAuthPSKS" id="-880140145%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-setup-auth-p-s-k-s.html"><span>Setup</span><wbr><span>Auth</span><wbr><span><span>PSKS</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-880140145%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-setup-auth-p-s-k-s.html"><span class="token function">SetupAuthPSKS</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">pkR<span class="token operator">: </span><a href="index.html">PublicKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk_id<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">skS<span class="token operator">: </span><a href="index.html">SecretKey</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-sender-setup-result/index.html">HPKE.SenderSetupResult</a></div><div class="brief "><p class="paragraph">Sets up a sending <a href="-context/index.html">Context</a> in <a href="-mode/-a-u-t-h_-p-s-k/index.html">Mode.AUTH_PSK</a> for the recipient's public key <a href="-setup-auth-p-s-k-s.html">pkR</a> and application <a href="-setup-auth-p-s-k-s.html">info</a>. The pre-shared key <a href="-setup-auth-p-s-k-s.html">psk</a> and its identifier <a href="-setup-auth-p-s-k-s.html">psk_id</a> are mixed into the key schedule. The sender authenticates with its private key <a href="-setup-auth-p-s-k-s.html">skS</a>; the KEM needs to support authenticated encapsulation (<a href="-k-e-m/-with-auth-encap-decap/index.html">KEM.WithAuthEncapDecap</a>). Returns the encapsulated key and the context.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="591864725%2FFunctions%2F558018258" anchor-label="SetupAuthR" id="591864725%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-setup-auth-r.html"><span>Setup</span><wbr><span>Auth</span><wbr><span><span>R</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="591864725%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-setup-auth-r.html"><span class="token function">SetupAuthR</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">enc<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">skR<span class="token operator">: </span><a href="index.html">SecretKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">pkS<span class="token operator">: </span><a href="index.html">PublicKey</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-context/-r/index.html">HPKE.Context.R</a></div><div class="brief "><p class="paragraph">Sets up a receiving <a href="-context/index.html">Context</a> in <a href="-mode/-a-u-t-h/index.html">Mode.AUTH</a> from the encapsulated key <a href="-setup-auth-r.html">enc</a>, the recipient's private key <a href="-setup-auth-r.html">skR</a> and application <a href="-setup-auth-r.html">info</a>. The sender is authenticated using its public key <a href="-setup-auth-r.html">pkS</a>; the KEM needs to support authenticated encapsulation (<a href="-k-e-m/-with-auth-encap-decap/index.html">KEM.WithAuthEncapDecap</a>). Returns the receiving context.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="623524517%2FFunctions%2F558018258" anchor-label="SetupAuthS" id="623524517%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-setup-auth-s.html"><span>Setup</span><wbr><span>Auth</span><wbr><span><span>S</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="623524517%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-setup-auth-s.html"><span class="token function">SetupAuthS</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">pkR<span class="token operator">: </span><a href="index.html">PublicKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">skS<span class="token operator">: </span><a href="index.html">SecretKey</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-sender-setup-result/index.html">HPKE.SenderSetupResult</a></div><div class="brief "><p class="paragraph">Sets up a sending <a href="-context/index.html">Context</a> in <a href="-mode/-a-u-t-h/index.html">Mode.AUTH</a> for the recipient's public key <a href="-setup-auth-s.html">pkR</a> and application <a href="-setup-auth-s.html">info</a>. The sender authenticates with its private key <a href="-setup-auth-s.html">skS</a>; the KEM needs to support authenticated encapsulation (<a href="-k-e-m/-with-auth-encap-decap/index.html">KEM.WithAuthEncapDecap</a>). Returns the encapsulated key and the context.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="879956269%2FFunctions%2F558018258" anchor-label="SetupBaseR" id="879956269%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-setup-base-r.html"><span>Setup</span><wbr><span>Base</span><wbr><span><span>R</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="879956269%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-setup-base-r.html"><span class="token function">SetupBaseR</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">enc<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">skR<span class="token operator">: </span><a href="index.html">SecretKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-context/-r/index.html">HPKE.Context.R</a></div><div class="brief "><p class="paragraph">Sets up a receiving <a href="-context/index.html">Context</a> in <a href="-mode/-b-a-s-e/index.html">Mode.BASE</a> from the encapsulated key <a href="-setup-base-r.html">enc</a>, the recipient's private key <a href="-setup-base-r.html">skR</a> and application <a href="-setup-base-r.html">info</a>. Returns the receiving context.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-175047441%2FFunctions%2F558018258" anchor-label="SetupBaseS" id="-175047441%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-setup-base-s.html"><span>Setup</span><wbr><span>Base</span><wbr><span><span>S</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-175047441%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-setup-base-s.html"><span class="token function">SetupBaseS</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">pkR<span class="token operator">: </span><a href="index.html">PublicKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-sender-setup-result/index.html">HPKE.SenderSetupResult</a></div><div class="brief "><p class="paragraph">Sets up a sending <a href="-context/index.html">Context</a> in <a href="-mode/-b-a-s-e/index.html">Mode.BASE</a> for the recipient's public key <a href="-setup-base-s.html">pkR</a> and application <a href="-setup-base-s.html">info</a>. Returns the encapsulated key and the context.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1583632188%2FFunctions%2F558018258" anchor-label="SetupPSKR" id="-1583632188%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-setup-p-s-k-r.html"><span>Setup</span><wbr><span><span>PSKR</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1583632188%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-setup-p-s-k-r.html"><span class="token function">SetupPSKR</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">enc<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">skR<span class="token operator">: </span><a href="index.html">SecretKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk_id<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-context/-r/index.html">HPKE.Context.R</a></div><div class="brief "><p class="paragraph">Sets up a receiving <a href="-context/index.html">Context</a> in <a href="-mode/-p-s-k/index.html">Mode.PSK</a> from the encapsulated key <a href="-setup-p-s-k-r.html">enc</a>, the recipient's private key <a href="-setup-p-s-k-r.html">skR</a> and application <a href="-setup-p-s-k-r.html">info</a>. The pre-shared key <a href="-setup-p-s-k-r.html">psk</a> and its identifier <a href="-setup-p-s-k-r.html">psk_id</a> are mixed into the key schedule. Returns the receiving context.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1911525432%2FFunctions%2F558018258" anchor-label="SetupPSKS" id="1911525432%2FFunctions%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-setup-p-s-k-s.html"><span>Setup</span><wbr><span><span>PSKS</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1911525432%2FFunctions%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="-setup-p-s-k-s.html"><span class="token function">SetupPSKS</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">pkR<span class="token operator">: </span><a href="index.html">PublicKey</a><span class="token punctuation">, </span></span><span class="parameter ">info<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter ">psk_id<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-sender-setup-result/index.html">HPKE.SenderSetupResult</a></div><div class="brief "><p class="paragraph">Sets up a sending <a href="-context/index.html">Context</a> in <a href="-mode/-p-s-k/index.html">Mode.PSK</a> for the recipient's public key <a href="-setup-p-s-k-s.html">pkR</a> and application <a href="-setup-p-s-k-s.html">info</a>. The pre-shared key <a href="-setup-p-s-k-s.html">psk</a> and its identifier <a href="-setup-p-s-k-s.html">psk_id</a> are mixed into the key schedule. Returns the encapsulated key and the context.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,284 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>JwsGeneral</title>
+<link href="../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../styles/style.css" rel="Stylesheet">
+<link href="../../../styles/main.css" rel="Stylesheet">
+<link href="../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../index.html" tabindex="1">
+                    Signum
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">4.0.0-alpha
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":indispensable-josef/commonMain">common</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable-josef/commonMain" data-filter=":indispensable-josef/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Signum
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageids="indispensable-josef::at.asitplus.signum.indispensable.josef/JwsGeneral///PointingToDeclaration//-1012499656">
+  <div class="breadcrumbs"><a href="../../index.html">indispensable-josef</a><span class="delimiter">/</span><a href="../index.html">at.asitplus.signum.indispensable.josef</a><span class="delimiter">/</span><span class="current">JwsGeneral</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span>Jws</span><wbr><span><span>General</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">class </span><a href="index.html">JwsGeneral</a><span class="token operator">&lt;</span><span class="token keyword">out </span><a href="index.html">H</a><span class="token operator"> : </span><a href="../-jws-header/index.html">JwsHeader</a><span class="token punctuation">, </span><span class="token keyword">out </span><a href="index.html">P</a><span class="token operator">&gt;</span> : <a href="../-jws-typed/index.html">JwsTyped</a><span class="token operator">&lt;</span><a href="-raw/index.html">JwsGeneral.Raw</a><span class="token punctuation">, </span><a href="index.html">H</a><span class="token punctuation">, </span><a href="index.html">P</a><span class="token operator">&gt; </span><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/a-sit-plus/signum/tree/main//indispensable-josef/src/commonMain/kotlin/at/asitplus/signum/indispensable/josef/JwsGeneral.kt#L32">source</a>)</span></span></div><p class="paragraph">A JWS with one shared <a href="../../../indispensable-josef/at.asitplus.signum.indispensable.josef/-jws-general/--root--.html">payload</a> and one or more signatures, each with its own JOSE header.</p><p class="paragraph">This is the decoded form of General JSON Serialization. The payload is decoded as <a href="index.html">P</a>, and each signature's protected and unprotected header parameters are combined into an <a href="index.html">H</a>. <a href="../../../indispensable-josef/at.asitplus.signum.indispensable.josef/-jws-general/--root--.html">raw</a> retains the original <a href="-raw/index.html">Raw</a> representation, including the bytes used to construct each signature's signing input.</p><p class="paragraph">Entries at the same index in <a href="headers.html">headers</a>, <a href="unprotected-header-members.html">unprotectedHeaderMembers</a>, and <a href="signatures.html">signatures</a> describe the same signature, in the order of <a href="-raw/signature-elements.html">Raw.signatureElements</a>. <a href="../to-flattened.html">toFlattened</a> produces one <a href="../-jws-flattened/index.html">JwsFlattened</a> view per signature.</p><p class="paragraph">Create signed values through <a href="../-jws-signer/index.html">JwsSigner</a>. Decode a received <a href="-raw/index.html">Raw</a> with <a href="../typed.html">Raw.typed</a>, or combine raw flattened JWS values with <code class="lang-kotlin">JwsGeneral&lt;H, P&gt;(flattenedValues)</code>. Combining values requires identical payload bytes.</p><p class="paragraph">Decoding does not verify signatures. To verify signature <code class="lang-kotlin">i</code>, use <a href="signatures.html">signatures</a> at index <code class="lang-kotlin">i</code> and <a href="signature-inputs.html">signatureInputs</a> at the same index.</p></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button><button class="section-tab" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION,EXTENSION_PROPERTY,EXTENSION_FUNCTION">Members &amp; Extensions</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="-1274220573%2FClasslikes%2F-1012499656" anchor-label="Companion" id="-1274220573%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-companion/index.html"><span><span>Companion</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1274220573%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-companion/index.html">Companion</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-264922937%2FClasslikes%2F-1012499656" anchor-label="Raw" id="-264922937%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-raw/index.html"><span><span>Raw</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-264922937%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span></div></div><span class="token keyword">data </span><span class="token keyword">class </span><a href="-raw/index.html">Raw</a> : <a href="../-jws-raw/index.html">JwsRaw</a></div><div class="brief "><p class="paragraph">General JSON JWS over-the-wire format.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="-1541128810%2FProperties%2F-1012499656" anchor-label="headers" id="-1541128810%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="headers.html"><span><span>headers</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1541128810%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="headers.html">headers</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="index.html">H</a><span class="token operator">&gt;</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1790878862%2FProperties%2F-1012499656" anchor-label="payload" id="1790878862%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="payload.html"><span><span>payload</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1790878862%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">val </span><a href="payload.html">payload</a><span class="token operator">: </span><a href="index.html">P</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1670624948%2FProperties%2F-1012499656" anchor-label="raw" id="1670624948%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="raw.html"><span><span>raw</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1670624948%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">val </span><a href="raw.html">raw</a><span class="token operator">: </span><a href="-raw/index.html">JwsGeneral.Raw</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2017285701%2FProperties%2F-1012499656" anchor-label="signatureInputs" id="-2017285701%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="signature-inputs.html"><span>signature</span><wbr><span><span>Inputs</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2017285701%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="signature-inputs.html">signatureInputs</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">&gt;</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="96632419%2FProperties%2F-1012499656" anchor-label="signatures" id="96632419%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="signatures.html"><span><span>signatures</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="96632419%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="signatures.html">signatures</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="../../../indispensable/at.asitplus.signum.indispensable/-signature/index.html">Signature</a><span class="token operator">&gt;</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="107850823%2FProperties%2F-1012499656" anchor-label="unprotectedHeaderMembers" id="107850823%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="unprotected-header-members.html"><span>unprotected</span><wbr><span>Header</span><wbr><span><span>Members</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="107850823%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="unprotected-header-members.html">unprotectedHeaderMembers</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-set/index.html">Set</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span><span class="token operator">&gt;</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="968918405%2FFunctions%2F-1012499656" anchor-label="toFlattened" id="968918405%2FFunctions%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../to-flattened.html"><span>to</span><wbr><span><span>Flattened</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="968918405%2FFunctions%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="../to-flattened.html">H</a><span class="token operator"> : </span><a href="../-jws-header/index.html">JwsHeader</a><span class="token punctuation">, </span><a href="../to-flattened.html">P</a><span class="token operator">&gt; </span><a href="index.html">JwsGeneral</a><span class="token operator">&lt;</span><a href="../to-flattened.html">H</a><span class="token punctuation">, </span><a href="../to-flattened.html">P</a><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="../to-flattened.html"><span class="token function">toFlattened</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="../-jws-flattened/index.html">JwsFlattened</a><span class="token operator">&lt;</span><a href="../to-flattened.html">H</a><span class="token punctuation">, </span><a href="../to-flattened.html">P</a><span class="token operator">&gt;</span><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Expands into <a href="../-jws-flattened/index.html">JwsFlattened</a> views in signature order, retaining the decoded payload and headers.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2078066964%2FFunctions%2F-1012499656" anchor-label="toString" id="2078066964%2FFunctions%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-jws-typed/to-string.html"><span>to</span><wbr><span><span>String</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2078066964%2FFunctions%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">override </span><span class="token keyword">fun </span><a href="../-jws-typed/to-string.html"><span class="token function">toString</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

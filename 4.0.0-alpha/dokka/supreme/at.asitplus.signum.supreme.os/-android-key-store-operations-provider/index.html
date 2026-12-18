@@ -1,0 +1,196 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>AndroidKeyStoreOperationsProvider</title>
+<link href="../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../styles/style.css" rel="Stylesheet">
+<link href="../../../styles/main.css" rel="Stylesheet">
+<link href="../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../index.html" tabindex="1">
+                    Signum
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">4.0.0-alpha
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true" data-filter=":supreme/androidMain">android</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":supreme/androidMain" data-filter=":supreme/androidMain">
+                                <span class="checkbox--icon"></span>
+                                android
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Signum
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageids="supreme::at.asitplus.signum.supreme.os/AndroidKeyStoreOperationsProvider///PointingToDeclaration//1414500552">
+  <div class="breadcrumbs"><a href="../../index.html">supreme</a><span class="delimiter">/</span><a href="../index.html">at.asitplus.signum.supreme.os</a><span class="delimiter">/</span><span class="current">AndroidKeyStoreOperationsProvider</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span>Android</span><wbr><span>Key</span><wbr><span>Store</span><wbr><span>Operations</span><wbr><span><span>Provider</span></span></h1>
+    <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+      <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain" data-active="" data-toggle=":supreme/androidMain">android</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="index.html">AndroidKeyStoreOperationsProvider</a><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/a-sit-plus/signum/tree/main//supreme/src/androidMain/kotlin/at/asitplus/signum/supreme/os/AndroidKeyStoreProvider.kt#L87">source</a>)</span></span></div><p class="paragraph">Extension point of the <a href="../-android-key-store-provider/index.html">AndroidKeyStoreProvider</a>: decides how key pairs are generated in the Android Key Store and which <a href="../-android-keystore-signer/index.html">AndroidKeystoreSigner</a> wraps a stored key. Implementations are discovered through the <a href="../../../indispensable/at.asitplus.signum/-service-loader/index.html">ServiceLoader</a>. A null result or a non-fatal exception lets the next provider try. Clean up any side effects before declining.</p><h4 class="tableheader">Inheritors</h4><div class="table"><div class="table-row table-row_content" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="../-supreme-android-key-store-operations-provider/index.html">SupremeAndroidKeyStoreOperationsProvider</a></div></span></div><div></div></div></div></div></div>    </div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="-1767219815%2FFunctions%2F1414500552" anchor-label="generateKeyPair" id="-1767219815%2FFunctions%2F1414500552" data-filterable-set=":supreme/androidMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="generate-key-pair.html"><span>generate</span><wbr><span>Key</span><wbr><span><span>Pair</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1767219815%2FFunctions%2F1414500552"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain" data-active="" data-toggle=":supreme/androidMain">android</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="generate-key-pair.html"><span class="token function">generateKeyPair</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">alias<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">config<span class="token operator">: </span><a href="../../at.asitplus.signum.dsl/-android-signing-key-configuration/index.html">AndroidSigningKeyConfiguration</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/java/security/KeyPair.html">KeyPair</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Allows overriding the entire key pair generation process if desired. You will need to handle the entire <a href="generate-key-pair.html">config</a> object, including attestation settings. <strong>This is likely not what you want to override</strong>. A default implementation that forwards to <a href="init-key-gen-spec.html">initKeyGenSpec</a> is provided.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="611832774%2FFunctions%2F1414500552" anchor-label="getAndroidKeystoreSigner" id="611832774%2FFunctions%2F1414500552" data-filterable-set=":supreme/androidMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="get-android-keystore-signer.html"><span>get</span><wbr><span>Android</span><wbr><span>Keystore</span><wbr><span><span>Signer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="611832774%2FFunctions%2F1414500552"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain" data-active="" data-toggle=":supreme/androidMain">android</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="get-android-keystore-signer.html"><span class="token function">getAndroidKeystoreSigner</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">jcaPrivateKey<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/java/security/PrivateKey.html">PrivateKey</a><span class="token punctuation">, </span></span><span class="parameter ">alias<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">keyInfo<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/security/keystore/KeyInfo.html">KeyInfo</a><span class="token punctuation">, </span></span><span class="parameter ">config<span class="token operator">: </span><a href="../../at.asitplus.signum.dsl/-android-signer-configuration/index.html">AndroidSignerConfiguration</a><span class="token punctuation">, </span></span><span class="parameter ">publicKey<span class="token operator">: </span><a href="../../../indispensable/at.asitplus.signum.indispensable/-public-key/index.html">PublicKey</a><span class="token punctuation">, </span></span><span class="parameter ">attestation<span class="token operator">: </span><a href="../../../indispensable/at.asitplus.signum.indispensable/-android-keystore-attestation/index.html">AndroidKeystoreAttestation</a><span class="token operator">?</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../-android-keystore-signer/index.html">AndroidKeystoreSigner</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Construct an <a href="../-android-keystore-signer/index.html">AndroidKeystoreSigner</a> for the given values. Implementers likely only need to determine the <a href="../../../indispensable/at.asitplus.signum.indispensable.sign/-signature-algorithm/index.html">SignatureAlgorithm</a> to expose, and have their subclass implement the relevant marker interface (e.g., <a href="../../../indispensable/at.asitplus.signum.indispensable.sign/-e-c-d-s-a-signer/index.html">at.asitplus.signum.indispensable.sign.ECDSASigner</a> or <a href="../../../indispensable/at.asitplus.signum.indispensable.sign/-r-s-a-signer/index.html">at.asitplus.signum.indispensable.sign.RSASigner</a>), if applicable.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="661169637%2FFunctions%2F1414500552" anchor-label="initKeyGenSpec" id="661169637%2FFunctions%2F1414500552" data-filterable-set=":supreme/androidMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="init-key-gen-spec.html"><span>init</span><wbr><span>Key</span><wbr><span>Gen</span><wbr><span><span>Spec</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="661169637%2FFunctions%2F1414500552"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain" data-active="" data-toggle=":supreme/androidMain">android</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="init-key-gen-spec.html"><span class="token function">initKeyGenSpec</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">alias<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">config<span class="token operator">: </span><a href="../../at.asitplus.signum.dsl/-android-signing-key-configuration/index.html">AndroidSigningKeyConfiguration</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-pair/index.html">Pair</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span><a href="https://developer.android.com/reference/kotlin/android/security/keystore/KeyGenParameterSpec.Builder.html">KeyGenParameterSpec.Builder</a><span class="token operator">&gt;</span><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Set up a <a href="https://developer.android.com/reference/kotlin/android/security/keystore/KeyGenParameterSpec.Builder.html">KeyGenParameterSpec.Builder</a> for the configured algorithm-specific key configuration, if supported. Returns the <code class="lang-kotlin">algorithm</code> string for <a href="https://developer.android.com/reference/kotlin/java/security/KeyPairGenerator.html#getinstance">KeyPairGenerator.getInstance</a> and the partially-built <code class="lang-kotlin">Builder</code>. Return null for unsupported configurations. This function must have no side effects.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1934621795%2FFunctions%2F1414500552" anchor-label="supportsStrongBox" id="-1934621795%2FFunctions%2F1414500552" data-filterable-set=":supreme/androidMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="supports-strong-box.html"><span>supports</span><wbr><span>Strong</span><wbr><span><span>Box</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1934621795%2FFunctions%2F1414500552"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain" data-active="" data-toggle=":supreme/androidMain">android</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="supports-strong-box.html"><span class="token function">supportsStrongBox</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">algorithm<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Whether the JCA <a href="supports-strong-box.html">algorithm</a> returned by <a href="init-key-gen-spec.html">initKeyGenSpec</a> supports StrongBox.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

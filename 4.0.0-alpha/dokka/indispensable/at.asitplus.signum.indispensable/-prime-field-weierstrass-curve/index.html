@@ -1,0 +1,459 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>PrimeFieldWeierstrassCurve</title>
+<link href="../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../styles/style.css" rel="Stylesheet">
+<link href="../../../styles/main.css" rel="Stylesheet">
+<link href="../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../index.html" tabindex="1">
+                    Signum
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">4.0.0-alpha
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true" data-filter=":indispensable/androidJvmMain">androidJvm</button>
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":indispensable/commonMain">common</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable/androidJvmMain" data-filter=":indispensable/androidJvmMain">
+                                <span class="checkbox--icon"></span>
+                                androidJvm
+                            </label>
+                        </li>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable/commonMain" data-filter=":indispensable/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Signum
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageids="indispensable::at.asitplus.signum.indispensable/PrimeFieldWeierstrassCurve///PointingToDeclaration//121999446">
+  <div class="breadcrumbs"><a href="../../index.html">indispensable</a><span class="delimiter">/</span><a href="../index.html">at.asitplus.signum.indispensable</a><span class="delimiter">/</span><span class="current">PrimeFieldWeierstrassCurve</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span>Prime</span><wbr><span>Field</span><wbr><span>Weierstrass</span><wbr><span><span>Curve</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="index.html">PrimeFieldWeierstrassCurve</a> : <a href="../-e-c-curve/index.html">ECCurve</a><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/a-sit-plus/signum/tree/main//indispensable/src/commonMain/kotlin/at/asitplus/signum/indispensable/PrimeFieldWeierstrassCurve.kt#L39">source</a>)</span></span></div><p class="paragraph">Domain parameters for a short-Weierstrass curve <code class="lang-kotlin">E: y² = x³ + ax + b</code> over the prime field with p = <a href="modulus.html">modulus</a>, with a <a href="generator.html">generator</a> of prime order <a href="../-e-c-curve/order.html">order</a>.</p></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button><button class="section-tab" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION,EXTENSION_PROPERTY,EXTENSION_FUNCTION">Members &amp; Extensions</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="-894800850%2FClasslikes%2F121999446" anchor-label="Point" id="-894800850%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-point/index.html"><span><span>Point</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-894800850%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="-point/index.html">Point</a></div><div class="brief "><p class="paragraph">An element of the prime-order subgroup generated by <a href="generator.html">generator</a>, in homogeneous coordinates (X, Y, Z). Normalize finite points to access their affine coordinates.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="-660181206%2FProperties%2F121999446" anchor-label="a" id="-660181206%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="a.html"><span><span>a</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-660181206%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="a.html">a</a><span class="token operator">: </span><span data-unresolved-link="com.ionspin.kotlin.bignum.modular/ModularBigInteger///PointingToDeclaration/">ModularBigInteger</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-629161399%2FProperties%2F121999446" anchor-label="b" id="-629161399%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="b.html"><span><span>b</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-629161399%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="b.html">b</a><span class="token operator">: </span><span data-unresolved-link="com.ionspin.kotlin.bignum.modular/ModularBigInteger///PointingToDeclaration/">ModularBigInteger</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-265730155%2FProperties%2F121999446" anchor-label="cofactor" id="-265730155%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-e-c-curve/cofactor.html"><span><span>cofactor</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-265730155%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="../-e-c-curve/cofactor.html">cofactor</a><span class="token operator">: </span><span data-unresolved-link="com.ionspin.kotlin.bignum.integer/BigInteger///PointingToDeclaration/">BigInteger</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-605669545%2FProperties%2F121999446" anchor-label="coordinateCreator" id="-605669545%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="coordinate-creator.html"><span>coordinate</span><wbr><span><span>Creator</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-605669545%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="coordinate-creator.html">coordinateCreator</a><span class="token operator">: </span><span data-unresolved-link="com.ionspin.kotlin.bignum/BigNumber.Creator///PointingToDeclaration/">BigNumber.Creator</span><span class="token operator">&lt;</span><span data-unresolved-link="com.ionspin.kotlin.bignum.modular/ModularBigInteger///PointingToDeclaration/">ModularBigInteger</span><span class="token operator">&gt;</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="367471761%2FProperties%2F121999446" anchor-label="coordinateLength" id="367471761%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="coordinate-length.html"><span>coordinate</span><wbr><span><span>Length</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="367471761%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">val </span><a href="coordinate-length.html">coordinateLength</a><span class="token operator">: </span><a href="../../at.asitplus.signum.indispensable.misc/-bit-length/index.html">BitLength</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="688622328%2FProperties%2F121999446" anchor-label="generator" id="688622328%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="generator.html"><span><span>generator</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="688622328%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="generator.html">generator</a><span class="token operator">: </span><a href="-point/-normalized/index.html">PrimeFieldWeierstrassCurve.Point.Normalized</a></div><div class="brief "><p class="paragraph">The base point, generating the prime-order subgroup of order <a href="../-e-c-curve/order.html">order</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-173430703%2FProperties%2F121999446" anchor-label="IDENTITY" id="-173430703%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-i-d-e-n-t-i-t-y.html"><span><span>IDENTITY</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-173430703%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">val </span><a href="-i-d-e-n-t-i-t-y.html">IDENTITY</a><span class="token operator">: </span><a href="-point/index.html">PrimeFieldWeierstrassCurve.Point</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1036914429%2FProperties%2F121999446" anchor-label="iosEncodedPrivateKeyLength" id="1036914429%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../ios-encoded-private-key-length.html"><span>ios</span><wbr><span>Encoded</span><wbr><span>Private</span><wbr><span>Key</span><wbr><span><span>Length</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1036914429%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="../-e-c-curve/index.html">ECCurve</a><span class="token punctuation">.</span><a href="../ios-encoded-private-key-length.html">iosEncodedPrivateKeyLength</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a></div><div class="brief "><p class="paragraph">Returns the length of a private key, when it is exported from iOS. This is handy, because Apple does not encode curve identifiers, but implies them based on the length of the key</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1218907909%2FProperties%2F121999446" anchor-label="iosEncodedPublicKeyLength" id="1218907909%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../ios-encoded-public-key-length.html"><span>ios</span><wbr><span>Encoded</span><wbr><span>Public</span><wbr><span>Key</span><wbr><span><span>Length</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1218907909%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="../-e-c-curve/index.html">ECCurve</a><span class="token punctuation">.</span><a href="../ios-encoded-public-key-length.html">iosEncodedPublicKeyLength</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a></div><div class="brief "><p class="paragraph">Returns the length of a public key, when it is exported from iOS. This is handy, because Apple does not encode curve identifiers, but implies them based on the length of the key</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1374402119%2FProperties%2F121999446" anchor-label="isBuiltIn" id="1374402119%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../is-built-in.html"><span>is</span><wbr><span>Built</span><wbr><span><span>In</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1374402119%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="../-e-c-curve/index.html">ECCurve</a><span class="token punctuation">.</span><a href="../is-built-in.html">isBuiltIn</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Whether the curve is one of Signum's built-in NIST presets.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-965363635%2FProperties%2F-541979184" anchor-label="jcaName" id="-965363635%2FProperties%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../jca-name.html"><span>jca</span><wbr><span><span>Name</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-965363635%2FProperties%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="../-e-c-curve/index.html">ECCurve</a><span class="token punctuation">.</span><a href="../jca-name.html">jcaName</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">Resolves a curve's JCA name using installed mappings and the built-in curve names.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1412288596%2FProperties%2F121999446" anchor-label="modulus" id="1412288596%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="modulus.html"><span><span>modulus</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1412288596%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="modulus.html">modulus</a><span class="token operator">: </span><span data-unresolved-link="com.ionspin.kotlin.bignum.integer/BigInteger///PointingToDeclaration/">BigInteger</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-89060027%2FProperties%2F121999446" anchor-label="name" id="-89060027%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-e-c-curve/name.html"><span><span>name</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-89060027%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="../-e-c-curve/name.html">name</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-815931515%2FProperties%2F121999446" anchor-label="nativeDigest" id="-815931515%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../native-digest.html"><span>native</span><wbr><span><span>Digest</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-815931515%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="../-e-c-curve/index.html">ECCurve</a><span class="token punctuation">.</span><a href="../native-digest.html">nativeDigest</a><span class="token operator">: </span><a href="../../at.asitplus.signum.indispensable.digest/-well-known-digest/index.html">WellKnownDigest</a></div><div class="brief "><p class="paragraph">A digest with output length near the built-in curve's coordinate length.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1063567072%2FProperties%2F121999446" anchor-label="oid" id="-1063567072%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../../at.asitplus.signum.indispensable.symmetric/-symmetric-encryption-algorithm/-a-e-s/-w-r-a-p/index.html#-1063567072%2FProperties%2F121999446"><span><span>oid</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1063567072%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="../../at.asitplus.signum.indispensable.symmetric/-symmetric-encryption-algorithm/-a-e-s/-w-r-a-p/index.html#-1063567072%2FProperties%2F121999446">oid</a><span class="token operator">: </span><a href="../../../indispensable/at.asitplus.awesn1/-object-identifier/index.html">ObjectIdentifier</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-23853860%2FProperties%2F121999446" anchor-label="order" id="-23853860%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-e-c-curve/order.html"><span><span>order</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-23853860%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="../-e-c-curve/order.html">order</a><span class="token operator">: </span><span data-unresolved-link="com.ionspin.kotlin.bignum.integer/BigInteger///PointingToDeclaration/">BigInteger</span></div><div class="brief "><p class="paragraph">Order of the subgroup generated by the base point.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1193384139%2FProperties%2F121999446" anchor-label="scalarCreator" id="1193384139%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="scalar-creator.html"><span>scalar</span><wbr><span><span>Creator</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1193384139%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="scalar-creator.html">scalarCreator</a><span class="token operator">: </span><span data-unresolved-link="com.ionspin.kotlin.bignum/BigNumber.Creator///PointingToDeclaration/">BigNumber.Creator</span><span class="token operator">&lt;</span><span data-unresolved-link="com.ionspin.kotlin.bignum.modular/ModularBigInteger///PointingToDeclaration/">ModularBigInteger</span><span class="token operator">&gt;</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="922177726%2FProperties%2F121999446" anchor-label="scalarLength" id="922177726%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-e-c-curve/scalar-length.html"><span>scalar</span><wbr><span><span>Length</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="922177726%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">val </span><a href="../-e-c-curve/scalar-length.html">scalarLength</a><span class="token operator">: </span><a href="../../at.asitplus.signum.indispensable.misc/-bit-length/index.html">BitLength</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="-191775837%2FFunctions%2F121999446" anchor-label="isInSubgroupAssumingOnCurve" id="-191775837%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="is-in-subgroup-assuming-on-curve.html"><span>is</span><wbr><span>In</span><wbr><span>Subgroup</span><wbr><span>Assuming</span><wbr><span>On</span><wbr><span><span>Curve</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-191775837%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">fun </span><a href="is-in-subgroup-assuming-on-curve.html"><span class="token function">isInSubgroupAssumingOnCurve</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">x<span class="token operator">: </span><span data-unresolved-link="com.ionspin.kotlin.bignum.modular/ModularBigInteger///PointingToDeclaration/">ModularBigInteger</span><span class="token punctuation">, </span></span><span class="parameter ">y<span class="token operator">: </span><span data-unresolved-link="com.ionspin.kotlin.bignum.modular/ModularBigInteger///PointingToDeclaration/">ModularBigInteger</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Whether the point (x, y), which lies on this curve, also lies in the curve's prime-<a href="../-e-c-curve/order.html">order</a> subgroup.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1801674114%2FFunctions%2F121999446" anchor-label="requireBuiltIn" id="1801674114%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../require-built-in.html"><span>require</span><wbr><span>Built</span><wbr><span><span>In</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1801674114%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-ignorable-return-value/index.html"><span class="token annotation builtin">IgnorableReturnValue</span></a></div></div><span class="token keyword">fun </span><a href="../-e-c-curve/index.html">ECCurve</a><span class="token punctuation">.</span><a href="../require-built-in.html"><span class="token function">requireBuiltIn</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="index.html">PrimeFieldWeierstrassCurve</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

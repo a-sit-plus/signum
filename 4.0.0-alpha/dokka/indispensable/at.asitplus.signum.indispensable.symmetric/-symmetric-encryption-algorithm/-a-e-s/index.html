@@ -1,0 +1,536 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>AES</title>
+<link href="../../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../../styles/style.css" rel="Stylesheet">
+<link href="../../../../styles/main.css" rel="Stylesheet">
+<link href="../../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../../index.html" tabindex="1">
+                    Signum
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">4.0.0-alpha
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true" data-filter=":indispensable/androidJvmMain">androidJvm</button>
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":indispensable/commonMain">common</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable/androidJvmMain" data-filter=":indispensable/androidJvmMain">
+                                <span class="checkbox--icon"></span>
+                                androidJvm
+                            </label>
+                        </li>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable/commonMain" data-filter=":indispensable/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Signum
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageids="indispensable::at.asitplus.signum.indispensable.symmetric/SymmetricEncryptionAlgorithm.AES///PointingToDeclaration//121999446">
+  <div class="breadcrumbs"><a href="../../../index.html">indispensable</a><span class="delimiter">/</span><a href="../../index.html">at.asitplus.signum.indispensable.symmetric</a><span class="delimiter">/</span><a href="../index.html">SymmetricEncryptionAlgorithm</a><span class="delimiter">/</span><span class="current">AES</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span><span>AES</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">class </span><a href="index.html">AES</a><span class="token operator">&lt;</span><a href="index.html">I</a><span class="token operator"> : </span><a href="../../-nonce-trait/index.html">NonceTrait</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token punctuation">, </span><a href="index.html">A</a><span class="token operator"> : </span><a href="../../-auth-capability/index.html">AuthCapability</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> : <a href="../index.html">SymmetricEncryptionAlgorithm</a><span class="token operator">&lt;</span><a href="index.html">A</a><span class="token punctuation">, </span><a href="index.html">I</a><span class="token operator">&gt; </span>, <a href="../../-block-cipher/index.html">BlockCipher</a><span class="token operator">&lt;</span><a href="index.html">A</a><span class="token punctuation">, </span><a href="index.html">I</a><span class="token operator">&gt; </span>, <a href="../../../../indispensable/at.asitplus.awesn1/-identifiable/index.html">Identifiable</a><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/a-sit-plus/signum/tree/main//indispensable/src/commonMain/kotlin/at/asitplus/signum/indispensable/symmetric/SymmetricEncryptionAlgorithm.kt#L148">source</a>)</span></span></div><p class="paragraph">Advanced Encryption Standard</p><h4 class="tableheader">Inheritors</h4><div class="table"><div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="-g-c-m/index.html">GCM</a></div></span></div><div></div></div></div><div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="-w-r-a-p/index.html">WRAP</a></div></span></div><div></div></div></div><div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="-e-c-b/index.html">ECB</a></div></span></div><div></div></div></div><div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="-e-c-b_-n-o-p-a-d-d-i-n-g/index.html">ECB_NOPADDING</a></div></span></div><div></div></div></div><div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="-c-b-c/index.html">CBC</a></div></span></div><div></div></div></div></div></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button><button class="section-tab" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION,EXTENSION_PROPERTY,EXTENSION_FUNCTION">Members &amp; Extensions</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="-1364075169%2FClasslikes%2F121999446" anchor-label="CBC" id="-1364075169%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-c-b-c/index.html"><span><span>CBC</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1364075169%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">class </span><a href="-c-b-c/index.html">CBC</a><span class="token operator">&lt;</span><a href="-c-b-c/index.html">A</a><span class="token operator"> : </span><a href="../../-auth-capability/index.html">AuthCapability</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> : <a href="index.html">SymmetricEncryptionAlgorithm.AES</a><span class="token operator">&lt;</span>ERROR CLASS: Symbol not found for NonceTrait.Required<span class="token punctuation">, </span><a href="-c-b-c/index.html">A</a><span class="token operator">&gt; </span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1312645705%2FClasslikes%2F121999446" anchor-label="Companion" id="-1312645705%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-companion/index.html"><span><span>Companion</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1312645705%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-companion/index.html">Companion</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-942954049%2FClasslikes%2F121999446" anchor-label="ECB" id="-942954049%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-e-c-b/index.html"><span><span>ECB</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-942954049%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-e-c-b/index.html">ECB</a> : <a href="index.html">SymmetricEncryptionAlgorithm.AES</a><span class="token operator">&lt;</span>ERROR CLASS: Symbol not found for NonceTrait.Without<span class="token punctuation">, </span>ERROR CLASS: Symbol not found for AuthCapability.Unauthenticated<span class="token operator">&gt; </span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1444653106%2FClasslikes%2F121999446" anchor-label="ECB_NOPADDING" id="-1444653106%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-e-c-b_-n-o-p-a-d-d-i-n-g/index.html"><span>ECB_</span><wbr><span>NOPADDING</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1444653106%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-e-c-b_-n-o-p-a-d-d-i-n-g/index.html">ECB_NOPADDING</a> : <a href="index.html">SymmetricEncryptionAlgorithm.AES</a><span class="token operator">&lt;</span>ERROR CLASS: Symbol not found for NonceTrait.Without<span class="token punctuation">, </span>ERROR CLASS: Symbol not found for AuthCapability.Unauthenticated<span class="token operator">&gt; </span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1111209262%2FClasslikes%2F121999446" anchor-label="GCM" id="-1111209262%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-g-c-m/index.html"><span><span>GCM</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1111209262%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-g-c-m/index.html">GCM</a> : <a href="index.html">SymmetricEncryptionAlgorithm.AES</a><span class="token operator">&lt;</span>ERROR CLASS: Symbol not found for NonceTrait.Required<span class="token punctuation">, </span>ERROR CLASS: Symbol not found for AuthCapability.AuthenticatedIntegrated<span class="token operator">&gt; </span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1230381835%2FClasslikes%2F121999446" anchor-label="WRAP" id="-1230381835%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-w-r-a-p/index.html"><span><span>WRAP</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1230381835%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">class </span><a href="-w-r-a-p/index.html">WRAP</a> : <a href="index.html">SymmetricEncryptionAlgorithm.AES</a><span class="token operator">&lt;</span>ERROR CLASS: Symbol not found for NonceTrait.Without<span class="token punctuation">, </span>ERROR CLASS: Symbol not found for AuthCapability.Unauthenticated<span class="token operator">&gt; </span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="-1176508727%2FProperties%2F121999446" anchor-label="authCapability" id="-1176508727%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../auth-capability.html"><span>auth</span><wbr><span><span>Capability</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1176508727%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="../auth-capability.html">authCapability</a><span class="token operator">: </span><a href="index.html">A</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-438471026%2FProperties%2F121999446" anchor-label="authenticationTagSize" id="-438471026%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../authentication-tag-size.html"><span>authentication</span><wbr><span>Tag</span><wbr><span><span>Size</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-438471026%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">val </span><a href="../authentication-tag-size.html">authenticationTagSize</a><span class="token operator">: </span><a href="../../../at.asitplus.signum.indispensable.misc/-bit-length/index.html">BitLength</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Length of the authentication tag for authenticated algorithms.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1200747010%2FProperties%2F121999446" anchor-label="blockSize" id="1200747010%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="block-size.html"><span>block</span><wbr><span><span>Size</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1200747010%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">val </span><a href="block-size.html">blockSize</a><span class="token operator">: </span><a href="../../../at.asitplus.signum.indispensable.misc/-bit-length/index.html">BitLength</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-923555922%2FProperties%2F121999446" anchor-label="isBlockCipher" id="-923555922%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../../is-block-cipher.html"><span>is</span><wbr><span>Block</span><wbr><span><span>Cipher</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-923555922%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@get:</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-name/index.html"><span class="token annotation builtin">JvmName</span></a><span class="token punctuation">(</span><span>name<span class="token operator"> = </span><span class="breakable-word"><span class="token string">"isBlockCipherProperty"</span></span></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">val </span><a href="../index.html">SymmetricEncryptionAlgorithm</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token punctuation">, </span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="../../is-block-cipher.html">isBlockCipher</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Whether this algorithm is a block cipher. Algorithms may be neither block nor stream ciphers.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1970147349%2FProperties%2F121999446" anchor-label="isStreamCipher" id="1970147349%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../../is-stream-cipher.html"><span>is</span><wbr><span>Stream</span><wbr><span><span>Cipher</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1970147349%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@get:</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-name/index.html"><span class="token annotation builtin">JvmName</span></a><span class="token punctuation">(</span><span>name<span class="token operator"> = </span><span class="breakable-word"><span class="token string">"isStreamCipherProperty"</span></span></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">val </span><a href="../index.html">SymmetricEncryptionAlgorithm</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token punctuation">, </span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="../../is-stream-cipher.html">isStreamCipher</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Whether this algorithm is a stream cipher. Algorithms may be neither block nor stream ciphers.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="955141633%2FProperties%2F-541979184" anchor-label="jcaKeySpec" id="955141633%2FProperties%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../../../at.asitplus.signum.indispensable/jca-key-spec.html"><span>jca</span><wbr><span>Key</span><wbr><span><span>Spec</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="955141633%2FProperties%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="../index.html">SymmetricEncryptionAlgorithm</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token punctuation">, </span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="../../../at.asitplus.signum.indispensable/jca-key-spec.html">jcaKeySpec</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">The JCA key specification algorithm name for keys of this algorithm.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1658733824%2FProperties%2F-541979184" anchor-label="jcaName" id="-1658733824%2FProperties%2F-541979184" data-filterable-set=":indispensable/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../../../at.asitplus.signum.indispensable/jca-name.html"><span>jca</span><wbr><span><span>Name</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1658733824%2FProperties%2F-541979184"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable/androidJvmMain" data-filterable-set=":indispensable/androidJvmMain" data-active="" data-toggle=":indispensable/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/androidJvmMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="../index.html">SymmetricEncryptionAlgorithm</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token punctuation">, </span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="../../../at.asitplus.signum.indispensable/jca-name.html">jcaName</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">The JCA transformation name of this algorithm. Throws <a href="../../../at.asitplus.signum/-unsupported-crypto-exception/index.html">UnsupportedCryptoException</a> for algorithms without a JCA mapping.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1884286416%2FProperties%2F121999446" anchor-label="keySize" id="-1884286416%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="key-size.html"><span>key</span><wbr><span><span>Size</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1884286416%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">val </span><a href="key-size.html">keySize</a><span class="token operator">: </span><a href="../../../at.asitplus.signum.indispensable.misc/-bit-length/index.html">BitLength</a></div><div class="brief "><p class="paragraph">Key length</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1195873561%2FProperties%2F121999446" anchor-label="mode" id="-1195873561%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="mode.html"><span><span>mode</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1195873561%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">val </span><a href="mode.html">mode</a><span class="token operator">: </span><a href="../../-block-cipher/-mode-of-operation/index.html">BlockCipher.ModeOfOperation</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1166835969%2FProperties%2F121999446" anchor-label="name" id="-1166835969%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="name.html"><span><span>name</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1166835969%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">val </span><a href="name.html">name</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">Human-readable name</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="555204394%2FProperties%2F121999446" anchor-label="nonceTrait" id="555204394%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../nonce-trait.html"><span>nonce</span><wbr><span><span>Trait</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="555204394%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="../nonce-trait.html">nonceTrait</a><span class="token operator">: </span><a href="index.html">I</a></div><div class="brief "><p class="paragraph">Indicates if this algorithm requires a nonce.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1063567072%2FProperties%2F121999446" anchor-label="oid" id="-1063567072%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-w-r-a-p/index.html#-1063567072%2FProperties%2F121999446"><span><span>oid</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1063567072%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="-w-r-a-p/index.html#-1063567072%2FProperties%2F121999446">oid</a><span class="token operator">: </span><a href="../../../../indispensable/at.asitplus.awesn1/-object-identifier/index.html">ObjectIdentifier</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="160325056%2FProperties%2F121999446" anchor-label="requiredNonceSize" id="160325056%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../required-nonce-size.html"><span>required</span><wbr><span>Nonce</span><wbr><span><span>Size</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="160325056%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">val </span><a href="../required-nonce-size.html">requiredNonceSize</a><span class="token operator">: </span><a href="../../../at.asitplus.signum.indispensable.misc/-bit-length/index.html">BitLength</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Length of the nonce for algorithms that require one.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="-1926722548%2FFunctions%2F121999446" anchor-label="hasDedicatedMac" id="-1926722548%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../../has-dedicated-mac.html"><span>has</span><wbr><span>Dedicated</span><wbr><span><span>Mac</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1926722548%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-name/index.html"><span class="token annotation builtin">JvmName</span></a><span class="token punctuation">(</span><span>name<span class="token operator"> = </span><span class="breakable-word"><span class="token string">"hasDedicatedMacAlias"</span></span></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="../../has-dedicated-mac.html">I</a><span class="token operator"> : </span><a href="../../-nonce-trait/index.html">NonceTrait</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token operator">&gt; </span><a href="../index.html">SymmetricEncryptionAlgorithm</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token punctuation">, </span><a href="../../has-dedicated-mac.html">I</a><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="../../has-dedicated-mac.html"><span class="token function">hasDedicatedMac</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Use to smart-cast this algorithm</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2132803735%2FFunctions%2F121999446" anchor-label="isAuthenticated" id="2132803735%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../../is-authenticated.html"><span>is</span><wbr><span><span>Authenticated</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2132803735%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-name/index.html"><span class="token annotation builtin">JvmName</span></a><span class="token punctuation">(</span><span>name<span class="token operator"> = </span><span class="breakable-word"><span class="token string">"isAuthenticatedAlias"</span></span></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="../../is-authenticated.html">I</a><span class="token operator"> : </span><a href="../../-nonce-trait/index.html">NonceTrait</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token operator">&gt; </span><a href="../index.html">SymmetricEncryptionAlgorithm</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token punctuation">, </span><a href="../../is-authenticated.html">I</a><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="../../is-authenticated.html"><span class="token function">isAuthenticated</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Use to smart-cast this algorithm</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-923555922%2FFunctions%2F121999446" anchor-label="isBlockCipher" id="-923555922%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../../is-block-cipher.html"><span>is</span><wbr><span>Block</span><wbr><span><span>Cipher</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-923555922%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-name/index.html"><span class="token annotation builtin">JvmName</span></a><span class="token punctuation">(</span><span>name<span class="token operator"> = </span><span class="breakable-word"><span class="token string">"isBlockCipherAlias"</span></span></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">fun </span><a href="../index.html">SymmetricEncryptionAlgorithm</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token punctuation">, </span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="../../is-block-cipher.html"><span class="token function">isBlockCipher</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Use to smart-cast this algorithm</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1970147349%2FFunctions%2F121999446" anchor-label="isStreamCipher" id="1970147349%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../../is-stream-cipher.html"><span>is</span><wbr><span>Stream</span><wbr><span><span>Cipher</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1970147349%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-name/index.html"><span class="token annotation builtin">JvmName</span></a><span class="token punctuation">(</span><span>name<span class="token operator"> = </span><span class="breakable-word"><span class="token string">"isStreamCipherAlias"</span></span></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">fun </span><a href="../index.html">SymmetricEncryptionAlgorithm</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token punctuation">, </span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="../../is-stream-cipher.html"><span class="token function">isStreamCipher</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Use to smart-cast this algorithm</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="647105201%2FFunctions%2F121999446" anchor-label="randomNonce" id="647105201%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../../random-nonce.html"><span>random</span><wbr><span><span>Nonce</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="647105201%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../index.html">SymmetricEncryptionAlgorithm</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token punctuation">, </span>ERROR CLASS: Symbol not found for NonceTrait.Required<span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="../../random-nonce.html"><span class="token function">randomNonce</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="../index.html">SymmetricEncryptionAlgorithm</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token punctuation">, </span>ERROR CLASS: Symbol not found for NonceTrait.Required<span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="../../random-nonce.html"><span class="token function">randomNonce</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">random<span class="token operator">: </span><span data-unresolved-link="org.kotlincrypto.random/CryptoRand///PointingToDeclaration/">CryptoRand</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></div><div class="brief "><p class="paragraph">Generates a new random nonce matching the Nonce size of this algorithm. You typically don't want to use this, but have your nonces auto-generated during the encryption process</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1512736472%2FFunctions%2F121999446" anchor-label="requiresNonce" id="1512736472%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../../requires-nonce.html"><span>requires</span><wbr><span><span>Nonce</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1512736472%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-name/index.html"><span class="token annotation builtin">JvmName</span></a><span class="token punctuation">(</span><span>name<span class="token operator"> = </span><span class="breakable-word"><span class="token string">"requiresNonceAlias"</span></span></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="../../requires-nonce.html">A</a><span class="token operator"> : </span><a href="../../-auth-capability/index.html">AuthCapability</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token operator">&gt; </span><a href="../index.html">SymmetricEncryptionAlgorithm</a><span class="token operator">&lt;</span><a href="../../requires-nonce.html">A</a><span class="token punctuation">, </span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="../../requires-nonce.html"><span class="token function">requiresNonce</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Use to smart-cast this algorithm</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-512682050%2FFunctions%2F121999446" anchor-label="toString" id="-512682050%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="to-string.html"><span>to</span><wbr><span><span>String</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-512682050%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="to-string.html"><span class="token function">toString</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

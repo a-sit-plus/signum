@@ -1,0 +1,1785 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://a-sit-plus.github.io/signum/4.0.0-alpha/indispensable-pkix/">
+      
+      
+        <link rel="prev" href="../indispensable/">
+      
+      
+        <link rel="next" href="../indispensable-josef/">
+      
+      
+      <link rel="icon" href="../assets/schloss.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.40">
+    
+    
+      
+        <title>Indispensable PKIX - Signum</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.8c3ca2c6.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+      
+        <meta  property="og:type"  content="website" >
+      
+        <meta  property="og:title"  content="Indispensable PKIX - Signum" >
+      
+        <meta  property="og:description"  content="None" >
+      
+        <meta  property="og:image"  content="https://a-sit-plus.github.io/signum/4.0.0-alpha/assets/images/social/indispensable-pkix.png" >
+      
+        <meta  property="og:image:type"  content="image/png" >
+      
+        <meta  property="og:image:width"  content="1200" >
+      
+        <meta  property="og:image:height"  content="630" >
+      
+        <meta  property="og:url"  content="https://a-sit-plus.github.io/signum/4.0.0-alpha/indispensable-pkix/" >
+      
+        <meta  name="twitter:card"  content="summary_large_image" >
+      
+        <meta  name="twitter:title"  content="Indispensable PKIX - Signum" >
+      
+        <meta  name="twitter:description"  content="None" >
+      
+        <meta  name="twitter:image"  content="https://a-sit-plus.github.io/signum/4.0.0-alpha/assets/images/social/indispensable-pkix.png" >
+      
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="asp-dark" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#certificate-extensions-names-trust-anchors-and-validation-interfaces" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+              <button class="md-banner__button md-icon" aria-label="Don't show this again">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+              </button>
+            
+            <div class="md-announce__inner">
+    <span>Crypto-Agile Signum 4 released. Upgrade now!</span>
+    <a href="../announcement/">Read the release notice</a>
+</div>
+          </div>
+          
+            <script>var el=document.querySelector("[data-md-component=announce]");if(el){var content=el.querySelector(".md-typeset");__md_hash(content.innerHTML)===__md_get("__announce")&&(el.hidden=!0)}</script>
+          
+        </aside>
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+<!-- Determine classes -->
+
+
+
+
+
+<!-- Header -->
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+    <nav
+            class="md-header__inner md-grid"
+            aria-label="Header"
+    >
+
+        <!-- Link to home -->
+        <a
+                href=".."
+                title="Signum"
+                class="md-header__button md-logo"
+                aria-label="Signum"
+                data-md-component="logo"
+        >
+            
+  <img src="../assets/signum-light-large.png" alt="logo">
+
+        </a>
+
+        <!-- Button to open drawer -->
+        <label class="md-header__button md-icon" for="__drawer">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+        </label>
+
+        <!-- Header title -->
+        <div class="md-header__title" data-md-component="header-title">
+            <div class="md-header__ellipsis">
+                <div class="md-header__topic">
+         <!-- <span class="md-ellipsis">
+            Signum
+          </span>-->
+                </div>
+                <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Indispensable PKIX
+            
+          </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Color palette toggle -->
+        
+        
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="asp-dark" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-hidden="true"  type="radio" name="__palette" id="__palette_0">
+    
+  
+</form>
+        
+        
+
+        <!-- User preference: color palette -->
+        
+        <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+        
+
+        <!-- Site language selector -->
+        
+
+        <!-- Button to open search modal -->
+        
+        <label class="md-header__button md-icon" for="__search">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+
+        <!-- Search interface -->
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+        
+
+        <!-- Repository information -->
+        
+        <div class="md-header__source">
+            <a href="https://github.com/a-sit-plus/signum" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    a-sit-plus/signum
+  </div>
+</a>
+        </div>
+        
+    </nav>
+
+    <!-- Navigation tabs (sticky) -->
+    
+    
+    
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../overview/" class="md-tabs__link">
+          
+  
+  Manual
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../features/" class="md-tabs__link">
+        
+  
+    
+  
+  Feature Matrix
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../CHANGELOG/" class="md-tabs__link">
+        
+  
+    
+  
+  Changelog
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../app/" class="md-tabs__link">
+        
+  
+    
+  
+  Showcase App
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../dokka/" class="md-tabs__link">
+        
+  
+    
+  
+  API Docs
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+    
+</header>
+
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+<!-- Determine classes -->
+
+
+
+
+
+
+<!-- Navigation -->
+<nav
+        class="md-nav md-nav--primary md-nav--lifted"
+        aria-label="Navigation"
+        data-md-level="0"
+>
+
+    <!-- Site title -->
+    <label class="md-nav__title" for="__drawer">
+        <a
+                href=".."
+                title="Signum"
+                class="md-nav__button md-logo"
+                aria-label="Signum"
+                data-md-component="logo"
+        >
+            
+  <img src="../assets/signum-light-large.png" alt="logo">
+
+        </a>
+    </label>
+
+    <!-- Repository information -->
+    
+    <div class="md-nav__source">
+        <a href="https://github.com/a-sit-plus/signum" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    a-sit-plus/signum
+  </div>
+</a>
+    </div>
+    
+
+    <!-- Navigation list -->
+    <ul class="md-nav__list" data-md-scrollfix>
+        
+        
+        
+  
+  
+    
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Manual
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            Manual
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Examples
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../extensibility/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Extensibility
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_1_4" id="__nav_1_4_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Migration
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1_4">
+            <span class="md-nav__icon md-icon"></span>
+            Migration
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    From Signum 3.x
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration-jca/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    From JCA
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration-apple/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    From Apple Frameworks
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_1_5" id="__nav_1_5_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Modules
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_1_5">
+            <span class="md-nav__icon md-icon"></span>
+            Modules
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../indispensable/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Indispensable
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  <span class="md-ellipsis">
+    Indispensable PKIX
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  <span class="md-ellipsis">
+    Indispensable PKIX
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#using-it-in-your-projects" class="md-nav__link">
+    <span class="md-ellipsis">
+      Using it in your Projects
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#semantic-types-and-representations" class="md-nav__link">
+    <span class="md-ellipsis">
+      Semantic Types and Representations
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#installation-and-registry-ordering" class="md-nav__link">
+    <span class="md-ellipsis">
+      Installation and Registry Ordering
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#typed-extensions" class="md-nav__link">
+    <span class="md-ellipsis">
+      Typed Extensions
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#names" class="md-nav__link">
+    <span class="md-ellipsis">
+      Names
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Names">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#distinguished-names" class="md-nav__link">
+    <span class="md-ellipsis">
+      Distinguished Names
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#general-names" class="md-nav__link">
+    <span class="md-ellipsis">
+      General Names
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unknown-vs-malformed-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      Unknown vs. Malformed Values
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-strict-decoding-is" class="md-nav__link">
+    <span class="md-ellipsis">
+      How Strict Decoding Is
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#trust-anchors-and-trust-stores" class="md-nav__link">
+    <span class="md-ellipsis">
+      Trust Anchors and Trust Stores
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#validation-interfaces" class="md-nav__link">
+    <span class="md-ellipsis">
+      Validation Interfaces
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../indispensable-josef/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Indispensable Josef
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../indispensable-cosef/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Indispensable Cosef
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../supreme/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Signum Supreme
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_1_6" id="__nav_1_6_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Add-ons
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1_6">
+            <span class="md-nav__icon md-icon"></span>
+            Add-ons
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mldsa/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    ML-DSA
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+        
+        
+        
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../features/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Feature Matrix
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+        
+        
+        
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CHANGELOG/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Changelog
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+        
+        
+        
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../app/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Showcase App
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+        
+        
+        
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dokka/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    API Docs
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+        
+    </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#using-it-in-your-projects" class="md-nav__link">
+    <span class="md-ellipsis">
+      Using it in your Projects
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#semantic-types-and-representations" class="md-nav__link">
+    <span class="md-ellipsis">
+      Semantic Types and Representations
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#installation-and-registry-ordering" class="md-nav__link">
+    <span class="md-ellipsis">
+      Installation and Registry Ordering
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#typed-extensions" class="md-nav__link">
+    <span class="md-ellipsis">
+      Typed Extensions
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#names" class="md-nav__link">
+    <span class="md-ellipsis">
+      Names
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Names">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#distinguished-names" class="md-nav__link">
+    <span class="md-ellipsis">
+      Distinguished Names
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#general-names" class="md-nav__link">
+    <span class="md-ellipsis">
+      General Names
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unknown-vs-malformed-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      Unknown vs. Malformed Values
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-strict-decoding-is" class="md-nav__link">
+    <span class="md-ellipsis">
+      How Strict Decoding Is
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#trust-anchors-and-trust-stores" class="md-nav__link">
+    <span class="md-ellipsis">
+      Trust Anchors and Trust Stores
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#validation-interfaces" class="md-nav__link">
+    <span class="md-ellipsis">
+      Validation Interfaces
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+  
+
+
+<p><img alt="Indispensable PKIX" src="../assets/indispensable-pkix-large.png" /></p>
+<h1 id="certificate-extensions-names-trust-anchors-and-validation-interfaces">Certificate Extensions, Names, Trust Anchors and Validation Interfaces</h1>
+<p><em>Indispensable</em> parses certificates, certification requests, names and extensions, but only generically: to
+<em>Indispensable</em>, an extension is an OID and a bag of bytes. <em>Indispensable PKIX</em> teaches it what those bytes mean.
+With it installed:</p>
+<ul>
+<li>extensions decode into classes like <code>BasicConstraints</code>, <code>KeyUsage</code>, <code>SubjectAlternativeName</code> or <code>NameConstraints</code>;</li>
+<li>general names become <code>DNSName</code>, <code>RFC822Name</code>, <code>IPAddressName</code> and so on;</li>
+<li>X.500 attributes become <code>CommonName</code>, <code>Country</code>, <code>Organization</code> and their siblings.</li>
+</ul>
+<p>On top of that, it models trust anchors and trust stores as plain data, and defines the interfaces
+<code>CertificateValidator</code>, <code>CertificateChainValidator</code> and <code>ChainConstructor</code> for plugging in certificate validation.</p>
+<div class="admonition tip">
+<p class="admonition-title">Tip</p>
+<p>The <a href="../dokka/indispensable-pkix/">API docs</a> list every PKIX type the module has to offer.</p>
+</div>
+<h2 id="using-it-in-your-projects">Using it in your Projects</h2>
+<p><em>Indispensable PKIX</em> is built for <a href="https://kotlinlang.org/docs/multiplatform.html">Kotlin Multiplatform</a> and runs
+wherever <em>Indispensable</em> does. Declare it like any other <em>Signum</em> module:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">What</th>
+<th style="text-align: left;">Coordinates</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">PKIX types, extensions, names, trust anchors, validation interfaces</td>
+<td style="text-align: left;"><code>at.asitplus.signum:indispensable-pkix:&lt;indispensableVersion&gt;</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Signing certificates and certification requests (used in the examples)</td>
+<td style="text-align: left;"><code>at.asitplus.signum:supreme:&lt;supremeVersion&gt;</code></td>
+</tr>
+</tbody>
+</table>
+<p><em>Indispensable PKIX</em> brings <em>Indispensable</em> along as an API dependency. The <a href="../overview/#using-it-in-your-projects">overview</a> shows the latest
+release of every module.
+It does not sign anything itself: to create a certificate or CSR, hand it to a <code>Signer</code>, for example one from
+<a href="../supreme/"><em>Supreme</em></a>.</p>
+<div class="admonition tip">
+<p class="admonition-title">Extensible by design</p>
+<p>Third-party libraries can add certificate extensions, attributes, names, OtherNames, policy qualifiers and CSR attributes, and plug in certificate validators through the validation interfaces. <em>Signum</em> treats them like its own.
+<a href="../extensibility/">Extensibility</a> explains how, and the <a href="../examples/#bring-your-own-signature-scheme">cursory signature scheme</a> walks through a complete extension.</p>
+</div>
+<h2 id="semantic-types-and-representations">Semantic Types and Representations</h2>
+<p>Every PKIX type is a <em>semantic</em> class: it models what a value means, independent of how it is encoded. The ASN.1
+encoding is one <em>representation</em> of it. A decoded value remembers the representation it came from and encodes back to
+it. A value you construct yourself starts without one.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Semantic type(s)</th>
+<th style="text-align: left;">ASN.1 representation</th>
+<th style="text-align: left;">Remembers its source when decoded</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>CertificateExtension</code> and its typed subclasses (<code>BasicConstraints</code>, <code>KeyUsage</code>, <code>SubjectAlternativeName</code>, …)</td>
+<td style="text-align: left;"><code>X509CertificateExtension</code></td>
+<td style="text-align: left;">yes</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>GeneralName</code> and its typed forms (<code>DNSName</code>, <code>RFC822Name</code>, <code>DirectoryName</code>, <code>OtherName</code>, …)</td>
+<td style="text-align: left;"><code>X509GeneralName</code></td>
+<td style="text-align: left;">yes</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>AttributeTypeAndValue</code> and the typed X.500 attributes (<code>CommonName</code>, <code>Country</code>, …)</td>
+<td style="text-align: left;"><code>X500AttributeTypeAndValue</code></td>
+<td style="text-align: left;">yes</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Name</code> and <code>RelativeDistinguishedName</code></td>
+<td style="text-align: left;"><code>X500Name</code> and its RDNs</td>
+<td style="text-align: left;">yes</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>CsrAttribute</code> and <code>ExtensionRequest</code></td>
+<td style="text-align: left;"><code>Pkcs10CsrAttribute</code></td>
+<td style="text-align: left;">yes</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>GeneralSubtree</code></td>
+<td style="text-align: left;">its ASN.1 structure</td>
+<td style="text-align: left;">yes</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>TrustAnchor</code>, <code>TrustStore</code>, validation context and results</td>
+<td style="text-align: left;">none: in-memory data and interfaces</td>
+<td style="text-align: left;">not applicable</td>
+</tr>
+</tbody>
+</table>
+<p>The core types and how decoding, encoding and the retained source work are covered in
+<a href="../indispensable/#semantic-data-classes-vs-representations">Semantic Data Classes vs. Representations</a>.
+<a href="../extensibility/#representations-and-encoding">Representations and Encoding</a> has the rules for writing your own.</p>
+<p>Equality compares meaning and ignores the retained source, so a constructed value equals its decoded counterpart.
+Signed objects are no exception: a certificate or CSR you sign with a <em>Supreme</em> signer equals the one decoded from its
+encoding. Signature algorithms compare without format-specific metadata, such as the curve an ECDSA algorithm is bound
+to. X.509 does not encode that curve, so a decoded algorithm cannot know it.</p>
+<h2 id="installation-and-registry-ordering">Installation and Registry Ordering</h2>
+<p>Typed extensions, names and attributes come from providers, and <code>Signum.installPkix()</code> registers all the built-in
+ones. <strong>Call it before you parse any certificate, CSR, extension or name.</strong> Anything parsed earlier decodes as a generic
+value.</p>
+<p><div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-1">1</a></span>
+<span class="normal"><a href="#__codelineno-0-2">2</a></span>
+<span class="normal"><a href="#__codelineno-0-3">3</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="n">Signum</span><span class="p">.</span><span class="na">installPkix</span><span class="p">()</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">extension</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CertificateExtension</span><span class="p">.</span><span class="na">fromAsn1</span><span class="p">(</span><span class="n">BasicConstraints</span><span class="p">(</span><span class="n">ca</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">).</span><span class="na">asn1</span><span class="p">.</span><span class="na">toDer</span><span class="p">())</span>
+</span></code></pre></div></td></tr></table></div>
+1. Registers all built-in typed extensions, names and attributes, before anything is parsed.
+2. <code>BasicConstraints</code> goes to DER and comes back as a <code>BasicConstraints</code>, because PKIX is installed. Without it, <em>Indispensable</em> has no provider for typed extensions, and encoding <code>BasicConstraints</code> throws <code>UnsupportedCryptoException</code>.</p>
+<p>Your own providers register afterwards. If your program also signs certificates with <em>Supreme</em>, call
+<code>Signum.installSupreme()</code> as well. <a href="../extensibility/#registration-and-ordering">Registration and Ordering</a> covers the
+registry and its startup order.</p>
+<h2 id="typed-extensions">Typed Extensions</h2>
+<p>With PKIX installed, a parsed certificate's extensions are instances of their typed classes. <code>findExtension&lt;T&gt;()</code>
+fetches one, or returns <code>null</code> if the certificate has none. Here, we look at the leaf of a chain someone else issued:</p>
+<p><div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-1-1">1</a></span>
+<span class="normal"><a href="#__codelineno-1-2">2</a></span>
+<span class="normal"><a href="#__codelineno-1-3">3</a></span>
+<span class="normal"><a href="#__codelineno-1-4">4</a></span>
+<span class="normal"><a href="#__codelineno-1-5">5</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">leaf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Certificate</span><span class="p">.</span><span class="na">fromAsn1</span><span class="p">.</span><span class="na">list</span><span class="p">(</span><span class="n">foreignChainPem</span><span class="p">).</span><span class="na">toList</span><span class="p">().</span><span class="na">leaf</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2"></a>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">keyUsage</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">leaf</span><span class="p">.</span><span class="na">findExtension</span><span class="o">&lt;</span><span class="n">KeyUsage</span><span class="o">&gt;</span><span class="p">()</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">authorityKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">leaf</span><span class="p">.</span><span class="na">findExtension</span><span class="o">&lt;</span><span class="n">AuthorityKeyIdentifier</span><span class="o">&gt;</span><span class="p">()</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5"></a><span class="cm">/* (3)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">basicConstraints</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">leaf</span><span class="p">.</span><span class="na">findExtension</span><span class="o">&lt;</span><span class="n">BasicConstraints</span><span class="o">&gt;</span><span class="p">()</span>
+</span></code></pre></div></td></tr></table></div>
+1. <code>foreignChainPem</code> holds a PEM-encoded certificate chain issued by a third party. <code>.leaf</code> is its end-entity certificate.
+2. The type argument picks the extension. The result is the typed extension, or <code>null</code> if there is none.
+3. This certificate has no <code>BasicConstraints</code> extension, so the result is <code>null</code>.</p>
+<p>Creating an extension is a constructor call. The <code>critical</code> flag has a sensible default per extension
+(<code>BasicConstraints</code> is critical unless you say otherwise).</p>
+<p><div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-2-1">1</a></span>
+<span class="normal"><a href="#__codelineno-2-2">2</a></span>
+<span class="normal"><a href="#__codelineno-2-3">3</a></span>
+<span class="normal"><a href="#__codelineno-2-4">4</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">constraints</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">BasicConstraints</span><span class="p">(</span><span class="n">ca</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="n">pathLenConstraint</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="n">u</span><span class="p">)</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">der</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">constraints</span><span class="p">.</span><span class="na">asn1</span><span class="p">.</span><span class="na">toDer</span><span class="p">()</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3"></a>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4"></a><span class="cm">/* (3)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">parsed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CertificateExtension</span><span class="p">.</span><span class="na">fromAsn1</span><span class="p">(</span><span class="n">der</span><span class="p">)</span>
+</span></code></pre></div></td></tr></table></div>
+1. Builds the extension from its fields. <code>critical</code> keeps its default, <code>true</code> for <code>BasicConstraints</code>.
+2. Encodes the extension to DER.
+3. Decodes the DER bytes again. The result equals <code>constraints</code>, because equality ignores the retained source.</p>
+<div class="admonition tip">
+<p class="admonition-title">Complete workflows: a certificate chain, and a CSR turned into a certificate</p>
+<p>Full examples can be found at <a href="../examples/#mini-pki-certificate-chain-creation">Mini PKI: Certificate Chain Creation</a>,
+which issues a root, an intermediate and a leaf certificate, and <a href="../examples/#csr-to-certificate">CSR to Certificate</a>,
+where a back-end verifies a CSR with an extension request and issues the certificate.</p>
+</div>
+<h2 id="names">Names</h2>
+<h3 id="distinguished-names">Distinguished Names</h3>
+<p><code>Name.fromString</code> parses RFC 4514 strings, and <code>toString()</code> writes them. The parser also reads the legacy forms
+of RFC 2253 and RFC 1779, such as quoted values and the <code>OID.</code> prefix. In between, every attribute is typed:</p>
+<p><div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-3-1">1</a></span>
+<span class="normal"><a href="#__codelineno-3-2">2</a></span>
+<span class="normal"><a href="#__codelineno-3-3">3</a></span>
+<span class="normal"><a href="#__codelineno-3-4">4</a></span>
+<span class="normal"><a href="#__codelineno-3-5">5</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Name</span><span class="p">.</span><span class="na">fromString</span><span class="p">(</span><span class="s">"CN=Example Issuing CA,O=Example PKI,C=AT"</span><span class="p">)</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2"></a>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">string</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">name</span><span class="p">.</span><span class="na">toString</span><span class="p">()</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4"></a><span class="cm">/* (3)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">commonName</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">name</span><span class="p">.</span><span class="na">commonNames</span><span class="p">.</span><span class="na">single</span><span class="p">().</span><span class="na">text</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5"></a><span class="cm">/* (4)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">country</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">name</span><span class="p">.</span><span class="na">relativeDistinguishedNames</span><span class="p">.</span><span class="na">first</span><span class="p">().</span><span class="na">attrsAndValues</span><span class="p">.</span><span class="na">single</span><span class="p">()</span>
+</span></code></pre></div></td></tr></table></div>
+1. Parses an RFC 4514 string into a <code>Name</code> of typed attributes.
+2. <code>toString()</code> writes the name as an RFC 4514 string. Parsing it again gives back every value. Equal names can
+   have different strings (<code>CN=Alice</code> and <code>CN=alice</code>), so compare names, not strings.
+3. <code>Name.commonNames</code> lists all <code>CommonName</code> attributes, and <code>text</code> is the value of one.
+4. The last RDN of the string holds the country, a typed <code>Country</code> attribute.</p>
+<p>Two names are equal if they match as RFC 5280 Section 7.1 prescribes: the same RDNs in the same order, the attributes
+of each RDN in any order, and their values compared under <code>caseIgnoreMatch</code> with the string preparation of RFC 4518.
+So <code>CN=Alice  Smith</code> equals <code>cn=alice smith</code>, a PrintableString equals a UTF8String with the same text, and soft
+hyphens, zero-width spaces and fullwidth forms make no difference. The same rule applies to every attribute type with
+a text value, and <code>hashCode</code> agrees with it.</p>
+<p>We deviate from RFC 4518 in one place, on purpose. It is defined over Unicode 3.2, and we use the Unicode 17 tables
+with Unicode's <code>NFKC_Casefold</code>, which also ignores invisible fillers such as U+3164 HANGUL FILLER. That changes the
+result for 52 characters that existed in 2002, and it lets names with newer characters match case-insensitively
+instead of exactly. Values without well-defined text, such as TeletexString or invalid encodings,
+match only identical values.</p>
+<p>The second deviation is structural. RFC 5280 lets an RDN repeat an attribute type (<code>L=a+L=b</code>, even <code>L=a+L=a</code>), and we
+don't: creating, parsing or decoding such an RDN throws, and so does decoding a certificate or CSR that contains one.
+CAs practically never issue them, and they are ambiguous. Under RFC 5280, <code>L=a+L=a</code> does not match <code>L=a</code>, and a set
+of attributes cannot express that.</p>
+<h3 id="general-names">General Names</h3>
+<p><code>GeneralName</code>s, as used in subject and issuer alternative names, name constraints and elsewhere, are typed, too.
+<code>OtherName</code> is an open family, keyed by OID: register an <code>OtherNameAsn1Provider</code> to add your own.</p>
+<p><div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-4-1"> 1</a></span>
+<span class="normal"><a href="#__codelineno-4-2"> 2</a></span>
+<span class="normal"><a href="#__codelineno-4-3"> 3</a></span>
+<span class="normal"><a href="#__codelineno-4-4"> 4</a></span>
+<span class="normal"><a href="#__codelineno-4-5"> 5</a></span>
+<span class="normal"><a href="#__codelineno-4-6"> 6</a></span>
+<span class="normal"><a href="#__codelineno-4-7"> 7</a></span>
+<span class="normal"><a href="#__codelineno-4-8"> 8</a></span>
+<span class="normal"><a href="#__codelineno-4-9"> 9</a></span>
+<span class="normal"><a href="#__codelineno-4-10">10</a></span>
+<span class="normal"><a href="#__codelineno-4-11">11</a></span>
+<span class="normal"><a href="#__codelineno-4-12">12</a></span>
+<span class="normal"><a href="#__codelineno-4-13">13</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">names</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">listOf</span><span class="p">(</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2"></a><span class="w">        </span><span class="n">DNSName</span><span class="p">(</span><span class="s">"www.example.com"</span><span class="p">),</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3"></a><span class="w">        </span><span class="n">RFC822Name</span><span class="p">(</span><span class="s">"admin@example.com"</span><span class="p">),</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4"></a><span class="w">        </span><span class="n">UriName</span><span class="p">(</span><span class="s">"https://example.com/device"</span><span class="p">),</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5"></a><span class="w">    </span><span class="cm">/* (2)! */</span><span class="w"> </span><span class="n">IPAddressName</span><span class="p">.</span><span class="na">fromString</span><span class="p">(</span><span class="s">"192.0.2.10"</span><span class="p">),</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6"></a><span class="w">        </span><span class="n">IPAddressName</span><span class="p">.</span><span class="na">fromString</span><span class="p">(</span><span class="s">"2001:db8::10"</span><span class="p">),</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7"></a><span class="w">    </span><span class="cm">/* (3)! */</span><span class="w"> </span><span class="n">DirectoryName</span><span class="p">(</span><span class="n">Name</span><span class="p">.</span><span class="na">fromString</span><span class="p">(</span><span class="s">"CN=Example Device,O=Example PKI"</span><span class="p">)),</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8"></a><span class="w">        </span><span class="n">RegisteredIDName</span><span class="p">(</span><span class="n">ObjectIdentifier</span><span class="p">(</span><span class="s">"1.2.3.4"</span><span class="p">)),</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9"></a><span class="w">    </span><span class="p">)</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10"></a><span class="cm">/* (4)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">subjectAlternativeName</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SubjectAlternativeName</span><span class="p">(</span><span class="n">names</span><span class="p">)</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11"></a>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12"></a><span class="cm">/* (5)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">decoded</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CertificateExtension</span><span class="p">.</span><span class="na">fromAsn1</span><span class="p">(</span><span class="n">subjectAlternativeName</span><span class="p">.</span><span class="na">asn1</span><span class="p">.</span><span class="na">toDer</span><span class="p">())</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13"></a><span class="w">        </span><span class="p">.</span><span class="na">shouldBeInstanceOf</span><span class="o">&lt;</span><span class="n">SubjectAlternativeName</span><span class="o">&gt;</span><span class="p">()</span>
+</span></code></pre></div></td></tr></table></div>
+1. One typed general name of each common kind.
+2. <code>IPAddressName.fromString</code> accepts IPv4 and IPv6 addresses, and CIDR ranges for name constraints. An alternative
+   name holds a plain address only (RFC 5280 Section 4.2.1.6), so a range there is rejected.
+3. A <code>DirectoryName</code> wraps a full distinguished name.
+4. Wraps the names in a <code>SubjectAlternativeName</code> extension.
+5. A round trip through DER. The decoded general names keep their types.</p>
+<p>Names that mean the same are equal, whether you built them or decoded them. So the case of a DNS name does not matter,
+nor does the case of the host in an email address or a URI. Names that only look the same are not equal: a <code>DNSName</code>
+never equals an <code>RFC822Name</code> with the same text.</p>
+<p><div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-5-1">1</a></span>
+<span class="normal"><a href="#__codelineno-5-2">2</a></span>
+<span class="normal"><a href="#__codelineno-5-3">3</a></span>
+<span class="normal"><a href="#__codelineno-5-4">4</a></span>
+<span class="normal"><a href="#__codelineno-5-5">5</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">built</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SubjectAlternativeName</span><span class="p">(</span><span class="n">listOf</span><span class="p">(</span><span class="n">DNSName</span><span class="p">(</span><span class="s">"www.example.com"</span><span class="p">),</span><span class="w"> </span><span class="n">IPAddressName</span><span class="p">.</span><span class="na">fromString</span><span class="p">(</span><span class="s">"192.0.2.10"</span><span class="p">)))</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">decoded</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CertificateExtension</span><span class="p">.</span><span class="na">fromAsn1</span><span class="p">(</span><span class="n">built</span><span class="p">.</span><span class="na">asn1</span><span class="p">.</span><span class="na">toDer</span><span class="p">())</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3"></a>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4"></a><span class="cm">/* (3)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">equal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">decoded</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">built</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5"></a><span class="cm">/* (4)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">sameNames</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">decoded</span><span class="p">.</span><span class="na">shouldBeInstanceOf</span><span class="o">&lt;</span><span class="n">SubjectAlternativeName</span><span class="o">&gt;</span><span class="p">().</span><span class="na">generalNames</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">built</span><span class="p">.</span><span class="na">generalNames</span>
+</span></code></pre></div></td></tr></table></div>
+1. An extension built in code.
+2. The same extension, decoded from its DER encoding.
+3. Built and decoded extensions are equal.
+4. So are their lists of general names.</p>
+<h2 id="unknown-vs-malformed-values">Unknown vs. Malformed Values</h2>
+<p>Real-world certificates carry extensions nobody has heard of, and now and then one that is plain broken. <em>Signum</em>
+does not choke on either. Extensions, names and attributes without a provider stay readable as <em>unknown</em> values, and
+so do values of a known type with a malformed payload. An unknown value keeps the exact bytes it was decoded from: you
+can still read its OID and critical flag, and it encodes back to identical bytes.</p>
+<p><div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-6-1">1</a></span>
+<span class="normal"><a href="#__codelineno-6-2">2</a></span>
+<span class="normal"><a href="#__codelineno-6-3">3</a></span>
+<span class="normal"><a href="#__codelineno-6-4">4</a></span>
+<span class="normal"><a href="#__codelineno-6-5">5</a></span>
+<span class="normal"><a href="#__codelineno-6-6">6</a></span>
+<span class="normal"><a href="#__codelineno-6-7">7</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">der</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"300d06042a0304630101ff04023000"</span><span class="p">.</span><span class="na">hexToByteArray</span><span class="p">()</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2"></a>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">extension</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CertificateExtension</span><span class="p">.</span><span class="na">fromAsn1</span><span class="p">(</span><span class="n">der</span><span class="p">)</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4"></a><span class="cm">/* (3)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">oid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">extension</span><span class="p">.</span><span class="na">oid</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">critical</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">extension</span><span class="p">.</span><span class="na">critical</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6"></a><span class="cm">/* (4)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">reencoded</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">extension</span><span class="p">.</span><span class="na">asn1</span><span class="p">.</span><span class="na">toDer</span><span class="p">()</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7"></a><span class="cm">/* (5)! */</span><span class="w"> </span><span class="n">reencoded</span><span class="w"> </span><span class="n">shouldBe</span><span class="w"> </span><span class="n">der</span>
+</span></code></pre></div></td></tr></table></div>
+1. The DER encoding of a critical extension with an OID that nobody registered.
+2. Decodes the bytes. No provider matches, so the result is an unknown extension.
+3. The OID and the critical flag stay readable.
+4. Encodes the extension again.
+5. The re-encoded bytes are identical to the input. This example runs as part of <em>Signum</em>'s test suite, which is why it asserts. Production code has no use for this line.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><code>CertificateExtension.Unknown</code> is marked <code>@SignumInternals</code>, so naming the class itself needs an opt-in.
+Reading, storing or re-encoding the extension does not.</p>
+</div>
+<p>Registered the missing provider later? Decode the unknown value's retained source representation again, and you get
+the typed value.</p>
+<div class="admonition tip">
+<p class="admonition-title">Typed and unknown extensions on someone else's certificate chain</p>
+<p>A full example, including byte-exact re-encoding of the foreign chain, can be found at
+<a href="../examples/#working-with-someone-elses-pki">Working with Someone Else's PKI</a>.</p>
+</div>
+<h2 id="how-strict-decoding-is">How Strict Decoding Is</h2>
+<p>Postel's Maxim haunts us all. Be liberal in what you accept, it says, and certificate parsers that listened too
+closely have paid for it. We are strict by default and relax a check only where real certificates forced us to, and we may relax
+more when relevant real-world data does not parse. So here is where the line runs, for anyone who bases
+authorization decisions on decoded certificates.</p>
+<p>None of these ever becomes a typed value. Either the structure fails to decode, or the value decodes to an <em>unknown</em>
+one:</p>
+<ul>
+<li>a certificate, or a CSR extension request, that carries the same extension OID twice;</li>
+<li>an <code>iPAddress</code> in a subject or issuer alternative name that is not a plain IPv4 or IPv6 address. Address ranges
+  belong in name constraints only;</li>
+<li>a key usage BIT STRING that is not canonical DER;</li>
+<li>DNS names that are empty, start or end with a dot, are longer than 2048 characters, or have labels longer than 255;</li>
+<li>URIs with an authority but without a valid host in it, such as <code>ldap:///CN=…</code>. A URI that has no authority in the
+  first place, such as <code>urn:uuid:…</code>, is fine. Its <code>hostDNS</code> and <code>hostIP</code> are both <code>null</code>;</li>
+<li>RSA public keys with an even modulus or exponent, or an exponent below 3.</li>
+</ul>
+<p><em>Signum</em> accepts, and leaves to you:</p>
+<ul>
+<li><strong>A known value with a broken payload.</strong> It decodes to an <em>unknown</em> value instead of failing the certificate (see
+  <a href="#unknown-vs-malformed-values">above</a>). So a typed accessor that returns <code>null</code>, such as
+  <code>TbsCertificate.subjectAlternativeNames</code>, can mean "present, but uninterpretable". Look at the extensions themselves
+  when the difference matters.</li>
+<li><strong>Control characters in names.</strong> <code>RFC822Name</code>, <code>UriName</code> and the <code>SmtpUtf8Mailbox</code> other name keep whatever text
+  the certificate holds, and their <code>toString()</code> renders it unescaped. Only <code>Name.toString()</code> escapes, as RFC 4514
+  requires. Sanitize before you log or display.</li>
+<li><strong>Everything a validator checks.</strong> Decoding verifies no signature and checks no validity period, constraint or
+  revocation status. That is what the <a href="#validation-interfaces">validation interfaces</a> are for.</li>
+</ul>
+<h2 id="trust-anchors-and-trust-stores">Trust Anchors and Trust Stores</h2>
+<p>A <code>TrustAnchor</code> is either a <code>TrustAnchor.Certificate</code> or a <code>TrustAnchor.PublicKey</code> together with a name.
+<code>matchesCertificate</code> tells you whether a certificate is the anchor itself (certificate anchors) or carries the anchor's
+key and subject (key anchors). The snippet builds both kinds from the root of the foreign chain from above:</p>
+<p><div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-7-1"> 1</a></span>
+<span class="normal"><a href="#__codelineno-7-2"> 2</a></span>
+<span class="normal"><a href="#__codelineno-7-3"> 3</a></span>
+<span class="normal"><a href="#__codelineno-7-4"> 4</a></span>
+<span class="normal"><a href="#__codelineno-7-5"> 5</a></span>
+<span class="normal"><a href="#__codelineno-7-6"> 6</a></span>
+<span class="normal"><a href="#__codelineno-7-7"> 7</a></span>
+<span class="normal"><a href="#__codelineno-7-8"> 8</a></span>
+<span class="normal"><a href="#__codelineno-7-9"> 9</a></span>
+<span class="normal"><a href="#__codelineno-7-10">10</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">chain</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Certificate</span><span class="p">.</span><span class="na">fromAsn1</span><span class="p">.</span><span class="na">list</span><span class="p">(</span><span class="n">foreignChainPem</span><span class="p">).</span><span class="na">toList</span><span class="p">()</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">leaf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">chain</span><span class="p">.</span><span class="na">leaf</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">issuer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">chain</span><span class="p">.</span><span class="na">root</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4"></a>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">certificateAnchor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TrustAnchor</span><span class="p">.</span><span class="na">Certificate</span><span class="p">(</span><span class="n">issuer</span><span class="p">)</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6"></a><span class="cm">/* (3)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">keyAnchor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TrustAnchor</span><span class="p">.</span><span class="na">PublicKey</span><span class="p">(</span><span class="n">issuer</span><span class="p">.</span><span class="na">publicKey</span><span class="p">,</span><span class="w"> </span><span class="n">issuer</span><span class="p">.</span><span class="na">tbsCertificate</span><span class="p">.</span><span class="na">subjectName</span><span class="p">)</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7"></a>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8"></a><span class="cm">/* (4)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">certificateMatches</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">certificateAnchor</span><span class="p">.</span><span class="na">matchesCertificate</span><span class="p">(</span><span class="n">issuer</span><span class="p">)</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">keyMatches</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">keyAnchor</span><span class="p">.</span><span class="na">matchesCertificate</span><span class="p">(</span><span class="n">issuer</span><span class="p">)</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10"></a><span class="cm">/* (5)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">leafMatches</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">certificateAnchor</span><span class="p">.</span><span class="na">matchesCertificate</span><span class="p">(</span><span class="n">leaf</span><span class="p">)</span>
+</span></code></pre></div></td></tr></table></div>
+1. <code>chain</code> is the foreign certificate chain from above, parsed leaf first. <code>.leaf</code> and <code>.root</code> are its two ends.
+2. A certificate anchor trusts exactly this certificate.
+3. A key anchor trusts a public key together with the name it belongs to.
+4. Both anchors match the certificate they were created from.
+5. A certificate anchor does not match any other certificate.</p>
+<p>A certificate anchor also exposes the name constraints of its certificate. If it has some, but they are malformed or
+you forgot <code>Signum.installPkix()</code>, creating the anchor throws an <code>UnsupportedCryptoException</code>. Otherwise you would trust
+it without the limits it states.</p>
+<p>A <code>TrustStore</code> is a source of <code>TrustAnchor</code>s. <code>TrustStore(anchors)</code> wraps a fixed set. To back a store with anything
+else, implement the interface.</p>
+<p><div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-8-1">1</a></span>
+<span class="normal"><a href="#__codelineno-8-2">2</a></span>
+<span class="normal"><a href="#__codelineno-8-3">3</a></span>
+<span class="normal"><a href="#__codelineno-8-4">4</a></span>
+<span class="normal"><a href="#__codelineno-8-5">5</a></span>
+<span class="normal"><a href="#__codelineno-8-6">6</a></span>
+<span class="normal"><a href="#__codelineno-8-7">7</a></span>
+<span class="normal"><a href="#__codelineno-8-8">8</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">issuer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Certificate</span><span class="p">.</span><span class="na">fromAsn1</span><span class="p">.</span><span class="na">list</span><span class="p">(</span><span class="n">foreignChainPem</span><span class="p">).</span><span class="na">toList</span><span class="p">().</span><span class="na">root</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">anchor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TrustAnchor</span><span class="p">.</span><span class="na">Certificate</span><span class="p">(</span><span class="n">issuer</span><span class="p">)</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3"></a>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4"></a><span class="cm">/* (3)! */</span><span class="w"> </span><span class="nd">@OptIn</span><span class="p">(</span><span class="n">ExperimentalPkiApi</span><span class="o">::</span><span class="n">class</span><span class="p">)</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">trustStore</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TrustStore</span><span class="p">(</span><span class="n">setOf</span><span class="p">(</span><span class="n">anchor</span><span class="p">))</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6"></a>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7"></a><span class="w">    </span><span class="nd">@OptIn</span><span class="p">(</span><span class="n">ExperimentalPkiApi</span><span class="o">::</span><span class="n">class</span><span class="p">)</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8"></a><span class="cm">/* (4)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">anchors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">trustStore</span><span class="p">.</span><span class="na">anchors</span>
+</span></code></pre></div></td></tr></table></div>
+1. The second certificate of the foreign chain from above, which is its root.
+2. Turns it into an anchor.
+3. Wraps a fixed set of anchors into a <code>TrustStore</code>, which is part of the experimental validation API and needs an opt-in.
+4. Reads the anchors back from the store.</p>
+<p><strong>Trust anchors and trust stores are data. Neither verifies a signature nor decides whether a chain is trustworthy.</strong></p>
+<h2 id="validation-interfaces">Validation Interfaces</h2>
+<div class="admonition warning">
+<p class="admonition-title">No certificate path validation included</p>
+<p><em>Signum</em> ships <strong>no certificate chain validator</strong>. This module defines the interfaces below so that validators can plug in, but nothing in it validates a certificate path, building a <code>TrustStore</code> included.
+All types below, <code>PolicyNode</code> and <code>TrustStore</code> are annotated <code>@ExperimentalPkiApi</code>: using them requires an opt-in, and they may change in any release.</p>
+</div>
+<ul>
+<li><code>CertificateChainValidator</code> has a single function, <code>validate</code>, which takes an <code>AnchoredCertificateChain</code> and a <code>CertificateValidationContext</code>.
+  It returns the set of critical extension OIDs it processed for every certificate, or throws a <code>CertificateException</code>.</li>
+<li><code>CertificateValidator</code> is the stateless specialization. Implement <code>check</code> for a single certificate, and the default <code>validate</code>
+  applies it to each certificate on the path (from trust anchor to leaf) and tags a <code>CertificateException</code> with the index of the failing certificate, counted from the trust anchor's side.</li>
+<li><code>CertificateValidationContext</code> carries the validation date, the trust anchors, policy flags and the expected extended key usages.</li>
+<li><code>AnchoredCertificateChain</code> pairs a leaf-first certificate chain with the <code>TrustAnchor</code> it is anchored at. <code>ChainConstructor</code> builds such chains for a given chain and context.</li>
+<li><code>CertificateValidationResult</code> models the outcome of a validation run as <code>Success</code>, <code>Failure</code> (with <code>ValidatorFailure</code>s) or <code>BuildPathFailure</code> (one <code>Failure</code> per distinct chain; attempts that differ only in their trust anchor share one).</li>
+</ul>
+<p>Here is a deliberately tiny <code>CertificateValidator</code>. It rejects every certificate that lacks a chosen extension, and
+reports the extension as processed if it is critical. We run it through the default <code>validate</code> twice, once on a chain
+it accepts and once on a chain it rejects. It shows off the extension point; please do not mistake it for path
+validation.</p>
+<p><div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-9-1"> 1</a></span>
+<span class="normal"><a href="#__codelineno-9-2"> 2</a></span>
+<span class="normal"><a href="#__codelineno-9-3"> 3</a></span>
+<span class="normal"><a href="#__codelineno-9-4"> 4</a></span>
+<span class="normal"><a href="#__codelineno-9-5"> 5</a></span>
+<span class="normal"><a href="#__codelineno-9-6"> 6</a></span>
+<span class="normal"><a href="#__codelineno-9-7"> 7</a></span>
+<span class="normal"><a href="#__codelineno-9-8"> 8</a></span>
+<span class="normal"><a href="#__codelineno-9-9"> 9</a></span>
+<span class="normal"><a href="#__codelineno-9-10">10</a></span>
+<span class="normal"><a href="#__codelineno-9-11">11</a></span>
+<span class="normal"><a href="#__codelineno-9-12">12</a></span>
+<span class="normal"><a href="#__codelineno-9-13">13</a></span>
+<span class="normal"><a href="#__codelineno-9-14">14</a></span>
+<span class="normal"><a href="#__codelineno-9-15">15</a></span>
+<span class="normal"><a href="#__codelineno-9-16">16</a></span>
+<span class="normal"><a href="#__codelineno-9-17">17</a></span>
+<span class="normal"><a href="#__codelineno-9-18">18</a></span>
+<span class="normal"><a href="#__codelineno-9-19">19</a></span>
+<span class="normal"><a href="#__codelineno-9-20">20</a></span>
+<span class="normal"><a href="#__codelineno-9-21">21</a></span>
+<span class="normal"><a href="#__codelineno-9-22">22</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="nd">@OptIn</span><span class="p">(</span><span class="n">ExperimentalPkiApi</span><span class="o">::</span><span class="n">class</span><span class="p">)</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2"></a><span class="w">    </span><span class="kd">class</span><span class="w"> </span><span class="nc">RequiresExtension</span><span class="p">(</span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">required</span><span class="p">:</span><span class="w"> </span><span class="n">ObjectIdentifier</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">CertificateValidator</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3"></a><span class="w">    </span><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">override</span><span class="w"> </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span><span class="n">currCert</span><span class="p">:</span><span class="w"> </span><span class="n">Certificate</span><span class="p">):</span><span class="w"> </span><span class="n">Set</span><span class="o">&lt;</span><span class="n">ObjectIdentifier</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4"></a><span class="w">        </span><span class="cm">/* (3)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">extension</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">currCert</span><span class="p">.</span><span class="na">tbsCertificate</span><span class="p">.</span><span class="na">extensions</span><span class="p">.</span><span class="na">firstOrNull</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">oid</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">required</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5"></a><span class="w">                </span><span class="o">?:</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">CertificateException</span><span class="p">(</span><span class="s">"Certificate lacks the required extension </span><span class="si">$</span><span class="n">required</span><span class="s">"</span><span class="p">)</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6"></a><span class="w">        </span><span class="cm">/* (4)! */</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">extension</span><span class="p">.</span><span class="na">critical</span><span class="p">)</span><span class="w"> </span><span class="n">setOf</span><span class="p">(</span><span class="n">required</span><span class="p">)</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">emptySet</span><span class="p">()</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7"></a><span class="w">        </span><span class="p">}</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9"></a>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10"></a><span class="cm">/* (5)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">validator</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">RequiresExtension</span><span class="p">(</span><span class="n">KeyUsage</span><span class="p">.</span><span class="na">oid</span><span class="p">)</span>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11"></a>
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12"></a><span class="cm">/* (6)! */</span><span class="w"> </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="n">chain</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Certificate</span><span class="o">&gt;</span><span class="p">):</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="n">Certificate</span><span class="p">,</span><span class="w"> </span><span class="n">Set</span><span class="o">&lt;</span><span class="n">ObjectIdentifier</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13"></a><span class="w">    </span><span class="cm">/* (7)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">anchor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TrustAnchor</span><span class="p">.</span><span class="na">Certificate</span><span class="p">(</span><span class="n">chain</span><span class="p">.</span><span class="na">root</span><span class="p">)</span>
+</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14"></a><span class="w">        </span><span class="nd">@OptIn</span><span class="p">(</span><span class="n">ExperimentalPkiApi</span><span class="o">::</span><span class="n">class</span><span class="p">)</span>
+</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15"></a><span class="w">    </span><span class="cm">/* (8)! */</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">validator</span><span class="p">.</span><span class="na">validate</span><span class="p">(</span>
+</span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16"></a><span class="w">            </span><span class="n">anchoredChain</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AnchoredCertificateChain</span><span class="p">(</span><span class="n">chain</span><span class="p">,</span><span class="w"> </span><span class="n">anchor</span><span class="p">),</span>
+</span><span id="__span-9-17"><a id="__codelineno-9-17" name="__codelineno-9-17"></a><span class="w">            </span><span class="n">context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CertificateValidationContext</span><span class="p">(</span><span class="n">date</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">validationDate</span><span class="p">,</span><span class="w"> </span><span class="n">trustAnchors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">setOf</span><span class="p">(</span><span class="n">anchor</span><span class="p">)),</span>
+</span><span id="__span-9-18"><a id="__codelineno-9-18" name="__codelineno-9-18"></a><span class="w">        </span><span class="p">)</span>
+</span><span id="__span-9-19"><a id="__codelineno-9-19" name="__codelineno-9-19"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-9-20"><a id="__codelineno-9-20" name="__codelineno-9-20"></a>
+</span><span id="__span-9-21"><a id="__codelineno-9-21" name="__codelineno-9-21"></a><span class="cm">/* (9)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">processed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">accepted</span><span class="p">)</span>
+</span><span id="__span-9-22"><a id="__codelineno-9-22" name="__codelineno-9-22"></a><span class="cm">/* (10)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">failure</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">catchingUnwrapped</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">rejected</span><span class="p">)</span><span class="w"> </span><span class="p">}.</span><span class="na">exceptionOrNull</span><span class="p">()</span>
+</span></code></pre></div></td></tr></table></div>
+1. Opts in to the experimental PKI API. All the validator needs is the OID of the extension it insists on.
+2. <code>check</code> runs for every certificate on the path and returns the OIDs of the critical extensions it processed.
+3. Looks for the required extension. Without it, a <code>CertificateException</code> rejects the certificate.
+4. Reports the extension as processed only if it is critical.
+5. Requires the <code>KeyUsage</code> extension.
+6. Runs the validator over a certificate chain with the default <code>validate</code>.
+7. Anchors the chain at its last certificate, the root.
+8. <code>validate</code> applies <code>check</code> to every certificate on the path. The context carries the validation date (<code>validationDate</code>, a fixed instant) and the trust anchors.
+9. <code>accepted</code> is a leaf-first chain whose leaf has a <code>KeyUsage</code> extension, so validation succeeds and returns the processed OIDs per certificate.
+10. <code>rejected</code> is a chain whose leaf lacks <code>KeyUsage</code>, so validation throws a <code>CertificateException</code>, which we capture here.</p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2024-2026 A-SIT Plus GmbH &bull; <a href="https://plus.a-sit.at/imprint.html" target="_blank">Imprint</a>
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        <div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://a-sit-plus.github.io" target="_blank" rel="noopener" title="a-sit-plus.github.io" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="m57.7 193 9.4 16.4c8.3 14.5 21.9 25.2 38 29.8l57.9 16.5c17.2 4.9 29 20.6 29 38.5v39.9c0 11 6.2 21 16 25.9s16 14.9 16 25.9v39c0 15.6 14.9 26.9 29.9 22.6 16.1-4.6 28.6-17.5 32.7-33.8l2.8-11.2c4.2-16.9 15.2-31.4 30.3-40l8.1-4.6c15-8.5 24.2-24.5 24.2-41.7v-8.3c0-12.7-5.1-24.9-14.1-33.9l-3.9-3.9c-9-9-21.2-14.1-33.9-14.1H257c-11.1 0-22.1-2.9-31.8-8.4l-34.5-19.7c-4.3-2.5-7.6-6.5-9.2-11.2-3.2-9.6 1.1-20 10.2-24.5l5.9-3c6.6-3.3 14.3-3.9 21.3-1.5l23.2 7.7c8.2 2.7 17.2-.4 21.9-7.5 4.7-7 4.2-16.3-1.2-22.8l-13.6-16.3c-10-12-9.9-29.5.3-41.3l15.7-18.3c8.8-10.3 10.2-25 3.5-36.7l-2.4-4.2c-3.5-.2-6.9-.3-10.4-.3-92.8 0-171.5 60.9-198.2 145M464 256c0-36.8-9.6-71.4-26.4-101.5L412 164.8c-15.7 6.3-23.8 23.8-18.5 39.8l16.9 50.7c3.5 10.4 12 18.3 22.6 20.9l29.1 7.3c1.2-9 1.8-18.2 1.8-27.5zM0 256a256 256 0 1 1 512 0 256 256 0 1 1-512 0"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="mailto:<opensource@a-sit.at>" target="_blank" rel="noopener" title="" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M498.1 5.6c10.1 7 15.4 19.1 13.5 31.2l-64 416c-1.5 9.7-7.4 18.2-16 23s-18.9 5.4-28 1.6L284 427.7l-68.5 74.1c-8.9 9.7-22.9 12.9-35.2 8.1S160 493.2 160 480v-83.6c0-4 1.5-7.8 4.2-10.8l167.6-182.8c5.8-6.3 5.6-16-.4-22s-15.7-6.4-22-.7L106 360.8l-88.3-44.2C7.1 311.3.3 300.7 0 288.9s5.9-22.8 16.1-28.7l448-256c10.7-6.1 23.9-5.5 34 1.4"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "search.suggest", "search.highlight", "content.code.annotate", "content.tabs.link", "announce.dismiss"], "search": "../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.525ec568.min.js"></script>
+      
+    
+  </body>
+</html>

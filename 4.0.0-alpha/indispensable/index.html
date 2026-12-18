@@ -1,0 +1,2049 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://a-sit-plus.github.io/signum/4.0.0-alpha/indispensable/">
+      
+      
+        <link rel="prev" href="../migration-apple/">
+      
+      
+        <link rel="next" href="../indispensable-pkix/">
+      
+      
+      <link rel="icon" href="../assets/schloss.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.40">
+    
+    
+      
+        <title>Indispensable - Signum</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.8c3ca2c6.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+      
+        <meta  property="og:type"  content="website" >
+      
+        <meta  property="og:title"  content="Indispensable - Signum" >
+      
+        <meta  property="og:description"  content="None" >
+      
+        <meta  property="og:image"  content="https://a-sit-plus.github.io/signum/4.0.0-alpha/assets/images/social/indispensable.png" >
+      
+        <meta  property="og:image:type"  content="image/png" >
+      
+        <meta  property="og:image:width"  content="1200" >
+      
+        <meta  property="og:image:height"  content="630" >
+      
+        <meta  property="og:url"  content="https://a-sit-plus.github.io/signum/4.0.0-alpha/indispensable/" >
+      
+        <meta  name="twitter:card"  content="summary_large_image" >
+      
+        <meta  name="twitter:title"  content="Indispensable - Signum" >
+      
+        <meta  name="twitter:description"  content="None" >
+      
+        <meta  name="twitter:image"  content="https://a-sit-plus.github.io/signum/4.0.0-alpha/assets/images/social/indispensable.png" >
+      
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="asp-dark" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#indispensable-core-data-structures-and-functions-for-cryptographic-material" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+              <button class="md-banner__button md-icon" aria-label="Don't show this again">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+              </button>
+            
+            <div class="md-announce__inner">
+    <span>Crypto-Agile Signum 4 released. Upgrade now!</span>
+    <a href="../announcement/">Read the release notice</a>
+</div>
+          </div>
+          
+            <script>var el=document.querySelector("[data-md-component=announce]");if(el){var content=el.querySelector(".md-typeset");__md_hash(content.innerHTML)===__md_get("__announce")&&(el.hidden=!0)}</script>
+          
+        </aside>
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+<!-- Determine classes -->
+
+
+
+
+
+<!-- Header -->
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+    <nav
+            class="md-header__inner md-grid"
+            aria-label="Header"
+    >
+
+        <!-- Link to home -->
+        <a
+                href=".."
+                title="Signum"
+                class="md-header__button md-logo"
+                aria-label="Signum"
+                data-md-component="logo"
+        >
+            
+  <img src="../assets/signum-light-large.png" alt="logo">
+
+        </a>
+
+        <!-- Button to open drawer -->
+        <label class="md-header__button md-icon" for="__drawer">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+        </label>
+
+        <!-- Header title -->
+        <div class="md-header__title" data-md-component="header-title">
+            <div class="md-header__ellipsis">
+                <div class="md-header__topic">
+         <!-- <span class="md-ellipsis">
+            Signum
+          </span>-->
+                </div>
+                <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Indispensable
+            
+          </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Color palette toggle -->
+        
+        
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="asp-dark" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-hidden="true"  type="radio" name="__palette" id="__palette_0">
+    
+  
+</form>
+        
+        
+
+        <!-- User preference: color palette -->
+        
+        <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+        
+
+        <!-- Site language selector -->
+        
+
+        <!-- Button to open search modal -->
+        
+        <label class="md-header__button md-icon" for="__search">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+
+        <!-- Search interface -->
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+        
+
+        <!-- Repository information -->
+        
+        <div class="md-header__source">
+            <a href="https://github.com/a-sit-plus/signum" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    a-sit-plus/signum
+  </div>
+</a>
+        </div>
+        
+    </nav>
+
+    <!-- Navigation tabs (sticky) -->
+    
+    
+    
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../overview/" class="md-tabs__link">
+          
+  
+  Manual
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../features/" class="md-tabs__link">
+        
+  
+    
+  
+  Feature Matrix
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../CHANGELOG/" class="md-tabs__link">
+        
+  
+    
+  
+  Changelog
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../app/" class="md-tabs__link">
+        
+  
+    
+  
+  Showcase App
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../dokka/" class="md-tabs__link">
+        
+  
+    
+  
+  API Docs
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+    
+</header>
+
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+<!-- Determine classes -->
+
+
+
+
+
+
+<!-- Navigation -->
+<nav
+        class="md-nav md-nav--primary md-nav--lifted"
+        aria-label="Navigation"
+        data-md-level="0"
+>
+
+    <!-- Site title -->
+    <label class="md-nav__title" for="__drawer">
+        <a
+                href=".."
+                title="Signum"
+                class="md-nav__button md-logo"
+                aria-label="Signum"
+                data-md-component="logo"
+        >
+            
+  <img src="../assets/signum-light-large.png" alt="logo">
+
+        </a>
+    </label>
+
+    <!-- Repository information -->
+    
+    <div class="md-nav__source">
+        <a href="https://github.com/a-sit-plus/signum" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    a-sit-plus/signum
+  </div>
+</a>
+    </div>
+    
+
+    <!-- Navigation list -->
+    <ul class="md-nav__list" data-md-scrollfix>
+        
+        
+        
+  
+  
+    
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Manual
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            Manual
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Examples
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../extensibility/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Extensibility
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_1_4" id="__nav_1_4_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Migration
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1_4">
+            <span class="md-nav__icon md-icon"></span>
+            Migration
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    From Signum 3.x
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration-jca/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    From JCA
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration-apple/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    From Apple Frameworks
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_1_5" id="__nav_1_5_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Modules
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_1_5">
+            <span class="md-nav__icon md-icon"></span>
+            Modules
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  <span class="md-ellipsis">
+    Indispensable
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  <span class="md-ellipsis">
+    Indispensable
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#using-it-in-your-projects" class="md-nav__link">
+    <span class="md-ellipsis">
+      Using it in your Projects
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#semantic-data-classes-vs-representations" class="md-nav__link">
+    <span class="md-ellipsis">
+      Semantic Data Classes vs. Representations
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#structure-and-class-overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      Structure and Class Overview
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Structure and Class Overview">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#package-organization" class="md-nav__link">
+    <span class="md-ellipsis">
+      Package Organization
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Package Organization">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fundamental-cryptographic-data-structures" class="md-nav__link">
+    <span class="md-ellipsis">
+      Fundamental Cryptographic Data Structures
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      Keys
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#signatures-and-algorithm-identifiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      Signatures and Algorithm Identifiers
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pki-related-data-structures" class="md-nav__link">
+    <span class="md-ellipsis">
+      PKI-Related Data Structures
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ec-math" class="md-nav__link">
+    <span class="md-ellipsis">
+      EC Math
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#failures" class="md-nav__link">
+    <span class="md-ellipsis">
+      Failures
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decoding-untrusted-input" class="md-nav__link">
+    <span class="md-ellipsis">
+      Decoding Untrusted Input
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conversion-fromto-platform-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      Conversion from/to Platform Types
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#asn1-engine-addons" class="md-nav__link">
+    <span class="md-ellipsis">
+      ASN.1 Engine Addons
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ASN.1 Engine Addons">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#generic-patterns" class="md-nav__link">
+    <span class="md-ellipsis">
+      Generic Patterns
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Generic Patterns">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#low-level-addons" class="md-nav__link">
+    <span class="md-ellipsis">
+      Low-Level Addons
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#object-identifiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      Object Identifiers
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../indispensable-pkix/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Indispensable PKIX
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../indispensable-josef/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Indispensable Josef
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../indispensable-cosef/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Indispensable Cosef
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../supreme/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Signum Supreme
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_1_6" id="__nav_1_6_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Add-ons
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1_6">
+            <span class="md-nav__icon md-icon"></span>
+            Add-ons
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mldsa/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    ML-DSA
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+        
+        
+        
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../features/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Feature Matrix
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+        
+        
+        
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CHANGELOG/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Changelog
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+        
+        
+        
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../app/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Showcase App
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+        
+        
+        
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dokka/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    API Docs
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+        
+    </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#using-it-in-your-projects" class="md-nav__link">
+    <span class="md-ellipsis">
+      Using it in your Projects
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#semantic-data-classes-vs-representations" class="md-nav__link">
+    <span class="md-ellipsis">
+      Semantic Data Classes vs. Representations
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#structure-and-class-overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      Structure and Class Overview
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Structure and Class Overview">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#package-organization" class="md-nav__link">
+    <span class="md-ellipsis">
+      Package Organization
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Package Organization">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fundamental-cryptographic-data-structures" class="md-nav__link">
+    <span class="md-ellipsis">
+      Fundamental Cryptographic Data Structures
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      Keys
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#signatures-and-algorithm-identifiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      Signatures and Algorithm Identifiers
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pki-related-data-structures" class="md-nav__link">
+    <span class="md-ellipsis">
+      PKI-Related Data Structures
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ec-math" class="md-nav__link">
+    <span class="md-ellipsis">
+      EC Math
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#failures" class="md-nav__link">
+    <span class="md-ellipsis">
+      Failures
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decoding-untrusted-input" class="md-nav__link">
+    <span class="md-ellipsis">
+      Decoding Untrusted Input
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conversion-fromto-platform-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      Conversion from/to Platform Types
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#asn1-engine-addons" class="md-nav__link">
+    <span class="md-ellipsis">
+      ASN.1 Engine Addons
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ASN.1 Engine Addons">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#generic-patterns" class="md-nav__link">
+    <span class="md-ellipsis">
+      Generic Patterns
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Generic Patterns">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#low-level-addons" class="md-nav__link">
+    <span class="md-ellipsis">
+      Low-Level Addons
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#object-identifiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      Object Identifiers
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+  
+
+
+<p><img alt="Indispensable" src="../assets/indispensable-large.png" /></p>
+<h1 id="indispensable-core-data-structures-and-functions-for-cryptographic-material">Indispensable Core Data Structures and Functions for Cryptographic Material</h1>
+<p><em>Indispensable</em> is where every other <em>Signum</em> module starts. It knows what keys, signatures and algorithm identifiers
+are, for signatures, digests, MACs and key derivation (HKDF, PBKDF2 and scrypt) alike, and it models X.509 certificates
+and certification requests down to their extensions, names and attributes. It knows what a value <em>means</em>, and keeps
+that apart from how the value is encoded.</p>
+<p>Encodings are representations, and a type can have as many of them as it needs. ASN.1 (DER and PEM) comes from
+<a href="../migration/#asn1-and-awesn1">awesn1</a>. Values decoded from ASN.1 remember where they came from and
+re-encode to the same bytes. They have to: a single flipped bit is enough to break a signature.</p>
+<p>Signature algorithms, digests, MACs, key formats and platform type mappings are looked up through providers, so the ones
+you add yourself are first-class citizens, too (<a href="../extensibility/">Extensibility</a> shows how). Add EC math (curves,
+points, point arithmetic and point compression) and conversions to and from JCA types on the JVM and Android and
+<code>SecKey</code> on iOS, and you can work with keys, signatures, certificates, CSRs and their encodings on every Kotlin target
+<em>Indispensable</em> is built for. It also exposes a Multibase encoder and decoder as an API dependency, including
+<a href="https://github.com/05nelsonm/encoding">Matthew Nelson's smashing Base16, Base32, and Base64 encoders</a>.</p>
+<div class="admonition tip">
+<p class="admonition-title">Tip</p>
+<p>The <a href="../dokka/indispensable/">API docs</a> list every type <em>Indispensable</em> has to offer.</p>
+</div>
+<h2 id="using-it-in-your-projects">Using it in your Projects</h2>
+<p><em>Indispensable</em> is built for <a href="https://kotlinlang.org/docs/multiplatform.html">Kotlin Multiplatform</a>. It targets the
+JVM, Android, the Apple platforms (macOS, iOS, tvOS and watchOS), JavaScript and Wasm, Linux, MinGW and Android native.
+The <a href="../features/#targets">feature matrix</a> has the details.</p>
+<p>Declare <code>at.asitplus.signum:indispensable:&lt;indispensableVersion&gt;</code>, and you are good to go. The <a href="../overview/#using-it-in-your-projects">overview</a> shows the latest
+release of every module.</p>
+<div class="admonition tip">
+<p class="admonition-title">Extensible by design</p>
+<p>Third-party libraries can add digests, MACs, KDFs, signature algorithms, key formats, curves and platform type mappings, and <em>Signum</em> treats them much like its own.
+<a href="../extensibility/">Extensibility</a> explains how, and the <a href="../examples/#bring-your-own-signature-scheme">cursory signature scheme</a> walks through a complete one.
+Symmetric and asymmetric encryption, HPKE and key agreement schemes other than ECDH do not plug in yet; see <a href="../extensibility/#current-limitations">Current Limitations</a>.</p>
+</div>
+<h2 id="semantic-data-classes-vs-representations">Semantic Data Classes vs. Representations</h2>
+<p><em>Signum</em> keeps what a value means apart from how it is encoded. Four terms carry that idea, and they mean the same on
+every page of this manual and in the API docs:</p>
+<ul>
+<li>A <strong>semantic class</strong> is what a value means, independent of its encoding (for example <code>PublicKey</code>, <code>Signature</code>, <code>SignatureAlgorithm</code>, <code>Digest</code>, <code>CertificateExtension</code>, <code>GeneralName</code>).</li>
+<li>A <strong>representation</strong> is an encoded form of a semantic value.</li>
+<li>A <strong>wire model</strong> is a serializable format class, such as an awesn1 model (<code>X509AlgorithmIdentifier</code>, <code>X509CertificateExtension</code>), <code>JwsRaw</code> or <code>CoseSign1.Raw</code>.</li>
+<li>A <strong>platform type</strong> is a JCA or <code>SecKey</code> object. Platform types are never called representations.</li>
+</ul>
+<p><em>Indispensable</em> and <em>Indispensable PKIX</em> follow this design all the way, with the source-representation machinery
+described below. <em>Indispensable Josef</em> and <em>Indispensable Cosef</em> follow it for signature values and public keys: a
+<code>Signature</code> decoded from a JWS or COSE structure retains its <code>JwsSignatureValue</code> or <code>CoseSignatureValue</code>, and a
+<code>PublicKey</code> decoded from a JWK or COSE_Key retains that key. Other values decoded from JOSE or COSE retain no source
+representation. There, the JOSE and COSE structures keep the received bytes in their own
+wire models (<code>JwsRaw</code>, <code>CoseSign1.Raw</code>, …) instead, so signatures verify over the received bytes.</p>
+<p>Semantic classes such as <code>PublicKey</code>, <code>PrivateKey</code>, <code>Signature</code>, <code>SignatureAlgorithm</code>, <code>Digest</code>, <code>MessageAuthenticationCode</code>,
+<code>Certificate</code>, <code>TbsCertificate</code>, <code>CertificationRequest</code>, <code>CertificateExtension</code>, <code>AttributeTypeAndValue</code>, <code>GeneralName</code>
+and <code>CsrAttribute</code> implement <code>WithSourceRepresentation</code>.
+See <a href="../indispensable-pkix/"><em>Indispensable PKIX</em></a> for the typed extensions and names.</p>
+<table>
+<thead>
+<tr>
+<th>Semantic type</th>
+<th>Representations</th>
+<th>Retains its source?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PublicKey</code></td>
+<td>awesn1 <code>SubjectPublicKeyInfo</code>, TLV, DER, PEM</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>PublicKey</code></td>
+<td><code>JsonWebKey</code> (<em>Indispensable Josef</em>), <code>CoseKey</code> (<em>Indispensable Cosef</em>)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>PrivateKey</code></td>
+<td>PKCS#8 (default), PKCS#1 (RSA) and SEC1 (EC) wire models, TLV, DER, PEM</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Signature</code>, <code>SignatureAlgorithm</code></td>
+<td>X.509 signature value and algorithm identifier wire models, TLV, DER</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Signature</code></td>
+<td><code>JwsSignatureValue</code> (<em>Indispensable Josef</em>), <code>CoseSignatureValue</code> (<em>Indispensable Cosef</em>)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Digest</code>, <code>MessageAuthenticationCode</code></td>
+<td>X.509 algorithm identifier wire model, TLV, DER</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Certificate</code>, <code>TbsCertificate</code>, <code>CertificationRequest</code>, <code>TbsCertificationRequest</code></td>
+<td>X.509 and PKCS#10 wire models, TLV, DER (PEM for <code>Certificate</code> and <code>CertificationRequest</code>)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>CertificateExtension</code>, <code>CsrAttribute</code>, <code>GeneralName</code>, <code>AttributeTypeAndValue</code>, <code>RelativeDistinguishedName</code>, <code>Name</code></td>
+<td>awesn1 wire models, TLV, DER</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>ECCurve</code>, <code>PrimeFieldWeierstrassCurve.Point</code>, KDF and symmetric encryption definitions</td>
+<td>none</td>
+<td>no</td>
+</tr>
+</tbody>
+</table>
+<p>ASN.1 is the representation <em>Signum</em> ships with: awesn1 wire models, TLV elements and DER, plus PEM for types whose
+wire model has a PEM label (<a href="#asn1-engine-addons">ASN.1 Engine Addons</a> has the accessors).
+Public constructors take semantic values, and semantic classes need no contextual ASN.1 registration.
+You can convert explicitly through the concrete type, or let the providers dispatch:</p>
+<div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-1">1</a></span>
+<span class="normal"><a href="#__codelineno-0-2">2</a></span>
+<span class="normal"><a href="#__codelineno-0-3">3</a></span>
+<span class="normal"><a href="#__codelineno-0-4">4</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">explicit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">EcdsaPublicKey</span><span class="p">.</span><span class="na">fromAsn1</span><span class="p">(</span><span class="n">der</span><span class="p">)</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">viaProvider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PublicKey</span><span class="p">.</span><span class="na">fromAsn1</span><span class="p">(</span><span class="n">der</span><span class="p">)</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3"></a><span class="cm">/* (3)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">wireModel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">viaProvider</span><span class="p">.</span><span class="na">asn1</span><span class="p">.</span><span class="na">toRepresentation</span><span class="p">()</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">tlv</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">viaProvider</span><span class="p">.</span><span class="na">asn1</span><span class="p">.</span><span class="na">toTlv</span><span class="p">()</span>
+</span></code></pre></div></td></tr></table></div>
+<ol>
+<li>The companion of the concrete type converts explicitly.</li>
+<li>The companion of the semantic interface dispatches through the registered providers and returns an equal value.</li>
+<li>The awesn1 wire model (here: <code>SubjectPublicKeyInfo</code>). <code>toTlv()</code> gives you its TLV form, and <code>toDer()</code> the DER bytes.</li>
+</ol>
+<div class="admonition warning">
+<p class="admonition-title">Work with semantic types, not wire models</p>
+<p>A wire model such as awesn1's <code>X509Certificate</code> holds what the bytes say, and nothing more. awesn1 checks that the
+encoding is well-formed, not what it means, and it verifies nothing.</p>
+<p><strong>Decode received data into the semantic type</strong> (<code>Certificate.fromAsn1(…)</code>) and pass that around. Its decoding
+checks the content against the specification, and it is what signing, verification and validation take. Reach for
+a wire model only to read or write the encoding itself.</p>
+</div>
+<p>JWK and COSE_Key are representations of public keys as well, and they retain their source as ASN.1 does
+(<a href="../indispensable-josef/#json-web-keys">JSON Web Keys</a>, <a href="../indispensable-cosef/#cose_key">COSE_Key</a>). Conversions to
+and from platform types (JCA, <code>SecKey</code>) retain nothing and are computed on demand.</p>
+<p>A decoded value holds on to its source wire model, and encoding it to the same model type hands that model back. DER
+and PEM are serialized from the retained model, so what comes in is what goes out:</p>
+<div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-1-1">1</a></span>
+<span class="normal"><a href="#__codelineno-1-2">2</a></span>
+<span class="normal"><a href="#__codelineno-1-3">3</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">decoded</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PublicKey</span><span class="p">.</span><span class="na">fromAsn1</span><span class="p">(</span><span class="n">receivedDer</span><span class="p">)</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">format</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">decoded</span><span class="p">.</span><span class="na">sourceFormat</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">reEncoded</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">decoded</span><span class="p">.</span><span class="na">asn1</span><span class="p">.</span><span class="na">toDer</span><span class="p">()</span>
+</span></code></pre></div></td></tr></table></div>
+<ol>
+<li><code>receivedDer</code> holds DER-encoded bytes that came from somewhere else. <code>sourceFormat</code> exposes the retained model's type name, or <code>&lt;no source&gt;</code> for a constructed value.</li>
+<li>Encoding to the type the value was decoded from returns the retained source.</li>
+</ol>
+<p>Encoding to any other format is computed fresh, never cached, and leaves the retained source alone.
+Values you construct in code have no source, and encoding them does not give them one. Copies of a decoded value drop
+the source, too.</p>
+<div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-2-1">1</a></span>
+<span class="normal"><a href="#__codelineno-2-2">2</a></span>
+<span class="normal"><a href="#__codelineno-2-3">3</a></span>
+<span class="normal"><a href="#__codelineno-2-4">4</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">constructed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">EcdsaPublicKey</span><span class="p">(</span><span class="n">decoded</span><span class="p">.</span><span class="na">publicPoint</span><span class="p">,</span><span class="w"> </span><span class="n">preferCompressedRepresentation</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">before</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">constructed</span><span class="p">.</span><span class="na">sourceFormat</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">encoded</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">constructed</span><span class="p">.</span><span class="na">asn1</span><span class="p">.</span><span class="na">toDer</span><span class="p">()</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">after</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">constructed</span><span class="p">.</span><span class="na">sourceFormat</span>
+</span></code></pre></div></td></tr></table></div>
+<ol>
+<li>A constructed value has no source, hence <code>sourceFormat</code> reports <code>&lt;no source&gt;</code>.</li>
+<li>It still has none after encoding: the encoding was computed, not retained.</li>
+</ol>
+<p>Equality compares meaning, not bytes, so the retained source stays out of <code>equals</code> and <code>hashCode</code>.
+Two public keys describing the same point are equal, even if one arrived compressed and the other uncompressed:</p>
+<div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-3-1">1</a></span>
+<span class="normal"><a href="#__codelineno-3-2">2</a></span>
+<span class="normal"><a href="#__codelineno-3-3">3</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">uncompressed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PublicKey</span><span class="p">.</span><span class="na">fromAsn1</span><span class="p">(</span><span class="n">CoreExampleFixtures</span><span class="p">.</span><span class="na">publicKeyPem</span><span class="p">)</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">compressed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PublicKey</span><span class="p">.</span><span class="na">fromAsn1</span><span class="p">(</span><span class="n">compressedDer</span><span class="p">)</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">sameMeaning</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">uncompressed</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">compressed</span>
+</span></code></pre></div></td></tr></table></div>
+<ol>
+<li><code>compressedDer</code> is the same point in compressed form. The bytes (and thus the retained sources) differ.</li>
+<li>Nevertheless, both keys are equal and have the same hash code.</li>
+</ol>
+<p>Values <em>Signum</em> does not know, or cannot make sense of, become unknown carriers. They keep the value and the reason,
+round-trip unchanged, and never take the enclosing structure down with them.
+<a href="../indispensable-pkix/#unknown-vs-malformed-values">Unknown vs. Malformed Values</a> shows one in action.</p>
+<p>Since meaning is not tied to an encoding, a new representation plugs in without changing a single semantic class.
+The rules for writing one (fresh instances from decoders, sources out of <code>equals</code> and <code>hashCode</code>, format tags on wire
+models) are in <a href="../extensibility/#representations-and-encoding">Extensibility</a>.</p>
+<h2 id="structure-and-class-overview">Structure and Class Overview</h2>
+<p>The name says it all: this module holds everything you need before you can even entertain the thought of working
+with cryptographic data. Every other <em>Signum</em> module builds on it.</p>
+<h3 id="package-organization">Package Organization</h3>
+<h4 id="fundamental-cryptographic-data-structures">Fundamental Cryptographic Data Structures</h4>
+<p>The data classes live in <code>at.asitplus.signum.indispensable</code> and its subpackages (<code>sign</code>, <code>digest</code>, <code>mac</code>, <code>kdf</code>,
+<code>agree</code>, <code>symmetric</code>, <code>asymmetric</code>). The essentials:</p>
+<ul>
+<li><code>PublicKey</code> is a public key. <em>Indispensable</em> brings RSA (<code>RsaPublicKey</code>) and EC (<code>EcdsaPublicKey</code>) keys.</li>
+<li><code>PrivateKey</code> is a private key, again RSA (<code>RsaPrivateKey</code>) or EC (<code>EcdsaPrivateKey</code>). RSA keys always include the public key. EC keys may come with or without a public key and curve.<ul>
+<li><code>PrivateKey.WithPublicKey</code> is the specialization that always includes the public key</li>
+<li>Private keys encode to PKCS#8 by default</li>
+<li>RSA keys also encode to PKCS#1 (<code>.asn1.pkcs1</code>)</li>
+<li>EC keys also encode to SEC1 (<code>.asn1.sec1</code>)</li>
+</ul>
+</li>
+<li><code>Digest</code> identifies a digest; <code>WellKnownDigest</code> holds the built-in ones</li>
+<li><code>ECCurve</code> describes the domain parameters shared by named elliptic curves. The NIST curves P-256, P-384 and P-521 are built in (<code>ECCurve.SECP_256_R_1</code> and its siblings); an external curve is a type of its own (<a href="../extensibility/#curves">Curves</a>).</li>
+<li><code>PrimeFieldWeierstrassCurve.Point</code> is a point on a Weierstrass curve over a prime field, in homogeneous coordinates. <em>Signum</em>'s ECDSA keys and EC arithmetic use it.</li>
+<li><code>Signature</code> is a signature, together with what it takes to interpret its bytes</li>
+<li><code>SignatureAlgorithm</code> identifies a signature algorithm<ul>
+<li>Its <code>asn1</code> representation and <code>SignatureAlgorithm.fromAsn1</code> convert to and from X.509 algorithm identifiers</li>
+</ul>
+</li>
+<li><code>Attestation</code> carries attestation statements<ul>
+<li><code>AndroidKeystoreAttestation</code> holds the certificate chain, leaf first: from the attested key up to Google's root certificate</li>
+<li><code>IosHomebrewAttestation</code> holds the key attestation <em>Supreme</em> builds on top of App Attest, since iOS has none of its own (see <a href="../supreme/#attestation">Attestation</a>)</li>
+<li><code>SelfAttestation</code> is used on the JVM. It carries no particular meaning, but an HSM that supports attestation could fill it.</li>
+</ul>
+</li>
+<li><code>KeyAgreementPrivateValue</code> and <code>KeyAgreementPublicValue</code> are exactly what their names say. ECDH is the only key agreement scheme, so each has a single subinterface, <code>ECDH</code>, implemented by <code>EcdsaPrivateKey.WithPublicKey</code> and <code>EcdsaPublicKey</code>, respectively.</li>
+<li><code>MessageAuthenticationCode</code> is the interface for message authentication codes<ul>
+<li><code>HMAC</code> defines HMAC for every supported <code>Digest</code>. The computation itself comes from an operation provider such as <a href="../supreme/"><em>Supreme</em></a>.</li>
+</ul>
+</li>
+<li><code>KDF</code> is the interface for key derivation functions<ul>
+<li><code>HKDF</code>, <code>PBKDF2</code> and <code>SCrypt</code> hold the configuration of their key derivation functions. Again, an operation provider such as <a href="../supreme/"><em>Supreme</em></a> does the deriving.</li>
+</ul>
+</li>
+<li><code>SymmetricEncryptionAlgorithm</code> describes symmetric encryption algorithms: AES-CBC, a flexible AES-CBC-HMAC, AES-GCM, ChaCha20-Poly1305 and AES key wrap (RFC 3394). <a href="../supreme/"><em>Supreme</em></a> does the encrypting and decrypting.<ul>
+<li><code>BlockCipher</code> denotes a block cipher, <code>StreamCipher</code> a stream cipher</li>
+<li><code>AuthCapability</code> and <code>NonceTrait</code> describe whether an algorithm is authenticated and whether it needs a nonce</li>
+<li><code>EncryptThenMAC</code> describes an authenticated encryption algorithm based on a non-authenticated one and a dedicated <code>MessageAuthenticationCode</code></li>
+</ul>
+</li>
+<li><code>SymmetricKey</code> holds key material for a <code>SymmetricEncryptionAlgorithm</code></li>
+<li><code>SealedBox</code> stores the output of a symmetric cipher and provides accessors for its components: the encrypted data and, depending on the algorithm, nonce and authentication tag</li>
+<li><code>AsymmetricEncryptionAlgorithm</code> describes asymmetric encryption algorithms (RSA with the supported paddings)</li>
+</ul>
+<h4 id="keys">Keys</h4>
+<p>Public keys parse from PEM or DER and encode back to either:</p>
+<div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-4-1">1</a></span>
+<span class="normal"><a href="#__codelineno-4-2">2</a></span>
+<span class="normal"><a href="#__codelineno-4-3">3</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">publicKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PublicKey</span><span class="p">.</span><span class="na">fromAsn1</span><span class="p">(</span><span class="n">CoreExampleFixtures</span><span class="p">.</span><span class="na">publicKeyPem</span><span class="p">)</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">der</span><span class="p">:</span><span class="w"> </span><span class="n">ByteArray</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">publicKey</span><span class="p">.</span><span class="na">asn1</span><span class="p">.</span><span class="na">toDer</span><span class="p">()</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">reparsed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PublicKey</span><span class="p">.</span><span class="na">fromAsn1</span><span class="p">(</span><span class="n">der</span><span class="p">)</span>
+</span></code></pre></div></td></tr></table></div>
+<ol>
+<li>PEM in, DER out: <code>fromAsn1</code> takes the PEM string as it is.</li>
+<li>The DER bytes parse to an equal key.</li>
+</ol>
+<p>Private keys encode to PKCS#8 by default, and EC keys speak SEC1, too. An encoded private key is the secret itself,
+so encoding one requires the <code>SecretExposure</code> opt-in, as does reading its raw components:</p>
+<div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-5-1">1</a></span>
+<span class="normal"><a href="#__codelineno-5-2">2</a></span>
+<span class="normal"><a href="#__codelineno-5-3">3</a></span>
+<span class="normal"><a href="#__codelineno-5-4">4</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">fromPkcs8</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PrivateKey</span><span class="p">.</span><span class="na">fromAsn1</span><span class="p">(</span><span class="n">CoreExampleFixtures</span><span class="p">.</span><span class="na">pkcs8PrivateKeyPem</span><span class="p">)</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">fromSec1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PrivateKey</span><span class="p">.</span><span class="na">fromAsn1</span><span class="p">(</span><span class="n">CoreExampleFixtures</span><span class="p">.</span><span class="na">sec1PrivateKeyPem</span><span class="p">)</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">pkcs8Pem</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nd">@OptIn</span><span class="p">(</span><span class="n">SecretExposure</span><span class="o">::</span><span class="n">class</span><span class="p">)</span><span class="w"> </span><span class="n">fromPkcs8</span><span class="p">.</span><span class="na">asn1</span><span class="p">.</span><span class="na">toPem</span><span class="p">()</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4"></a><span class="cm">/* (3)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">sec1Pem</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nd">@OptIn</span><span class="p">(</span><span class="n">SecretExposure</span><span class="o">::</span><span class="n">class</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">fromSec1</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">EcdsaPrivateKey</span><span class="p">).</span><span class="na">asn1</span><span class="p">.</span><span class="na">sec1</span><span class="p">.</span><span class="na">toPem</span><span class="p">()</span>
+</span></code></pre></div></td></tr></table></div>
+<ol>
+<li>The PKCS#8 PEM parses to an <code>EcdsaPrivateKey</code>.</li>
+<li>A SEC1 PEM parses to the same key.</li>
+<li>EC keys also encode to SEC1 through <code>.asn1.sec1</code>. Decoding needs no opt-in, encoding does.</li>
+</ol>
+<p>Got nothing but the private scalar? <em>Indispensable</em> derives the public key for you:</p>
+<div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-6-1">1</a></span>
+<span class="normal"><a href="#__codelineno-6-2">2</a></span>
+<span class="normal"><a href="#__codelineno-6-3">3</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">scalar</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nd">@OptIn</span><span class="p">(</span><span class="n">SecretExposure</span><span class="o">::</span><span class="n">class</span><span class="p">)</span><span class="w"> </span><span class="n">privateKey</span><span class="p">.</span><span class="na">privateKey</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">derived</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">EcdsaPrivateKey</span><span class="p">.</span><span class="na">WithPublicKey</span><span class="p">(</span><span class="n">scalar</span><span class="p">,</span><span class="w"> </span><span class="n">ECCurve</span><span class="p">.</span><span class="na">SECP_384_R_1</span><span class="p">)</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">publicKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">derived</span><span class="p">.</span><span class="na">publicKey</span>
+</span></code></pre></div></td></tr></table></div>
+<ol>
+<li>The private scalar of an EC private key. Reading it requires the <code>SecretExposure</code> opt-in.</li>
+<li>Constructing <code>EcdsaPrivateKey.WithPublicKey</code> from the scalar and the curve computes the public key.</li>
+</ol>
+<div class="admonition warning">
+<p class="admonition-title">Deriving the public key is not constant-time</p>
+<p><em>Indispensable</em> computes the public point in pure Kotlin, with a double-and-add whose running time depends on the
+private scalar: roughly its number of set bits and its bit length. That happens whenever an EC private key is
+built, decoding PKCS#8 or SEC1 included: without a public key, the point is derived, and with one, it is derived
+to check that the two match. Someone who can time that precisely learns a little about the key, not the key.</p>
+<p>So derive in a place where nobody can measure it. Signing and key agreement with <em>Supreme</em> run on the platform
+and are not affected.</p>
+</div>
+<h4 id="signatures-and-algorithm-identifiers">Signatures and Algorithm Identifiers</h4>
+<p>An ECDSA signature consists of <code>r</code> and <code>s</code>. X.509 and the JCA wrap them in DER, while JOSE and COSE concatenate them
+into a fixed-width <code>r‖s</code>. Same signature, two outfits.</p>
+<div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-7-1">1</a></span>
+<span class="normal"><a href="#__codelineno-7-2">2</a></span>
+<span class="normal"><a href="#__codelineno-7-3">3</a></span>
+<span class="normal"><a href="#__codelineno-7-4">4</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">ecdsa</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">EcdsaSignature</span><span class="p">.</span><span class="na">fromRawSignatureValue</span><span class="p">(</span><span class="n">derSignature</span><span class="p">)</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">definite</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ecdsa</span><span class="p">.</span><span class="na">withCurve</span><span class="p">(</span><span class="n">ECCurve</span><span class="p">.</span><span class="na">SECP_384_R_1</span><span class="p">)</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3"></a><span class="cm">/* (3)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">rsa</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">RsaSignature</span><span class="p">(</span><span class="n">ByteArray</span><span class="p">(</span><span class="m">256</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">toByte</span><span class="p">()</span><span class="w"> </span><span class="p">})</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">signatures</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Signature</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">listOf</span><span class="p">(</span><span class="n">definite</span><span class="p">,</span><span class="w"> </span><span class="n">rsa</span><span class="p">)</span>
+</span></code></pre></div></td></tr></table></div>
+<ol>
+<li>An <code>EcdsaSignature</code> that does not know its curve yet.</li>
+<li>Adding the curve makes it a definite signature, which also provides the fixed-width <code>p1363Bytes</code>.</li>
+<li>An RSA signature is nothing but its raw bytes. Both kinds are <code>Signature</code>s.</li>
+</ol>
+<div class="admonition tip">
+<p class="admonition-title">One ECDSA signature, as raw <code>r‖s</code> and as DER</p>
+<p>A full example that converts between the two can be found at
+<a href="../examples/#signature-format-interop">Signature format interop</a>.</p>
+</div>
+<p>Signature algorithms convert to and from their X.509 algorithm identifiers:</p>
+<div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-8-1">1</a></span>
+<span class="normal"><a href="#__codelineno-8-2">2</a></span>
+<span class="normal"><a href="#__codelineno-8-3">3</a></span>
+<span class="normal"><a href="#__codelineno-8-4">4</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">algorithm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">EcdsaAlgorithm</span><span class="p">.</span><span class="na">withSHA384</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">algorithmIdentifier</span><span class="p">:</span><span class="w"> </span><span class="n">X509AlgorithmIdentifier</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">algorithm</span><span class="p">.</span><span class="na">asn1</span><span class="p">.</span><span class="na">toRepresentation</span><span class="p">()</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">der</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">algorithm</span><span class="p">.</span><span class="na">asn1</span><span class="p">.</span><span class="na">toDer</span><span class="p">()</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">parsed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SignatureAlgorithm</span><span class="p">.</span><span class="na">fromAsn1</span><span class="p">(</span><span class="n">der</span><span class="p">)</span>
+</span></code></pre></div></td></tr></table></div>
+<ol>
+<li><code>toRepresentation()</code> returns the awesn1 <code>X509AlgorithmIdentifier</code> wire model.</li>
+<li>The DER encoding parses back to the algorithm.</li>
+</ol>
+<h4 id="pki-related-data-structures">PKI-Related Data Structures</h4>
+<p>The <code>pki</code> package holds the PKI data classes:</p>
+<ul>
+<li><code>Certificate</code> is a signed certificate, with its contents in <code>TbsCertificate</code></li>
+<li><code>CertificationRequest</code> is a CSR, and <code>CsrAttribute</code> one of its attributes</li>
+</ul>
+<p>Typed extensions, names, trust anchors and validation interfaces are the business of <a href="../indispensable-pkix/"><em>Indispensable PKIX</em></a>.</p>
+<p>Certificates and CSRs are plain data classes, and a parsed one has the fields you would expect:</p>
+<div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-9-1">1</a></span>
+<span class="normal"><a href="#__codelineno-9-2">2</a></span>
+<span class="normal"><a href="#__codelineno-9-3">3</a></span>
+<span class="normal"><a href="#__codelineno-9-4">4</a></span>
+<span class="normal"><a href="#__codelineno-9-5">5</a></span>
+<span class="normal"><a href="#__codelineno-9-6">6</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">certificate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Certificate</span><span class="p">.</span><span class="na">fromAsn1</span><span class="p">(</span><span class="n">CoreExampleFixtures</span><span class="p">.</span><span class="na">certificatePem</span><span class="p">)</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">tbs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">certificate</span><span class="p">.</span><span class="na">tbsCertificate</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">subject</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tbs</span><span class="p">.</span><span class="na">subjectName</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">validUntil</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tbs</span><span class="p">.</span><span class="na">validUntil</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">publicKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">certificate</span><span class="p">.</span><span class="na">publicKey</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">algorithm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">certificate</span><span class="p">.</span><span class="na">signatureAlgorithm</span>
+</span></code></pre></div></td></tr></table></div>
+<ol>
+<li>Certificates parse from PEM, DER, TLV and the awesn1 wire model.</li>
+</ol>
+<p>Checking a certificate's signature takes one call:</p>
+<div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-10-1">1</a></span>
+<span class="normal"><a href="#__codelineno-10-2">2</a></span>
+<span class="normal"><a href="#__codelineno-10-3">3</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="n">Signum</span><span class="p">.</span><span class="na">installSupreme</span><span class="p">()</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">verifier</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">certificate</span><span class="p">.</span><span class="na">verifier</span><span class="p">()</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3"></a><span class="cm">/* (3)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">verifier</span><span class="p">.</span><span class="na">verify</span><span class="p">(</span><span class="n">certificate</span><span class="p">)</span>
+</span></code></pre></div></td></tr></table></div>
+<ol>
+<li><em>Indispensable</em> itself ships no signature verification operations. Installing <a href="../supreme/"><em>Supreme</em></a> registers them.</li>
+<li><code>Certificate.verifier()</code> picks the verifier for the certificate's signature algorithm and binds it to the certificate's own public key. That works because this certificate is self-signed. For an issued certificate, you need the issuer's key.</li>
+<li>This verifies one signature. It is <strong>not</strong> chain validation.</li>
+</ol>
+<div class="admonition warning">
+<p class="admonition-title">A valid signature is not a trusted certificate</p>
+<p>Verifying a certificate's signature tells you nothing about validity periods, trust anchors, revocation or constraints.
+For those, look at the validation interfaces of <a href="../indispensable-pkix/#validation-interfaces"><em>Indispensable PKIX</em></a>.</p>
+</div>
+<p>CSRs work the same way:</p>
+<div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-11-1">1</a></span>
+<span class="normal"><a href="#__codelineno-11-2">2</a></span>
+<span class="normal"><a href="#__codelineno-11-3">3</a></span>
+<span class="normal"><a href="#__codelineno-11-4">4</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">csr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CertificationRequest</span><span class="p">.</span><span class="na">fromAsn1</span><span class="p">(</span><span class="n">CoreExampleFixtures</span><span class="p">.</span><span class="na">csrPem</span><span class="p">)</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">subject</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">csr</span><span class="p">.</span><span class="na">tbsCsr</span><span class="p">.</span><span class="na">subjectName</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">publicKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">csr</span><span class="p">.</span><span class="na">publicKey</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">algorithm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">csr</span><span class="p">.</span><span class="na">signatureAlgorithm</span>
+</span></code></pre></div></td></tr></table></div>
+<ol>
+<li>CSRs parse from PEM, DER, TLV and the awesn1 wire model.</li>
+</ol>
+<h4 id="ec-math">EC Math</h4>
+<p>Points on the built-in curves come with arithmetic, normalization and conversion from raw coordinates:</p>
+<div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-12-1">1</a></span>
+<span class="normal"><a href="#__codelineno-12-2">2</a></span>
+<span class="normal"><a href="#__codelineno-12-3">3</a></span>
+<span class="normal"><a href="#__codelineno-12-4">4</a></span>
+<span class="normal"><a href="#__codelineno-12-5">5</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">curve</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ECCurve</span><span class="p">.</span><span class="na">SECP_384_R_1</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">curve</span><span class="p">.</span><span class="na">generator</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">doubled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">g</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">g</span><span class="p">).</span><span class="na">normalize</span><span class="p">()</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4"></a><span class="cm">/* (3)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">scaled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="m">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">g</span><span class="p">).</span><span class="na">normalize</span><span class="p">()</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5"></a><span class="cm">/* (4)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">rebuilt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Point</span><span class="p">.</span><span class="na">fromUncompressed</span><span class="p">(</span><span class="n">curve</span><span class="p">,</span><span class="w"> </span><span class="n">doubled</span><span class="p">.</span><span class="na">xBytes</span><span class="p">,</span><span class="w"> </span><span class="n">doubled</span><span class="p">.</span><span class="na">yBytes</span><span class="p">)</span>
+</span></code></pre></div></td></tr></table></div>
+<ol>
+<li>Every curve knows its generator.</li>
+<li>Points add up, and <code>normalize()</code> converts the result to affine coordinates.</li>
+<li>Scalar multiplication, with the scalar on the left, as in the literature. <code>g * 2</code> does not compile, on purpose.</li>
+<li>Rebuilds a point from its uncompressed coordinates.</li>
+</ol>
+<h2 id="failures">Failures</h2>
+<p><em>Signum</em> throws on failure and returns plain values on success. There is no result wrapper to unpack. Where you expect
+a failure and want to handle it as a value, wrap the call in KmmResult's <code>catching { }</code> or <code>catchingUnwrapped { }</code>.
+Both rethrow cancellation and fatal errors, which the standard library's <code>runCatching</code> swallows
+(<a href="../migration/#no-more-kmmresult">No More KmmResult</a> in the migration guide explains why).</p>
+<p>What you can expect, by operation:</p>
+<ul>
+<li><strong>Decoding ASN.1</strong> (<code>fromAsn1</code>, DER, TLV and PEM) throws a <code>SerializationException</code> or awesn1's <code>Asn1Exception</code> for
+  input that is malformed or does not fit the type. Which of the two you get depends on where decoding stops, so
+  handle both. Input that is well-formed but names something no installed provider supports, such as an unknown curve,
+  depends on what you decode. A specific type (<code>EcdsaPublicKey.fromAsn1</code>) throws <code>UnsupportedCryptoException</code>. A
+  general type (<code>PublicKey.fromAsn1</code>) returns its <code>Unknown</code> variant, which keeps the encoded bytes.
+  <code>PrivateKey.fromAsn1</code> replaces every failure with one of its own, so that no key material leaks into an error
+  message: the same exception type for the two above, an <code>IllegalArgumentException</code> for anything else. A PKCS#8 key on
+  an unknown curve decodes to the <code>Unknown</code> variant like any general type, but a SEC1 key (PEM label
+  <code>EC PRIVATE KEY</code>) on one throws. PEM decoding also throws an <code>IllegalArgumentException</code> for several PEM blocks or an
+  unexpected label.</li>
+<li><strong>Decoding JOSE and COSE</strong> throws a <code>SerializationException</code>, or <code>UnsupportedCryptoException</code> for an algorithm or
+  key type that no provider supports.</li>
+<li><strong>Nested values</strong> that a provider recognises but cannot decode do not fail the enclosing structure. A certificate
+  extension, a name or an attribute like that decodes to its <code>Unknown</code> variant, which keeps the encoded bytes.</li>
+<li><strong>Using an unknown value</strong> in an operation, such as verifying with an unknown key, throws
+  <code>UnsupportedCryptoException</code> with every provider's failure.</li>
+<li><strong>Certificate chains</strong> in JOSE <code>x5c</code>, attestations and COSE <code>x5chain</code> are kept as DER bytes. A malformed
+  certificate throws when you parse the chain with <code>CertificateChain(…)</code>, not while decoding the message.</li>
+<li><strong>Verification</strong> throws <code>InvalidSignature</code> for a signature that does not match, including a signature value that
+  cannot be parsed. A missing verifier throws <code>UnsupportedCryptoException</code>.</li>
+<li><strong>Provider lookups</strong> that no provider answers throw <code>UnsupportedCryptoException</code>, with every provider's failure
+  attached as a suppressed exception.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Diagnostics are not log-safe</p>
+<p>Exception messages and <code>toString()</code> are written for developers, not for logs. They may echo received text
+unescaped, including control characters from certificate names. Only <code>Name.toString()</code> escapes, as RFC 4514
+requires.</p>
+<p>We keep secrets out of them on a best-effort basis: private keys, symmetric keys and secret JWK and COSE_Key
+members render redacted. That is not a guarantee. Sanitize what you log.</p>
+</div>
+<h2 id="decoding-untrusted-input">Decoding Untrusted Input</h2>
+<p><em>Signum</em> decodes what you hand it. Decoding checks structure, not trust: it verifies no signature, validates no chain
+and applies no policy. Its cost grows linearly with the input, so <strong>capping the size of untrusted input is your job</strong>,
+and it is the most effective protection you have.</p>
+<ul>
+<li><strong>ASN.1</strong> limits come from awesn1: <code>maxInputLength</code> caps the input, <code>maxNestingDepth</code> the nesting. The defaults are
+  generous (the input cap is the platform's array limit), so select tighter ones with <code>Signum.setDer</code> at startup, as
+  <a href="../extensibility/#der-templates">DER Templates</a> describes. The <a href="https://a-sit-plus.github.io/awesn1/">awesn1 manual</a>
+  explains the limits.</li>
+<li><strong>Dense DER costs memory.</strong> A decoded structure takes many times its wire size on the heap, because every element
+  becomes an object. A cap in front of each decoding call helps more than the global limit: a public key or a
+  signature needs a few kilobytes, a certificate rarely more than tens of kilobytes. 50 KB before decoding a public
+  key is plenty.</li>
+<li><strong>JSON</strong> has no size limit beyond what you apply, only kotlinx.serialization's nesting limit.</li>
+<li><strong>CBOR</strong> decoded through <code>coseCompliantSerializer</code> is scanned before it is decoded: a declared length that exceeds
+  the input and nesting deeper than 256 levels fail early. Cap the input size all the same.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">A decoded key establishes no trust</p>
+<p>A key decoded from received bytes (SPKI, JWK, COSE_Key, did:key, a certificate in <code>x5c</code>) is only as trustworthy as
+whatever binds it to an identity. <em>Signum</em> rejects keys that are structurally broken, such as RSA keys with an even
+modulus or exponent, but a well-formed key from an attacker is still the attacker's key. Validate the binding, for
+example the certificate chain, before you rely on it.</p>
+<p>A JWK with an <code>x5c</code> converts to a public key only if its leaf certificate holds that key (RFC 7517 Section 4.7),
+so validating the chain covers the key you get.</p>
+</div>
+<h2 id="conversion-fromto-platform-types">Conversion from/to Platform Types</h2>
+<p>There is a world outside <em>Signum</em>, and it speaks JCA and Security framework. These conversions let you talk to it:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">JVM/Android</label><label for="__tabbed_1_2">iOS</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>Keys, signatures and certificates convert to and from their JCA counterparts:</p>
+<div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-13-1">1</a></span>
+<span class="normal"><a href="#__codelineno-13-2">2</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">jcaKey</span><span class="p">:</span><span class="w"> </span><span class="n">java</span><span class="p">.</span><span class="na">security</span><span class="p">.</span><span class="na">PublicKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">publicKey</span><span class="p">.</span><span class="na">toJcaPublicKey</span><span class="p">()</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">backAgain</span><span class="p">:</span><span class="w"> </span><span class="n">PublicKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">jcaKey</span><span class="p">.</span><span class="na">toPublicKey</span><span class="p">()</span>
+</span></code></pre></div></td></tr></table></div>
+<ol>
+<li><code>PublicKey.toJcaPublicKey()</code> returns the JCA counterpart of the public key.</li>
+<li><code>java.security.PublicKey.toPublicKey()</code> turns a JCA key into a <em>Signum</em> <code>PublicKey</code>.</li>
+</ol>
+<div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-14-1">1</a></span>
+<span class="normal"><a href="#__codelineno-14-2">2</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">jcaKey</span><span class="p">:</span><span class="w"> </span><span class="n">java</span><span class="p">.</span><span class="na">security</span><span class="p">.</span><span class="na">PrivateKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">privateKey</span><span class="p">.</span><span class="na">toJcaPrivateKey</span><span class="p">()</span>
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">backAgain</span><span class="p">:</span><span class="w"> </span><span class="n">PrivateKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">jcaKey</span><span class="p">.</span><span class="na">toPrivateKey</span><span class="p">()</span>
+</span></code></pre></div></td></tr></table></div>
+<ol>
+<li><code>PrivateKey.toJcaPrivateKey()</code> returns the JCA counterpart of the private key.</li>
+<li><code>java.security.PrivateKey.toPrivateKey()</code> turns a JCA key into a <em>Signum</em> <code>PrivateKey.WithPublicKey</code>.</li>
+</ol>
+<p>Algorithms know how to configure the JCA, and signatures convert to and from the JCA's own encoding:</p>
+<div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-15-1">1</a></span>
+<span class="normal"><a href="#__codelineno-15-2">2</a></span>
+<span class="normal"><a href="#__codelineno-15-3">3</a></span>
+<span class="normal"><a href="#__codelineno-15-4">4</a></span>
+<span class="normal"><a href="#__codelineno-15-5">5</a></span>
+<span class="normal"><a href="#__codelineno-15-6">6</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">algorithm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">EcdsaAlgorithm</span><span class="p">.</span><span class="na">withSHA384</span>
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">signature</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">algorithm</span><span class="p">.</span><span class="na">parseJCASignature</span><span class="p">(</span><span class="n">derSignature</span><span class="p">)</span>
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">jca</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">algorithm</span><span class="p">.</span><span class="na">getJCASignatureInstance</span><span class="p">()</span>
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4"></a><span class="w">    </span><span class="n">jca</span><span class="p">.</span><span class="na">initVerify</span><span class="p">(</span><span class="n">publicKey</span><span class="p">.</span><span class="na">toJcaPublicKey</span><span class="p">())</span>
+</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5"></a><span class="w">    </span><span class="n">jca</span><span class="p">.</span><span class="na">update</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6"></a><span class="cm">/* (3)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">valid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">jca</span><span class="p">.</span><span class="na">verify</span><span class="p">(</span><span class="n">signature</span><span class="p">.</span><span class="na">jcaSignatureBytes</span><span class="p">)</span>
+</span></code></pre></div></td></tr></table></div>
+<ol>
+<li><code>parseJCASignature()</code> parses a JCA-encoded signature using its signature algorithm.</li>
+<li><code>getJCASignatureInstance()</code> returns a JCA <code>Signature</code> instance, already configured for this algorithm.</li>
+<li><code>Signature.jcaSignatureBytes</code> encodes a signature the way the JCA expects it.</li>
+</ol>
+<div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-16-1">1</a></span>
+<span class="normal"><a href="#__codelineno-16-2">2</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">jcaCertificate</span><span class="p">:</span><span class="w"> </span><span class="n">java</span><span class="p">.</span><span class="na">security</span><span class="p">.</span><span class="na">cert</span><span class="p">.</span><span class="na">X509Certificate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">certificate</span><span class="p">.</span><span class="na">toJcaCertificate</span><span class="p">()</span>
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">backAgain</span><span class="p">:</span><span class="w"> </span><span class="n">Certificate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">jcaCertificate</span><span class="p">.</span><span class="na">toKmpCertificate</span><span class="p">()</span>
+</span></code></pre></div></td></tr></table></div>
+<ol>
+<li><code>Certificate.toJcaCertificate()</code> converts the certificate to a JCA <code>X509Certificate</code>. It suspends because the underlying certificate factory is shared; <code>toJcaCertificateBlocking()</code> is the blocking variant.</li>
+<li><code>java.security.cert.Certificate.toKmpCertificate()</code> converts a JCA certificate back to a <em>Signum</em> <code>Certificate</code>.</li>
+</ol>
+<p>A few more helpers round it off:</p>
+<ul>
+<li><code>SignatureAlgorithm.getJCASignatureInstancePreHashed()</code> (and its <code>SpecializedSignatureAlgorithm</code> counterpart) returns a configured JCA instance for pre-hashed data</li>
+<li><code>Digest.getJCAMessageDigestInstance()</code> returns a JCA <code>MessageDigest</code> for a digest</li>
+<li><code>ECCurve.jcaName</code> is the curve's JCA name, and <code>ECCurve.byJcaName()</code> finds the curve for a JCA name</li>
+<li><code>EcdsaPublicKey.toJcaPublicKey()</code>, <code>RsaPublicKey.toJcaPublicKey()</code> and their private key counterparts return the more specific JCA types</li>
+</ul>
+</div>
+<div class="tabbed-block">
+<p>Keys convert between <em>Signum</em> and the Security framework. <code>toSecKey()</code> hands you an owned handle to the native key,
+and <code>toPrivateKey()</code> and <code>toPublicKey()</code> bring native keys back:</p>
+<div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-17-1">1</a></span>
+<span class="normal"><a href="#__codelineno-17-2">2</a></span>
+<span class="normal"><a href="#__codelineno-17-3">3</a></span>
+<span class="normal"><a href="#__codelineno-17-4">4</a></span>
+<span class="normal"><a href="#__codelineno-17-5">5</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">secPrivateKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">signumPrivateKey</span><span class="p">.</span><span class="na">toSecKey</span><span class="p">().</span><span class="na">value</span>
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">secPublicKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">signumPrivateKey</span><span class="p">.</span><span class="na">publicKey</span><span class="p">.</span><span class="na">toSecKey</span><span class="p">().</span><span class="na">value</span>
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3"></a>
+</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">restoredPrivateKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">secPrivateKey</span><span class="p">.</span><span class="na">toPrivateKey</span><span class="p">()</span>
+</span><span id="__span-17-5"><a id="__codelineno-17-5" name="__codelineno-17-5"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">restoredPublicKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">secPublicKey</span><span class="p">.</span><span class="na">toPublicKey</span><span class="p">()</span>
+</span></code></pre></div></td></tr></table></div>
+<ol>
+<li><code>toSecKey()</code> returns an owned handle, a wrapper that releases the native key for you. <code>.value</code> is the <code>SecKeyRef</code>
+   to pass to the Security framework. <code>PublicKey</code> has the same function.</li>
+<li>The way back starts from a <code>SecKeyRef?</code>. Private keys return as <code>PrivateKey.WithPublicKey</code>.</li>
+</ol>
+<p>Signature algorithms know their native identifiers, and signatures convert between <em>Signum</em> and the encoding the
+Security framework produces and expects:</p>
+<div class="language-kotlin highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-18-1">1</a></span>
+<span class="normal"><a href="#__codelineno-18-2">2</a></span>
+<span class="normal"><a href="#__codelineno-18-3">3</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1"></a><span class="cm">/* (1)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">secKeyAlgorithm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">algorithm</span><span class="p">.</span><span class="na">secKeyAlgorithm</span>
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2"></a><span class="cm">/* (2)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">signature</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">algorithm</span><span class="p">.</span><span class="na">parseSecKeySignature</span><span class="p">(</span><span class="n">nativeSignature</span><span class="p">)</span>
+</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3"></a><span class="cm">/* (3)! */</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">backToNative</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">signature</span><span class="p">.</span><span class="na">secKeySignature</span>
+</span></code></pre></div></td></tr></table></div>
+<ol>
+<li>The Security framework's algorithm constant. <code>secKeyAlgorithmPreHashed</code> is its counterpart for pre-hashed data.</li>
+<li>Parses a signature the Security framework produced into a <em>Signum</em> <code>Signature</code>.</li>
+<li>Encodes a <em>Signum</em> <code>Signature</code> the way the Security framework expects it. This replaces the deprecated <code>Signature.iosEncoded</code>.</li>
+</ol>
+</div>
+</div>
+</div>
+<h2 id="asn1-engine-addons">ASN.1 Engine Addons</h2>
+<p><code>PublicKey</code>, <code>PrivateKey</code>, <code>Certificate</code>, <code>CertificationRequest</code> and friends have an <code>asn1</code> extension, and their
+companions a <code>fromAsn1</code> extension. That is where <em>Signum</em>'s semantic classes meet ASN.1, built on the
+<a href="#semantic-data-classes-vs-representations">source representations</a> described above.
+ASN.1 is the representation <em>Signum</em> ships with, not the only one it can have (<a href="../extensibility/#representations-and-encoding">Extensibility</a>).
+The ASN.1 engine underneath is <a href="https://a-sit-plus.github.io/awesn1/">awesn1</a>. <a href="../migration/#asn1-and-awesn1">ASN.1 and awesn1</a>
+in the migration guide explains how the two relate.</p>
+<h3 id="generic-patterns">Generic Patterns</h3>
+<p>The <code>.asn1</code> accessor provides <code>toRepresentation()</code> (the awesn1 wire model), <code>toTlv()</code>, <code>toDer()</code> and <code>toDer(sink)</code>.
+The matching <code>fromAsn1(...)</code> overloads accept the awesn1 wire model, a TLV element, DER bytes, a <code>Source</code> and a hex-encoded DER string (<code>fromAsn1.fromHexString(...)</code>).
+All of them use the one and only <code>Signum.Der</code>.
+The wire model from <code>toRepresentation()</code> is serializable with kotlinx.serialization. The semantic types themselves are
+not <code>@Serializable</code> to DER, and that is on purpose: meaning first, bytes second.</p>
+<p><code>.asn1.toPem()</code> and <code>fromAsn1(pem)</code> exist only for types whose ASN.1 wire model has a PEM label: public keys, private
+keys, certificates and CSRs. Signatures, digests, algorithm identifiers and names have no PEM form, so they stop at wire
+model, TLV and DER. <code>fromAsn1.list(pem)</code> parses several PEM blocks in one go.
+<a href="../migration/#where-signum-meets-awesn1">Where Signum Meets awesn1</a> shows both sides: a public key that round-trips
+through PEM, and a signature algorithm identifier that does not.</p>
+<h4 id="low-level-addons">Low-Level Addons</h4>
+<p>For <a href="https://github.com/ionspin/kotlin-multiplatform-bignum">Kotlin MP BigNum</a>, <em>Indispensable</em> adds a few low-level helpers:</p>
+<ul>
+<li><code>Asn1Primitive.decodeToBigInteger()</code> decodes a <code>BigInteger</code> and throws on error</li>
+<li><code>Asn1Primitive.decodeToBigIntegerOrNull()</code> does the same, but returns <code>null</code> on error</li>
+<li><code>BigInteger.decodeFromAsn1ContentBytes()</code> decodes a <code>BigInteger</code> from the content bytes of an ASN.1 primitive</li>
+<li><code>encodeToAsn1Primitive()</code> encodes a <code>BigInteger</code> as an ASN.1 primitive</li>
+<li><code>encodeToAsn1ContentBytes()</code> produces the content bytes of an <code>Asn1Primitive</code> for a <code>BigInteger</code></li>
+<li><code>Asn1Integer.toBigInteger()</code> and <code>BigInteger.toAsn1Integer()</code> convert between awesn1's <code>Asn1Integer</code> and <code>BigInteger</code></li>
+<li><code>Asn1Integer.toBigInteger(maxOctets)</code> rejects a magnitude longer than <code>maxOctets</code> before it converts: use it for
+  received integers whose length is up to the sender, since the conversion costs more than linear time</li>
+</ul>
+<h3 id="object-identifiers">Object Identifiers</h3>
+<p><em>Indispensable</em> exposes awesn1's OID add-on as an API dependency, so <code>KnownOIDs</code> constants such as
+<code>KnownOIDs.ecdsaWithSHA256</code> are at hand without declaring another dependency. Where they come from and how to
+describe them is awesn1's story: see <a href="https://a-sit-plus.github.io/awesn1/addons/#working-with-known-oids">Working with known OIDs</a>.</p>
+<p>Thousands of OID constants add weight to klibs and Xcode frameworks. If size matters, leave the OID add-on out of your
+framework export.</p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2024-2026 A-SIT Plus GmbH &bull; <a href="https://plus.a-sit.at/imprint.html" target="_blank">Imprint</a>
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        <div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://a-sit-plus.github.io" target="_blank" rel="noopener" title="a-sit-plus.github.io" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="m57.7 193 9.4 16.4c8.3 14.5 21.9 25.2 38 29.8l57.9 16.5c17.2 4.9 29 20.6 29 38.5v39.9c0 11 6.2 21 16 25.9s16 14.9 16 25.9v39c0 15.6 14.9 26.9 29.9 22.6 16.1-4.6 28.6-17.5 32.7-33.8l2.8-11.2c4.2-16.9 15.2-31.4 30.3-40l8.1-4.6c15-8.5 24.2-24.5 24.2-41.7v-8.3c0-12.7-5.1-24.9-14.1-33.9l-3.9-3.9c-9-9-21.2-14.1-33.9-14.1H257c-11.1 0-22.1-2.9-31.8-8.4l-34.5-19.7c-4.3-2.5-7.6-6.5-9.2-11.2-3.2-9.6 1.1-20 10.2-24.5l5.9-3c6.6-3.3 14.3-3.9 21.3-1.5l23.2 7.7c8.2 2.7 17.2-.4 21.9-7.5 4.7-7 4.2-16.3-1.2-22.8l-13.6-16.3c-10-12-9.9-29.5.3-41.3l15.7-18.3c8.8-10.3 10.2-25 3.5-36.7l-2.4-4.2c-3.5-.2-6.9-.3-10.4-.3-92.8 0-171.5 60.9-198.2 145M464 256c0-36.8-9.6-71.4-26.4-101.5L412 164.8c-15.7 6.3-23.8 23.8-18.5 39.8l16.9 50.7c3.5 10.4 12 18.3 22.6 20.9l29.1 7.3c1.2-9 1.8-18.2 1.8-27.5zM0 256a256 256 0 1 1 512 0 256 256 0 1 1-512 0"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="mailto:<opensource@a-sit.at>" target="_blank" rel="noopener" title="" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M498.1 5.6c10.1 7 15.4 19.1 13.5 31.2l-64 416c-1.5 9.7-7.4 18.2-16 23s-18.9 5.4-28 1.6L284 427.7l-68.5 74.1c-8.9 9.7-22.9 12.9-35.2 8.1S160 493.2 160 480v-83.6c0-4 1.5-7.8 4.2-10.8l167.6-182.8c5.8-6.3 5.6-16-.4-22s-15.7-6.4-22-.7L106 360.8l-88.3-44.2C7.1 311.3.3 300.7 0 288.9s5.9-22.8 16.1-28.7l448-256c10.7-6.1 23.9-5.5 34 1.4"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "search.suggest", "search.highlight", "content.code.annotate", "content.tabs.link", "announce.dismiss"], "search": "../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.525ec568.min.js"></script>
+      
+    
+  </body>
+</html>

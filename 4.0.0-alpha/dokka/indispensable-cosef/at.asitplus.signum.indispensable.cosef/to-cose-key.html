@@ -1,0 +1,117 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>toCoseKey</title>
+<link href="../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../styles/style.css" rel="Stylesheet">
+<link href="../../styles/main.css" rel="Stylesheet">
+<link href="../../styles/prism.css" rel="Stylesheet">
+<link href="../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../index.html" tabindex="1">
+                    Signum
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">4.0.0-alpha
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":indispensable-cosef/commonMain">common</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable-cosef/commonMain" data-filter=":indispensable-cosef/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Signum
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="member" id="content" pageids="indispensable-cosef::at.asitplus.signum.indispensable.cosef//toCoseKey/at.asitplus.signum.indispensable.symmetric.SymmetricKey[*]#kotlin.ByteArray?#kotlin.ByteArray?#vararg(at.asitplus.signum.indispensable.cosef.CoseKeyOperation)#at.asitplus.signum.indispensable.cosef.CoseAlgorithm.SymmetricEncryption/PointingToDeclaration//-958184143">
+  <div class="breadcrumbs"><a href="../index.html">indispensable-cosef</a><span class="delimiter">/</span><a href="index.html">at.asitplus.signum.indispensable.cosef</a><span class="delimiter">/</span><span class="current">toCoseKey</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span>to</span><wbr><span>Cose</span><wbr><span><span>Key</span></span></h1>
+  </div>
+  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable.symmetric/-symmetric-key/index.html">SymmetricKey</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="to-cose-key.html"><span class="token function">toCoseKey</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">baseIv<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">keyId<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">?</span><span class="token operator"> = </span>this.coseKid<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">vararg </span>includedOps<span class="token operator">: </span><a href="-cose-key-operation/index.html">CoseKeyOperation</a><span class="token punctuation">, </span></span><span class="parameter ">algorithm<span class="token operator">: </span><a href="-cose-algorithm/-symmetric-encryption/index.html">CoseAlgorithm.SymmetricEncryption</a><span class="token operator"> = </span>this.algorithm.builtInCoseAlgorithm()</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-cose-key/index.html">CoseKey</a><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/a-sit-plus/signum/tree/main//indispensable-cosef/src/commonMain/kotlin/at/asitplus/signum/indispensable/cosef/CoseKey.kt#L324">source</a>)</span></span></div><p class="paragraph">A symmetric COSE key holding the bytes of this key as <code class="lang-kotlin">k</code>, with <a href="to-cose-key.html">baseIv</a> as <code class="lang-kotlin">Base IV</code>, <a href="to-cose-key.html">keyId</a> as <code class="lang-kotlin">kid</code>, the operations <a href="to-cose-key.html">includedOps</a> as <code class="lang-kotlin">key_ops</code> (none if empty) and <a href="to-cose-key.html">algorithm</a> as <code class="lang-kotlin">alg</code>.</p><p class="paragraph"><a href="to-cose-key.html">algorithm</a> defaults to the COSE algorithm of a built-in AES-GCM or ChaCha20-Poly1305 key (RFC 9053 Section 4); pass it explicitly for any other key.</p><h4 class="tableheader">Throws</h4><div class="table"><div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="../../indispensable/at.asitplus.signum/-unsupported-crypto-exception/index.html"><span>Unsupported</span><wbr><span>Crypto</span><wbr><span><span>Exception</span></span></a></div></span></div><div><div class="title"><p class="paragraph">if <a href="to-cose-key.html">algorithm</a> is not given and the key's algorithm has no built-in COSE mapping</p></div></div></div></div><div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-illegal-argument-exception/index.html"><span>Illegal</span><wbr><span>Argument</span><wbr><span><span>Exception</span></span></a></div></span></div><div><div class="title"><p class="paragraph">if the key has a dedicated MAC key</p></div></div></div></div></div><hr><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable/-public-key/index.html">PublicKey</a><span class="token punctuation">.</span><a href="to-cose-key.html"><span class="token function"><strike>toCoseKey</strike></span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">algorithm<span class="token operator">: </span><a href="-cose-algorithm/-signature/index.html">CoseAlgorithm.Signature</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">keyId<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">?</span><span class="token operator"> = </span>this.coseKid</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-cose-key/index.html">CoseKey</a><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/a-sit-plus/signum/tree/main//indispensable-cosef/src/commonMain/kotlin/at/asitplus/signum/indispensable/cosef/CoseKey.kt#L361">source</a>)</span></span></div><div class="deprecation-content"><h3 class="">Deprecated</h3><p class="paragraph">Use the COSE key representation coseKey, which retains the COSE key a key was decoded from; set kid and alg with copy. Unlike this function, copy does not check that alg fits the key.</p><h4 class="">Replace with</h4><div class="sample-container"><pre><code class="monospace block lang-kotlin" theme="idea">import at.asitplus.signum.indispensable.cosef.coseKey<br></code></pre><span class="copy-tooltip"><div class="copy-popup-wrapper popup-to-left"><span class="copy-popup-icon"></span><span>Content copied to clipboard</span></div><span class="copy-icon"></span></span></div><div class="sample-container"><pre><code class="monospace block lang-kotlin" theme="idea">coseKey.copy(algorithm = algorithm ?: coseKey.algorithm, keyId = keyId)</code></pre><span class="copy-tooltip"><div class="copy-popup-wrapper popup-to-left"><span class="copy-popup-icon"></span><span>Content copied to clipboard</span></div><span class="copy-icon"></span></span></div></div><p class="paragraph">Converts a <a href="../../indispensable/at.asitplus.signum.indispensable/-public-key/index.html">PublicKey</a> to a <a href="-cose-key/index.html">CoseKey</a>: <a href="cose-key.html">coseKey</a>, with <a href="to-cose-key.html">keyId</a> as <code class="lang-kotlin">kid</code> and <a href="to-cose-key.html">algorithm</a> as <code class="lang-kotlin">alg</code>. If <a href="to-cose-key.html">algorithm</a> is not set, the key keeps the <code class="lang-kotlin">alg</code> of <a href="cose-key.html">coseKey</a> (if any); without one, it can be used for any algorithm of its key type (RFC 9052 Section 7.1).</p><h4 class="tableheader">Throws</h4><div class="table"><div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-illegal-argument-exception/index.html"><span>Illegal</span><wbr><span>Argument</span><wbr><span><span>Exception</span></span></a></div></span></div><div><div class="title"><p class="paragraph">if <a href="to-cose-key.html">algorithm</a> does not fit the key: it differs from an <code class="lang-kotlin">alg</code> the key already has (such as the <code class="lang-kotlin">alg</code> of an AKP key), or it is no ECDSA algorithm for an EC2 key or no RSA algorithm for an RSA key</p></div></div></div></div><div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="../../indispensable/at.asitplus.signum/-unsupported-crypto-exception/index.html"><span>Unsupported</span><wbr><span>Crypto</span><wbr><span><span>Exception</span></span></a></div></span></div><div><div class="title"><p class="paragraph">if no <a href="-cose-public-key-format-provider/index.html">CosePublicKeyFormatProvider</a> encodes this key</p></div></div></div></div></div></div></div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

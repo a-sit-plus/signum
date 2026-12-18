@@ -1,0 +1,908 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>at.asitplus.signum.indispensable.josef</title>
+<link href="../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../styles/style.css" rel="Stylesheet">
+<link href="../../styles/main.css" rel="Stylesheet">
+<link href="../../styles/prism.css" rel="Stylesheet">
+<link href="../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../index.html" tabindex="1">
+                    Signum
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">4.0.0-alpha
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true" data-filter=":indispensable-josef/androidJvmMain">androidJvm</button>
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":indispensable-josef/commonMain">common</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable-josef/androidJvmMain" data-filter=":indispensable-josef/androidJvmMain">
+                                <span class="checkbox--icon"></span>
+                                androidJvm
+                            </label>
+                        </li>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable-josef/commonMain" data-filter=":indispensable-josef/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Signum
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="package" id="content" pageids="indispensable-josef::at.asitplus.signum.indispensable.josef////PointingToDeclaration//-1884861354">
+  <div class="breadcrumbs"><a href="../index.html">indispensable-josef</a><span class="delimiter">/</span><span class="current">at.asitplus.signum.indispensable.josef</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span><span>Package-level</span></span> <span><span>declarations</span></span></h1>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="TYPE">Types</button><button class="section-tab" data-togglable="FUNCTION,EXTENSION_FUNCTION">Functions</button><button class="section-tab" data-togglable="PROPERTY,EXTENSION_PROPERTY">Properties</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="984834724%2FClasslikes%2F-1012499656" anchor-label="IndispensableJwkFormats" id="984834724%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-indispensable-jwk-formats/index.html"><span>Indispensable</span><wbr><span>Jwk</span><wbr><span><span>Formats</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="984834724%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-indispensable-jwk-formats/index.html">IndispensableJwkFormats</a> : <a href="-jwk-public-key-format-provider/index.html">JwkPublicKeyFormatProvider</a></div><div class="brief "><p class="paragraph">Built-in <a href="-jwk-public-key-format-provider/index.html">JwkPublicKeyFormatProvider</a> for EC keys on the built-in curves (<a href="https://www.rfc-editor.org/rfc/rfc7518#section-6.2">RFC 7518 Section 6.2</a>) and RSA keys (<a href="https://www.rfc-editor.org/rfc/rfc7518#section-6.3">RFC 7518 Section 6.3</a>). Declines everything else, including OKP and AKP keys and EC keys on other curves (including a <a href="-jwk-curve/-u-n-k-n-o-w-n/index.html">JwkCurve.UNKNOWN</a> <code class="lang-kotlin">crv</code>).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1973681460%2FClasslikes%2F-1012499656" anchor-label="IndispensableJwsSignatureAlgorithms" id="-1973681460%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-indispensable-jws-signature-algorithms/index.html"><span>Indispensable</span><wbr><span>Jws</span><wbr><span>Signature</span><wbr><span><span>Algorithms</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1973681460%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-indispensable-jws-signature-algorithms/index.html">IndispensableJwsSignatureAlgorithms</a> : <a href="-jws-signature-algorithm-provider/index.html">JwsSignatureAlgorithmProvider</a></div><div class="brief "><p class="paragraph">The built-in JWS signature algorithms (<a href="-jws-algorithm/-signature/-e-c/index.html">JwsAlgorithm.Signature.EC</a> and <a href="-jws-algorithm/-signature/-r-s-a/index.html">JwsAlgorithm.Signature.RSA</a>) and their signature values: IEEE P1363 for ECDSA on any curve, the raw signature for RSA.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2064356096%2FClasslikes%2F-1012499656" anchor-label="JsonWebAlgorithm" id="2064356096%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-json-web-algorithm/index.html"><span>Json</span><wbr><span>Web</span><wbr><span><span>Algorithm</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2064356096%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span><span class="token punctuation">(</span><span>with<span class="token operator"> = </span><a href="-jwa-serializer/index.html">JwaSerializer::class</a></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">interface </span><a href="-json-web-algorithm/index.html">JsonWebAlgorithm</a></div><div class="brief "><p class="paragraph">A JOSE algorithm identifier as used in the <code class="lang-kotlin">alg</code> and <code class="lang-kotlin">enc</code> header parameters: a <a href="-jws-algorithm/index.html">JwsAlgorithm</a> or <a href="-jwe-algorithm/index.html">JweAlgorithm</a>. Unrecognized identifiers are represented by <a href="-json-web-algorithm/-u-n-k-n-o-w-n/index.html">UNKNOWN</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="374101392%2FClasslikes%2F-1012499656" anchor-label="JsonWebKey" id="374101392%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-json-web-key/index.html"><span>Json</span><wbr><span>Web</span><wbr><span><span>Key</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="374101392%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span></div></div><span class="token keyword">data </span><span class="token keyword">class </span><a href="-json-web-key/index.html">JsonWebKey</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>algorithm<span class="token operator">: </span><a href="-json-web-algorithm/index.html">JsonWebAlgorithm</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>curve<span class="token operator">: </span><a href="-jwk-curve/index.html">JwkCurve</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>e<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>k<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>keyOperations<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-set/index.html">Set</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>keyId<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>type<span class="token operator">: </span><a href="-jwk-type/index.html">JwkType</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>n<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>pub<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>publicKeyUse<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>x<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>certificateChain<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">&gt;</span><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>certificateSha1Thumbprint<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>certificateUrl<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>certificateSha256Thumbprint<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>y<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span> : <a href="../../indispensable/at.asitplus.signum.indispensable/-specialized-public-key/index.html">SpecializedPublicKey</a>, <a href="../../indispensable/at.asitplus.signum.indispensable.symmetric/-specialized-symmetric-key/index.html">SpecializedSymmetricKey</a></div><div class="brief "><p class="paragraph">JSON Web Key as per <a href="https://datatracker.ietf.org/doc/html/rfc7517#section-4">RFC 7517</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-516304784%2FClasslikes%2F-1012499656" anchor-label="JsonWebKeySet" id="-516304784%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-json-web-key-set/index.html"><span>Json</span><wbr><span>Web</span><wbr><span>Key</span><wbr><span><span>Set</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-516304784%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span></div></div><span class="token keyword">data </span><span class="token keyword">class </span><a href="-json-web-key-set/index.html">JsonWebKeySet</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>keys<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-collection/index.html">Collection</a><span class="token operator">&lt;</span><a href="-json-web-key/index.html">JsonWebKey</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">JSON Web Key Set as per <a href="https://datatracker.ietf.org/doc/html/rfc7517#section-5">RFC 7517</a></p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1483467993%2FClasslikes%2F-1012499656" anchor-label="JwaSerializer" id="1483467993%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jwa-serializer/index.html"><span>Jwa</span><wbr><span><span>Serializer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1483467993%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-jwa-serializer/index.html">JwaSerializer</a> : <span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="-json-web-algorithm/index.html">JsonWebAlgorithm</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">Serializes a <a href="-json-web-algorithm/index.html">JsonWebAlgorithm</a> as its <a href="-json-web-algorithm/identifier.html">JsonWebAlgorithm.identifier</a>. Decoding tries the JWS MAC and JWE algorithms first, then the registered <a href="-jws-signature-algorithm-provider/index.html">JwsSignatureAlgorithmProvider</a>s, newest first; unrecognized identifiers are decoded as <a href="-json-web-algorithm/-u-n-k-n-o-w-n/index.html">JsonWebAlgorithm.UNKNOWN</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="613335148%2FClasslikes%2F-1012499656" anchor-label="JweAlgorithm" id="613335148%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jwe-algorithm/index.html"><span>Jwe</span><wbr><span><span>Algorithm</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="613335148%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span><span class="token punctuation">(</span><span>with<span class="token operator"> = </span><a href="-jwe-algorithm-serializer/index.html">JweAlgorithmSerializer::class</a></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">abstract </span><span class="token keyword">class </span><a href="-jwe-algorithm/index.html">JweAlgorithm</a> : <a href="-json-web-algorithm/index.html">JsonWebAlgorithm</a></div><div class="brief "><p class="paragraph">JWE key management and content encryption algorithms, identified by <a href="../../indispensable-josef/at.asitplus.signum.indispensable.josef/-jwe-algorithm/--root--.html">identifier</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-534573766%2FClasslikes%2F-1012499656" anchor-label="JweAlgorithmSerializer" id="-534573766%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jwe-algorithm-serializer/index.html"><span>Jwe</span><wbr><span>Algorithm</span><wbr><span><span>Serializer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-534573766%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-jwe-algorithm-serializer/index.html">JweAlgorithmSerializer</a> : <span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="-jwe-algorithm/index.html">JweAlgorithm</a><span class="token operator">&gt; </span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-229501809%2FClasslikes%2F-1012499656" anchor-label="JweDecrypted" id="-229501809%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jwe-decrypted/index.html"><span>Jwe</span><wbr><span><span>Decrypted</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-229501809%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">class </span><a href="-jwe-decrypted/index.html">JweDecrypted</a><span class="token operator">&lt;</span><a href="-jwe-decrypted/index.html">T</a><span class="token operator"> : </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a><span class="token operator">&gt;</span><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>header<span class="token operator">: </span><a href="-jwe-header/index.html">JweHeader</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>payload<span class="token operator">: </span><a href="-jwe-decrypted/index.html">T</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Representation of a decrypted JSON Web Encryption object, i.e. header and payload.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1677232969%2FClasslikes%2F-1012499656" anchor-label="JweEncrypted" id="-1677232969%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jwe-encrypted/index.html"><span>Jwe</span><wbr><span><span>Encrypted</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1677232969%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">class </span><a href="-jwe-encrypted/index.html">JweEncrypted</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>header<span class="token operator">: </span><a href="-jwe-header/index.html">JweHeader</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>headerAsParsed<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>encryptedKey<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>iv<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>ciphertext<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>authTag<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Representation of an encrypted JSON Web Encryption object, consisting of its 5 parts: Header, encrypted key, IV, ciphertext, authentication tag.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-833937467%2FClasslikes%2F-1012499656" anchor-label="JweEncryptedSerializer" id="-833937467%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jwe-encrypted-serializer/index.html"><span>Jwe</span><wbr><span>Encrypted</span><wbr><span><span>Serializer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-833937467%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-jwe-encrypted-serializer/index.html">JweEncryptedSerializer</a> : <span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="-jwe-encrypted/index.html">JweEncrypted</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">Serializes a <a href="-jwe-encrypted/index.html">JweEncrypted</a> as its compact string form.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="278041988%2FClasslikes%2F-1012499656" anchor-label="JweEncryption" id="278041988%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jwe-encryption/index.html"><span>Jwe</span><wbr><span><span>Encryption</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="278041988%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span><span class="token punctuation">(</span><span>with<span class="token operator"> = </span><a href="-jwe-encryption-serializer/index.html">JweEncryptionSerializer::class</a></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">class </span><a href="-jwe-encryption/index.html">JweEncryption</a></div><div class="brief "><p class="paragraph">Supported JWE algorithms.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="579953746%2FClasslikes%2F-1012499656" anchor-label="JweEncryptionSerializer" id="579953746%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jwe-encryption-serializer/index.html"><span>Jwe</span><wbr><span>Encryption</span><wbr><span><span>Serializer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="579953746%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-jwe-encryption-serializer/index.html">JweEncryptionSerializer</a> : <span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="-jwe-encryption/index.html">JweEncryption</a><span class="token operator">?</span><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">Serializes a <a href="-jwe-encryption/index.html">JweEncryption</a> as its <code class="lang-kotlin">enc</code> identifier. An unknown <code class="lang-kotlin">enc</code> decodes to <code class="lang-kotlin">null</code>, like an absent one, so it is lost and not written back (a known limitation, see "Unknown Values" in the manual).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="98471098%2FClasslikes%2F-1012499656" anchor-label="JweHeader" id="98471098%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jwe-header/index.html"><span>Jwe</span><wbr><span><span>Header</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="98471098%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span></div></div><span class="token keyword">data </span><span class="token keyword">class </span><a href="-jwe-header/index.html">JweHeader</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>algorithm<span class="token operator">: </span><a href="-jwe-algorithm/index.html">JweAlgorithm</a><span class="token operator">?</span><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>encryption<span class="token operator">: </span><a href="-jwe-encryption/index.html">JweEncryption</a><span class="token operator">?</span><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>keyId<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>type<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>contentType<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>notBefore<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-instant/index.html">Instant</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>issuedAt<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-instant/index.html">Instant</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>expiration<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-instant/index.html">Instant</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>jwtId<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>jsonWebKey<span class="token operator">: </span><a href="-json-web-key/index.html">JsonWebKey</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>jsonWebKeyUrl<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>ephemeralKeyPair<span class="token operator">: </span><a href="-json-web-key/index.html">JsonWebKey</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>agreementPartyUInfo<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>agreementPartyVInfo<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>initializationVector<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>authenticationTag<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>certificateUrl<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>certificateChain<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">&gt;</span><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>certificateSha1Thumbprint<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>certificateSha256Thumbprint<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>compression<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>crit<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Header of a <a href="-jwe-encrypted/index.html">JweEncrypted</a> or <a href="-jwe-decrypted/index.html">JweDecrypted</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1877387890%2FClasslikes%2F-1012499656" anchor-label="JwkCurve" id="1877387890%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jwk-curve/index.html"><span>Jwk</span><wbr><span><span>Curve</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1877387890%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span><span class="token punctuation">(</span><span>with<span class="token operator"> = </span><a href="-jwk-curve-serializer/index.html">JwkCurveSerializer::class</a></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">open </span><span class="token keyword">class </span><a href="-jwk-curve/index.html">JwkCurve</a></div><div class="brief "><p class="paragraph">A JSON Web Key curve, the <code class="lang-kotlin">crv</code> parameter of an EC key (<a href="https://www.rfc-editor.org/rfc/rfc7518#section-6.2.1.1">RFC 7518 Section 6.2.1.1</a>). Curves with the same <a href="../../indispensable-josef/at.asitplus.signum.indispensable.josef/-jwk-curve/--root--.html">text</a> are equal. A <code class="lang-kotlin">crv</code> that is none of the known ones decodes to an <a href="-jwk-curve/-u-n-k-n-o-w-n/index.html">UNKNOWN</a> curve that keeps its <a href="../../indispensable-josef/at.asitplus.signum.indispensable.josef/-jwk-curve/--root--.html">text</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1283807296%2FClasslikes%2F-1012499656" anchor-label="JwkCurveSerializer" id="-1283807296%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jwk-curve-serializer/index.html"><span>Jwk</span><wbr><span>Curve</span><wbr><span><span>Serializer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1283807296%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-jwk-curve-serializer/index.html">JwkCurveSerializer</a> : <span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="-jwk-curve/index.html">JwkCurve</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">Serializes a <a href="-jwk-curve/index.html">JwkCurve</a> as its <code class="lang-kotlin">crv</code> text. A <code class="lang-kotlin">crv</code> that is none of the known curves decodes to a <a href="-jwk-curve/-u-n-k-n-o-w-n/index.html">JwkCurve.UNKNOWN</a>, which encodes back to the same text.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1034007139%2FClasslikes%2F-1012499656" anchor-label="JwkPublicKeyFormatProvider" id="1034007139%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jwk-public-key-format-provider/index.html"><span>Jwk</span><wbr><span>Public</span><wbr><span>Key</span><wbr><span>Format</span><wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1034007139%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-jwk-public-key-format-provider/index.html">JwkPublicKeyFormatProvider</a></div><div class="brief "><p class="paragraph">Representation provider for public keys as JSON Web Keys (<a href="https://www.rfc-editor.org/rfc/rfc7517">RFC 7517</a>).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-615172121%2FClasslikes%2F-1012499656" anchor-label="JwkType" id="-615172121%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jwk-type/index.html"><span>Jwk</span><wbr><span><span>Type</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-615172121%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span><span class="token punctuation">(</span><span>with<span class="token operator"> = </span><a href="-jwk-type-serializer/index.html">JwkTypeSerializer::class</a></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">open </span><span class="token keyword">class </span><a href="-jwk-type/index.html">JwkType</a></div><div class="brief "><p class="paragraph">A JSON Web Key type, the <code class="lang-kotlin">kty</code> parameter (<a href="https://www.rfc-editor.org/rfc/rfc7517#section-4.1">RFC 7517 Section 4.1</a>). Types with the same <a href="../../indispensable-josef/at.asitplus.signum.indispensable.josef/-jwk-type/--root--.html">text</a> are equal. A <code class="lang-kotlin">kty</code> that is none of the known ones decodes to an <a href="-jwk-type/-u-n-k-n-o-w-n/index.html">UNKNOWN</a> type that keeps its <a href="../../indispensable-josef/at.asitplus.signum.indispensable.josef/-jwk-type/--root--.html">text</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="811771637%2FClasslikes%2F-1012499656" anchor-label="JwkTypeSerializer" id="811771637%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jwk-type-serializer/index.html"><span>Jwk</span><wbr><span>Type</span><wbr><span><span>Serializer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="811771637%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-jwk-type-serializer/index.html">JwkTypeSerializer</a> : <span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="-jwk-type/index.html">JwkType</a><span class="token operator">?</span><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">Serializes a <a href="-jwk-type/index.html">JwkType</a> as its <code class="lang-kotlin">kty</code> text. A <code class="lang-kotlin">kty</code> that is none of the known types decodes to a <a href="-jwk-type/-u-n-k-n-o-w-n/index.html">JwkType.UNKNOWN</a>, which encodes back to the same text.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-999736070%2FClasslikes%2F-1012499656" anchor-label="JwsAlgorithm" id="-999736070%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jws-algorithm/index.html"><span>Jws</span><wbr><span><span>Algorithm</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-999736070%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span><span class="token punctuation">(</span><span>with<span class="token operator"> = </span><a href="-jws-algorithm-serializer/index.html">JwsAlgorithmSerializer::class</a></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">abstract </span><span class="token keyword">class </span><a href="-jws-algorithm/index.html">JwsAlgorithm</a> : <a href="-json-web-algorithm/index.html">JsonWebAlgorithm</a></div><div class="brief "><p class="paragraph">A JWS algorithm identifier, as used in the <code class="lang-kotlin">alg</code> header parameter (<a href="https://www.rfc-editor.org/rfc/rfc7515#section-4.1.1">RFC 7515 Section 4.1.1</a>), registered in the IANA "JSON Web Signature and Encryption Algorithms" registry (<a href="https://www.rfc-editor.org/rfc/rfc7518#section-7.1">RFC 7518 Section 7.1</a>).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1424863304%2FClasslikes%2F-1012499656" anchor-label="JwsAlgorithmSerializer" id="1424863304%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jws-algorithm-serializer/index.html"><span>Jws</span><wbr><span>Algorithm</span><wbr><span><span>Serializer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1424863304%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-jws-algorithm-serializer/index.html">JwsAlgorithmSerializer</a> : <span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="-jws-algorithm/index.html">JwsAlgorithm</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">Serializes a <a href="-jws-algorithm/index.html">JwsAlgorithm</a> as its identifier. Decoding yields the MAC algorithm with that identifier or, for any other identifier, the value of the newest <a href="-jws-signature-algorithm-provider/index.html">JwsSignatureAlgorithmProvider</a> that decodes it (<a href="-jws-signature-algorithm-provider/decode-from-jws.html">JwsSignatureAlgorithmProvider.decodeFromJws</a>). An identifier nobody decodes throws <span data-unresolved-link="kotlinx.serialization/SerializationException///PointingToDeclaration/">SerializationException</span> (<a href="https://www.rfc-editor.org/rfc/rfc7515#section-4.1.1">RFC 7515 Section 4.1.1</a>).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1782833466%2FClasslikes%2F-1012499656" anchor-label="JwsCompact" id="-1782833466%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jws-compact/index.html"><span>Jws</span><wbr><span><span>Compact</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1782833466%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">class </span><a href="-jws-compact/index.html">JwsCompact</a><span class="token operator">&lt;</span><span class="token keyword">out </span><a href="-jws-compact/index.html">H</a><span class="token operator"> : </span><a href="-jws-header/index.html">JwsHeader</a><span class="token punctuation">, </span><span class="token keyword">out </span><a href="-jws-compact/index.html">P</a><span class="token operator">&gt;</span> : <a href="-jws-typed/index.html">JwsTyped</a><span class="token operator">&lt;</span><a href="-jws-compact/-raw/index.html">JwsCompact.Raw</a><span class="token punctuation">, </span><a href="-jws-compact/index.html">H</a><span class="token punctuation">, </span><a href="-jws-compact/index.html">P</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">A JWS with one <a href="../../indispensable-josef/at.asitplus.signum.indispensable.josef/-jws-compact/--root--.html">payload</a>, one <a href="../../indispensable-josef/at.asitplus.signum.indispensable.josef/-jws-compact/--root--.html">signature</a>, and an entirely protected JOSE <a href="-jws-compact/header.html">header</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1559057713%2FClasslikes%2F-1012499656" anchor-label="JwsCompactRawStringSerializer" id="1559057713%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jws-compact-raw-string-serializer/index.html"><span>Jws</span><wbr><span>Compact</span><wbr><span>Raw</span><wbr><span>String</span><wbr><span><span>Serializer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1559057713%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-jws-compact-raw-string-serializer/index.html">JwsCompactRawStringSerializer</a> : <span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="-jws-compact/-raw/index.html">JwsCompact.Raw</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">Serializes a <a href="-jws-compact/-raw/index.html">JwsCompact.Raw</a> as its compact JWS string form inside JSON.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="177201989%2FClasslikes%2F-1012499656" anchor-label="JwsExtensions" id="177201989%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jws-extensions/index.html"><span>Jws</span><wbr><span><span>Extensions</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="177201989%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-jws-extensions/index.html">JwsExtensions</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="672069190%2FClasslikes%2F-1012499656" anchor-label="JwsFlattened" id="672069190%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jws-flattened/index.html"><span>Jws</span><wbr><span><span>Flattened</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="672069190%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">class </span><a href="-jws-flattened/index.html">JwsFlattened</a><span class="token operator">&lt;</span><span class="token keyword">out </span><a href="-jws-flattened/index.html">H</a><span class="token operator"> : </span><a href="-jws-header/index.html">JwsHeader</a><span class="token punctuation">, </span><span class="token keyword">out </span><a href="-jws-flattened/index.html">P</a><span class="token operator">&gt;</span> : <a href="-jws-typed/index.html">JwsTyped</a><span class="token operator">&lt;</span><a href="-jws-flattened/-raw/index.html">JwsFlattened.Raw</a><span class="token punctuation">, </span><a href="-jws-flattened/index.html">H</a><span class="token punctuation">, </span><a href="-jws-flattened/index.html">P</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">A JWS with one <a href="../../indispensable-josef/at.asitplus.signum.indispensable.josef/-jws-flattened/--root--.html">payload</a> and one <a href="../../indispensable-josef/at.asitplus.signum.indispensable.josef/-jws-flattened/--root--.html">signature</a>, whose JOSE header can contain both protected and unprotected parameters.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1676154719%2FClasslikes%2F-1012499656" anchor-label="JwsGeneral" id="-1676154719%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jws-general/index.html"><span>Jws</span><wbr><span><span>General</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1676154719%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">class </span><a href="-jws-general/index.html">JwsGeneral</a><span class="token operator">&lt;</span><span class="token keyword">out </span><a href="-jws-general/index.html">H</a><span class="token operator"> : </span><a href="-jws-header/index.html">JwsHeader</a><span class="token punctuation">, </span><span class="token keyword">out </span><a href="-jws-general/index.html">P</a><span class="token operator">&gt;</span> : <a href="-jws-typed/index.html">JwsTyped</a><span class="token operator">&lt;</span><a href="-jws-general/-raw/index.html">JwsGeneral.Raw</a><span class="token punctuation">, </span><a href="-jws-general/index.html">H</a><span class="token punctuation">, </span><a href="-jws-general/index.html">P</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">A JWS with one shared <a href="../../indispensable-josef/at.asitplus.signum.indispensable.josef/-jws-general/--root--.html">payload</a> and one or more signatures, each with its own JOSE header.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2021788396%2FClasslikes%2F-1012499656" anchor-label="JwsHeader" id="2021788396%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jws-header/index.html"><span>Jws</span><wbr><span><span>Header</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2021788396%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-jws-header/index.html">JwsHeader</a></div><div class="brief "><p class="paragraph">Standard header parameters defined in RFC 7515 for application-defined JWS header models. <a href="-jws-header/algorithm.html">algorithm</a> is required; the other standard parameters are optional.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1983846481%2FClasslikes%2F-1012499656" anchor-label="JwsHeaderWrapped" id="1983846481%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jws-header-wrapped/index.html"><span>Jws</span><wbr><span>Header</span><wbr><span><span>Wrapped</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1983846481%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">class </span><a href="-jws-header-wrapped/index.html">JwsHeaderWrapped</a><span class="token operator">&lt;</span><span class="token keyword">out </span><a href="-jws-header-wrapped/index.html">H</a><span class="token operator"> : </span><a href="-jws-header/index.html">JwsHeader</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Typed effective <a href="../../indispensable-josef/at.asitplus.signum.indispensable.josef/-jws-header-wrapped/--root--.html">header</a> with unprotected member placement. Factories cache serialized fragments; retain the original wire object for byte-preserving round trips.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="646434145%2FClasslikes%2F-1012499656" anchor-label="JwsRaw" id="646434145%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jws-raw/index.html"><span>Jws</span><wbr><span><span>Raw</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="646434145%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span><span class="token punctuation">(</span><span>with<span class="token operator"> = </span><a href="-jws-raw/-jws-serializer/index.html">JwsRaw.JwsSerializer::class</a></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="-jws-raw/index.html">JwsRaw</a></div><div class="brief "><p class="paragraph">Retained wire bytes for all JWS formats: <a href="-jws-compact/-raw/index.html">JwsCompact.Raw</a>, <a href="-jws-flattened/-raw/index.html">JwsFlattened.Raw</a>, and <a href="-jws-general/-raw/index.html">JwsGeneral.Raw</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1813528527%2FClasslikes%2F-1012499656" anchor-label="JwsSignatureAlgorithmProvider" id="-1813528527%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jws-signature-algorithm-provider/index.html"><span>Jws</span><wbr><span>Signature</span><wbr><span>Algorithm</span><wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1813528527%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-jws-signature-algorithm-provider/index.html">JwsSignatureAlgorithmProvider</a></div><div class="brief "><p class="paragraph">Provider contract for JWS signature algorithms and their signature values (<a href="https://www.rfc-editor.org/rfc/rfc7515#section-5">RFC 7515 Section 5</a>).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="877727584%2FClasslikes%2F-1012499656" anchor-label="JwsSignatureValue" id="877727584%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jws-signature-value/index.html"><span>Jws</span><wbr><span>Signature</span><wbr><span><span>Value</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="877727584%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-jws-signature-value/index.html">JwsSignatureValue</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">bytes<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">The JWS form of a signature value: the bytes of the JWS Signature (<a href="https://www.rfc-editor.org/rfc/rfc7515#section-2">RFC 7515 Section 2</a>), before base64url encoding.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1052837649%2FClasslikes%2F-1012499656" anchor-label="JwsSigner" id="-1052837649%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jws-signer/index.html"><span>Jws</span><wbr><span><span>Signer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1052837649%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-jws-signer/index.html">JwsSigner</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">signers<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="../../indispensable/at.asitplus.signum.indispensable.sign/-signer/index.html">Signer</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Signs JWS and retains the supplied typed payload, headers, and signer-produced signatures in the returned views.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="369517919%2FClasslikes%2F-1012499656" anchor-label="JwsTyped" id="369517919%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jws-typed/index.html"><span>Jws</span><wbr><span><span>Typed</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="369517919%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="-jws-typed/index.html">JwsTyped</a><span class="token operator">&lt;</span><span class="token keyword">out </span><a href="-jws-typed/index.html">J</a><span class="token operator"> : </span><a href="-jws-raw/index.html">JwsRaw</a><span class="token punctuation">, </span><span class="token keyword">out </span><a href="-jws-typed/index.html">H</a><span class="token operator"> : </span><a href="-jws-header/index.html">JwsHeader</a><span class="token punctuation">, </span><span class="token keyword">out </span><a href="-jws-typed/index.html">P</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Typed payload and header views over a retained <a href="-jws-raw/index.html">JwsRaw</a> wire object.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1674720019%2FClasslikes%2F-1012499656" anchor-label="JwsTypedSerializerTemplate" id="1674720019%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jws-typed-serializer-template/index.html"><span>Jws</span><wbr><span>Typed</span><wbr><span>Serializer</span><wbr><span><span>Template</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1674720019%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-jws-typed-serializer-template/index.html">JwsTypedSerializerTemplate</a><span class="token operator">&lt;</span><a href="-jws-typed-serializer-template/index.html">H</a><span class="token operator"> : </span><a href="-jws-header/index.html">JwsHeader</a><span class="token punctuation">, </span><a href="-jws-typed-serializer-template/index.html">P</a><span class="token operator">&gt;</span><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>headerSerializer<span class="token operator">: </span><span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="-jws-typed-serializer-template/index.html">H</a><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>payloadSerializer<span class="token operator">: </span><span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="-jws-typed-serializer-template/index.html">P</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Creates concrete serializers for typed JWS views from a <a href="../../indispensable-josef/at.asitplus.signum.indispensable.josef/-jws-typed-serializer-template/--root--.html">headerSerializer</a> and a <a href="../../indispensable-josef/at.asitplus.signum.indispensable.josef/-jws-typed-serializer-template/--root--.html">payloadSerializer</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1065752140%2FClasslikes%2F-1012499656" anchor-label="JwtClaimNames" id="1065752140%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jwt-claim-names/index.html"><span>Jwt</span><wbr><span>Claim</span><wbr><span><span>Names</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1065752140%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-jwt-claim-names/index.html">JwtClaimNames</a></div><div class="brief "><p class="paragraph">Names of JWT claims, as constants.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-681856324%2FClasslikes%2F-1012499656" anchor-label="JwtPayload" id="-681856324%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-jwt-payload/index.html"><span>Jwt</span><wbr><span><span>Payload</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-681856324%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-jwt-payload/index.html">JwtPayload</a></div><div class="brief "><p class="paragraph">Base-Claims defined in RFC7519 which build the basis for JWT Payloads none of which are required.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-974035073%2FClasslikes%2F-1012499656" anchor-label="SignatureElement" id="-974035073%2FClasslikes%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-signature-element/index.html"><span>Signature</span><wbr><span><span>Element</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-974035073%2FClasslikes%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span></div></div><span class="token keyword">data </span><span class="token keyword">class </span><a href="-signature-element/index.html">SignatureElement</a></div><div class="brief "><p class="paragraph">One signature entry of general JSON JWS serialization.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="EXTENSION_PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="665950325%2FProperties%2F-1359306706" anchor-label="jcaName" id="665950325%2FProperties%2F-1359306706" data-filterable-set=":indispensable-josef/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/androidJvmMain" data-filterable-set=":indispensable-josef/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="jca-name.html"><span>jca</span><wbr><span><span>Name</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="665950325%2FProperties%2F-1359306706"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":indispensable-josef/androidJvmMain" data-filterable-set=":indispensable-josef/androidJvmMain" data-active="" data-toggle=":indispensable-josef/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/androidJvmMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-jwe-algorithm/index.html">JweAlgorithm</a><span class="token punctuation">.</span><a href="jca-name.html">jcaName</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2098974260%2FProperties%2F-1012499656" anchor-label="joseBytes" id="2098974260%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="jose-bytes.html"><span>jose</span><wbr><span><span>Bytes</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2098974260%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="../../indispensable/at.asitplus.signum.indispensable/-signature/index.html">Signature</a><span class="token punctuation">.</span><a href="jose-bytes.html">joseBytes</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></div><div class="brief "><p class="paragraph">The JWS signature bytes of this signature (<a href="https://www.rfc-editor.org/rfc/rfc7515#section-2">RFC 7515 Section 2</a>): the retained bytes of a signature decoded from a JWS, otherwise computed by the registered <a href="-jws-signature-algorithm-provider/index.html">JwsSignatureAlgorithmProvider</a>s.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1570505775%2FProperties%2F-1012499656" anchor-label="jsonWebKey" id="-1570505775%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="json-web-key.html"><span>json</span><wbr><span>Web</span><wbr><span><span>Key</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1570505775%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="../../indispensable/at.asitplus.signum.indispensable/-public-key/index.html">PublicKey</a><span class="token punctuation">.</span><a href="json-web-key.html">jsonWebKey</a><span class="token operator">: </span><a href="-json-web-key/index.html">JsonWebKey</a></div><div class="brief "><p class="paragraph">The JSON Web Key of this public key: the JWK it was decoded from, unchanged and with all its members, or otherwise the JWK computed by the registered <a href="-jwk-public-key-format-provider/index.html">JwkPublicKeyFormatProvider</a>s, which carries no <code class="lang-kotlin">kid</code>, <code class="lang-kotlin">use</code>, <code class="lang-kotlin">key_ops</code> or <code class="lang-kotlin">x5*</code> members. Add those with <a href="../../indispensable-josef/at.asitplus.signum.indispensable.josef/-json-web-key/copy.html">JsonWebKey.copy</a> (e.g. <code class="lang-kotlin">jsonWebKey.copy(keyId = …)</code>).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-763104121%2FProperties%2F-1012499656" anchor-label="jsonWebKeyBytes" id="-763104121%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="json-web-key-bytes.html"><span>json</span><wbr><span>Web</span><wbr><span>Key</span><wbr><span><span>Bytes</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-763104121%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="../../indispensable/at.asitplus.signum.indispensable.symmetric/-symmetric-key/index.html">SymmetricKey</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="json-web-key-bytes.html">jsonWebKeyBytes</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></div><div class="brief "><p class="paragraph">The secret bytes of this symmetric key as a JWK <code class="lang-kotlin">k</code> member: the MAC key followed by the encryption key for keys with a dedicated MAC key, the secret key otherwise.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-918859385%2FProperties%2F-1012499656" anchor-label="jwkId" id="-918859385%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="jwk-id.html"><span>jwk</span><wbr><span><span>Id</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-918859385%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">var </span><a href="../../indispensable/at.asitplus.signum.indispensable/-public-key/index.html">PublicKey</a><span class="token punctuation">.</span><a href="jwk-id.html">jwkId</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span></div><div class="symbol monospace"><span class="token keyword">var </span><a href="../../indispensable/at.asitplus.signum.indispensable.symmetric/-symmetric-key/index.html">SymmetricKey</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="jwk-id.html">jwkId</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Holds <a href="-json-web-key/key-id.html">JsonWebKey.keyId</a> when transforming a <a href="-json-web-key/index.html">JsonWebKey</a> to a <a href="../../indispensable/at.asitplus.signum.indispensable/-public-key/index.html">PublicKey</a></p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-305788963%2FProperties%2F-1012499656" anchor-label="protectedHeader" id="-305788963%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="protected-header.html"><span>protected</span><wbr><span><span>Header</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-305788963%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-jws-flattened/-raw/index.html">JwsFlattened.Raw</a><span class="token punctuation">.</span><a href="protected-header.html">protectedHeader</a><span class="token operator">: </span><span data-unresolved-link="kotlinx.serialization.json/JsonObject///PointingToDeclaration/">JsonObject</span><span class="token operator">?</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="EXTENSION_FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="953379430%2FFunctions%2F-1012499656" anchor-label="installJosef" id="953379430%2FFunctions%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="install-josef.html"><span>install</span><wbr><span><span>Josef</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="953379430%2FFunctions%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum/-signum/index.html">Signum</a><span class="token punctuation">.</span><a href="install-josef.html"><span class="token function">installJosef</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Installs the built-in JWS signature algorithm provider (<a href="-indispensable-jws-signature-algorithms/index.html">IndispensableJwsSignatureAlgorithms</a>) and the built-in JWK representation provider (<a href="-indispensable-jwk-formats/index.html">IndispensableJwkFormats</a>) once, after <a href="../../indispensable/at.asitplus.signum.indispensable/index.html">Signum.installIndispensable</a>. Lazy and idempotent; every JOSE lookup calls it. Call it before registering overrides, so that they take precedence.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-612775262%2FFunctions%2F-1012499656" anchor-label="toCompact" id="-612775262%2FFunctions%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="to-compact.html"><span>to</span><wbr><span><span>Compact</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-612775262%2FFunctions%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-jws-flattened/-raw/index.html">JwsFlattened.Raw</a><span class="token punctuation">.</span><a href="to-compact.html"><span class="token function">toCompact</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-jws-compact/-raw/index.html">JwsCompact.Raw</a></div><div class="brief "><p class="paragraph">Converts a raw flattened JWS to the equivalent <a href="-jws-compact/-raw/index.html">JwsCompact.Raw</a> representation.</p></div><div class="symbol monospace"><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="to-compact.html">H</a><span class="token operator"> : </span><a href="-jws-header/index.html">JwsHeader</a><span class="token punctuation">, </span><a href="to-compact.html">P</a><span class="token operator">&gt; </span><a href="-jws-flattened/index.html">JwsFlattened</a><span class="token operator">&lt;</span><a href="to-compact.html">H</a><span class="token punctuation">, </span><a href="to-compact.html">P</a><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="to-compact.html"><span class="token function">toCompact</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-jws-compact/index.html">JwsCompact</a><span class="token operator">&lt;</span><a href="to-compact.html">H</a><span class="token punctuation">, </span><a href="to-compact.html">P</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Converts to a <a href="-jws-compact/index.html">JwsCompact</a> view, retaining the decoded payload, header, and signature. The original wire representation must have a protected header and no unprotected header.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1151570024%2FFunctions%2F-1012499656" anchor-label="toFlattened" id="-1151570024%2FFunctions%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="to-flattened.html"><span>to</span><wbr><span><span>Flattened</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1151570024%2FFunctions%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-jws-compact/-raw/index.html">JwsCompact.Raw</a><span class="token punctuation">.</span><a href="to-flattened.html"><span class="token function">toFlattened</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-jws-flattened/-raw/index.html">JwsFlattened.Raw</a></div><div class="brief "><p class="paragraph">Converts a raw compact JWS to the equivalent <a href="-jws-flattened/-raw/index.html">JwsFlattened.Raw</a> representation.</p></div><div class="symbol monospace"><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="to-flattened.html">H</a><span class="token operator"> : </span><a href="-jws-header/index.html">JwsHeader</a><span class="token punctuation">, </span><a href="to-flattened.html">P</a><span class="token operator">&gt; </span><a href="-jws-compact/index.html">JwsCompact</a><span class="token operator">&lt;</span><a href="to-flattened.html">H</a><span class="token punctuation">, </span><a href="to-flattened.html">P</a><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="to-flattened.html"><span class="token function">toFlattened</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-jws-flattened/index.html">JwsFlattened</a><span class="token operator">&lt;</span><a href="to-flattened.html">H</a><span class="token punctuation">, </span><a href="to-flattened.html">P</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Converts to a <a href="-jws-flattened/index.html">JwsFlattened</a> view, retaining the decoded payload, header, and signature.</p></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="-jws-general/-raw/index.html">JwsGeneral.Raw</a><span class="token punctuation">.</span><a href="to-flattened.html"><span class="token function">toFlattened</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="-jws-flattened/-raw/index.html">JwsFlattened.Raw</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Expands a raw general JWS into one <a href="-jws-flattened/-raw/index.html">JwsFlattened.Raw</a> per signature, retaining wire order and signed bytes.</p></div><div class="symbol monospace"><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="to-flattened.html">H</a><span class="token operator"> : </span><a href="-jws-header/index.html">JwsHeader</a><span class="token punctuation">, </span><a href="to-flattened.html">P</a><span class="token operator">&gt; </span><a href="-jws-general/index.html">JwsGeneral</a><span class="token operator">&lt;</span><a href="to-flattened.html">H</a><span class="token punctuation">, </span><a href="to-flattened.html">P</a><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="to-flattened.html"><span class="token function">toFlattened</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="-jws-flattened/index.html">JwsFlattened</a><span class="token operator">&lt;</span><a href="to-flattened.html">H</a><span class="token punctuation">, </span><a href="to-flattened.html">P</a><span class="token operator">&gt;</span><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Expands into <a href="-jws-flattened/index.html">JwsFlattened</a> views in signature order, retaining the decoded payload and headers.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="677155969%2FFunctions%2F-1012499656" anchor-label="toGeneral" id="677155969%2FFunctions%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="to-general.html"><span>to</span><wbr><span><span>General</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="677155969%2FFunctions%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="-jws-flattened/-raw/index.html">JwsFlattened.Raw</a><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="to-general.html"><span class="token function">toGeneral</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-jws-general/-raw/index.html">JwsGeneral.Raw</a></div><div class="brief "><p class="paragraph">Combines raw flattened JWS values with the same payload into a <a href="-jws-general/-raw/index.html">JwsGeneral.Raw</a> representation.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1017191718%2FFunctions%2F-1012499656" anchor-label="toJsonWebKey" id="-1017191718%2FFunctions%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="to-json-web-key.html"><span>to</span><wbr><span>Json</span><wbr><span>Web</span><wbr><span><span>Key</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1017191718%2FFunctions%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable/-public-key/index.html">PublicKey</a><span class="token punctuation">.</span><a href="to-json-web-key.html"><span class="token function"><strike>toJsonWebKey</strike></span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">keyId<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>this.jwkId</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-json-web-key/index.html">JsonWebKey</a></div><div class="brief "><p class="paragraph">Converts a <a href="../../indispensable/at.asitplus.signum.indispensable/-public-key/index.html">PublicKey</a> to a <a href="-json-web-key/index.html">JsonWebKey</a> with <a href="to-json-web-key.html">keyId</a> as <code class="lang-kotlin">kid</code>: <a href="json-web-key.html">jsonWebKey</a> with its <code class="lang-kotlin">kid</code> replaced.</p></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable.symmetric/-symmetric-key/index.html">SymmetricKey</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="to-json-web-key.html"><span class="token function">toJsonWebKey</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">keyId<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>this.jwkId<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">vararg </span>includedOps<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">algorithm<span class="token operator">: </span><a href="-jwe-algorithm/-symmetric/index.html">JweAlgorithm.Symmetric</a><span class="token operator"> = </span>this.algorithm.builtInJweKwAlgorithm()</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-json-web-key/index.html">JsonWebKey</a></div><div class="brief "><p class="paragraph">Converts this symmetric key to a <a href="-json-web-key/index.html">JsonWebKey</a> with the <code class="lang-kotlin">kid</code> <a href="to-json-web-key.html">keyId</a> and the <code class="lang-kotlin">key_ops</code> <a href="to-json-web-key.html">includedOps</a>; with no <a href="to-json-web-key.html">includedOps</a>, the key has no <code class="lang-kotlin">key_ops</code>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2020549975%2FFunctions%2F-1012499656" anchor-label="toJweKwAlgorithm" id="2020549975%2FFunctions%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="to-jwe-kw-algorithm.html"><span>to</span><wbr><span>Jwe</span><wbr><span>Kw</span><wbr><span><span>Algorithm</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2020549975%2FFunctions%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable.symmetric/-symmetric-encryption-algorithm/-a-e-s/-g-c-m/index.html">SymmetricEncryptionAlgorithm.AES.GCM</a><span class="token punctuation">.</span><a href="to-jwe-kw-algorithm.html"><span class="token function">toJweKwAlgorithm</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-jwe-algorithm/-symmetric/index.html">JweAlgorithm.Symmetric</a></div><div class="brief "><p class="paragraph">The JWE key wrapping algorithm <code class="lang-kotlin">A128GCMKW</code>, <code class="lang-kotlin">A192GCMKW</code> or <code class="lang-kotlin">A256GCMKW</code> of this AES-GCM (<a href="https://www.rfc-editor.org/rfc/rfc7518#section-4.7">RFC 7518 Section 4.7</a>).</p></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable.symmetric/-symmetric-encryption-algorithm/-a-e-s/-w-r-a-p/-r-f-c3394/index.html">SymmetricEncryptionAlgorithm.AES.WRAP.RFC3394</a><span class="token punctuation">.</span><a href="to-jwe-kw-algorithm.html"><span class="token function">toJweKwAlgorithm</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-jwe-algorithm/-symmetric/index.html">JweAlgorithm.Symmetric</a></div><div class="brief "><p class="paragraph">The JWE key wrapping algorithm <code class="lang-kotlin">A128KW</code>, <code class="lang-kotlin">A192KW</code> or <code class="lang-kotlin">A256KW</code> of this AES key wrap (<a href="https://www.rfc-editor.org/rfc/rfc7518#section-4.4">RFC 7518 Section 4.4</a>).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1282248877%2FFunctions%2F-1012499656" anchor-label="toJwsAlgorithm" id="-1282248877%2FFunctions%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="to-jws-algorithm.html"><span>to</span><wbr><span>Jws</span><wbr><span><span>Algorithm</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1282248877%2FFunctions%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable.mac/-h-m-a-c/index.html">HMAC</a><span class="token punctuation">.</span><a href="to-jws-algorithm.html"><span class="token function">toJwsAlgorithm</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-jws-algorithm/-m-a-c/index.html">JwsAlgorithm.MAC</a></div><div class="brief "><p class="paragraph">The JWS MAC algorithm of this HMAC (<a href="https://www.rfc-editor.org/rfc/rfc7518#section-3.2">RFC 7518 Section 3.2</a>).</p></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable.mac/-specialized-message-authentication-code/index.html">SpecializedMessageAuthenticationCode</a><span class="token punctuation">.</span><a href="to-jws-algorithm.html"><span class="token function">toJwsAlgorithm</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-jws-algorithm/-m-a-c/index.html">JwsAlgorithm.MAC</a></div><div class="brief "><p class="paragraph">The JWS MAC algorithm of <a href="../../indispensable/at.asitplus.signum.indispensable.mac/-specialized-message-authentication-code/algorithm.html">SpecializedMessageAuthenticationCode.algorithm</a>. See <a href="to-jws-algorithm.html">HMAC.toJwsAlgorithm</a>.</p></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable.sign/-signature-algorithm/index.html">SignatureAlgorithm</a><span class="token punctuation">.</span><a href="to-jws-algorithm.html"><span class="token function">toJwsAlgorithm</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-jws-algorithm/-signature/index.html">JwsAlgorithm.Signature</a></div><div class="brief "><p class="paragraph">Maps this algorithm to the JWS signature algorithm its signers emit: its JWS representation.</p></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable.sign/-specialized-signature-algorithm/index.html">SpecializedSignatureAlgorithm</a><span class="token punctuation">.</span><a href="to-jws-algorithm.html"><span class="token function">toJwsAlgorithm</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-jws-algorithm/-signature/index.html">JwsAlgorithm.Signature</a></div><div class="brief "><p class="paragraph">Tries to find a matching JWS algorithm. See <a href="to-jws-algorithm.html">SignatureAlgorithm.toJwsAlgorithm</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1243239762%2FFunctions%2F-1012499656" anchor-label="typed" id="-1243239762%2FFunctions%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="typed.html"><span><span>typed</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1243239762%2FFunctions%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">inline </span><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="typed.html">H</a><span class="token operator"> : </span><a href="-jws-header/index.html">JwsHeader</a><span class="token punctuation">, </span><a href="typed.html">P</a><span class="token operator">&gt; </span><a href="-jws-compact/-raw/index.html">JwsCompact.Raw</a><span class="token punctuation">.</span><a href="typed.html"><span class="token function">typed</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">serialFormat<span class="token operator">: </span><span data-unresolved-link="kotlinx.serialization.json/Json///PointingToDeclaration/">Json</span><span class="token operator"> = </span>joseCompliantSerializer</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-jws-compact/index.html">JwsCompact</a><span class="token operator">&lt;</span><a href="typed.html">H</a><span class="token punctuation">, </span><a href="typed.html">P</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Decodes a <a href="-jws-compact/index.html">JwsCompact</a> view while retaining this raw compact representation.</p></div><div class="symbol monospace"><span class="token keyword">inline </span><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="typed.html">H</a><span class="token operator"> : </span><a href="-jws-header/index.html">JwsHeader</a><span class="token punctuation">, </span><a href="typed.html">P</a><span class="token operator">&gt; </span><a href="-jws-flattened/-raw/index.html">JwsFlattened.Raw</a><span class="token punctuation">.</span><a href="typed.html"><span class="token function">typed</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">serialFormat<span class="token operator">: </span><span data-unresolved-link="kotlinx.serialization.json/Json///PointingToDeclaration/">Json</span><span class="token operator"> = </span>joseCompliantSerializer</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-jws-flattened/index.html">JwsFlattened</a><span class="token operator">&lt;</span><a href="typed.html">H</a><span class="token punctuation">, </span><a href="typed.html">P</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Decodes a <a href="-jws-flattened/index.html">JwsFlattened</a> view while retaining this raw flattened representation.</p></div><div class="symbol monospace"><span class="token keyword">inline </span><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="typed.html">H</a><span class="token operator"> : </span><a href="-jws-header/index.html">JwsHeader</a><span class="token punctuation">, </span><a href="typed.html">P</a><span class="token operator">&gt; </span><a href="-jws-general/-raw/index.html">JwsGeneral.Raw</a><span class="token punctuation">.</span><a href="typed.html"><span class="token function">typed</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">serialFormat<span class="token operator">: </span><span data-unresolved-link="kotlinx.serialization.json/Json///PointingToDeclaration/">Json</span><span class="token operator"> = </span>joseCompliantSerializer</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-jws-general/index.html">JwsGeneral</a><span class="token operator">&lt;</span><a href="typed.html">H</a><span class="token punctuation">, </span><a href="typed.html">P</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Decodes a <a href="-jws-general/index.html">JwsGeneral</a> view while retaining this raw general representation and its signature order.</p></div><div class="symbol monospace"><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="typed.html">H</a><span class="token operator"> : </span><a href="-jws-header/index.html">JwsHeader</a><span class="token punctuation">, </span><a href="typed.html">P</a><span class="token operator">&gt; </span><a href="-jws-compact/-raw/index.html">JwsCompact.Raw</a><span class="token punctuation">.</span><a href="typed.html"><span class="token function">typed</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">payloadSerializer<span class="token operator">: </span><span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="typed.html">P</a><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">headerSerializer<span class="token operator">: </span><span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="typed.html">H</a><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">serialFormat<span class="token operator">: </span><span data-unresolved-link="kotlinx.serialization.json/Json///PointingToDeclaration/">Json</span><span class="token operator"> = </span>joseCompliantSerializer</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-jws-compact/index.html">JwsCompact</a><span class="token operator">&lt;</span><a href="typed.html">H</a><span class="token punctuation">, </span><a href="typed.html">P</a><span class="token operator">&gt;</span></div><div class="symbol monospace"><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="typed.html">H</a><span class="token operator"> : </span><a href="-jws-header/index.html">JwsHeader</a><span class="token punctuation">, </span><a href="typed.html">P</a><span class="token operator">&gt; </span><a href="-jws-flattened/-raw/index.html">JwsFlattened.Raw</a><span class="token punctuation">.</span><a href="typed.html"><span class="token function">typed</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">payloadSerializer<span class="token operator">: </span><span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="typed.html">P</a><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">headerSerializer<span class="token operator">: </span><span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="typed.html">H</a><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">serialFormat<span class="token operator">: </span><span data-unresolved-link="kotlinx.serialization.json/Json///PointingToDeclaration/">Json</span><span class="token operator"> = </span>joseCompliantSerializer</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-jws-flattened/index.html">JwsFlattened</a><span class="token operator">&lt;</span><a href="typed.html">H</a><span class="token punctuation">, </span><a href="typed.html">P</a><span class="token operator">&gt;</span></div><div class="symbol monospace"><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="typed.html">H</a><span class="token operator"> : </span><a href="-jws-header/index.html">JwsHeader</a><span class="token punctuation">, </span><a href="typed.html">P</a><span class="token operator">&gt; </span><a href="-jws-general/-raw/index.html">JwsGeneral.Raw</a><span class="token punctuation">.</span><a href="typed.html"><span class="token function">typed</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">payloadSerializer<span class="token operator">: </span><span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="typed.html">P</a><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">headerSerializer<span class="token operator">: </span><span data-unresolved-link="kotlinx.serialization/KSerializer///PointingToDeclaration/">KSerializer</span><span class="token operator">&lt;</span><a href="typed.html">H</a><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">serialFormat<span class="token operator">: </span><span data-unresolved-link="kotlinx.serialization.json/Json///PointingToDeclaration/">Json</span><span class="token operator"> = </span>joseCompliantSerializer</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-jws-general/index.html">JwsGeneral</a><span class="token operator">&lt;</span><a href="typed.html">H</a><span class="token punctuation">, </span><a href="typed.html">P</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Decodes a typed view using explicit payload and header serializers, retaining the original wire object.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

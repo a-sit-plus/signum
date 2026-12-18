@@ -1,0 +1,441 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>RFC9711</title>
+<link href="../../../../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../../../../styles/style.css" rel="Stylesheet">
+<link href="../../../../../../styles/main.css" rel="Stylesheet">
+<link href="../../../../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../../../../index.html" tabindex="1">
+                    Signum
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">4.0.0-alpha
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":indispensable-cosef/commonMain">common</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable-cosef/commonMain" data-filter=":indispensable-cosef/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Signum
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageids="indispensable-cosef::at.asitplus.signum.indispensable.cosef/CwtClaimKeys.IanaRegistered.ClaimKeys.RFC9711///PointingToDeclaration//-958184143">
+  <div class="breadcrumbs"><a href="../../../../../index.html">indispensable-cosef</a><span class="delimiter">/</span><a href="../../../../index.html">at.asitplus.signum.indispensable.cosef</a><span class="delimiter">/</span><a href="../../../index.html">CwtClaimKeys</a><span class="delimiter">/</span><a href="../../index.html">IanaRegistered</a><span class="delimiter">/</span><a href="../index.html">ClaimKeys</a><span class="delimiter">/</span><span class="current">RFC9711</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span><span>RFC9711</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="index.html">RFC9711</a><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/a-sit-plus/signum/tree/main//indispensable-cosef/src/commonMain/kotlin/at/asitplus/signum/indispensable/cosef/CwtClaims.kt#L137">source</a>)</span></span></div><p class="paragraph">Entity Attestation Token (EAT) claims.</p></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="-1874186792%2FProperties%2F-958184143" anchor-label="BOOTCOUNT" id="-1874186792%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-b-o-o-t-c-o-u-n-t.html"><span><span>BOOTCOUNT</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1874186792%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-b-o-o-t-c-o-u-n-t.html">BOOTCOUNT</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a><span class="token operator"> = </span><span class="token constant">267</span></div><div class="brief "><p class="paragraph">RFC 9711: Boot Count</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-476423934%2FProperties%2F-958184143" anchor-label="BOOTSEED" id="-476423934%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-b-o-o-t-s-e-e-d.html"><span><span>BOOTSEED</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-476423934%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-b-o-o-t-s-e-e-d.html">BOOTSEED</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a><span class="token operator"> = </span><span class="token constant">268</span></div><div class="brief "><p class="paragraph">RFC 9711: Boot Seed</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="4453304%2FProperties%2F-958184143" anchor-label="DBGSTAT" id="4453304%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-d-b-g-s-t-a-t.html"><span><span>DBGSTAT</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="4453304%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-d-b-g-s-t-a-t.html">DBGSTAT</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a><span class="token operator"> = </span><span class="token constant">263</span></div><div class="brief "><p class="paragraph">RFC 9711: Debug Status</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="718401372%2FProperties%2F-958184143" anchor-label="DLOAS" id="718401372%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-d-l-o-a-s.html"><span><span>DLOAS</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="718401372%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-d-l-o-a-s.html">DLOAS</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a><span class="token operator"> = </span><span class="token constant">269</span></div><div class="brief "><p class="paragraph">RFC 9711: DLOAs</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="434283827%2FProperties%2F-958184143" anchor-label="EAT_PROFILE" id="434283827%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-e-a-t_-p-r-o-f-i-l-e.html"><span>EAT_</span><wbr><span>PROFILE</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="434283827%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-e-a-t_-p-r-o-f-i-l-e.html">EAT_PROFILE</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a><span class="token operator"> = </span><span class="token constant">265</span></div><div class="brief "><p class="paragraph">RFC 9711: EAT Profile</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="5441627%2FProperties%2F-958184143" anchor-label="HWMODEL" id="5441627%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-h-w-m-o-d-e-l.html"><span><span>HWMODEL</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="5441627%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-h-w-m-o-d-e-l.html">HWMODEL</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a><span class="token operator"> = </span><span class="token constant">259</span></div><div class="brief "><p class="paragraph">RFC 9711: Hardware Model</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="20910028%2FProperties%2F-958184143" anchor-label="HWVERSION" id="20910028%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-h-w-v-e-r-s-i-o-n.html"><span><span>HWVERSION</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="20910028%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-h-w-v-e-r-s-i-o-n.html">HWVERSION</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a><span class="token operator"> = </span><span class="token constant">260</span></div><div class="brief "><p class="paragraph">RFC 9711: Hardware Version</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1082359245%2FProperties%2F-958184143" anchor-label="INTUSE" id="1082359245%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-i-n-t-u-s-e.html"><span><span>INTUSE</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1082359245%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-i-n-t-u-s-e.html">INTUSE</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a><span class="token operator"> = </span><span class="token constant">275</span></div><div class="brief "><p class="paragraph">RFC 9711: Intended Use</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="42564080%2FProperties%2F-958184143" anchor-label="LOCATION" id="42564080%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-l-o-c-a-t-i-o-n.html"><span><span>LOCATION</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="42564080%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-l-o-c-a-t-i-o-n.html">LOCATION</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a><span class="token operator"> = </span><span class="token constant">264</span></div><div class="brief "><p class="paragraph">RFC 9711: Location</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1174630159%2FProperties%2F-958184143" anchor-label="MANIFESTS" id="-1174630159%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-m-a-n-i-f-e-s-t-s.html"><span><span>MANIFESTS</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1174630159%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-m-a-n-i-f-e-s-t-s.html">MANIFESTS</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a><span class="token operator"> = </span><span class="token constant">272</span></div><div class="brief "><p class="paragraph">RFC 9711: Software Manifests</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="107833023%2FProperties%2F-958184143" anchor-label="MEASRES" id="107833023%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-m-e-a-s-r-e-s.html"><span><span>MEASRES</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="107833023%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-m-e-a-s-r-e-s.html">MEASRES</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a><span class="token operator"> = </span><span class="token constant">274</span></div><div class="brief "><p class="paragraph">RFC 9711: Software Measurement Results</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1950668718%2FProperties%2F-958184143" anchor-label="MEASUREMENTS" id="1950668718%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-m-e-a-s-u-r-e-m-e-n-t-s.html"><span><span>MEASUREMENTS</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1950668718%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-m-e-a-s-u-r-e-m-e-n-t-s.html">MEASUREMENTS</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a><span class="token operator"> = </span><span class="token constant">273</span></div><div class="brief "><p class="paragraph">RFC 9711: Measurements</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="359587718%2FProperties%2F-958184143" anchor-label="NONCE" id="359587718%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-n-o-n-c-e.html"><span><span>NONCE</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="359587718%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-n-o-n-c-e.html">NONCE</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a><span class="token operator"> = </span><span class="token constant">10</span></div><div class="brief "><p class="paragraph">RFC 9711: Nonce (<code class="lang-kotlin">eat_nonce</code> in JWT)</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-852973076%2FProperties%2F-958184143" anchor-label="OEMBOOT" id="-852973076%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-o-e-m-b-o-o-t.html"><span><span>OEMBOOT</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-852973076%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-o-e-m-b-o-o-t.html">OEMBOOT</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a><span class="token operator"> = </span><span class="token constant">262</span></div><div class="brief "><p class="paragraph">RFC 9711: OEM Authorized Boot</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-566712285%2FProperties%2F-958184143" anchor-label="OEMID" id="-566712285%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-o-e-m-i-d.html"><span><span>OEMID</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-566712285%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-o-e-m-i-d.html">OEMID</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a><span class="token operator"> = </span><span class="token constant">258</span></div><div class="brief "><p class="paragraph">RFC 9711: Hardware OEM ID</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2094754876%2FProperties%2F-958184143" anchor-label="SUBMODS" id="-2094754876%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-s-u-b-m-o-d-s.html"><span><span>SUBMODS</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2094754876%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-s-u-b-m-o-d-s.html">SUBMODS</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a><span class="token operator"> = </span><span class="token constant">266</span></div><div class="brief "><p class="paragraph">RFC 9711: Submodules Section</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="519820816%2FProperties%2F-958184143" anchor-label="SUEIDS" id="519820816%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-s-u-e-i-d-s.html"><span><span>SUEIDS</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="519820816%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-s-u-e-i-d-s.html">SUEIDS</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a><span class="token operator"> = </span><span class="token constant">257</span></div><div class="brief "><p class="paragraph">RFC 9711: Semi-permanent UEIDs</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-141359626%2FProperties%2F-958184143" anchor-label="SWNAME" id="-141359626%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-s-w-n-a-m-e.html"><span><span>SWNAME</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-141359626%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-s-w-n-a-m-e.html">SWNAME</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a><span class="token operator"> = </span><span class="token constant">270</span></div><div class="brief "><p class="paragraph">RFC 9711: Software Name</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1583579871%2FProperties%2F-958184143" anchor-label="SWVERSION" id="-1583579871%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-s-w-v-e-r-s-i-o-n.html"><span><span>SWVERSION</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1583579871%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-s-w-v-e-r-s-i-o-n.html">SWVERSION</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a><span class="token operator"> = </span><span class="token constant">271</span></div><div class="brief "><p class="paragraph">RFC 9711: Software Version</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1388740934%2FProperties%2F-958184143" anchor-label="UEID" id="-1388740934%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-u-e-i-d.html"><span><span>UEID</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1388740934%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-u-e-i-d.html">UEID</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a><span class="token operator"> = </span><span class="token constant">256</span></div><div class="brief "><p class="paragraph">RFC 9711: Universal Entity ID</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1693222115%2FProperties%2F-958184143" anchor-label="UPTIME" id="-1693222115%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-u-p-t-i-m-e.html"><span><span>UPTIME</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1693222115%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-u-p-t-i-m-e.html">UPTIME</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html">Long</a><span class="token operator"> = </span><span class="token constant">261</span></div><div class="brief "><p class="paragraph">RFC 9711: Uptime</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

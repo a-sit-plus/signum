@@ -1,0 +1,399 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>supreme</title>
+<link href="../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../scripts/sourceset_dependencies.js" async></script>
+<link href="../styles/style.css" rel="Stylesheet">
+<link href="../styles/main.css" rel="Stylesheet">
+<link href="../styles/prism.css" rel="Stylesheet">
+<link href="../styles/logo-styles.css" rel="Stylesheet">
+<link href="../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../scripts/main.js" defer></script>
+<script type="text/javascript" src="../scripts/prism.js" async></script>
+<script type="text/javascript" src="../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../index.html" tabindex="1">
+                    Signum
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">4.0.0-alpha
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true" data-filter=":supreme/androidJvmMain">androidJvm</button>
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true" data-filter=":supreme/androidMain">android</button>
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":supreme/commonMain">common</button>
+                <button class="platform-tag platform-selector native-like" data-active="" aria-pressed="true" data-filter=":supreme/iosMain">ios</button>
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true" data-filter=":supreme/jvmMain">jvm</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":supreme/androidJvmMain" data-filter=":supreme/androidJvmMain">
+                                <span class="checkbox--icon"></span>
+                                androidJvm
+                            </label>
+                        </li>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":supreme/androidMain" data-filter=":supreme/androidMain">
+                                <span class="checkbox--icon"></span>
+                                android
+                            </label>
+                        </li>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":supreme/commonMain" data-filter=":supreme/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                        <li role="option" class="dropdown--option platform-selector-option native-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":supreme/iosMain" data-filter=":supreme/iosMain">
+                                <span class="checkbox--icon"></span>
+                                ios
+                            </label>
+                        </li>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":supreme/jvmMain" data-filter=":supreme/jvmMain">
+                                <span class="checkbox--icon"></span>
+                                jvm
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Signum
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" id="content" pageids="supreme::////PointingToDeclaration//-1184742044">
+  <div class="breadcrumbs"></div>
+  <div class="cover ">
+    <h1 class="cover"><span><span>supreme</span></span></h1>
+  </div>
+  <h2 class="">Packages</h2>
+  <div class="table"><a data-name="-1074945438%2FPackages%2F-1582428732" anchor-label="at.asitplus.signum.dsl" id="-1074945438%2FPackages%2F-1582428732" data-filterable-set=":supreme/androidMain,:supreme/commonMain,:supreme/iosMain"></a>
+    <div class="table-row table-row_platform-tagged" data-filterable-current=":supreme/androidMain,:supreme/commonMain,:supreme/iosMain" data-filterable-set=":supreme/androidMain,:supreme/commonMain,:supreme/iosMain">
+      <div>
+        <div class="main-subrow ">
+          <div class=""><span class="inline-flex">
+              <div><a href="at.asitplus.signum.dsl/index.html">at.asitplus.signum.dsl</a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1074945438%2FPackages%2F-1582428732"></span>
+                <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+              </span></span></div>
+          <div class="pull-right platform-tags--wrapper">
+            <div class="platform-tags no-gutters">
+              <div class="platform-tag jvm-like">android</div>
+              <div class="platform-tag common-like">common</div>
+              <div class="platform-tag native-like">ios</div>
+            </div>
+          </div>
+        </div>
+        <div></div>
+      </div>
+    </div>
+<a data-name="1847673125%2FPackages%2F558018258" anchor-label="at.asitplus.signum.ecmath" id="1847673125%2FPackages%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+    <div class="table-row table-row_platform-tagged" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+      <div>
+        <div class="main-subrow ">
+          <div class=""><span class="inline-flex">
+              <div><a href="at.asitplus.signum.ecmath/index.html">at.asitplus.signum.ecmath</a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1847673125%2FPackages%2F558018258"></span>
+                <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+              </span></span></div>
+          <div class="pull-right platform-tags--wrapper">
+            <div class="platform-tags no-gutters">
+              <div class="platform-tag common-like">common</div>
+            </div>
+          </div>
+        </div>
+        <div></div>
+      </div>
+    </div>
+<a data-name="-228992386%2FPackages%2F-1582428732" anchor-label="at.asitplus.signum.supreme" id="-228992386%2FPackages%2F-1582428732" data-filterable-set=":supreme/androidMain,:supreme/commonMain,:supreme/iosMain"></a>
+    <div class="table-row table-row_platform-tagged" data-filterable-current=":supreme/androidMain,:supreme/commonMain,:supreme/iosMain" data-filterable-set=":supreme/androidMain,:supreme/commonMain,:supreme/iosMain">
+      <div>
+        <div class="main-subrow ">
+          <div class=""><span class="inline-flex">
+              <div><a href="at.asitplus.signum.supreme/index.html">at.asitplus.signum.supreme</a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-228992386%2FPackages%2F-1582428732"></span>
+                <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+              </span></span></div>
+          <div class="pull-right platform-tags--wrapper">
+            <div class="platform-tags no-gutters">
+              <div class="platform-tag jvm-like">android</div>
+              <div class="platform-tag common-like">common</div>
+              <div class="platform-tag native-like">ios</div>
+            </div>
+          </div>
+        </div>
+        <div></div>
+      </div>
+    </div>
+<a data-name="1213260604%2FPackages%2F558018258" anchor-label="at.asitplus.signum.supreme.agree" id="1213260604%2FPackages%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+    <div class="table-row table-row_platform-tagged" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+      <div>
+        <div class="main-subrow ">
+          <div class=""><span class="inline-flex">
+              <div><a href="at.asitplus.signum.supreme.agree/index.html">at.asitplus.signum.supreme.agree</a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1213260604%2FPackages%2F558018258"></span>
+                <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+              </span></span></div>
+          <div class="pull-right platform-tags--wrapper">
+            <div class="platform-tags no-gutters">
+              <div class="platform-tag common-like">common</div>
+            </div>
+          </div>
+        </div>
+        <div></div>
+      </div>
+    </div>
+<a data-name="-343410838%2FPackages%2F-1905735216" anchor-label="at.asitplus.signum.supreme.asymmetric" id="-343410838%2FPackages%2F-1905735216" data-filterable-set=":supreme/commonMain,:supreme/androidJvmMain,:supreme/iosMain"></a>
+    <div class="table-row table-row_platform-tagged" data-filterable-current=":supreme/commonMain,:supreme/androidJvmMain,:supreme/iosMain" data-filterable-set=":supreme/commonMain,:supreme/androidJvmMain,:supreme/iosMain">
+      <div>
+        <div class="main-subrow ">
+          <div class=""><span class="inline-flex">
+              <div><a href="at.asitplus.signum.supreme.asymmetric/index.html">at.asitplus.signum.supreme.asymmetric</a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-343410838%2FPackages%2F-1905735216"></span>
+                <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+              </span></span></div>
+          <div class="pull-right platform-tags--wrapper">
+            <div class="platform-tags no-gutters">
+              <div class="platform-tag jvm-like">androidJvm</div>
+              <div class="platform-tag common-like">common</div>
+              <div class="platform-tag native-like">ios</div>
+            </div>
+          </div>
+        </div>
+        <div></div>
+      </div>
+    </div>
+<a data-name="-936353790%2FPackages%2F-2114308154" anchor-label="at.asitplus.signum.supreme.hash" id="-936353790%2FPackages%2F-2114308154" data-filterable-set=":supreme/androidJvmMain,:supreme/iosMain"></a>
+    <div class="table-row table-row_platform-tagged" data-filterable-current=":supreme/androidJvmMain,:supreme/iosMain" data-filterable-set=":supreme/androidJvmMain,:supreme/iosMain">
+      <div>
+        <div class="main-subrow ">
+          <div class=""><span class="inline-flex">
+              <div><a href="at.asitplus.signum.supreme.hash/index.html">at.asitplus.signum.supreme.hash</a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-936353790%2FPackages%2F-2114308154"></span>
+                <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+              </span></span></div>
+          <div class="pull-right platform-tags--wrapper">
+            <div class="platform-tags no-gutters">
+              <div class="platform-tag jvm-like">androidJvm</div>
+              <div class="platform-tag native-like">ios</div>
+            </div>
+          </div>
+        </div>
+        <div></div>
+      </div>
+    </div>
+<a data-name="2056430163%2FPackages%2F17949482" anchor-label="at.asitplus.signum.supreme.hazmat" id="2056430163%2FPackages%2F17949482" data-filterable-set=":supreme/androidMain,:supreme/jvmMain,:supreme/iosMain"></a>
+    <div class="table-row table-row_platform-tagged" data-filterable-current=":supreme/androidMain,:supreme/jvmMain,:supreme/iosMain" data-filterable-set=":supreme/androidMain,:supreme/jvmMain,:supreme/iosMain">
+      <div>
+        <div class="main-subrow ">
+          <div class=""><span class="inline-flex">
+              <div><a href="at.asitplus.signum.supreme.hazmat/index.html">at.asitplus.signum.supreme.hazmat</a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2056430163%2FPackages%2F17949482"></span>
+                <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+              </span></span></div>
+          <div class="pull-right platform-tags--wrapper">
+            <div class="platform-tags no-gutters">
+              <div class="platform-tag jvm-like">android</div>
+              <div class="platform-tag native-like">ios</div>
+              <div class="platform-tag jvm-like">jvm</div>
+            </div>
+          </div>
+        </div>
+        <div></div>
+      </div>
+    </div>
+<a data-name="-305753347%2FPackages%2F558018258" anchor-label="at.asitplus.signum.supreme.kdf" id="-305753347%2FPackages%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+    <div class="table-row table-row_platform-tagged" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+      <div>
+        <div class="main-subrow ">
+          <div class=""><span class="inline-flex">
+              <div><a href="at.asitplus.signum.supreme.kdf/index.html">at.asitplus.signum.supreme.kdf</a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-305753347%2FPackages%2F558018258"></span>
+                <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+              </span></span></div>
+          <div class="pull-right platform-tags--wrapper">
+            <div class="platform-tags no-gutters">
+              <div class="platform-tag common-like">common</div>
+            </div>
+          </div>
+        </div>
+        <div></div>
+      </div>
+    </div>
+<a data-name="-1040182369%2FPackages%2F558018258" anchor-label="at.asitplus.signum.supreme.mac" id="-1040182369%2FPackages%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+    <div class="table-row table-row_platform-tagged" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+      <div>
+        <div class="main-subrow ">
+          <div class=""><span class="inline-flex">
+              <div><a href="at.asitplus.signum.supreme.mac/index.html">at.asitplus.signum.supreme.mac</a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1040182369%2FPackages%2F558018258"></span>
+                <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+              </span></span></div>
+          <div class="pull-right platform-tags--wrapper">
+            <div class="platform-tags no-gutters">
+              <div class="platform-tag common-like">common</div>
+            </div>
+          </div>
+        </div>
+        <div></div>
+      </div>
+    </div>
+<a data-name="2061658584%2FPackages%2F-80741620" anchor-label="at.asitplus.signum.supreme.os" id="2061658584%2FPackages%2F-80741620" data-filterable-set=":supreme/androidJvmMain,:supreme/androidMain,:supreme/commonMain,:supreme/iosMain"></a>
+    <div class="table-row table-row_platform-tagged" data-filterable-current=":supreme/androidJvmMain,:supreme/androidMain,:supreme/commonMain,:supreme/iosMain" data-filterable-set=":supreme/androidJvmMain,:supreme/androidMain,:supreme/commonMain,:supreme/iosMain">
+      <div>
+        <div class="main-subrow ">
+          <div class=""><span class="inline-flex">
+              <div><a href="at.asitplus.signum.supreme.os/index.html">at.asitplus.signum.supreme.os</a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2061658584%2FPackages%2F-80741620"></span>
+                <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+              </span></span></div>
+          <div class="pull-right platform-tags--wrapper">
+            <div class="platform-tags no-gutters">
+              <div class="platform-tag jvm-like">android</div>
+              <div class="platform-tag jvm-like">androidJvm</div>
+              <div class="platform-tag common-like">common</div>
+              <div class="platform-tag native-like">ios</div>
+            </div>
+          </div>
+        </div>
+        <div></div>
+      </div>
+    </div>
+<a data-name="674557937%2FPackages%2F-1905735216" anchor-label="at.asitplus.signum.supreme.sign" id="674557937%2FPackages%2F-1905735216" data-filterable-set=":supreme/commonMain,:supreme/androidJvmMain,:supreme/iosMain"></a>
+    <div class="table-row table-row_platform-tagged" data-filterable-current=":supreme/commonMain,:supreme/androidJvmMain,:supreme/iosMain" data-filterable-set=":supreme/commonMain,:supreme/androidJvmMain,:supreme/iosMain">
+      <div>
+        <div class="main-subrow ">
+          <div class=""><span class="inline-flex">
+              <div><a href="at.asitplus.signum.supreme.sign/index.html">at.asitplus.signum.supreme.sign</a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="674557937%2FPackages%2F-1905735216"></span>
+                <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+              </span></span></div>
+          <div class="pull-right platform-tags--wrapper">
+            <div class="platform-tags no-gutters">
+              <div class="platform-tag jvm-like">androidJvm</div>
+              <div class="platform-tag common-like">common</div>
+              <div class="platform-tag native-like">ios</div>
+            </div>
+          </div>
+        </div>
+        <div></div>
+      </div>
+    </div>
+<a data-name="-1749302009%2FPackages%2F-1453901176" anchor-label="at.asitplus.signum.supreme.symmetric" id="-1749302009%2FPackages%2F-1453901176" data-filterable-set=":supreme/commonMain,:supreme/iosMain"></a>
+    <div class="table-row table-row_platform-tagged" data-filterable-current=":supreme/commonMain,:supreme/iosMain" data-filterable-set=":supreme/commonMain,:supreme/iosMain">
+      <div>
+        <div class="main-subrow ">
+          <div class=""><span class="inline-flex">
+              <div><a href="at.asitplus.signum.supreme.symmetric/index.html">at.asitplus.signum.supreme.symmetric</a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1749302009%2FPackages%2F-1453901176"></span>
+                <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+              </span></span></div>
+          <div class="pull-right platform-tags--wrapper">
+            <div class="platform-tags no-gutters">
+              <div class="platform-tag common-like">common</div>
+              <div class="platform-tag native-like">ios</div>
+            </div>
+          </div>
+        </div>
+        <div></div>
+      </div>
+    </div>
+<a data-name="-1589976971%2FPackages%2F558018258" anchor-label="at.asitplus.signum.supreme.symmetric.discouraged" id="-1589976971%2FPackages%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+    <div class="table-row table-row_platform-tagged" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+      <div>
+        <div class="main-subrow ">
+          <div class=""><span class="inline-flex">
+              <div><a href="at.asitplus.signum.supreme.symmetric.discouraged/index.html">at.asitplus.signum.supreme.symmetric.discouraged</a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1589976971%2FPackages%2F558018258"></span>
+                <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+              </span></span></div>
+          <div class="pull-right platform-tags--wrapper">
+            <div class="platform-tags no-gutters">
+              <div class="platform-tag common-like">common</div>
+            </div>
+          </div>
+        </div>
+        <div></div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,729 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>at.asitplus.signum.indispensable.pki</title>
+<link href="../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../styles/style.css" rel="Stylesheet">
+<link href="../../styles/main.css" rel="Stylesheet">
+<link href="../../styles/prism.css" rel="Stylesheet">
+<link href="../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../index.html" tabindex="1">
+                    Signum
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">4.0.0-alpha
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":indispensable-pkix/commonMain">common</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable-pkix/commonMain" data-filter=":indispensable-pkix/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Signum
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="package" id="content" pageids="indispensable-pkix::at.asitplus.signum.indispensable.pki////PointingToDeclaration//1885460261">
+  <div class="breadcrumbs"><a href="../index.html">indispensable-pkix</a><span class="delimiter">/</span><span class="current">at.asitplus.signum.indispensable.pki</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span><span>Package-level</span></span> <span><span>declarations</span></span></h1>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="TYPE">Types</button><button class="section-tab" data-togglable="FUNCTION,EXTENSION_FUNCTION">Functions</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="-405441091%2FClasslikes%2F1885460261" anchor-label="Asn1PolicyQualifier" id="-405441091%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-asn1-policy-qualifier/index.html"><span>Asn1Policy</span><wbr><span><span>Qualifier</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-405441091%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span></div></div><span class="token keyword">data </span><span class="token keyword">class </span><a href="-asn1-policy-qualifier/index.html">Asn1PolicyQualifier</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>oid<span class="token operator">: </span><a href="../../indispensable/at.asitplus.awesn1/-object-identifier/index.html">ObjectIdentifier</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>qualifier<span class="token operator">: </span><a href="../../indispensable/at.asitplus.awesn1/-asn1-element/index.html">Asn1Element</a></span></span><span class="token punctuation">)</span> : <a href="../../indispensable/at.asitplus.awesn1/-identifiable/index.html">Identifiable</a></div><div class="brief "><p class="paragraph">ASN.1 schema from <a href="https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.4">RFC 5280, Section 4.2.1.4</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="902406297%2FClasslikes%2F1885460261" anchor-label="BasicConstraintsException" id="902406297%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-basic-constraints-exception/index.html"><span>Basic</span><wbr><span>Constraints</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="902406297%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="-basic-constraints-exception/index.html">BasicConstraintsException</a> : <a href="-certificate-exception/index.html">CertificateException</a></div><div class="brief "><p class="paragraph">Base class for Basic Constraints failures.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1475420613%2FClasslikes%2F1885460261" anchor-label="CertificateChainValidatorException" id="-1475420613%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-certificate-chain-validator-exception/index.html"><span>Certificate</span><wbr><span>Chain</span><wbr><span>Validator</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1475420613%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-certificate-chain-validator-exception/index.html">CertificateChainValidatorException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span> : <a href="-certificate-exception/index.html">CertificateException</a></div><div class="brief "><p class="paragraph">A certificate chain validator reported a failure.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1513674442%2FClasslikes%2F1885460261" anchor-label="CertificateException" id="1513674442%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-certificate-exception/index.html"><span>Certificate</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1513674442%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">class </span><a href="-certificate-exception/index.html">CertificateException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">cause<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-throwable/index.html">Throwable</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">var </span>certificateIndex<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span> : <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-throwable/index.html">Throwable</a></div><div class="brief "><p class="paragraph">Base class of the failures signalled by certificate and certificate chain validation.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1370504257%2FClasslikes%2F1885460261" anchor-label="CertificateExpiredException" id="-1370504257%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-certificate-expired-exception/index.html"><span>Certificate</span><wbr><span>Expired</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1370504257%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-certificate-expired-exception/index.html">CertificateExpiredException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>validUntil<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-instant/index.html">Instant</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>checkedAt<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-instant/index.html">Instant</a></span></span><span class="token punctuation">)</span> : <a href="-certificate-time-validity-exception/index.html">CertificateTimeValidityException</a></div><div class="brief "><p class="paragraph">The certificate has expired: <span data-unresolved-link="at.asitplus.signum.indispensable.pki/CertificateExpiredException//#kotlin.time.Instant#kotlin.time.Instant/PointingToCallableParameters(1)/">checkedAt</span> is after <span data-unresolved-link="at.asitplus.signum.indispensable.pki/CertificateExpiredException//#kotlin.time.Instant#kotlin.time.Instant/PointingToCallableParameters(0)/">validUntil</span>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1985242623%2FClasslikes%2F1885460261" anchor-label="CertificateNotYetValidException" id="-1985242623%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-certificate-not-yet-valid-exception/index.html"><span>Certificate</span><wbr><span>Not</span><wbr><span>Yet</span><wbr><span>Valid</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1985242623%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-certificate-not-yet-valid-exception/index.html">CertificateNotYetValidException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>validFrom<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-instant/index.html">Instant</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>checkedAt<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-instant/index.html">Instant</a></span></span><span class="token punctuation">)</span> : <a href="-certificate-time-validity-exception/index.html">CertificateTimeValidityException</a></div><div class="brief "><p class="paragraph">The certificate is not valid yet: <span data-unresolved-link="at.asitplus.signum.indispensable.pki/CertificateNotYetValidException//#kotlin.time.Instant#kotlin.time.Instant/PointingToCallableParameters(1)/">checkedAt</span> is before <span data-unresolved-link="at.asitplus.signum.indispensable.pki/CertificateNotYetValidException//#kotlin.time.Instant#kotlin.time.Instant/PointingToCallableParameters(0)/">validFrom</span>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1319404956%2FClasslikes%2F1885460261" anchor-label="CertificatePolicyException" id="1319404956%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-certificate-policy-exception/index.html"><span>Certificate</span><wbr><span>Policy</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1319404956%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-certificate-policy-exception/index.html">CertificatePolicyException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span> : <a href="-certificate-exception/index.html">CertificateException</a></div><div class="brief "><p class="paragraph">Signals a certificate policy processing failure.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1623600647%2FClasslikes%2F1885460261" anchor-label="CertificateSerialNumberException" id="1623600647%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-certificate-serial-number-exception/index.html"><span>Certificate</span><wbr><span>Serial</span><wbr><span>Number</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1623600647%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-certificate-serial-number-exception/index.html">CertificateSerialNumberException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span> : <a href="-certificate-validity-exception/index.html">CertificateValidityException</a></div><div class="brief "><p class="paragraph">Signals an invalid certificate serial number.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1269387337%2FClasslikes%2F1885460261" anchor-label="CertificateTimeValidityException" id="1269387337%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-certificate-time-validity-exception/index.html"><span>Certificate</span><wbr><span>Time</span><wbr><span>Validity</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1269387337%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="-certificate-time-validity-exception/index.html">CertificateTimeValidityException</a> : <a href="-certificate-exception/index.html">CertificateException</a></div><div class="brief "><p class="paragraph">Base class for failures of the time-based validity check of a certificate.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="933934492%2FClasslikes%2F1885460261" anchor-label="CertificateValidityException" id="933934492%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-certificate-validity-exception/index.html"><span>Certificate</span><wbr><span>Validity</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="933934492%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="-certificate-validity-exception/index.html">CertificateValidityException</a> : <a href="-certificate-exception/index.html">CertificateException</a></div><div class="brief "><p class="paragraph">Base class for certificate validity failures.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="100980373%2FClasslikes%2F1885460261" anchor-label="CriticalAuthorityKeyIdentifierException" id="100980373%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-critical-authority-key-identifier-exception/index.html"><span>Critical</span><wbr><span>Authority</span><wbr><span>Key</span><wbr><span>Identifier</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="100980373%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-critical-authority-key-identifier-exception/index.html">CriticalAuthorityKeyIdentifierException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span> : <a href="-key-identifier-exception/index.html">KeyIdentifierException</a></div><div class="brief "><p class="paragraph">Signals an Authority Key Identifier extension that is marked critical.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-462673652%2FClasslikes%2F1885460261" anchor-label="CriticalSubjectKeyIdentifierException" id="-462673652%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-critical-subject-key-identifier-exception/index.html"><span>Critical</span><wbr><span>Subject</span><wbr><span>Key</span><wbr><span>Identifier</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-462673652%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-critical-subject-key-identifier-exception/index.html">CriticalSubjectKeyIdentifierException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span> : <a href="-key-identifier-exception/index.html">KeyIdentifierException</a></div><div class="brief "><p class="paragraph">Signals a Subject Key Identifier extension that is marked critical.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2047185550%2FClasslikes%2F1885460261" anchor-label="ExperimentalPkiApi" id="2047185550%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-experimental-pki-api/index.html"><span>Experimental</span><wbr><span>Pki</span><wbr><span><span>Api</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2047185550%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-requires-opt-in/index.html"><span class="token annotation builtin">RequiresOptIn</span></a><span class="token punctuation">(</span><span>message<span class="token operator"> = </span><span class="breakable-word"><span class="token string">"This API is part of the experimental certificate validation feature. It may not yet handle everything according to spec, could contain vulnerabilities, may change without notice, or eat your cat. Specify @OptIn(ExperimentalPkiApi::class)"</span></span></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">annotation class </span><a href="-experimental-pki-api/index.html">ExperimentalPkiApi</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator"> = </span><span class="token string">""</span></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Marks elements of the certificate validation (PKI) API as experimental and subject to change. This includes all certificate path validation logic, constraint processing (e.g., NameConstraints), and any general name comparison or restriction checks.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1873912436%2FClasslikes%2F1885460261" anchor-label="ExtendedKeyUsageException" id="-1873912436%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-extended-key-usage-exception/index.html"><span>Extended</span><wbr><span>Key</span><wbr><span>Usage</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1873912436%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-extended-key-usage-exception/index.html">ExtendedKeyUsageException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span> : <a href="-certificate-exception/index.html">CertificateException</a></div><div class="brief "><p class="paragraph">Signals an extended key usage violation.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="810899910%2FClasslikes%2F1885460261" anchor-label="GeneralNameException" id="810899910%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-general-name-exception/index.html"><span>General</span><wbr><span>Name</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="810899910%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-general-name-exception/index.html">GeneralNameException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span> : <a href="-certificate-exception/index.html">CertificateException</a></div><div class="brief "><p class="paragraph">Signals an invalid or unprocessable general name.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1382837636%2FClasslikes%2F1885460261" anchor-label="InvalidCertificateValidityPeriodException" id="1382837636%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-invalid-certificate-validity-period-exception/index.html"><span>Invalid</span><wbr><span>Certificate</span><wbr><span>Validity</span><wbr><span>Period</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1382837636%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-invalid-certificate-validity-period-exception/index.html">InvalidCertificateValidityPeriodException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span> : <a href="-certificate-time-validity-exception/index.html">CertificateTimeValidityException</a></div><div class="brief "><p class="paragraph">Signals a malformed certificate validity period.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1439988545%2FClasslikes%2F1885460261" anchor-label="IssuerAlternativeName" id="1439988545%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-issuer-alternative-name/index.html"><span>Issuer</span><wbr><span>Alternative</span><wbr><span><span>Name</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1439988545%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">class </span><a href="-issuer-alternative-name/index.html">IssuerAlternativeName</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>generalNames<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="../../indispensable/at.asitplus.signum.indispensable.pki/-general-name/index.html">GeneralName</a><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>critical<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator"> = </span><span class="token boolean">false</span></span></span><span class="token punctuation">)</span> : <a href="../../indispensable/at.asitplus.signum.indispensable.pki/-alternative-names-extension/index.html">AlternativeNamesExtension</a></div><div class="brief "><p class="paragraph">The Issuer Alternative Name extension (<a href="https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.7">RFC 5280, Section 4.2.1.7</a>), holding its <span data-unresolved-link="at.asitplus.signum.indispensable.pki/IssuerAlternativeName//#kotlin.collections.List[at.asitplus.signum.indispensable.pki.GeneralName]#kotlin.Boolean/PointingToCallableParameters(0)/">generalNames</span>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-529507045%2FClasslikes%2F1885460261" anchor-label="KeyIdentifierException" id="-529507045%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-key-identifier-exception/index.html"><span>Key</span><wbr><span>Identifier</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-529507045%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="-key-identifier-exception/index.html">KeyIdentifierException</a> : <a href="-certificate-exception/index.html">CertificateException</a></div><div class="brief "><p class="paragraph">Base class for Subject Key Identifier and Authority Key Identifier failures.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1471600013%2FClasslikes%2F1885460261" anchor-label="KeyUsageException" id="-1471600013%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-key-usage-exception/index.html"><span>Key</span><wbr><span>Usage</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1471600013%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-key-usage-exception/index.html">KeyUsageException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span> : <a href="-certificate-exception/index.html">CertificateException</a></div><div class="brief "><p class="paragraph">Signals a key usage violation.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2137914146%2FClasslikes%2F1885460261" anchor-label="MissingAuthorityKeyIdentifierException" id="-2137914146%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-missing-authority-key-identifier-exception/index.html"><span>Missing</span><wbr><span>Authority</span><wbr><span>Key</span><wbr><span>Identifier</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2137914146%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-missing-authority-key-identifier-exception/index.html">MissingAuthorityKeyIdentifierException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span> : <a href="-key-identifier-exception/index.html">KeyIdentifierException</a></div><div class="brief "><p class="paragraph">Signals a missing Authority Key Identifier extension.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1668159327%2FClasslikes%2F1885460261" anchor-label="MissingBasicConstraintsException" id="-1668159327%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-missing-basic-constraints-exception/index.html"><span>Missing</span><wbr><span>Basic</span><wbr><span>Constraints</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1668159327%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-missing-basic-constraints-exception/index.html">MissingBasicConstraintsException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span> : <a href="-basic-constraints-exception/index.html">BasicConstraintsException</a></div><div class="brief "><p class="paragraph">Signals a missing Basic Constraints extension.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-800036701%2FClasslikes%2F1885460261" anchor-label="MissingCaFlagException" id="-800036701%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-missing-ca-flag-exception/index.html"><span>Missing</span><wbr><span>Ca</span><wbr><span>Flag</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-800036701%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-missing-ca-flag-exception/index.html">MissingCaFlagException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span> : <a href="-basic-constraints-exception/index.html">BasicConstraintsException</a></div><div class="brief "><p class="paragraph">Signals a missing CA flag in the Basic Constraints extension.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1613605483%2FClasslikes%2F1885460261" anchor-label="MissingSubjectKeyIdentifierException" id="-1613605483%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-missing-subject-key-identifier-exception/index.html"><span>Missing</span><wbr><span>Subject</span><wbr><span>Key</span><wbr><span>Identifier</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1613605483%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-missing-subject-key-identifier-exception/index.html">MissingSubjectKeyIdentifierException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span> : <a href="-key-identifier-exception/index.html">KeyIdentifierException</a></div><div class="brief "><p class="paragraph">Signals a missing Subject Key Identifier extension.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="254688862%2FClasslikes%2F1885460261" anchor-label="NameConstraintsException" id="254688862%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-name-constraints-exception/index.html"><span>Name</span><wbr><span>Constraints</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="254688862%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-name-constraints-exception/index.html">NameConstraintsException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span> : <a href="-certificate-exception/index.html">CertificateException</a></div><div class="brief "><p class="paragraph">Signals a name constraints violation.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1692038457%2FClasslikes%2F1885460261" anchor-label="NonCriticalBasicConstraintsException" id="-1692038457%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-non-critical-basic-constraints-exception/index.html"><span>Non</span><wbr><span>Critical</span><wbr><span>Basic</span><wbr><span>Constraints</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1692038457%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-non-critical-basic-constraints-exception/index.html">NonCriticalBasicConstraintsException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span> : <a href="-basic-constraints-exception/index.html">BasicConstraintsException</a></div><div class="brief "><p class="paragraph">Signals a Basic Constraints extension that is not marked critical.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1951736924%2FClasslikes%2F1885460261" anchor-label="NoTrustedIssuerFoundException" id="-1951736924%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-no-trusted-issuer-found-exception/index.html"><span>No</span><wbr><span>Trusted</span><wbr><span>Issuer</span><wbr><span>Found</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1951736924%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-no-trusted-issuer-found-exception/index.html">NoTrustedIssuerFoundException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span> : <a href="-trust-anchor-exception/index.html">TrustAnchorException</a></div><div class="brief "><p class="paragraph">Signals that no trusted issuer was found.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1846540735%2FClasslikes%2F1885460261" anchor-label="OtherNameAsn1Provider" id="1846540735%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-other-name-asn1-provider/index.html"><span>Other</span><wbr><span>Name</span><wbr><span><span>Asn1Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1846540735%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-other-name-asn1-provider/index.html">OtherNameAsn1Provider</a></div><div class="brief "><p class="paragraph">ASN.1 adapters for <a href="../at.asitplus.signum.indispensable.pki.x500/-other-name/index.html">OtherName</a>, selected by its inner OID. Return <code class="lang-kotlin">null</code> for unrecognised OIDs and throw for a malformed payload under a recognised OID.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1520076119%2FClasslikes%2F1885460261" anchor-label="PathLenConstraintViolationException" id="-1520076119%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-path-len-constraint-violation-exception/index.html"><span>Path</span><wbr><span>Len</span><wbr><span>Constraint</span><wbr><span>Violation</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1520076119%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-path-len-constraint-violation-exception/index.html">PathLenConstraintViolationException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span> : <a href="-basic-constraints-exception/index.html">BasicConstraintsException</a></div><div class="brief "><p class="paragraph">Signals a violated path length constraint.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1746844402%2FClasslikes%2F1885460261" anchor-label="PkixAsn1Provider" id="1746844402%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-pkix-asn1-provider/index.html"><span>Pkix</span><wbr><span><span>Asn1Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1746844402%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-pkix-asn1-provider/index.html">PkixAsn1Provider</a> : <a href="../../indispensable/at.asitplus.signum.indispensable.pki/-certificate-extension-provider/index.html">CertificateExtensionProvider</a>, <a href="../../indispensable/at.asitplus.signum.indispensable.pki/-general-name-format-provider/index.html">GeneralNameFormatProvider</a></div><div class="brief "><p class="paragraph">Built-in ASN.1 adapter for PKIX extensions and general names. It returns <code class="lang-kotlin">null</code> for unrecognised values and throws for malformed recognised payloads. Direct decoding of an unsupported OtherName produces <a href="../at.asitplus.signum.indispensable.pki.x500/-other-name/-unknown/index.html">OtherName.Unknown</a>, which retains the source and the specialized lookup failure.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-388363582%2FClasslikes%2F1885460261" anchor-label="PolicyQualifierAsn1Provider" id="-388363582%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-policy-qualifier-asn1-provider/index.html"><span>Policy</span><wbr><span>Qualifier</span><wbr><span><span>Asn1Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-388363582%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-policy-qualifier-asn1-provider/index.html">PolicyQualifierAsn1Provider</a></div><div class="brief "><p class="paragraph">ASN.1 adapters for certificate policy qualifiers. Return <code class="lang-kotlin">null</code> for unrecognised OIDs and throw for a malformed payload under a recognised OID. Unsupported values retain their original encoding.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="595926056%2FClasslikes%2F1885460261" anchor-label="SanNotCriticalWithEmptySubjectException" id="595926056%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-san-not-critical-with-empty-subject-exception/index.html"><span>San</span><wbr><span>Not</span><wbr><span>Critical</span><wbr><span>With</span><wbr><span>Empty</span><wbr><span>Subject</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="595926056%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-san-not-critical-with-empty-subject-exception/index.html">SanNotCriticalWithEmptySubjectException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span> : <a href="-certificate-validity-exception/index.html">CertificateValidityException</a></div><div class="brief "><p class="paragraph">Signals an empty subject combined with a Subject Alternative Name extension that is not marked critical.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-346402698%2FClasslikes%2F1885460261" anchor-label="SubjectAlternativeName" id="-346402698%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-subject-alternative-name/index.html"><span>Subject</span><wbr><span>Alternative</span><wbr><span><span>Name</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-346402698%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">class </span><a href="-subject-alternative-name/index.html">SubjectAlternativeName</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>generalNames<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="../../indispensable/at.asitplus.signum.indispensable.pki/-general-name/index.html">GeneralName</a><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>critical<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator"> = </span><span class="token boolean">false</span></span></span><span class="token punctuation">)</span> : <a href="../../indispensable/at.asitplus.signum.indispensable.pki/-alternative-names-extension/index.html">AlternativeNamesExtension</a></div><div class="brief "><p class="paragraph">The Subject Alternative Name extension (<a href="https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.6">RFC 5280, Section 4.2.1.6</a>), holding its <span data-unresolved-link="at.asitplus.signum.indispensable.pki/SubjectAlternativeName//#kotlin.collections.List[at.asitplus.signum.indispensable.pki.GeneralName]#kotlin.Boolean/PointingToCallableParameters(0)/">generalNames</span>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-960254349%2FClasslikes%2F1885460261" anchor-label="TrustAnchor" id="-960254349%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-trust-anchor/index.html"><span>Trust</span><wbr><span><span>Anchor</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-960254349%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="-trust-anchor/index.html">TrustAnchor</a></div><div class="brief "><p class="paragraph">Represents a trusted certificate authority (TrustAnchor), which can be specified either as an <a href="../../indispensable/at.asitplus.signum.indispensable.pki/-certificate/index.html">X509Certificate</a>, or as a distinguished name along with a public key.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="188054240%2FClasslikes%2F1885460261" anchor-label="TrustAnchorException" id="188054240%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-trust-anchor-exception/index.html"><span>Trust</span><wbr><span>Anchor</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="188054240%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="-trust-anchor-exception/index.html">TrustAnchorException</a> : <a href="-certificate-exception/index.html">CertificateException</a></div><div class="brief "><p class="paragraph">Base class for trust anchor failures.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="946744849%2FClasslikes%2F1885460261" anchor-label="TrustAnchorKeyMismatchException" id="946744849%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-trust-anchor-key-mismatch-exception/index.html"><span>Trust</span><wbr><span>Anchor</span><wbr><span>Key</span><wbr><span>Mismatch</span><wbr><span><span>Exception</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="946744849%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-trust-anchor-key-mismatch-exception/index.html">TrustAnchorKeyMismatchException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span> : <a href="-trust-anchor-exception/index.html">TrustAnchorException</a></div><div class="brief "><p class="paragraph">Signals a mismatch between the trust anchor key and the key it is checked against.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="54448185%2FClasslikes%2F1885460261" anchor-label="TrustStore" id="54448185%2FClasslikes%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-trust-store/index.html"><span>Trust</span><wbr><span><span>Store</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="54448185%2FClasslikes%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-trust-store/index.html">TrustStore</a></div><div class="brief "><p class="paragraph">A source of <a href="-trust-anchor/index.html">TrustAnchor</a>s used to seed certificate-path validation.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="719095676%2FFunctions%2F1885460261" anchor-label="checkValidityAt" id="719095676%2FFunctions%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="check-validity-at.html"><span>check</span><wbr><span>Validity</span><wbr><span><span>At</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="719095676%2FFunctions%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable.pki/-certificate/index.html">Certificate</a><span class="token punctuation">.</span><a href="check-validity-at.html"><span class="token function">checkValidityAt</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">date<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-instant/index.html">Instant</a><span class="token operator"> = </span>Clock.System.now()</span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Throws if this certificate is not valid at <a href="check-validity-at.html">date</a> (i.e. expired or not yet valid).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1557419606%2FFunctions%2F1885460261" anchor-label="installPkix" id="1557419606%2FFunctions%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="install-pkix.html"><span>install</span><wbr><span><span>Pkix</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1557419606%2FFunctions%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum/-signum/index.html">Signum</a><span class="token punctuation">.</span><a href="install-pkix.html"><span class="token function">installPkix</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Install the PKIX representation and semantic attribute providers. Custom providers register afterward. No contextual ASN.1 serializers are installed.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-99710444%2FFunctions%2F1885460261" anchor-label="isValidAt" id="-99710444%2FFunctions%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="is-valid-at.html"><span>is</span><wbr><span>Valid</span><wbr><span><span>At</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-99710444%2FFunctions%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../indispensable/at.asitplus.signum.indispensable.pki/-certificate/index.html">Certificate</a><span class="token punctuation">.</span><a href="is-valid-at.html"><span class="token function">isValidAt</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">date<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-instant/index.html">Instant</a><span class="token operator"> = </span>Clock.System.now()</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Whether this certificate is valid at <a href="is-valid-at.html">date</a> (i.e. neither expired nor not-yet-valid). See <a href="check-validity-at.html">checkValidityAt</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1427825419%2FFunctions%2F1885460261" anchor-label="TrustStore" id="-1427825419%2FFunctions%2F1885460261" data-filterable-set=":indispensable-pkix/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-pkix/commonMain" data-filterable-set=":indispensable-pkix/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-trust-store.html"><span>Trust</span><wbr><span><span>Store</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1427825419%2FFunctions%2F1885460261"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-pkix/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-trust-store.html"><span class="token function">TrustStore</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">anchors<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-set/index.html">Set</a><span class="token operator">&lt;</span><a href="-trust-anchor/index.html">TrustAnchor</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-trust-store/index.html">TrustStore</a></div><div class="brief "><p class="paragraph">Wraps a fixed set of <a href="-trust-store.html">anchors</a> as a <a href="-trust-store.html">TrustStore</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

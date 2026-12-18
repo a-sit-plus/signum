@@ -1,0 +1,704 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>at.asitplus.signum.supreme.os</title>
+<link href="../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../styles/style.css" rel="Stylesheet">
+<link href="../../styles/main.css" rel="Stylesheet">
+<link href="../../styles/prism.css" rel="Stylesheet">
+<link href="../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../index.html" tabindex="1">
+                    Signum
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">4.0.0-alpha
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true" data-filter=":supreme/androidJvmMain">androidJvm</button>
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true" data-filter=":supreme/androidMain">android</button>
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":supreme/commonMain">common</button>
+                <button class="platform-tag platform-selector native-like" data-active="" aria-pressed="true" data-filter=":supreme/iosMain">ios</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":supreme/androidJvmMain" data-filter=":supreme/androidJvmMain">
+                                <span class="checkbox--icon"></span>
+                                androidJvm
+                            </label>
+                        </li>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":supreme/androidMain" data-filter=":supreme/androidMain">
+                                <span class="checkbox--icon"></span>
+                                android
+                            </label>
+                        </li>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":supreme/commonMain" data-filter=":supreme/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                        <li role="option" class="dropdown--option platform-selector-option native-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":supreme/iosMain" data-filter=":supreme/iosMain">
+                                <span class="checkbox--icon"></span>
+                                ios
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Signum
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="package" id="content" pageids="supreme::at.asitplus.signum.supreme.os////PointingToDeclaration//-80741620">
+  <div class="breadcrumbs"><a href="../index.html">supreme</a><span class="delimiter">/</span><span class="current">at.asitplus.signum.supreme.os</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span><span>Package-level</span></span> <span><span>declarations</span></span></h1>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="TYPE">Types</button><button class="section-tab" data-togglable="PROPERTY,EXTENSION_PROPERTY">Properties</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="-1745914340%2FClasslikes%2F1414500552" anchor-label="AndroidKeyStoreOperationsProvider" id="-1745914340%2FClasslikes%2F1414500552" data-filterable-set=":supreme/androidMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-android-key-store-operations-provider/index.html"><span>Android</span><wbr><span>Key</span><wbr><span>Store</span><wbr><span>Operations</span><wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1745914340%2FClasslikes%2F1414500552"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain" data-active="" data-toggle=":supreme/androidMain">android</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-android-key-store-operations-provider/index.html">AndroidKeyStoreOperationsProvider</a></div><div class="brief "><p class="paragraph">Extension point of the <a href="-android-key-store-provider/index.html">AndroidKeyStoreProvider</a>: decides how key pairs are generated in the Android Key Store and which <a href="-android-keystore-signer/index.html">AndroidKeystoreSigner</a> wraps a stored key. Implementations are discovered through the <a href="../../indispensable/at.asitplus.signum/-service-loader/index.html">ServiceLoader</a>. A null result or a non-fatal exception lets the next provider try. Clean up any side effects before declining.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-524019032%2FClasslikes%2F1414500552" anchor-label="AndroidKeyStoreProvider" id="-524019032%2FClasslikes%2F1414500552" data-filterable-set=":supreme/androidMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-android-key-store-provider/index.html"><span>Android</span><wbr><span>Key</span><wbr><span>Store</span><wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-524019032%2FClasslikes%2F1414500552"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain" data-active="" data-toggle=":supreme/androidMain">android</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-android-key-store-provider/index.html">AndroidKeyStoreProvider</a> : <a href="-platform-signing-provider-i/index.html">PlatformSigningProviderI</a><span class="token operator">&lt;</span><a href="-android-keystore-signer/index.html">AndroidKeystoreSigner</a><span class="token punctuation">, </span><a href="../at.asitplus.signum.dsl/-android-signer-configuration/index.html">AndroidSignerConfiguration</a><span class="token punctuation">, </span><a href="../at.asitplus.signum.dsl/-android-signing-key-configuration/index.html">AndroidSigningKeyConfiguration</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">A provider that manages keys in the <a href="https://developer.android.com/privacy-and-security/keystore">Android Key Store</a>.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1391399279%2FClasslikes%2F1414500552" anchor-label="AndroidKeystoreSigner" id="1391399279%2FClasslikes%2F1414500552" data-filterable-set=":supreme/androidMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-android-keystore-signer/index.html"><span>Android</span><wbr><span>Keystore</span><wbr><span><span>Signer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1391399279%2FClasslikes%2F1414500552"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain" data-active="" data-toggle=":supreme/androidMain">android</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">class </span><a href="-android-keystore-signer/index.html">AndroidKeystoreSigner</a> : <a href="-platform-signing-provider-signer/index.html">PlatformSigningProviderSigner</a><span class="token operator">&lt;</span><a href="../at.asitplus.signum.dsl/-android-signer-signing-configuration/index.html">AndroidSignerSigningConfiguration</a><span class="token punctuation">, </span><a href="../../indispensable/at.asitplus.signum.indispensable/-android-keystore-attestation/index.html">AndroidKeystoreAttestation</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">A <a href="../../indispensable/at.asitplus.signum.indispensable.sign/-signer/index.html">Signer</a> for a key stored in the Android Key Store. If the key requires user authentication, signing shows a biometric prompt, which needs a <a href="https://developer.android.com/reference/kotlin/androidx/fragment/app/FragmentActivity.html">FragmentActivity</a> (the current one by default, or the one set in the signer configuration). <a href="../../supreme/at.asitplus.signum.supreme.os/-android-keystore-signer/--root--.html">keyInfo</a> exposes the key's properties as reported by the Key Store.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2061475041%2FClasslikes%2F-1252576754" anchor-label="IosKeyAlgSpecificMetadata" id="-2061475041%2FClasslikes%2F-1252576754" data-filterable-set=":supreme/iosMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-ios-key-alg-specific-metadata/index.html"><span>Ios</span><wbr><span>Key</span><wbr><span>Alg</span><wbr><span>Specific</span><wbr><span><span>Metadata</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2061475041%2FClasslikes%2F-1252576754"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain" data-active="" data-toggle=":supreme/iosMain">ios</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/iosMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-ios-key-alg-specific-metadata/index.html">IosKeyAlgSpecificMetadata</a></div><div class="brief "><p class="paragraph">Algorithm-specific key metadata that <a href="-ios-keychain-provider/index.html">IosKeychainProvider</a> persists with a key, to restore the supported digests and paddings of its signer.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-391857713%2FClasslikes%2F-1252576754" anchor-label="IosKeyAttributes" id="-391857713%2FClasslikes%2F-1252576754" data-filterable-set=":supreme/iosMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-ios-key-attributes/index.html"><span>Ios</span><wbr><span>Key</span><wbr><span><span>Attributes</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-391857713%2FClasslikes%2F-1252576754"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain" data-active="" data-toggle=":supreme/iosMain">ios</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/iosMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-ios-key-attributes/index.html">IosKeyAttributes</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>dictionary<span class="token operator">: </span><span data-unresolved-link="platform.CoreFoundation/CFMutableDictionaryRef///PointingToDeclaration/">CFMutableDictionaryRef</span><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>algSpecificMetadata<span class="token operator">: </span><span data-unresolved-link="kotlinx.serialization.json/JsonElement///PointingToDeclaration/">JsonElement</span><span class="token operator">?</span><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>purposes<span class="token operator">: </span><a href="-ios-key-purposes/index.html">IosKeyPurposes</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">The result of <a href="-ios-keychain-operations-provider/make-key-attributes.html">IosKeychainOperationsProvider.makeKeyAttributes</a>.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1820343746%2FClasslikes%2F-1252576754" anchor-label="IosKeychainOperationsProvider" id="-1820343746%2FClasslikes%2F-1252576754" data-filterable-set=":supreme/iosMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-ios-keychain-operations-provider/index.html"><span>Ios</span><wbr><span>Keychain</span><wbr><span>Operations</span><wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1820343746%2FClasslikes%2F-1252576754"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain" data-active="" data-toggle=":supreme/iosMain">ios</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/iosMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-ios-keychain-operations-provider/index.html">IosKeychainOperationsProvider</a></div><div class="brief "><p class="paragraph">Extension point of the <a href="-ios-keychain-provider/index.html">IosKeychainProvider</a>: decides how keys are generated in the Keychain and which <a href="-ios-signer/index.html">IosSigner</a> wraps a stored key. A null result or a non-fatal exception lets the next provider try. Clean up any side effects before declining.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2145597110%2FClasslikes%2F-1252576754" anchor-label="IosKeychainProvider" id="-2145597110%2FClasslikes%2F-1252576754" data-filterable-set=":supreme/iosMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-ios-keychain-provider/index.html"><span>Ios</span><wbr><span>Keychain</span><wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2145597110%2FClasslikes%2F-1252576754"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain" data-active="" data-toggle=":supreme/iosMain">ios</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/iosMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-ios-keychain-provider/index.html">IosKeychainProvider</a> : <a href="../../supreme/at.asitplus.signum.supreme.os/-platform-signing-provider-i/index.html">PlatformSigningProviderI</a><span class="token operator">&lt;</span><a href="-ios-signer/index.html">IosSigner</a><span class="token punctuation">, </span><a href="../at.asitplus.signum.dsl/-ios-signer-configuration/index.html">IosSignerConfiguration</a><span class="token punctuation">, </span><a href="../at.asitplus.signum.dsl/-ios-signing-key-configuration/index.html">IosSigningKeyConfiguration</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">Signing provider backed by the iOS Keychain. Keys are generated in the Secure Enclave if requested and available (see <a href="../at.asitplus.signum.dsl/-ios-secure-enclave-configuration/index.html">IosSecureEnclaveConfiguration</a>; by default, the Secure Enclave is not used).</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1933415369%2FClasslikes%2F-1252576754" anchor-label="IosKeyMetadata" id="-1933415369%2FClasslikes%2F-1252576754" data-filterable-set=":supreme/iosMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-ios-key-metadata/index.html"><span>Ios</span><wbr><span>Key</span><wbr><span><span>Metadata</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1933415369%2FClasslikes%2F-1252576754"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain" data-active="" data-toggle=":supreme/iosMain">ios</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/iosMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span></div></div><span class="token keyword">data </span><span class="token keyword">class </span><a href="-ios-key-metadata/index.html">IosKeyMetadata</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>attestation<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-ios-homebrew-attestation/index.html">IosHomebrewAttestation</a><span class="token operator">?</span><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>rawUnlockTimeout<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-duration/index.html">Duration</a><span class="token operator">?</span><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>algSpecific<span class="token operator">: </span><span data-unresolved-link="kotlinx.serialization.json/JsonElement///PointingToDeclaration/">JsonElement</span><span class="token operator">?</span><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>allowSigning<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator"> = </span><span class="token boolean">true</span><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>allowKeyAgreement<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator"> = </span><span class="token boolean">false</span><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>allowDecryption<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator"> = </span><span class="token boolean">false</span></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Metadata that <a href="-ios-keychain-provider/index.html">IosKeychainProvider</a> persists with each key and restores when the key is loaded. The persisted format is part of existing Keychain items; note the serial name of <a href="../../supreme/at.asitplus.signum.supreme.os/-ios-key-metadata/--root--.html">allowDecryption</a>.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-465350895%2FClasslikes%2F-1252576754" anchor-label="IosKeyPurposes" id="-465350895%2FClasslikes%2F-1252576754" data-filterable-set=":supreme/iosMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-ios-key-purposes/index.html"><span>Ios</span><wbr><span>Key</span><wbr><span><span>Purposes</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-465350895%2FClasslikes%2F-1252576754"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain" data-active="" data-toggle=":supreme/iosMain">ios</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/iosMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">class </span><a href="-ios-key-purposes/index.html">IosKeyPurposes</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>signing<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator"> = </span><span class="token boolean">true</span><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>keyAgreement<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator"> = </span><span class="token boolean">false</span><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>decryption<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator"> = </span><span class="token boolean">false</span></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">The purposes of a key generated through an <a href="-ios-keychain-operations-provider/-operations-bundle/index.html">IosKeychainOperationsProvider.OperationsBundle</a>. Supreme persists them with the key and enforces them in software, as the Keychain is not told about them.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1290596505%2FClasslikes%2F-1252576754" anchor-label="IosOpaqueKey" id="-1290596505%2FClasslikes%2F-1252576754" data-filterable-set=":supreme/iosMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-ios-opaque-key/index.html"><span>Ios</span><wbr><span>Opaque</span><wbr><span><span>Key</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1290596505%2FClasslikes%2F-1252576754"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain" data-active="" data-toggle=":supreme/iosMain">ios</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/iosMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-ios-opaque-key/index.html">IosOpaqueKey</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>publicKey<span class="token operator">: </span><a href="../../indispensable/at.asitplus.signum.indispensable/-public-key/index.html">PublicKey</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>keyBlob<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>usedSecureEnclave<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>algSpecific<span class="token operator">: </span><span data-unresolved-link="kotlinx.serialization.json/JsonElement///PointingToDeclaration/">JsonElement</span><span class="token operator">?</span><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>allowSigning<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator"> = </span><span class="token boolean">true</span><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>allowKeyAgreement<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator"> = </span><span class="token boolean">false</span><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>allowDecryption<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator"> = </span><span class="token boolean">false</span></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">A key generated by <a href="-ios-keychain-operations-provider/generate-opaque-key.html">IosKeychainOperationsProvider.generateOpaqueKey</a>.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="311074003%2FClasslikes%2F-1252576754" anchor-label="IosSigner" id="311074003%2FClasslikes%2F-1252576754" data-filterable-set=":supreme/iosMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-ios-signer/index.html"><span>Ios</span><wbr><span><span>Signer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="311074003%2FClasslikes%2F-1252576754"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain" data-active="" data-toggle=":supreme/iosMain">ios</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/iosMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">class </span><a href="-ios-signer/index.html">IosSigner</a> : <a href="-platform-signing-provider-signer/index.html#797333117%2FMain%2F-1252576754">PlatformSigningProviderSigner</a><span class="token operator">&lt;</span><a href="../at.asitplus.signum.dsl/-ios-signer-signing-configuration/index.html">IosSignerSigningConfiguration</a><span class="token punctuation">, </span><a href="../../indispensable/at.asitplus.signum.indispensable/-ios-homebrew-attestation/index.html">IosHomebrewAttestation</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">A signer backed by an iOS Keychain key.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="822839159%2FClasslikes%2F-2133812012" anchor-label="JavaKeyStoreOperationsProvider" id="822839159%2FClasslikes%2F-2133812012" data-filterable-set=":supreme/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidJvmMain" data-filterable-set=":supreme/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-java-key-store-operations-provider/index.html"><span>Java</span><wbr><span>Key</span><wbr><span>Store</span><wbr><span>Operations</span><wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="822839159%2FClasslikes%2F-2133812012"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidJvmMain" data-filterable-set=":supreme/androidJvmMain" data-active="" data-toggle=":supreme/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidJvmMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-java-key-store-operations-provider/index.html">JavaKeyStoreOperationsProvider</a></div><div class="brief "><p class="paragraph">Extension point for key generation and signer resolution within a <a href="-j-k-s-provider/index.html">JKSProvider</a>. A null result or a non-fatal exception lets the next provider try. Clean up any side effects before declining. JKS publishes the alias only after key generation and signer resolution succeed.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1098524337%2FClasslikes%2F-2133812012" anchor-label="JKSAccessor" id="1098524337%2FClasslikes%2F-2133812012" data-filterable-set=":supreme/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidJvmMain" data-filterable-set=":supreme/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-j-k-s-accessor/index.html"><span><span>JKSAccessor</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1098524337%2FClasslikes%2F-2133812012"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidJvmMain" data-filterable-set=":supreme/androidJvmMain" data-active="" data-toggle=":supreme/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidJvmMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-j-k-s-accessor/index.html">JKSAccessor</a></div><div class="brief "><p class="paragraph">Interface for advanced domain-specific keystore access. Allows for concurrency via <a href="https://developer.android.com/reference/kotlin/java/lang/AutoCloseable.html">AutoCloseable</a> locking.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1412846009%2FClasslikes%2F-2133812012" anchor-label="JKSProvider" id="-1412846009%2FClasslikes%2F-2133812012" data-filterable-set=":supreme/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidJvmMain" data-filterable-set=":supreme/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-j-k-s-provider/index.html"><span><span>JKSProvider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1412846009%2FClasslikes%2F-2133812012"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidJvmMain" data-filterable-set=":supreme/androidJvmMain" data-active="" data-toggle=":supreme/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidJvmMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-j-k-s-provider/index.html">JKSProvider</a> : <a href="-signing-provider-i/index.html">SigningProviderI</a><span class="token operator">&lt;</span><a href="-j-k-s-signer/index.html">JKSSigner</a><span class="token punctuation">, </span><a href="-j-k-s-signer-configuration/index.html">JKSSignerConfiguration</a><span class="token punctuation">, </span><a href="-j-k-s-signing-key-configuration/index.html">JKSSigningKeyConfiguration</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">Signing provider backed by a Java <a href="https://developer.android.com/reference/kotlin/java/security/KeyStore.html">KeyStore</a> (JKS, PKCS#12, ...), available on the JVM and on Android. Create instances using <a href="-j-k-s-provider/-companion/invoke.html">JKSProvider.invoke</a> (configured through <a href="-j-k-s-provider-configuration/index.html">JKSProviderConfiguration</a>) or <a href="-j-k-s-provider/-companion/-ephemeral.html">JKSProvider.Ephemeral</a>.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="857909701%2FClasslikes%2F-2133812012" anchor-label="JKSProviderConfiguration" id="857909701%2FClasslikes%2F-2133812012" data-filterable-set=":supreme/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidJvmMain" data-filterable-set=":supreme/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-j-k-s-provider-configuration/index.html"><span>JKSProvider</span><wbr><span><span>Configuration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="857909701%2FClasslikes%2F-2133812012"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidJvmMain" data-filterable-set=":supreme/androidJvmMain" data-active="" data-toggle=":supreme/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidJvmMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-j-k-s-provider-configuration/index.html">JKSProviderConfiguration</a> : <a href="../at.asitplus.signum.dsl/-platform-signing-provider-configuration-base/index.html">PlatformSigningProviderConfigurationBase</a></div><div class="brief "><p class="paragraph">Specifies what the keystore should be backed by.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1756629778%2FClasslikes%2F-2133812012" anchor-label="JKSSigner" id="-1756629778%2FClasslikes%2F-2133812012" data-filterable-set=":supreme/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidJvmMain" data-filterable-set=":supreme/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-j-k-s-signer/index.html"><span><span>JKSSigner</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1756629778%2FClasslikes%2F-2133812012"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidJvmMain" data-filterable-set=":supreme/androidJvmMain" data-active="" data-toggle=":supreme/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidJvmMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-j-k-s-signer/index.html">JKSSigner</a> : <span data-unresolved-link="/<ERROR CLASS> ERROR CLASS: Symbol not found for Signer///PointingToDeclaration/">&lt;ERROR CLASS&gt; ERROR CLASS: Symbol not found for Signer</span>, <span data-unresolved-link="/<ERROR CLASS> ERROR CLASS: Symbol not found for Signer.WithAlias///PointingToDeclaration/">&lt;ERROR CLASS&gt; ERROR CLASS: Symbol not found for Signer.WithAlias</span>, <span data-unresolved-link="/<ERROR CLASS> ERROR CLASS: Symbol not found for Signer.Attestable<ERROR CLASS: Symbol not found for SelfAttestation>///PointingToDeclaration/">&lt;ERROR CLASS&gt; ERROR CLASS: Symbol not found for Signer.Attestable&lt;ERROR CLASS: Symbol not found for SelfAttestation&gt;</span></div><div class="brief "><p class="paragraph">A Signer for a key stored in a <a href="-j-k-s-provider/index.html">JKSProvider</a>. Its <a href="-j-k-s-signer/attestation.html">attestation</a> is a SelfAttestation wrapping the key's certificate.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2018465154%2FClasslikes%2F-2133812012" anchor-label="JKSSignerConfiguration" id="-2018465154%2FClasslikes%2F-2133812012" data-filterable-set=":supreme/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidJvmMain" data-filterable-set=":supreme/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-j-k-s-signer-configuration/index.html"><span>JKSSigner</span><wbr><span><span>Configuration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2018465154%2FClasslikes%2F-2133812012"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidJvmMain" data-filterable-set=":supreme/androidJvmMain" data-active="" data-toggle=":supreme/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidJvmMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-j-k-s-signer-configuration/index.html">JKSSignerConfiguration</a> : <a href="../at.asitplus.signum.dsl/-platform-signer-configuration-base/index.html">PlatformSignerConfigurationBase</a></div><div class="brief "><p class="paragraph">Signer configuration of the <a href="-j-k-s-provider/index.html">JKSProvider</a>.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-639923730%2FClasslikes%2F-2133812012" anchor-label="JKSSigningKeyConfiguration" id="-639923730%2FClasslikes%2F-2133812012" data-filterable-set=":supreme/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidJvmMain" data-filterable-set=":supreme/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-j-k-s-signing-key-configuration/index.html"><span>JKSSigning</span><wbr><span>Key</span><wbr><span><span>Configuration</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-639923730%2FClasslikes%2F-2133812012"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidJvmMain" data-filterable-set=":supreme/androidJvmMain" data-active="" data-toggle=":supreme/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidJvmMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-j-k-s-signing-key-configuration/index.html">JKSSigningKeyConfiguration</a> : <a href="../at.asitplus.signum.dsl/-platform-signing-key-configuration-base/index.html">PlatformSigningKeyConfigurationBase</a><span class="token operator">&lt;</span><a href="-j-k-s-signer-configuration/index.html">JKSSignerConfiguration</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">Key configuration of the <a href="-j-k-s-provider/index.html">JKSProvider</a>, on top of the common <a href="../at.asitplus.signum.dsl/-platform-signing-key-configuration-base/index.html">PlatformSigningKeyConfigurationBase</a> options.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1041418254%2FClasslikes%2F558018258" anchor-label="PlatformSigningProviderI" id="-1041418254%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-platform-signing-provider-i/index.html"><span>Platform</span><wbr><span>Signing</span><wbr><span>Provider</span><wbr><span><span>I</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1041418254%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-platform-signing-provider-i/index.html">PlatformSigningProviderI</a><span class="token operator">&lt;</span><span class="token keyword">out </span><a href="-platform-signing-provider-i/index.html">SignerT</a><span class="token operator"> : </span><a href="-platform-signing-provider-signer/index.html">PlatformSigningProviderSigner</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token punctuation">, </span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token punctuation">, </span><span class="token keyword">out </span><a href="-platform-signing-provider-i/index.html">SignerConfigT</a><span class="token operator"> : </span><a href="../at.asitplus.signum.dsl/-platform-signer-configuration-base/index.html">PlatformSignerConfigurationBase</a><span class="token punctuation">, </span><span class="token keyword">out </span><a href="-platform-signing-provider-i/index.html">KeyConfigT</a><span class="token operator"> : </span><a href="../at.asitplus.signum.dsl/-platform-signing-key-configuration-base/index.html">PlatformSigningKeyConfigurationBase</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> : <a href="-signing-provider-i/index.html">SigningProviderI</a><span class="token operator">&lt;</span><a href="-platform-signing-provider-i/index.html">SignerT</a><span class="token punctuation">, </span><a href="-platform-signing-provider-i/index.html">SignerConfigT</a><span class="token punctuation">, </span><a href="-platform-signing-provider-i/index.html">KeyConfigT</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">A <a href="-signing-provider-i/index.html">SigningProviderI</a> for the persistent storage of the current platform (Android Key Store or iOS Keychain). Call <a href="-platform-signing-provider-i/-companion/invoke.html">PlatformSigningProviderI.invoke</a> or use <a href="-platform-signing-provider.html">PlatformSigningProvider</a> to obtain it in platform-agnostic code. (This interface exists as a workaround for KT-71089.)</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="797333117%2FClasslikes%2F558018258" anchor-label="PlatformSigningProviderSigner" id="797333117%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-platform-signing-provider-signer/index.html"><span>Platform</span><wbr><span>Signing</span><wbr><span>Provider</span><wbr><span><span>Signer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="797333117%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-platform-signing-provider-signer/index.html">PlatformSigningProviderSigner</a><span class="token operator">&lt;</span><a href="-platform-signing-provider-signer/index.html">SigningConfiguration</a><span class="token operator"> : </span><a href="../at.asitplus.signum.dsl/-platform-signing-provider-signer-signing-configuration-base/index.html">PlatformSigningProviderSignerSigningConfigurationBase</a><span class="token punctuation">, </span><a href="-platform-signing-provider-signer/index.html">AttestationT</a><span class="token operator"> : </span><a href="../../indispensable/at.asitplus.signum.indispensable/-attestation/index.html">Attestation</a><span class="token operator">&gt;</span> : <a href="../../indispensable/at.asitplus.signum.indispensable.sign/-signer/-with-alias/index.html">Signer.WithAlias</a>, <a href="../../indispensable/at.asitplus.signum.indispensable.sign/-signer/-attestable/index.html">Signer.Attestable</a><span class="token operator">&lt;</span><a href="-platform-signing-provider-signer/index.html">AttestationT</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">A <a href="../../indispensable/at.asitplus.signum.indispensable.sign/-signer/index.html">Signer</a> returned by a persistent platform signing provider. In addition to the plain <a href="../../indispensable/at.asitplus.signum.indispensable.sign/-signer/index.html">Signer</a> API, it accepts a per-call signing configuration (for example, the unlock prompt to show), and may be authenticated ahead of time.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1514840822%2FClasslikes%2F-2133812012" anchor-label="ReadAccessorBase" id="-1514840822%2FClasslikes%2F-2133812012" data-filterable-set=":supreme/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidJvmMain" data-filterable-set=":supreme/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-read-accessor-base/index.html"><span>Read</span><wbr><span>Accessor</span><wbr><span><span>Base</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1514840822%2FClasslikes%2F-2133812012"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidJvmMain" data-filterable-set=":supreme/androidJvmMain" data-active="" data-toggle=":supreme/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidJvmMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-read-accessor-base/index.html">ReadAccessorBase</a> : <a href="https://developer.android.com/reference/kotlin/java/lang/AutoCloseable.html">AutoCloseable</a></div><div class="brief "><p class="paragraph">Read handle, <a href="-j-k-s-accessor/for-reading.html">requested</a> whenever the provider needs to perform a read operation. This handle should serve as a shared lock on the underlying data to avoid data races.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1635372660%2FClasslikes%2F558018258" anchor-label="SigningProvider" id="1635372660%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-signing-provider/index.html"><span>Signing</span><wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1635372660%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">typealias </span><a href="-signing-provider/index.html">SigningProvider</a><span class="token operator"> = </span><a href="-signing-provider-i/index.html">SigningProviderI</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token punctuation">, </span><span class="token operator">*</span><span class="token punctuation">, </span><span class="token operator">*</span><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">A <a href="-signing-provider-i/index.html">SigningProviderI</a> with unspecified type arguments.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2067962405%2FClasslikes%2F558018258" anchor-label="SigningProviderI" id="2067962405%2FClasslikes%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-signing-provider-i/index.html"><span>Signing</span><wbr><span>Provider</span><wbr><span><span>I</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2067962405%2FClasslikes%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-signing-provider-i/index.html">SigningProviderI</a><span class="token operator">&lt;</span><span class="token keyword">out </span><a href="-signing-provider-i/index.html">SignerT</a><span class="token operator"> : </span><a href="../../indispensable/at.asitplus.signum.indispensable.sign/-signer/-with-alias/index.html">Signer.WithAlias</a><span class="token punctuation">, </span><span class="token keyword">out </span><a href="-signing-provider-i/index.html">SignerConfigT</a><span class="token operator"> : </span><a href="../at.asitplus.signum.dsl/-signer-configuration/index.html">SignerConfiguration</a><span class="token punctuation">, </span><span class="token keyword">out </span><a href="-signing-provider-i/index.html">KeyConfigT</a><span class="token operator"> : </span><a href="../at.asitplus.signum.dsl/-platform-signing-key-configuration-base/index.html">PlatformSigningKeyConfigurationBase</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">An interface to some underlying persistent storage for private key material. Stored keys are identified by a unique string "alias" for each key. You can <a href="-signing-provider-i/create-signing-key.html">create signing keys</a>, <a href="-signing-provider-i/get-signer-for-key.html">get signers for existing keys</a>, or <a href="-signing-provider-i/delete-signing-key.html">delete signing keys</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2030520963%2FClasslikes%2F1414500552" anchor-label="SupremeAndroidKeyStoreOperationsProvider" id="2030520963%2FClasslikes%2F1414500552" data-filterable-set=":supreme/androidMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-supreme-android-key-store-operations-provider/index.html"><span>Supreme</span><wbr><span>Android</span><wbr><span>Key</span><wbr><span>Store</span><wbr><span>Operations</span><wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2030520963%2FClasslikes%2F1414500552"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain" data-active="" data-toggle=":supreme/androidMain">android</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-supreme-android-key-store-operations-provider/index.html">SupremeAndroidKeyStoreOperationsProvider</a> : <a href="-android-key-store-operations-provider/index.html">AndroidKeyStoreOperationsProvider</a></div><div class="brief "><p class="paragraph">Built-in <a href="-android-key-store-operations-provider/index.html">AndroidKeyStoreOperationsProvider</a>: handles EC keys on built-in curves and RSA keys.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1224220123%2FClasslikes%2F-1252576754" anchor-label="SupremeIosKeychainOperationsProvider" id="-1224220123%2FClasslikes%2F-1252576754" data-filterable-set=":supreme/iosMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-supreme-ios-keychain-operations-provider/index.html"><span>Supreme</span><wbr><span>Ios</span><wbr><span>Keychain</span><wbr><span>Operations</span><wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1224220123%2FClasslikes%2F-1252576754"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/iosMain" data-filterable-set=":supreme/iosMain" data-active="" data-toggle=":supreme/iosMain">ios</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/iosMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-supreme-ios-keychain-operations-provider/index.html">SupremeIosKeychainOperationsProvider</a> : <a href="-ios-keychain-operations-provider/index.html">IosKeychainOperationsProvider</a></div><div class="brief "><p class="paragraph">Built-in <a href="-ios-keychain-operations-provider/index.html">IosKeychainOperationsProvider</a>: handles EC keys on built-in curves and RSA keys as SecKeys.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-243120670%2FClasslikes%2F-2133812012" anchor-label="SupremeJKSOperationsProvider" id="-243120670%2FClasslikes%2F-2133812012" data-filterable-set=":supreme/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidJvmMain" data-filterable-set=":supreme/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-supreme-j-k-s-operations-provider/index.html"><span>Supreme</span><wbr><span>JKSOperations</span><wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-243120670%2FClasslikes%2F-2133812012"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidJvmMain" data-filterable-set=":supreme/androidJvmMain" data-active="" data-toggle=":supreme/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidJvmMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-supreme-j-k-s-operations-provider/index.html">SupremeJKSOperationsProvider</a> : <a href="-java-key-store-operations-provider/index.html">JavaKeyStoreOperationsProvider</a></div><div class="brief "><p class="paragraph">Built-in <a href="-java-key-store-operations-provider/index.html">JavaKeyStoreOperationsProvider</a>: handles EC keys on built-in curves and RSA keys.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1481281997%2FClasslikes%2F-2133812012" anchor-label="WriteAccessorBase" id="-1481281997%2FClasslikes%2F-2133812012" data-filterable-set=":supreme/androidJvmMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/androidJvmMain" data-filterable-set=":supreme/androidJvmMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-write-accessor-base/index.html"><span>Write</span><wbr><span>Accessor</span><wbr><span><span>Base</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1481281997%2FClasslikes%2F-2133812012"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidJvmMain" data-filterable-set=":supreme/androidJvmMain" data-active="" data-toggle=":supreme/androidJvmMain">androidJvm</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidJvmMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">class </span><a href="-write-accessor-base/index.html">WriteAccessorBase</a> : <a href="https://developer.android.com/reference/kotlin/java/lang/AutoCloseable.html">AutoCloseable</a></div><div class="brief "><p class="paragraph">Write handle, <a href="-j-k-s-accessor/for-writing.html">requested</a> whenever the provider needs to perform a write operation. This handle should serve as an exclusive lock on the underlying data to avoid data races.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="-1391164899%2FProperties%2F1414500552" anchor-label="isInsideSecureHardware" id="-1391164899%2FProperties%2F1414500552" data-filterable-set=":supreme/androidMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="is-inside-secure-hardware.html"><span>is</span><wbr><span>Inside</span><wbr><span>Secure</span><wbr><span><span>Hardware</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1391164899%2FProperties%2F1414500552"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain" data-active="" data-toggle=":supreme/androidMain">android</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-android-keystore-signer/index.html">AndroidKeystoreSigner</a><span class="token punctuation">.</span><a href="is-inside-secure-hardware.html">isInsideSecureHardware</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Whether this key is inside any secure hardware (TEE or StrongBox; on API 31+ also an unspecified secure environment).</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-254209700%2FProperties%2F1414500552" anchor-label="isStrongBoxBacked" id="-254209700%2FProperties%2F1414500552" data-filterable-set=":supreme/androidMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="is-strong-box-backed.html"><span>is</span><wbr><span>Strong</span><wbr><span>Box</span><wbr><span><span>Backed</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-254209700%2FProperties%2F1414500552"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain" data-active="" data-toggle=":supreme/androidMain">android</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-android-keystore-signer/index.html">AndroidKeystoreSigner</a><span class="token punctuation">.</span><a href="is-strong-box-backed.html">isStrongBoxBacked</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Whether this key is actually backed by a StrongBox secure element (precise on API 31+; null on older devices).</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="890182593%2FProperties%2F1414500552" anchor-label="needsAuthentication" id="890182593%2FProperties%2F1414500552" data-filterable-set=":supreme/androidMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="needs-authentication.html"><span>needs</span><wbr><span><span>Authentication</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="890182593%2FProperties%2F1414500552"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain" data-active="" data-toggle=":supreme/androidMain">android</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-android-keystore-signer/index.html">AndroidKeystoreSigner</a><span class="token punctuation">.</span><a href="needs-authentication.html">needsAuthentication</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Whether using this key requires user authentication.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-392467368%2FProperties%2F1414500552" anchor-label="needsAuthenticationForEveryUse" id="-392467368%2FProperties%2F1414500552" data-filterable-set=":supreme/androidMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="needs-authentication-for-every-use.html"><span>needs</span><wbr><span>Authentication</span><wbr><span>For</span><wbr><span>Every</span><wbr><span><span>Use</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-392467368%2FProperties%2F1414500552"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain" data-active="" data-toggle=":supreme/androidMain">android</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-android-keystore-signer/index.html">AndroidKeystoreSigner</a><span class="token punctuation">.</span><a href="needs-authentication-for-every-use.html">needsAuthenticationForEveryUse</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Whether using this key requires user authentication for every single use, i.e., authentication is not valid for any duration.</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1089936144%2FProperties%2F558018258" anchor-label="PlatformSigningProvider" id="-1089936144%2FProperties%2F558018258" data-filterable-set=":supreme/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":supreme/commonMain" data-filterable-set=":supreme/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-platform-signing-provider.html"><span>Platform</span><wbr><span>Signing</span><wbr><span><span>Provider</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1089936144%2FProperties%2F558018258"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-platform-signing-provider.html">PlatformSigningProvider</a><span class="token operator">: </span><a href="-platform-signing-provider-i/index.html">PlatformSigningProviderI</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token punctuation">, </span><span class="token operator">*</span><span class="token punctuation">, </span><span class="token operator">*</span><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">The signing provider of the current platform, for use in platform-agnostic code: the Android Key Store on Android, the Keychain on iOS. This is equivalent to <a href="-platform-signing-provider-i/-companion/invoke.html">PlatformSigningProviderI.invoke</a> without a configuration.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-201587088%2FProperties%2F1414500552" anchor-label="securityLevel" id="-201587088%2FProperties%2F1414500552" data-filterable-set=":supreme/androidMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_PROPERTY" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="security-level.html"><span>security</span><wbr><span><span>Level</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-201587088%2FProperties%2F1414500552"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted  with-platform-tabs" data-platform-hinted="data-platform-hinted">
+                    <div class="platform-bookmarks-row" data-toggle-list="data-toggle-list"><button class="platform-bookmark" data-filterable-current=":supreme/androidMain" data-filterable-set=":supreme/androidMain" data-active="" data-toggle=":supreme/androidMain">android</button></div>
+<div class="content sourceset-dependent-content" data-active="" data-togglable=":supreme/androidMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="-android-keystore-signer/index.html">AndroidKeystoreSigner</a><span class="token punctuation">.</span><a href="security-level.html">securityLevel</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a></div><div class="brief "><p class="paragraph">The Keymaster security level backing this key: one of <a href="https://developer.android.com/reference/kotlin/android/security/keystore/KeyProperties.html#security_level_strongbox">KeyProperties.SECURITY_LEVEL_STRONGBOX</a>, <a href="https://developer.android.com/reference/kotlin/android/security/keystore/KeyProperties.html#security_level_trusted_environment">KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT</a>, <a href="https://developer.android.com/reference/kotlin/android/security/keystore/KeyProperties.html#security_level_software">KeyProperties.SECURITY_LEVEL_SOFTWARE</a> or <a href="https://developer.android.com/reference/kotlin/android/security/keystore/KeyProperties.html#security_level_unknown">KeyProperties.SECURITY_LEVEL_UNKNOWN</a>. Requires API 31+; on older devices returns <a href="https://developer.android.com/reference/kotlin/android/security/keystore/KeyProperties.html#security_level_unknown">KeyProperties.SECURITY_LEVEL_UNKNOWN</a> (use <a href="is-inside-secure-hardware.html">isInsideSecureHardware</a> there; <a href="is-strong-box-backed.html">isStrongBoxBacked</a> is <code class="lang-kotlin">null</code>).</p></div></div>                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

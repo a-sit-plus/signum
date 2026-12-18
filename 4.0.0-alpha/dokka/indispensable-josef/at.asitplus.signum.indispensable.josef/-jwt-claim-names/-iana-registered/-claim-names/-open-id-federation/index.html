@@ -1,0 +1,411 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>OpenIdFederation</title>
+<link href="../../../../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../../../../styles/style.css" rel="Stylesheet">
+<link href="../../../../../../styles/main.css" rel="Stylesheet">
+<link href="../../../../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../../../../index.html" tabindex="1">
+                    Signum
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">4.0.0-alpha
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":indispensable-josef/commonMain">common</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable-josef/commonMain" data-filter=":indispensable-josef/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Signum
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageids="indispensable-josef::at.asitplus.signum.indispensable.josef/JwtClaimNames.IanaRegistered.ClaimNames.OpenIdFederation///PointingToDeclaration//-1012499656">
+  <div class="breadcrumbs"><a href="../../../../../index.html">indispensable-josef</a><span class="delimiter">/</span><a href="../../../../index.html">at.asitplus.signum.indispensable.josef</a><span class="delimiter">/</span><a href="../../../index.html">JwtClaimNames</a><span class="delimiter">/</span><a href="../../index.html">IanaRegistered</a><span class="delimiter">/</span><a href="../index.html">ClaimNames</a><span class="delimiter">/</span><span class="current">OpenIdFederation</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span>Open</span><wbr><span>Id</span><wbr><span><span>Federation</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="index.html">OpenIdFederation</a><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/a-sit-plus/signum/tree/main//indispensable-josef/src/commonMain/kotlin/at/asitplus/signum/indispensable/josef/JwtClaimNames.kt#L957">source</a>)</span></span></div></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="-666039350%2FProperties%2F-1012499656" anchor-label="AUTHORITY_HINTS" id="-666039350%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-a-u-t-h-o-r-i-t-y_-h-i-n-t-s.html"><span>AUTHORITY_</span><wbr><span>HINTS</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-666039350%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-a-u-t-h-o-r-i-t-y_-h-i-n-t-s.html">AUTHORITY_HINTS</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">OpenID Federation 1.0, Section 3.2 Authority Hints</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-213853820%2FProperties%2F-1012499656" anchor-label="CONSTRAINTS" id="-213853820%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-c-o-n-s-t-r-a-i-n-t-s.html"><span><span>CONSTRAINTS</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-213853820%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-c-o-n-s-t-r-a-i-n-t-s.html">CONSTRAINTS</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">OpenID Federation 1.0, Section 13.3 Constraints object</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2029820250%2FProperties%2F-1012499656" anchor-label="CRIT" id="-2029820250%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-c-r-i-t.html"><span><span>CRIT</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2029820250%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-c-r-i-t.html">CRIT</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">OpenID Federation 1.0, Section 13.4 List of Claims in this JWT defined by extensions to this kind of JWT that MUST be understood and processed</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1768307496%2FProperties%2F-1012499656" anchor-label="DELEGATION" id="-1768307496%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-d-e-l-e-g-a-t-i-o-n.html"><span><span>DELEGATION</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1768307496%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-d-e-l-e-g-a-t-i-o-n.html">DELEGATION</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">OpenID Federation 1.0, Section 13.6 Delegation</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-854550165%2FProperties%2F-1012499656" anchor-label="JWKS" id="-854550165%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-j-w-k-s.html"><span><span>JWKS</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-854550165%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-j-w-k-s.html">JWKS</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">OpenID Federation 1.0, Section 13.1 JSON Web Key Set</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="706536396%2FProperties%2F-1012499656" anchor-label="KEYS" id="706536396%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-k-e-y-s.html"><span><span>KEYS</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="706536396%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-k-e-y-s.html">KEYS</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">OpenID Federation 1.0, Section 5.2.1 Array of JWK values in a JWK Set</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2013852664%2FProperties%2F-1012499656" anchor-label="LOGO_URI" id="-2013852664%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-l-o-g-o_-u-r-i.html"><span>LOGO_</span><wbr><span>URI</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2013852664%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-l-o-g-o_-u-r-i.html">LOGO_URI</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">OpenID Federation 1.0, Section 13.7 URI referencing a logo</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-228397711%2FProperties%2F-1012499656" anchor-label="METADATA" id="-228397711%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-m-e-t-a-d-a-t-a.html"><span><span>METADATA</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-228397711%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-m-e-t-a-d-a-t-a.html">METADATA</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">OpenID Federation 1.0, Section 13.2 Metadata object</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1259552344%2FProperties%2F-1012499656" anchor-label="METADATA_POLICY" id="1259552344%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-m-e-t-a-d-a-t-a_-p-o-l-i-c-y.html"><span>METADATA_</span><wbr><span>POLICY</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1259552344%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-m-e-t-a-d-a-t-a_-p-o-l-i-c-y.html">METADATA_POLICY</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">OpenID Federation 1.0, Section 3.3 Metadata Policy object</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-22455959%2FProperties%2F-1012499656" anchor-label="METADATA_POLICY_CRIT" id="-22455959%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-m-e-t-a-d-a-t-a_-p-o-l-i-c-y_-c-r-i-t.html"><span>METADATA_</span><wbr><span>POLICY_</span><wbr><span>CRIT</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-22455959%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-m-e-t-a-d-a-t-a_-p-o-l-i-c-y_-c-r-i-t.html">METADATA_POLICY_CRIT</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">OpenID Federation 1.0, Section 3.3 Critical Metadata Policy Operators</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1814055225%2FProperties%2F-1012499656" anchor-label="REF" id="-1814055225%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-r-e-f.html"><span><span>REF</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1814055225%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-r-e-f.html">REF</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">OpenID Federation 1.0, Section 13.5 Reference</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2115753663%2FProperties%2F-1012499656" anchor-label="SOURCE_ENDPOINT" id="-2115753663%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-s-o-u-r-c-e_-e-n-d-p-o-i-n-t.html"><span>SOURCE_</span><wbr><span>ENDPOINT</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2115753663%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-s-o-u-r-c-e_-e-n-d-p-o-i-n-t.html">SOURCE_ENDPOINT</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">OpenID Federation 1.0, Section 3.3 Source Endpoint URL</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="139781412%2FProperties%2F-1012499656" anchor-label="TRUST_ANCHOR" id="139781412%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-t-r-u-s-t_-a-n-c-h-o-r.html"><span>TRUST_</span><wbr><span>ANCHOR</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="139781412%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-t-r-u-s-t_-a-n-c-h-o-r.html">TRUST_ANCHOR</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">OpenID Federation 1.0, Section 12.2.3 Trust Anchor ID</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1229165865%2FProperties%2F-1012499656" anchor-label="TRUST_ANCHOR_HINTS" id="-1229165865%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-t-r-u-s-t_-a-n-c-h-o-r_-h-i-n-t-s.html"><span>TRUST_</span><wbr><span>ANCHOR_</span><wbr><span>HINTS</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1229165865%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-t-r-u-s-t_-a-n-c-h-o-r_-h-i-n-t-s.html">TRUST_ANCHOR_HINTS</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">OpenID Federation 1.0, Section 3.2 Trust Anchor Hints</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1184884160%2FProperties%2F-1012499656" anchor-label="TRUST_CHAIN" id="-1184884160%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-t-r-u-s-t_-c-h-a-i-n.html"><span>TRUST_</span><wbr><span>CHAIN</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1184884160%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-t-r-u-s-t_-c-h-a-i-n.html">TRUST_CHAIN</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">OpenID Federation 1.0, Section 8.3.2 Trust Chain</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1618620175%2FProperties%2F-1012499656" anchor-label="TRUST_MARK_ISSUERS" id="-1618620175%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-t-r-u-s-t_-m-a-r-k_-i-s-s-u-e-r-s.html"><span>TRUST_</span><wbr><span>MARK_</span><wbr><span>ISSUERS</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1618620175%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-t-r-u-s-t_-m-a-r-k_-i-s-s-u-e-r-s.html">TRUST_MARK_ISSUERS</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">OpenID Federation 1.0, Section 3.2 Trust Mark Issuers</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="397060399%2FProperties%2F-1012499656" anchor-label="TRUST_MARK_OWNERS" id="397060399%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-t-r-u-s-t_-m-a-r-k_-o-w-n-e-r-s.html"><span>TRUST_</span><wbr><span>MARK_</span><wbr><span>OWNERS</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="397060399%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-t-r-u-s-t_-m-a-r-k_-o-w-n-e-r-s.html">TRUST_MARK_OWNERS</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">OpenID Federation 1.0, Section 3.2 Trust Mark Owners</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="504039381%2FProperties%2F-1012499656" anchor-label="TRUST_MARK_TYPE" id="504039381%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-t-r-u-s-t_-m-a-r-k_-t-y-p-e.html"><span>TRUST_</span><wbr><span>MARK_</span><wbr><span>TYPE</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="504039381%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-t-r-u-s-t_-m-a-r-k_-t-y-p-e.html">TRUST_MARK_TYPE</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">OpenID Federation 1.0, Section 7.1 Trust Mark Type Identifier</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="414305627%2FProperties%2F-1012499656" anchor-label="TRUST_MARKS" id="414305627%2FProperties%2F-1012499656" data-filterable-set=":indispensable-josef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-josef/commonMain" data-filterable-set=":indispensable-josef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-t-r-u-s-t_-m-a-r-k-s.html"><span>TRUST_</span><wbr><span>MARKS</span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="414305627%2FProperties%2F-1012499656"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-josef/commonMain"><div class="symbol monospace"><span class="token keyword">const </span><span class="token keyword">val </span><a href="-t-r-u-s-t_-m-a-r-k-s.html">TRUST_MARKS</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">OpenID Federation 1.0, Section 3.2 Trust Marks</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

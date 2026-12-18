@@ -1,0 +1,344 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>Signer</title>
+<link href="../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../styles/style.css" rel="Stylesheet">
+<link href="../../../styles/main.css" rel="Stylesheet">
+<link href="../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../index.html" tabindex="1">
+                    Signum
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">4.0.0-alpha
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":indispensable/commonMain">common</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable/commonMain" data-filter=":indispensable/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Signum
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageids="indispensable::at.asitplus.signum.indispensable.sign/Signer///PointingToDeclaration//121999446">
+  <div class="breadcrumbs"><a href="../../index.html">indispensable</a><span class="delimiter">/</span><a href="../index.html">at.asitplus.signum.indispensable.sign</a><span class="delimiter">/</span><span class="current">Signer</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span><span>Signer</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="index.html">Signer</a><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/a-sit-plus/signum/tree/main//indispensable/src/commonMain/kotlin/at/asitplus/signum/indispensable/sign/Signer.kt#L56">source</a>)</span></span></div><p class="paragraph">Shared interface of all objects that can sign data. Signatures are created using the <a href="signature-algorithm.html">signatureAlgorithm</a>, and can be verified using <a href="public-key.html">publicKey</a>, potentially with a <a href="../verifier-for.html">verifierFor</a> this object.</p><p class="paragraph">Signers for your platform can be accessed using <code class="lang-kotlin">PlatformSigningProvider</code>, provided by Supreme.</p><p class="paragraph">Ephemeral signers can be obtained using</p><div class="sample-container"><pre><code class="block lang-kotlin" theme="idea">Signer.Ephemeral {<br>  /* optional key configuration */<br>}</code></pre><span class="copy-tooltip"><div class="copy-popup-wrapper popup-to-left"><span class="copy-popup-icon"></span><span>Content copied to clipboard</span></div><span class="copy-icon"></span></span></div><p class="paragraph">This will generate a temporary key and return a Signer for it.</p><p class="paragraph">Instantiations may also be <a href="-with-alias/index.html">WithAlias</a>, usually because they come from a signing provider. They may also be <a href="-attestable/index.html">Attestable</a>.</p><p class="paragraph">Some signers <a href="may-require-user-unlock.html">mayRequireUserUnlock</a>. If needed, they will ask for user interaction when you try to <a href="sign.html">sign</a> data. You can try to authenticate a signer ahead of time using <a href="try-setup-uninterrupted-signing.html">trySetupUninterruptedSigning</a>; but it might do nothing for some Signers. There is never a guarantee that signing is uninterrupted if <a href="may-require-user-unlock.html">mayRequireUserUnlock</a> is true.</p><h4 class="tableheader">Inheritors</h4><div class="table"><div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="-with-exportable-key/index.html">WithExportableKey</a></div></span></div><div></div></div></div><div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="-with-alias/index.html">WithAlias</a></div></span></div><div></div></div></div><div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="-attestable/index.html">Attestable</a></div></span></div><div></div></div></div><div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="../-e-c-d-s-a-signer/index.html">ECDSASigner</a></div></span></div><div></div></div></div><div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="../-r-s-a-signer/index.html">RSASigner</a></div></span></div><div></div></div></div></div></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button><button class="section-tab" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION,EXTENSION_PROPERTY,EXTENSION_FUNCTION">Members &amp; Extensions</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="968209650%2FClasslikes%2F121999446" anchor-label="Attestable" id="968209650%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-attestable/index.html"><span><span>Attestable</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="968209650%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-attestable/index.html">Attestable</a><span class="token operator">&lt;</span><a href="-attestable/index.html">AttestationT</a><span class="token operator"> : </span><a href="../../at.asitplus.signum.indispensable/-attestation/index.html">Attestation</a><span class="token operator">&gt;</span> : <a href="index.html">Signer</a></div><div class="brief "><p class="paragraph">Some <a href="index.html">Signer</a>s might have an attestation of some sort</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="533086373%2FClasslikes%2F121999446" anchor-label="Companion" id="533086373%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-companion/index.html"><span><span>Companion</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="533086373%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-companion/index.html">Companion</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1424760739%2FClasslikes%2F121999446" anchor-label="ECDSA" id="-1424760739%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-e-c-d-s-a/index.html"><span><span>ECDSA</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1424760739%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">typealias </span><a href="-e-c-d-s-a/index.html"><strike>ECDSA</strike></a><span class="token operator"> = </span><a href="../-e-c-d-s-a-signer/index.html">ECDSASigner</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="740077553%2FClasslikes%2F121999446" anchor-label="RSA" id="740077553%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-r-s-a/index.html"><span><span>RSA</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="740077553%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">typealias </span><a href="-r-s-a/index.html"><strike>RSA</strike></a><span class="token operator"> = </span><a href="../-r-s-a-signer/index.html">RSASigner</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2082922425%2FClasslikes%2F121999446" anchor-label="WithAlias" id="-2082922425%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-with-alias/index.html"><span>With</span><wbr><span><span>Alias</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2082922425%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-with-alias/index.html">WithAlias</a> : <a href="index.html">Signer</a></div><div class="brief "><p class="paragraph">Some <a href="index.html">Signer</a>s are retrieved from a signing provider, such as a key store, and have a string <a href="-with-alias/alias.html">alias</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1251806394%2FClasslikes%2F121999446" anchor-label="WithExportableKey" id="-1251806394%2FClasslikes%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-with-exportable-key/index.html"><span>With</span><wbr><span>Exportable</span><wbr><span><span>Key</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1251806394%2FClasslikes%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-with-exportable-key/index.html">WithExportableKey</a> : <a href="index.html">Signer</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="1833072909%2FProperties%2F121999446" anchor-label="mayRequireUserUnlock" id="1833072909%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="may-require-user-unlock.html"><span>may</span><wbr><span>Require</span><wbr><span>User</span><wbr><span><span>Unlock</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1833072909%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">val </span><a href="may-require-user-unlock.html">mayRequireUserUnlock</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Whether the signer may ask for user interaction when <a href="sign.html">sign</a> is called</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="404613352%2FProperties%2F121999446" anchor-label="publicKey" id="404613352%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="public-key.html"><span>public</span><wbr><span><span>Key</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="404613352%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="public-key.html">publicKey</a><span class="token operator">: </span><a href="../../at.asitplus.signum.indispensable/-public-key/index.html">PublicKey</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="554703493%2FProperties%2F121999446" anchor-label="signatureAlgorithm" id="554703493%2FProperties%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="signature-algorithm.html"><span>signature</span><wbr><span><span>Algorithm</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="554703493%2FProperties%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="signature-algorithm.html">signatureAlgorithm</a><span class="token operator">: </span><a href="../-signature-algorithm/index.html">SignatureAlgorithm</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="-405530879%2FFunctions%2F121999446" anchor-label="isCompatibleWith" id="-405530879%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../is-compatible-with.html"><span>is</span><wbr><span>Compatible</span><wbr><span><span>With</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-405530879%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="index.html">Signer</a><span class="token punctuation">.</span><a href="../is-compatible-with.html"><span class="token function">isCompatibleWith</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">algorithm<span class="token operator">: </span><a href="../-signature-algorithm/index.html">SignatureAlgorithm</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Whether this signer can produce signatures for <a href="../is-compatible-with.html">algorithm</a>:</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="469464063%2FFunctions%2F121999446" anchor-label="makeVerifier" id="469464063%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../make-verifier.html"><span>make</span><wbr><span><span>Verifier</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="469464063%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="index.html">Signer</a><span class="token punctuation">.</span><a href="../make-verifier.html"><span class="token function">makeVerifier</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">configure<span class="token operator">: </span><a href="../../at.asitplus.signum.dsl/-d-s-l-configure-fn/index.html">DSLConfigureFn</a><span class="token operator">&lt;</span><a href="../../at.asitplus.signum.dsl/-verifier-configuration/index.html">VerifierConfiguration</a><span class="token operator">&gt;</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../-signature-verifier/index.html">SignatureVerifier</a></div><div class="brief "><p class="paragraph">Get a verifier for signatures generated by this <a href="index.html">Signer</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1176187690%2FFunctions%2F121999446" anchor-label="sign" id="1176187690%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="sign.html"><span><span>sign</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1176187690%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="sign.html"><span class="token function">sign</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">data<span class="token operator">: </span><a href="../-signature-input/index.html">SignatureInput</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../-signature-result/index.html">SignatureResult</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Signs data. Might ask for user confirmation first if this <a href="may-require-user-unlock.html">Signer</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="30743784%2FFunctions%2F121999446" anchor-label="sign" id="30743784%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../sign.html"><span><span>sign</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="30743784%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="index.html">Signer</a><span class="token punctuation">.</span><a href="../sign.html"><span class="token function">sign</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">tbsCertificate<span class="token operator">: </span><a href="../../at.asitplus.signum.indispensable.pki/-tbs-certificate/index.html">TbsCertificate</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../../at.asitplus.signum.indispensable.pki/-certificate/index.html">Certificate</a></div><div class="brief "><p class="paragraph">Shorthand helper to create an <a href="../../at.asitplus.signum.indispensable.pki/-certificate/index.html">Certificate</a> by signing <a href="../sign.html">tbsCertificate</a>.</p></div><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="index.html">Signer</a><span class="token punctuation">.</span><a href="../sign.html"><span class="token function">sign</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">tbsCsr<span class="token operator">: </span><a href="../../at.asitplus.signum.indispensable.pki/-tbs-certification-request/index.html">TbsCertificationRequest</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../../at.asitplus.signum.indispensable.pki/-certification-request/index.html">CertificationRequest</a></div><div class="brief "><p class="paragraph">Shorthand helper to create a <a href="../../at.asitplus.signum.indispensable.pki/-certification-request/index.html">CertificationRequest</a> by signing <a href="../sign.html">tbsCsr</a>.</p></div><div class="symbol monospace"><span class="token keyword">inline suspend </span><span class="token keyword">fun </span><a href="index.html">Signer</a><span class="token punctuation">.</span><a href="../sign.html"><span class="token function">sign</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">data<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../-signature-result/index.html">SignatureResult</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Signs <a href="../sign.html">data</a>.</p></div><div class="symbol monospace"><span class="token keyword">inline suspend </span><span class="token keyword">fun </span><a href="index.html">Signer</a><span class="token punctuation">.</span><a href="../sign.html"><span class="token function">sign</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">data<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.sequences/-sequence/index.html">Sequence</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../-signature-result/index.html">SignatureResult</a><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Signs the concatenation of <a href="../sign.html">data</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="281719006%2FFunctions%2F121999446" anchor-label="trySetupUninterruptedSigning" id="281719006%2FFunctions%2F121999446" data-filterable-set=":indispensable/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable/commonMain" data-filterable-set=":indispensable/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="try-setup-uninterrupted-signing.html"><span>try</span><wbr><span>Setup</span><wbr><span>Uninterrupted</span><wbr><span><span>Signing</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="281719006%2FFunctions%2F121999446"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">suspend </span><span class="token keyword">fun </span><a href="try-setup-uninterrupted-signing.html"><span class="token function">trySetupUninterruptedSigning</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Try to ensure that the Signer is ready to immediately sign data, on a best-effort basis. For example, if user authorization allows signing for a given timeframe, this will prompts for authorization now.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

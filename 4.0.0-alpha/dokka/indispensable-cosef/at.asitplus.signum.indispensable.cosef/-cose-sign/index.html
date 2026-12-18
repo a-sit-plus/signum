@@ -1,0 +1,389 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>CoseSign</title>
+<link href="../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../styles/style.css" rel="Stylesheet">
+<link href="../../../styles/main.css" rel="Stylesheet">
+<link href="../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../index.html" tabindex="1">
+                    Signum
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">4.0.0-alpha
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":indispensable-cosef/commonMain">common</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":indispensable-cosef/commonMain" data-filter=":indispensable-cosef/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    Signum
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageids="indispensable-cosef::at.asitplus.signum.indispensable.cosef/CoseSign///PointingToDeclaration//-958184143">
+  <div class="breadcrumbs"><a href="../../index.html">indispensable-cosef</a><span class="delimiter">/</span><a href="../index.html">at.asitplus.signum.indispensable.cosef</a><span class="delimiter">/</span><span class="current">CoseSign</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span>Cose</span><wbr><span><span>Sign</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span><span class="token punctuation">(</span><span>with<span class="token operator"> = </span><a href="../-cose-sign-serializer/index.html">CoseSignSerializer::class</a></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">class </span><a href="index.html">CoseSign</a><span class="token operator">&lt;</span><span class="token keyword">out </span><a href="index.html">H</a><span class="token operator"> : </span><a href="../-cose-header/index.html">CoseHeader</a><span class="token punctuation">, </span><span class="token keyword">out </span><a href="index.html">S</a><span class="token operator"> : </span><a href="../-cose-header/index.html">CoseHeader</a><span class="token punctuation">, </span><span class="token keyword">out </span><a href="index.html">P</a><span class="token operator">&gt;</span> : <a href="../-cose-typed/index.html">CoseTyped</a><span class="token operator">&lt;</span><a href="-raw/index.html">CoseSign.Raw</a><span class="token punctuation">, </span><a href="index.html">H</a><span class="token punctuation">, </span><a href="index.html">P</a><span class="token operator">&gt; </span><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/a-sit-plus/signum/tree/main//indispensable-cosef/src/commonMain/kotlin/at/asitplus/signum/indispensable/cosef/CoseSign.kt#L36">source</a>)</span></span></div><p class="paragraph">A <code class="lang-kotlin">COSE_Sign</code> (<a href="https://www.rfc-editor.org/rfc/rfc9052.html#section-4.1">RFC 9052, Section 4.1</a>) with one <a href="../../../indispensable-cosef/at.asitplus.signum.indispensable.cosef/-cose-sign/--root--.html">payload</a> and one or more signatures.</p><p class="paragraph">The body header parameters are combined into <a href="header.html">header</a>, and those of each signature into the corresponding entry of <a href="signer-headers.html">signerHeaders</a>. <a href="../../../indispensable-cosef/at.asitplus.signum.indispensable.cosef/-cose-sign/--root--.html">raw</a> retains the original <a href="-raw/index.html">Raw</a> representation, including the bytes each signature covers.</p><p class="paragraph">Decode received bytes with <code class="lang-kotlin">CoseSign&lt;H, S, P&gt;(bytes)</code> or <a href="../typed.html">typed</a>. Create signed values through <a href="../-cose-signer/sign.html">CoseSigner.sign</a>. Decoding does not verify the signatures: verify each of <a href="signatures.html">signatures</a> over the matching <a href="signature-input.html">signatureInput</a>.</p></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="-478933405%2FClasslikes%2F-958184143" anchor-label="Companion" id="-478933405%2FClasslikes%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-companion/index.html"><span><span>Companion</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-478933405%2FClasslikes%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-companion/index.html">Companion</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="150312775%2FClasslikes%2F-958184143" anchor-label="Raw" id="150312775%2FClasslikes%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-raw/index.html"><span><span>Raw</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="150312775%2FClasslikes%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span><span class="token punctuation">(</span><span>with<span class="token operator"> = </span><a href="../-cose-sign-raw-serializer/index.html">CoseSignRawSerializer::class</a></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">class </span><a href="-raw/index.html">Raw</a> : <a href="../-cose-raw/index.html">CoseRaw</a></div><div class="brief "><p class="paragraph"><code class="lang-kotlin">COSE_Sign</code> over-the-wire format: the body's protected header bytes and unprotected header map, the payload bytes (<code class="lang-kotlin">null</code> if detached), and the signatures.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1977782941%2FClasslikes%2F-958184143" anchor-label="SignatureRaw" id="-1977782941%2FClasslikes%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-signature-raw/index.html"><span>Signature</span><wbr><span><span>Raw</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1977782941%2FClasslikes%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="kotlinx.serialization/Serializable///PointingToDeclaration/"><span class="token annotation builtin">Serializable</span></span><span class="token punctuation">(</span><span>with<span class="token operator"> = </span><a href="../-cose-signature-raw-serializer/index.html">CoseSignatureRawSerializer::class</a></span><wbr><span class="token punctuation">)</span></div></div><span class="token keyword">class </span><a href="-signature-raw/index.html">SignatureRaw</a></div><div class="brief "><p class="paragraph">A <code class="lang-kotlin">COSE_Signature</code>: the protected header bytes, the unprotected header map, and the signature bytes.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="-70247520%2FProperties%2F-958184143" anchor-label="detachedPayload" id="-70247520%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="detached-payload.html"><span>detached</span><wbr><span><span>Payload</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-70247520%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="detached-payload.html">detachedPayload</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Exact external content retained on detached creation; absent when decoding a detached message.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1812806447%2FProperties%2F-958184143" anchor-label="header" id="-1812806447%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="header.html"><span><span>header</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1812806447%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="header.html">header</a><span class="token operator">: </span><a href="index.html">H</a></div><div class="brief "><p class="paragraph">The effective body header: the union of the body's protected and unprotected bucket.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="952520450%2FProperties%2F-958184143" anchor-label="isDetached" id="952520450%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="is-detached.html"><span>is</span><wbr><span><span>Detached</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="952520450%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="is-detached.html">isDetached</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph"><code class="lang-kotlin">true</code> if the payload is not part of the message (<code class="lang-kotlin">nil</code> on the wire).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="240870158%2FProperties%2F-958184143" anchor-label="payload" id="240870158%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="payload.html"><span><span>payload</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="240870158%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">val </span><a href="payload.html">payload</a><span class="token operator">: </span><a href="index.html">P</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">The decoded payload, <code class="lang-kotlin">null</code> only for a detached payload (<code class="lang-kotlin">nil</code> on the wire).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2085860660%2FProperties%2F-958184143" anchor-label="raw" id="2085860660%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="raw.html"><span><span>raw</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2085860660%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">val </span><a href="raw.html">raw</a><span class="token operator">: </span><a href="-raw/index.html">CoseSign.Raw</a></div><div class="brief "><p class="paragraph">The raw message this view was decoded from or created as.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1019269149%2FProperties%2F-958184143" anchor-label="signatures" id="-1019269149%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="signatures.html"><span><span>signatures</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1019269149%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="signatures.html">signatures</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="../../../indispensable/at.asitplus.signum.indispensable/-signature/index.html">Signature</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">The signatures, in order, each decoded for the algorithm of its header, or else of the body's protected bucket. An algorithm in the body's unprotected bucket is not authenticated by any signature, so it is never used.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1511568416%2FProperties%2F-958184143" anchor-label="signerHeaders" id="1511568416%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="signer-headers.html"><span>signer</span><wbr><span><span>Headers</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1511568416%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="signer-headers.html">signerHeaders</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="index.html">S</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">The effective header of each signature, in signature order.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1035257490%2FProperties%2F-958184143" anchor-label="signerUnprotectedLabels" id="1035257490%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="signer-unprotected-labels.html"><span>signer</span><wbr><span>Unprotected</span><wbr><span><span>Labels</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1035257490%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="signer-unprotected-labels.html">signerUnprotectedLabels</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-set/index.html">Set</a><span class="token operator">&lt;</span><a href="../-cose-identifier/index.html">CoseIdentifier</a><span class="token operator">&gt;</span><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Labels of the parameters in the unprotected bucket of each signature, in signature order.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1162603768%2FProperties%2F-958184143" anchor-label="unprotectedLabels" id="-1162603768%2FProperties%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="unprotected-labels.html"><span>unprotected</span><wbr><span><span>Labels</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1162603768%2FProperties%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="unprotected-labels.html">unprotectedLabels</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-set/index.html">Set</a><span class="token operator">&lt;</span><a href="../-cose-identifier/index.html">CoseIdentifier</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Labels of the parameters in the body's unprotected bucket.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="703795674%2FFunctions%2F-958184143" anchor-label="encodeToByteArray" id="703795674%2FFunctions%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-cose-typed/encode-to-byte-array.html"><span>encode</span><wbr><span>To</span><wbr><span>Byte</span><wbr><span><span>Array</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="703795674%2FFunctions%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../-cose-typed/encode-to-byte-array.html"><span class="token function">encodeToByteArray</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">tagged<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator"> = </span><span class="token boolean">false</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></div><div class="brief "><p class="paragraph">The CBOR encoding of <a href="../-cose-typed/raw.html">raw</a>, with its COSE tag if <a href="../-cose-typed/encode-to-byte-array.html">tagged</a>, see <a href="../-cose-raw/encode-to-byte-array.html">CoseRaw.encodeToByteArray</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="177108675%2FFunctions%2F-958184143" anchor-label="equals" id="177108675%2FFunctions%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="equals.html"><span><span>equals</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="177108675%2FFunctions%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">operator override </span><span class="token keyword">fun </span><a href="equals.html"><span class="token function">equals</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">other<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a><span class="token operator">?</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1554548029%2FFunctions%2F-958184143" anchor-label="hashCode" id="-1554548029%2FFunctions%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="hash-code.html"><span>hash</span><wbr><span><span>Code</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1554548029%2FFunctions%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="hash-code.html"><span class="token function">hashCode</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1753846119%2FFunctions%2F-958184143" anchor-label="signatureInput" id="-1753846119%2FFunctions%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="signature-input.html"><span>signature</span><wbr><span><span>Input</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1753846119%2FFunctions%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="signature-input.html"><span class="token function">signatureInput</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">index<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token punctuation">, </span></span><span class="parameter ">externalAad<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator"> = </span>byteArrayOf()<span class="token punctuation">, </span></span><span class="parameter ">detachedPayload<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-byte-array/index.html">ByteArray</a></div><div class="brief "><p class="paragraph">The <code class="lang-kotlin">Sig_structure</code> signature <a href="signature-input.html">index</a> covers, see <a href="-raw/signature-input.html">Raw.signatureInput</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="175973945%2FFunctions%2F-958184143" anchor-label="toString" id="175973945%2FFunctions%2F-958184143" data-filterable-set=":indispensable-cosef/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":indispensable-cosef/commonMain" data-filterable-set=":indispensable-cosef/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-cose-typed/to-string.html"><span>to</span><wbr><span><span>String</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="175973945%2FFunctions%2F-958184143"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":indispensable-cosef/commonMain"><div class="symbol monospace"><span class="token keyword">override </span><span class="token keyword">fun </span><a href="../-cose-typed/to-string.html"><span class="token function">toString</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph">The string form of <a href="../-cose-typed/raw.html">raw</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
