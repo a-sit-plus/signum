@@ -56,7 +56,7 @@ private val hello = "hello COSE".encodeToByteArray()
 
 private suspend fun p384Signer() = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
 
-/** The verifier for [algorithm], as the examples derive it from a received header. */
+/** The verifier for [algorithm]. The tests take it from the received header; the examples fix it in code. */
 private suspend fun coseVerifier(algorithm: CoseAlgorithm?, publicKey: PublicKey) =
     (algorithm as CoseAlgorithm.Signature).algorithm.verifierFor(publicKey)
 
@@ -320,9 +320,8 @@ val CoseExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequent
 
             // --8<-- [start:cose-sign1-verify]
         /* (1)! */ val received = CoseSign1<SigningHeader, ByteArray>(bytes)
-            val algorithm = received.header.algorithm
-        /* (2)! */ require(algorithm is CoseAlgorithm.Signature) { "Not a COSE signature algorithm" }
-            val verifier = algorithm.algorithm.verifierFor(publicKey)
+        /* (2)! */ require(received.header.algorithm == CoseAlgorithm.Signature.ESP384) { "Unexpected algorithm" }
+            val verifier = CoseAlgorithm.Signature.ESP384.algorithm.verifierFor(publicKey)
         /* (3)! */ verifier.verify(received.signatureInput(), received.signature)
             // --8<-- [end:cose-sign1-verify]
             verifier.verify(received.signatureInput(), received.signature) shouldBe SignatureVerifier.Success
@@ -537,7 +536,11 @@ val CoseExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequent
         "verifies each signature with its key" {
             val ecSigner = Signer.Ephemeral { ec { curve = ECCurve.SECP_384_R_1 } }
             val rsaSigner = Signer.Ephemeral { rsa { bits = 2048 } }
-            val trustedKeys = listOf(ecSigner.publicKey, rsaSigner.publicKey)
+            // The algorithm and key the verifier expects for each signature, known before any message arrives.
+            val trusted = listOf(
+                ecSigner.signatureAlgorithm.toCoseAlgorithm() to ecSigner.publicKey,
+                rsaSigner.signatureAlgorithm.toCoseAlgorithm() to rsaSigner.publicKey,
+            )
             val payload = "hello COSE".encodeToByteArray()
 
             // --8<-- [start:cose-sign-multi]
@@ -553,8 +556,9 @@ val CoseExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequent
 
         /* (3)! */ val received = CoseSign<TypeHeader, SigningHeader, ByteArray>(bytes)
             received.signerHeaders.forEachIndexed { index, signerHeader ->
-                val algorithm = signerHeader.algorithm as CoseAlgorithm.Signature
-            /* (4)! */ algorithm.algorithm.verifierFor(trustedKeys[index])
+            /* (4)! */ val (algorithm, publicKey) = trusted[index]
+                require(signerHeader.algorithm == algorithm) { "Unexpected algorithm" }
+            /* (5)! */ algorithm.algorithm.verifierFor(publicKey)
                     .verify(received.signatureInput(index), received.signatures[index])
             }
             // --8<-- [end:cose-sign-multi]
@@ -670,8 +674,8 @@ val CoseExamples by matrixSuite(matrixConfig { execution = ExecutionMode.Sequent
             // --8<-- [start:cose-raw-protected-header]
         /* (1)! */ val received = CoseSign1<SigningHeader, ByteArray>(foreignBytes)
         /* (2)! */ val authenticatedBytes: ByteArray = received.raw.plainProtectedHeader
-        /* (3)! */ val verifier = (received.header.algorithm as CoseAlgorithm.Signature)
-                .algorithm.verifierFor(publicKey)
+            require(received.header.algorithm == CoseAlgorithm.Signature.ESP384) { "Unexpected algorithm" }
+        /* (3)! */ val verifier = CoseAlgorithm.Signature.ESP384.algorithm.verifierFor(publicKey)
         /* (4)! */ verifier.verify(received.signatureInput(), received.signature)
         /* (5)! */ val forwarded: ByteArray = received.encodeToByteArray()
         /* (6)! */ forwarded shouldBe foreignBytes

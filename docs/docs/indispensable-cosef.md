@@ -277,9 +277,9 @@ The same holds for maps inside header values and payloads, which also never hold
 
 Like `JwsSigner`, `CoseSigner` maps every signer's algorithm to COSE when you construct it, and refuses a signer whose
 algorithm has no COSE identifier with an `UnsupportedCryptoException`. Better at construction than halfway through
-signing. One difference to JOSE: the generic `ES256` of
-[RFC 9053 Section 2.1](https://www.rfc-editor.org/rfc/rfc9053.html#section-2.1) accepts SHA-256 ECDSA keys on any
-curve, where JWS ties `ES256` to P-256. COSE leaves the curve binding to `ESP256`.
+signing. One difference to JOSE: JWS ties `ES256` to P-256, but COSE's generic `ES256` names no curve.
+[RFC 9053 Section 2.1](https://www.rfc-editor.org/rfc/rfc9053.html#section-2.1) only suggests pairing SHA-256 with
+P-256, and _Signum_ accepts SHA-256 ECDSA keys on any curve for it. COSE leaves the curve binding to `ESP256`.
 
 Verification goes the other way, and it rebuilds the signature input from the **received** structure:
 
@@ -288,7 +288,7 @@ Verification goes the other way, and it rebuilds the signature input from the **
 ```
 
 1. The type arguments are the header model and the payload type. Decoding verifies nothing.
-2. COSE allows other kinds of algorithm in the `alg` header. For a COSE_Sign1, only a signature algorithm makes sense.
+2. As in the JOSE examples, the algorithm you accept is fixed in code: `ESP384`, ECDSA with SHA-384 on P-384. Your trusted key already rules out most of what a message could name, and the check also keeps out weaker algorithms for the same key, such as the generic `ES256`.
 3. Throws `InvalidSignature` if the signature does not match.
 
 !!! info
@@ -453,7 +453,8 @@ all the signers it may choose from:
 1. Each signature's algorithm (and key ID, if any) selects one of the signers. All selections are checked before the first signature is made. The body header is a `CoseHeaderWrapped` as well.
 2. One `CoseHeaderWrapped` per signature, each naming the algorithm that selects its signer.
 3. The type arguments are the body header model, the signature header model, and the payload type. The signatures keep their order.
-4. `signatureInput(index)` builds the `Sig_structure` with context `Signature` for the signature at `index`. `trustedKeys` are the signers' public keys.
+4. `trusted` pairs each signature with the algorithm and public key you expect for it, so the message only has to agree with your code.
+5. `signatureInput(index)` builds the `Sig_structure` with context `Signature` for the signature at `index`.
 
 All signatures share one serialization of the payload. And no, a `COSE_Sign` with a single signature is not a
 `COSE_Sign1`: its signature input uses the context `Signature` and five elements, while `COSE_Sign1` uses `Signature1`
@@ -562,7 +563,7 @@ the parsed header, and uses them to rebuild the signature or MAC input, for seri
 
 1. `foreignBytes` holds a `COSE_Sign1` written by a sender that encodes its protected header differently from _Signum_ (entries in a different order).
 2. The bytes exactly as they were transferred.
-3. `publicKey` is the sender's public key. The cast assumes a signature algorithm; check it as shown in [COSE_Sign1](#cose_sign1).
+3. `publicKey` is the sender's public key, and `ESP384` the algorithm you expect from them, checked as in [COSE_Sign1](#cose_sign1).
 4. Verification runs over the received bytes, not over a re-encoding of the parsed header.
 5. Re-encoding writes the received protected header bytes unchanged, and the payload and signature with them. This sender used definite lengths and no tag, so here the whole message comes back byte for byte.
 6. This example runs as part of _Signum_'s test suite, which is why it asserts. Production code has no use for this line.

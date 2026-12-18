@@ -77,12 +77,14 @@ Got a use case for this, or experience with such an HSM? Let us know through the
 Apple offers app attestation (App Attest), but no key attestation. So _Supreme_ builds key attestation on top of
 App Attest: the App Attest statement vouches for the freshly created Secure Enclave key and your server's challenge.
 This works only for Secure Enclave keys on devices that support App Attest. Everywhere else, the signer's
-`attestation` is `null`, and on the simulator it always is.
+`attestation` is `null`, and on the simulator it always is. The exception is a key that requires the Secure Enclave
+(`REQUIRED`) and asks for attestation: where App Attest is unavailable, the simulator included, creating it throws an
+`UnsupportedCryptoException`.
 [Attestation](supreme.md#attestation) in the _Supreme_ manual explains how it works and what it guarantees.
 
 ### † iOS Secure Enclave Keys
-Officially, the Secure Enclave holds P-256 keys and, since iOS 26, ML-DSA-65 and ML-DSA-87 keys. That's the whole
-list. P-384 is not on it, yet _Supreme_ can create P-384 keys in the Secure Enclave, and they are known to work on
+Officially, the Secure Enclave holds P-256 keys and, since iOS 26, ML-DSA-65 and ML-DSA-87 keys for signatures, plus
+ML-KEM keys for key encapsulation. For signing, that's the whole list. P-384 is not on it, yet _Supreme_ can create P-384 keys in the Secure Enclave, and they are known to work on
 real devices. Use them knowing that Apple does not promise they will keep working.
 ML-DSA keys in the Secure Enclave need the [ML-DSA add-on](mldsa.md).
 
@@ -116,8 +118,9 @@ which has the hooks and the details.
 | Signature algorithms and formats              |               yes                |
 | Keys (formats, derivation, in-memory signers) |               yes                |
 | Elliptic curves                               |               yes                |
-| Platform key stores and platform mappings     |               yes                |
-| A `SigningProvider` of your own               |                no                |
+| _Supreme_'s signing providers                 |               yes                |
+| Platform mappings                             |               yes                |
+| Signers of your own, on every platform        |               yes                |
 | PKIX types                                    |               yes                |
 | Key agreement: ECDH                           |               yes                |
 | Certificate validation                        |         interfaces only          |

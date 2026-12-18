@@ -28,7 +28,7 @@ Android and iOS. Add `at.asitplus.signum:supreme:<supremeVersion>` to your depen
 [overview](overview.md#using-it-in-your-projects)), and you're good to go.
 
 !!! tip "Extensible by design"
-    _Signum_ is open for extension: third-party libraries can add digests, MACs, KDFs, signature algorithms, keys, elliptic curves and platform key stores, and these integrate with the rest of _Signum_ like the built-ins.
+    _Signum_ is open for extension: third-party libraries can add digests, MACs, KDFs, signature algorithms, keys and elliptic curves, and extend the platform key stores. These integrate with the rest of _Signum_ much like the built-ins.
     [Extensibility](extensibility.md) explains how, and the [cursory signature scheme](examples.md#bring-your-own-signature-scheme) walks through a complete one.
     Symmetric and asymmetric encryption, HPKE and key agreement other than ECDH do not plug in yet; see [current limitations](extensibility.md#current-limitations).
 
@@ -176,10 +176,11 @@ Here is key generation on each platform:
 
     1. `alias` names the key in the Android Keystore. `createSigningKey` generates the key and returns a signer for it.
     2. Only EC keys support the `keyAgreement` purpose, and it must be set at generation time. The curve is P-256,
-       because this key prefers StrongBox, and StrongBox supports no other curve. **P-256 no longer meets current
-       requirements**, so use it only where the hardware leaves no choice: the TEE holds P-384 keys, too. For new
-       signing keys, ML-DSA through the [ML-DSA add-on](mldsa.md#hardware-backed-keys) is the better choice, in the
-       TEE only, since StrongBox does not support it. ML-DSA signs and nothing more, so key agreement stays with EC.
+       because this key prefers StrongBox, and StrongBox supports no other curve. Recent events have
+       [cast doubt on the security of P-256](announcement.md#why-you-should-not-wait), so use it only where the
+       hardware leaves no choice: the TEE holds P-384 keys, too. For new signing keys, use ML-DSA through the
+       [ML-DSA add-on](mldsa.md#hardware-backed-keys) where the device supports it, which on Android takes Android 17
+       and KeyMint 5. ML-DSA signs and nothing more, so key agreement stays with EC.
     3. `signing` defaults to `true`, `keyAgreement` to `false`. One key can do both.
     4. The `hardware` block configures secure hardware (the TEE or StrongBox). `PREFERRED` uses it if present and
        quietly falls back to software otherwise; `REQUIRED` fails if the device cannot provide hardware backing.
@@ -202,10 +203,12 @@ Here is key generation on each platform:
     1. `alias` names the key in the Keychain. `createSigningKey` generates the key and returns a signer for it.
     2. Only EC keys support the `keyAgreement` purpose, and it must be set at generation time. The curve is P-256,
        because this key prefers the Secure Enclave, which officially supports no other curve (P-384 works
-       unofficially, see the [feature matrix](features.md#ios-secure-enclave-keys)). **P-256 no longer meets current
-       requirements**, so use it only where the hardware leaves no choice. For new signing keys, ML-DSA in the
-       Secure Enclave (iOS 26 and later) through the [ML-DSA add-on](mldsa.md#hardware-backed-keys) is the better
-       choice. ML-DSA signs and nothing more, so key agreement stays with EC.
+       unofficially, see the [feature matrix](features.md#ios-secure-enclave-keys)). Recent events have
+       [cast doubt on the security of P-256](announcement.md#why-you-should-not-wait), so use it only where the
+       hardware leaves no choice. For new signing keys, use ML-DSA in the Secure Enclave through the
+       [ML-DSA add-on](mldsa.md#hardware-backed-keys). It needs iOS 26, which far more devices run than Android 17
+       with KeyMint 5, so on iOS, a move to post-quantum keys reaches a much wider audience. ML-DSA signs and nothing
+       more, so key agreement stays with EC.
     3. `signing` defaults to `true`, `keyAgreement` to `false`. One key can do both.
     4. The `hardware` block configures the Secure Enclave. `PREFERRED` uses it if present and falls back to a software
        key in the Keychain otherwise; `REQUIRED` fails if the Secure Enclave cannot be used. In a `hardware` block,
@@ -674,7 +677,7 @@ Algorithms with a dedicated MAC key also offer `randomKey(macKeyLength)`, which 
 
 !!! note inline end
     The key types deliberately give their parameters and properties distinct names, and these functions only show up
-    once enough is known about the algorithm's type. `hasDedicatedMac` works on keys, too.
+    once enough is known about the algorithm's type. Keys have a check of their own, `hasDedicatedMacKey()`.
 
 The raw key bytes are there for export:
 
@@ -873,13 +876,14 @@ RFC 9180 and the [API documentation](dokka/supreme/index.html) have the details.
 
 What _Supreme_ produces is strict: public keys and encapsulated keys are always the uncompressed points of `Npk` bytes
 that RFC 9180 Section 7.1.1 prescribes. What it accepts is not: `DeserializePublicKey` and the receiving side also take
-compressed points. That costs nothing, because the key schedule covers the encapsulated key as received, so a
-re-encoded one only derives a different secret, and the message fails to open.
+compressed points. That costs nothing, because decapsulation binds the shared secret to the encapsulated key as
+received (it is part of the `kem_context`, RFC 9180 Section 4.1), so a re-encoded one only derives a different secret,
+and the message fails to open.
 
 !!! warning "An HPKE context is not thread-safe"
-    A context counts its messages, and the count picks the nonce. Two `Seal` or `Open` calls running at once on one
-    context can reuse a nonce, which breaks AES-GCM and ChaCha20-Poly1305. **Use a context from one coroutine at a
-    time.** The same goes for every stateful object in _Signum_, unless its documentation says otherwise.
+    A context counts its messages, and the count picks the nonce. Two `Seal` calls running at once on one context can
+    reuse a nonce, which breaks AES-GCM and ChaCha20-Poly1305, and two `Open` calls can make messages fail to open.
+    **Use a context from one coroutine at a time.** The same goes for every stateful object in _Signum_, unless its documentation says otherwise.
 
 !!! note
     HPKE is the vetted construction for public-key encryption of messages. Prefer it over assembling key agreement, a KDF and an AEAD yourself.

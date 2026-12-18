@@ -65,7 +65,7 @@ custom provider can extend, what it cannot, and which interfaces to implement.
 | Keys (formats, derivation, in-memory signers) | **Yes**                                                                                                                                                                                                                                                                                                                                                    | `Asn1PublicKeyFormatProvider`, `Asn1PrivateKeyFormatProvider`, `EcdsaPublicKeyDerivationProvider`, `InMemoryKeysProvider`, `MlDsaPublicKeyDerivationProvider` (_Indispensable ML-DSA_)                                |
 | Elliptic curves                               | **Yes**: a curve is a type of your own                                                                                                                                                                                                                                                                                                                     | None: key representation providers carry keys on your curve                                                                                                                                                           |
 | _Supreme_'s signing providers                 | **Yes**                                                                                                                                                                                                                                                                                                                                                    | `AndroidKeyStoreOperationsProvider`, `IosKeychainOperationsProvider`, `JavaKeyStoreOperationsProvider`                                                                                                                |
-| A `SigningProvider` of your own               | **Partly**: you can implement `SigningProviderI`, but not with configuration types of your own yet (see [Current Limitations](#current-limitations)). A key on a remote HSM needs no signing provider at all (see [Signing on a Remote HSM](#signing-on-a-remote-hsm))                                                                                     | `SigningProviderI`                                                                                                                                                                                                    |
+| Signers of your own                           | **Yes**                                                                                                                                                                                                                                                                                                                                                    | `Signer`, `InMemoryKeysProvider`                                                                                                                                                                                      |
 | Platform mappings                             | **Yes**                                                                                                                                                                                                                                                                                                                                                    | `JcaMappingProvider` (JVM and Android), `IosMappingProvider` (iOS)                                                                                                                                                    |
 | PKIX types                                    | **Yes**                                                                                                                                                                                                                                                                                                                                                    | `CertificateExtensionProvider`, `AttributeTypeAndValueProvider`, `AttributeTypeAndValueAsn1Provider`, `GeneralNameFormatProvider`, `OtherNameAsn1Provider`, `PolicyQualifierAsn1Provider`, `CsrAttributeAsn1Provider` |
 | Certificate validation                        | **Interfaces only**: you implement them yourself, there is no built-in implementation in this release                                                                                                                                                                                                                                                      | `CertificateValidator`, `CertificateChainValidator`, `ChainConstructor`, `TrustStore`                                                                                                                                 |
@@ -90,7 +90,6 @@ custom provider can extend, what it cannot, and which interfaces to implement.
 - **Key agreement** is extensible for ECDH only. Any other `KeyAgreementPrivateValue` makes `keyAgreement` throw `UnsupportedCryptoException`.
 - **Key encapsulation** has no API of its own. A KEM of yours, ML-KEM for example, plugs into `HPKE` as an `HPKE.KEM`, and nowhere else. _Signum_ does not ship ML-KEM.
 - **HPKE** asks no providers. A KEM, KDF or AEAD of your own is an object that you pass to `HPKE`. The built-in X25519 and X448 KEMs throw `UnsupportedCryptoException`.
-- **A `SigningProvider` with configuration types of its own**, next to `JKSProvider`, `AndroidKeyStoreProvider` and `IosKeychainProvider`, is not possible yet: the base classes of the key and signer configurations have internal constructors. You can implement `SigningProviderI` all the same. On the JVM and Android, it can evaluate a caller's `configure` block with JKS's configuration classes, which are public. On iOS, it cannot evaluate one at all. A later release will open this up. A key on a remote HSM needs no signing provider; see [Signing on a Remote HSM](#signing-on-a-remote-hsm).
 - **Attestation** knows the formats of Android, iOS and the JVM only, and `Attestation` is sealed on purpose: you cannot add a format. We are surveying industry standards and best practices, to adopt and adapt them for _Signum_. When we add a format, an exhaustive `when` over an `Attestation` stops compiling, and it should: you have to decide what a new kind of evidence is worth to you.
 - **did:key** has no representation provider of its own. `Asn1PublicKeyFormatProvider` decodes it, because some key types, RSA among them, carry ASN.1 inside a did:key. It should be a representation in its own right, and we still have to sort out what that looks like.
 - **Custom digests** work in ECDSA signatures with in-memory keys and Java key stores. A Java key store keeps a self-signed certificate with every key, so it also needs the ASN.1 providers of your digest and of its signature algorithm. RSA is different: its padding depends on the digest, and the platform does the padding. With in-memory RSA keys, the JVM and Android support any digest for which your `JcaMappingProvider` returns a JCA signature, and iOS supports any digest for which your `IosMappingProvider` returns a `SecKeyAlgorithm`. The Android Keystore and the iOS Keychain know the built-in digests only, for EC keys, too.
@@ -107,7 +106,7 @@ custom provider can extend, what it cannot, and which interfaces to implement.
     - **Other algorithms** are fixed sets: MAC, JWE, content encryption, hash and HPKE algorithms, and JWE encryption identifiers.
     - **Message types** are fixed: compact, flattened and general JWS, compact JWE without encryption or decryption, and `COSE_Sign1`, `COSE_Sign` and `COSE_Mac0`. There is no `COSE_Encrypt`, `COSE_Encrypt0` or `COSE_Mac`.
 - **Custom curves** are types of your own: there is no curve registry and no lookup by OID or name. Your own verifier and key representation providers can use them. _Signum_'s built-in EC arithmetic and _Supreme_'s built-in operations support P-256, P-384 and P-521 only, so _Supreme_ cannot generate a key on a custom curve. An `InMemoryKeysProvider` or `JavaKeyStoreOperationsProvider` of yours can. A custom curve has no default digest, so callers have to name one.
-- **Unknown key types and parameters** are partly lost on decoding. A JWK or COSE_Key with an unknown `kty` or `crv` keeps it as an `UNKNOWN` value, but the parameters of an unknown key type are dropped, and so are members or labels nobody models, so a key you decode and encode again is not the key you received. See [JOSE](indispensable-josef.md#unknown-members) and [COSE](indispensable-cosef.md#unknown-members).
+- **Unknown key types and parameters** are partly lost on decoding. A JWK with an unknown `kty` or `crv` keeps it as an `UNKNOWN` value, and so does a COSE_Key with an unknown integer one; a text `kty` or `crv` in a COSE_Key decodes to `null`. A COSE_Key drops the parameters of an unknown key type, and both drop members or labels nobody models, so a key you decode and encode again is not the key you received. See [JOSE](indispensable-josef.md#unknown-members) and [COSE](indispensable-cosef.md#unknown-members).
 - **Certificate validation** has interfaces only. `CertificateValidator`, `CertificateChainValidator`, `ChainConstructor` and `TrustStore` are there for you to implement, and there is no built-in validator or chain constructor in this release. `TrustStore(anchors)` wraps a fixed set of anchors. They are marked `@ExperimentalPkiApi`, so they may change in any release. `TrustAnchor` is sealed: an anchor is a certificate, or a public key with a name.
 - **iOS signers:** the constructor of `IosSigner` and `IosKeychainOperationsProvider.generateOpaqueKey` require `@OptIn(SignumInternals::class)`, so providers that bring their own iOS signer class need that opt-in. Android's `supportsStrongBox` is `@SignumInternals` as well.
 - **Registration is permanent.** You cannot remove a registered provider or change the order afterwards. You can only register another one, which is then tried first.
@@ -304,9 +303,10 @@ Encoding to any other format is computed fresh, never cached, and leaves the ret
 have empty storage, even after encoding, and copies of a decoded value drop its source.
 
 Public constructors take semantic values. `AttributeTypeAndValueProvider` supplies text constructors and OID/name
-lookup, and `AttributeTypeAndValue.fromString(oid, text)` constructs semantic attributes without choosing an encoding.
-ASN.1-specific companion factories, such as `AttributeTypeAndValue(oid, element)`, decode through providers and retain
-the supplied wire model.
+lookup, and `AttributeTypeAndValue.fromString(type, value)` constructs semantic attributes without choosing an
+encoding, with a name such as `CN` or a dotted OID as the type. ASN.1-specific companion factories, such as
+`AttributeTypeAndValue.fromAsn1(X500AttributeTypeAndValue(oid, element))`, decode through providers and retain the
+supplied wire model.
 
 ### Writing Your Own Representation
 
@@ -457,7 +457,7 @@ The scheme's types come first: an algorithm, a signature, a public key and a pri
 ```
 
 1. The scheme implements `SignatureAlgorithm`, so that it has an identity in Signum. There is nothing to configure, so an `object` suffices.
-2. Each semantic class carries its own source storage, which remembers the representation an instance was parsed from.
+2. Semantic classes carry source storage. As an `object`, the scheme is a singleton that must not retain a source, so this getter hands out a fresh, empty storage on every read and opts out of source retention.
 3. A fresh OID from the UUID arc (2.25), which needs no registration. Use one you own for a real scheme.
 4. The scheme's X.509 algorithm identifier, without parameters. There is nothing to parameterize here, which is about the only thing this scheme has in common with a one-time pad.
 5. Signatures are semantic classes, too. This one carries a single bit: an attacker who guesses it is right half of the time, without any effort. That is not a bug, it is the security level.
@@ -482,7 +482,7 @@ The operations are a signer and a verifier. Both are small: the factories only w
 6. Exporting key material requires the `SecretExposure` opt-in, which makes such call sites easy to find. It is rather a formality here, since the secret is a single bit.
 7. The verifier needs nothing but the public key, which, as discussed, is also the private key.
 8. Signatures of any other scheme are rejected.
-9. The verifier recomputes the expected bit and compares. It reports failure with `InvalidSignature`, and not a generic exception. A forger succeeds with a probability of one half, so the scheme offers precisely one bit of security: two attempts suffice on average.
+9. The verifier recomputes the expected bit and compares. It reports failure with `InvalidSignature`, not a generic exception. A forger who guesses succeeds half of the time, so the scheme offers one bit of security (well, actually zero security, because the public key is the private key).
 
 Key generation takes options, so the scheme adds its own block to the DSL:
 
@@ -637,7 +637,7 @@ _Indispensable Josef_ and _Indispensable Cosef_ ask providers three things about
 
 1. Which identifiers exist
 2. Which identifier the signers of an algorithm emit
-3. Wow signature values are parsed and encoded
+3. How signature values are parsed and encoded
 
 Implement `JwsSignatureAlgorithmProvider` for JWS and `CoseSignatureAlgorithmProvider` for COSE. Everything else about your
 scheme (signers, verifiers, ASN.1 formats) stays with the core providers from [Signatures](#signatures), except its
@@ -809,7 +809,7 @@ _Signum_ also uses the derived point to validate supplied public keys.
 --8<-- "at/asitplus/signum/examples/ext/CurveProviderExamples.kt:ext-curve"
 ```
 
-1. Your curve implements `ECCurve`. That is all a curve needs: it is a type, not a provider.
+1. `DemoCurve` only describes itself, so `ECCurve` suffices: a curve is a type, not a provider. A curve that carries keys implements `PrimeFieldWeierstrassCurve`, which extends `ECCurve`, as described above.
 
 There is no curve registry. Your curve reaches _Signum_ through the key representation provider that decodes a key on
 it (an `Asn1PublicKeyFormatProvider` that recognizes its OID) and hands out your curve instance. _Signum_ has no

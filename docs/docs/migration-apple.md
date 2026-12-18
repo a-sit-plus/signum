@@ -44,7 +44,7 @@ CryptoKit restores ML-DSA private keys from their seed only. On iOS, Signum ther
 ## Example: SE Key Protected by Biometrics
 
 !!! warning "Do not use P-256 for new keys"
-    P-256 no longer meets current requirements. The NSA's
+    Recent events have cast doubt on the security of P-256. The NSA's
     [December 2026 advisory on the transition to post-quantum cryptography](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF)
     excludes every elliptic curve other than P-384 and P-521 from national security systems, and calls for an
     immediate move to post-quantum signatures with ML-DSA-87.

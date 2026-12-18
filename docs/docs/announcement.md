@@ -53,8 +53,8 @@ quarter of the unexpired TLS certificates Chrome trusts. P-256 leaf keys are not
 P-256 is not some corner case. It is the curve behind most ECDSA keys, the only EC curve the Secure Enclave offers, and
 the only one every StrongBox supports. _Signum_ 4 gives you ways off it. ML-DSA works in software and in hardware (the
 Android Keystore on Android 17 and later, the Secure Enclave on iOS 26 and later). Where ML-DSA is not an option yet,
-P-384 or RSA with at least 3072 bits, the replacements Chrome names, serve as stopgaps. The Secure Enclave supports
-neither, so for keys in there, ML-DSA is the way off P-256.
+P-384 or RSA with at least 3072 bits, the replacements Chrome names, serve as stopgaps. The Secure Enclave does not
+support RSA at all, and P-384 not officially, so for keys in there, ML-DSA is the way off P-256.
 
 Replacing an algorithm in a deployed system takes years, not weeks, and most of that time goes into making the system
 able to change algorithms at all. **This very ability is what _Signum_ 4 is built for.** Migrate now, and the step to
@@ -85,11 +85,11 @@ messages keep the signed bytes as received.
 [Semantic Data Classes vs. Representations](indispensable.md#semantic-data-classes-vs-representations) explains the
 model.
 
-What a third-party library adds works with the rest of _Signum_ like the built-ins do. A custom signature scheme can
+What a third-party library adds works with the rest of _Signum_ much like the built-ins do. A custom signature scheme can
 bring its ASN.1 encoding, its JWS and COSE identifiers and its DSL options, and certificates, CSRs and signers pick it up
 without a change to _Signum_. The [Extensibility](extensibility.md) page lays out the contract for library authors.
 [Bring your own signature scheme](examples.md#bring-your-own-signature-scheme) builds one step by step, and
-[Signum on the web with cryptography-kotlin](examples.md#signum-on-the-web-with-cryptography-kotlin) plugs an entire
+[Signum on the web with cryptography-kotlin](examples.md#signum-on-the-web-with-cryptography-kotlin) plugs a
 third-party crypto library into _Signum_.
 
 ### Post-Quantum Signatures with ML-DSA

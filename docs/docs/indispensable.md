@@ -32,7 +32,7 @@ Declare `at.asitplus.signum:indispensable:<indispensableVersion>`, and you are g
 release of every module.
 
 !!! tip "Extensible by design"
-    Third-party libraries can add digests, MACs, KDFs, signature algorithms, key formats, curves and platform type mappings, and _Signum_ treats them like its own.
+    Third-party libraries can add digests, MACs, KDFs, signature algorithms, key formats, curves and platform type mappings, and _Signum_ treats them much like its own.
     [Extensibility](extensibility.md) explains how, and the [cursory signature scheme](examples.md#bring-your-own-signature-scheme) walks through a complete one.
     Symmetric and asymmetric encryption, HPKE and key agreement schemes other than ECDH do not plug in yet; see [Current Limitations](extensibility.md#current-limitations).
 
@@ -47,9 +47,10 @@ every page of this manual and in the API docs:
 - A **platform type** is a JCA or `SecKey` object. Platform types are never called representations.
 
 _Indispensable_ and _Indispensable PKIX_ follow this design all the way, with the source-representation machinery
-described below. _Indispensable Josef_ and _Indispensable Cosef_ follow it for signature values only: a `Signature`
-decoded from a JWS or COSE structure retains its `JwsSignatureValue` or `CoseSignatureValue`. Other values decoded from
-JOSE or COSE retain no source representation. There, the JOSE and COSE structures keep the received bytes in their own
+described below. _Indispensable Josef_ and _Indispensable Cosef_ follow it for signature values and public keys: a
+`Signature` decoded from a JWS or COSE structure retains its `JwsSignatureValue` or `CoseSignatureValue`, and a
+`PublicKey` decoded from a JWK or COSE_Key retains that key. Other values decoded from JOSE or COSE retain no source
+representation. There, the JOSE and COSE structures keep the received bytes in their own
 wire models (`JwsRaw`, `CoseSign1.Raw`, …) instead, so signatures verify over the received bytes.
 
 Semantic classes such as `PublicKey`, `PrivateKey`, `Signature`, `SignatureAlgorithm`, `Digest`, `MessageAuthenticationCode`,
@@ -60,6 +61,7 @@ See [_Indispensable PKIX_](indispensable-pkix.md) for the typed extensions and n
 | Semantic type | Representations | Retains its source? |
 |---|---|---|
 | `PublicKey` | awesn1 `SubjectPublicKeyInfo`, TLV, DER, PEM | yes |
+| `PublicKey` | `JsonWebKey` (_Indispensable Josef_), `CoseKey` (_Indispensable Cosef_) | yes |
 | `PrivateKey` | PKCS#8 (default), PKCS#1 (RSA) and SEC1 (EC) wire models, TLV, DER, PEM | yes |
 | `Signature`, `SignatureAlgorithm` | X.509 signature value and algorithm identifier wire models, TLV, DER | yes |
 | `Signature` | `JwsSignatureValue` (_Indispensable Josef_), `CoseSignatureValue` (_Indispensable Cosef_) | yes |
@@ -205,11 +207,11 @@ Got nothing but the private scalar? _Indispensable_ derives the public key for y
 !!! warning "Deriving the public key is not constant-time"
     _Indispensable_ computes the public point in pure Kotlin, with a double-and-add whose running time depends on the
     private scalar: roughly its number of set bits and its bit length. That happens whenever an EC private key is
-    built without its public key, which includes decoding PKCS#8 or SEC1 without one. Someone who can time that
-    precisely learns a little about the key, not the key.
+    built, decoding PKCS#8 or SEC1 included: without a public key, the point is derived, and with one, it is derived
+    to check that the two match. Someone who can time that precisely learns a little about the key, not the key.
 
-    So derive in a place where nobody can measure it, and keep the public key with the private key, so that it is
-    derived once. Signing and key agreement with _Supreme_ run on the platform and are not affected.
+    So derive in a place where nobody can measure it. Signing and key agreement with _Supreme_ run on the platform
+    and are not affected.
 
 #### Signatures and Algorithm Identifiers
 
@@ -302,9 +304,11 @@ What you can expect, by operation:
   handle both. Input that is well-formed but names something no installed provider supports, such as an unknown curve,
   depends on what you decode. A specific type (`EcdsaPublicKey.fromAsn1`) throws `UnsupportedCryptoException`. A
   general type (`PublicKey.fromAsn1`) returns its `Unknown` variant, which keeps the encoded bytes.
-  `PrivateKey.fromAsn1` is the exception: so that no key material leaks into an error message, it replaces every
-  failure with one of its own, an `IllegalArgumentException` for anything but the two above, an unknown curve
-  included. Its PEM decoding also throws one for several PEM blocks or an unexpected label.
+  `PrivateKey.fromAsn1` replaces every failure with one of its own, so that no key material leaks into an error
+  message: the same exception type for the two above, an `IllegalArgumentException` for anything else. A PKCS#8 key on
+  an unknown curve decodes to the `Unknown` variant like any general type, but a SEC1 key (PEM label
+  `EC PRIVATE KEY`) on one throws. PEM decoding also throws an `IllegalArgumentException` for several PEM blocks or an
+  unexpected label.
 * **Decoding JOSE and COSE** throws a `SerializationException`, or `UnsupportedCryptoException` for an algorithm or
   key type that no provider supports.
 * **Nested values** that a provider recognises but cannot decode do not fail the enclosing structure. A certificate

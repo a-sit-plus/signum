@@ -2,7 +2,7 @@
 
 ## NEXT
 **This is a major refactor, opening up Signum for third-party extensions
-(any algorithm goes! any provider goes!, any platform goes!)
+(any algorithm goes! any provider goes! any platform goes!)
 at the cost of introducing breaking changes**
 
 See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for how to upgrade from Signum 3.x / Supreme 0.x.
@@ -23,9 +23,9 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Add `MlDsaPrivateKey` with RFC 9881 PKCS#8 (seed, expanded and both forms); derive the public key with
       `withPublicKey()`
     * Sign with Bouncy Castle (JVM, Android) and CryptoKit (iOS 26+); verify with the platform where available
-      (Android 17+, JDK 24+), else Bouncy Castle
-    * Create persistent keys with the `mlDsa` option in the Android Keystore (Android 17+), the iOS Keychain and
-      `JKSProvider`
+      (Android 17+, JDK 24+, iOS 26+), else with Bouncy Castle on the JVM and Android
+    * Create persistent keys with the `mlDsa` option in the Android Keystore (Android 17+ with KeyMint 5), the iOS
+      Keychain and `JKSProvider`
     * iOS restores private keys only from their seed; keys with only the expanded form throw
       `UnsupportedCryptoException` there
     * ML-DSA-44 is not supported and decodes as unknown
@@ -35,7 +35,8 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * Replace `indispensable-asn1` and `indispensable-oids` with [awesn1](https://a-sit-plus.github.io/awesn1/)
   (**breaking**), exposed as API dependencies: packages move from `at.asitplus.signum.indispensable.asn1` to
   `at.asitplus.awesn1`, and some members and OID constants are renamed (see the migration guide)
-* XCFrameworks: drop the `kotlinx-datetime` exports and export awesn1 `crypto` and `oids` (**breaking**)
+* XCFrameworks: drop the `kotlinx-datetime` exports (**breaking**). `Indispensable` exports awesn1 `crypto` and `oids`
+  instead of `indispensable-asn1` and `indispensable-oids`; `SignumSupreme` no longer exports `indispensable-asn1`
 * Move `InvalidSignature` from `at.asitplus.signum.supreme.sign` to `at.asitplus.signum.indispensable.sign`, with
   deprecated type alias to ease migration
 * Publish `javadoc` jars that only link to the hosted API docs
@@ -43,17 +44,19 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
   asymmetric `encryptorFor`, `decryptorFor` and `Encryptor.encrypt`
 * Sign ECDSA with third-party digests: ephemeral, in-memory and `JKSProvider` signers hash through
   `DigestOperationProvider`s
-    * `digest` takes any `Digest` in the `ec` and `rsa` options of `Signer.Ephemeral`
+    * `digest` takes any `Digest` in the `ec` and `rsa` options of `Signer.Ephemeral`; for RSA, a digest of your own
+      needs a provider that supports it
     * iOS verifies such signatures, too
 * Support coroutine cancellation when signing, from [#474](https://github.com/a-sit-plus/signum/pull/474) (thanks to
   [@AlonsoFloo](https://github.com/AlonsoFloo))
     * _Indispensable_ exposes `kotlinx-coroutines-core` as an API dependency
     * Cancelling dismisses an open Android biometric or iOS unlock prompt; iOS throws `CancellationException` instead of
-      `UnlockFailed`
+      `UnlockFailed` (**breaking**)
 * Sign digest-less ECDSA (`EcdsaAlgorithm` with `digest = null`) on iOS, with ephemeral, Keychain and Secure Enclave
   keys: the input is zero-padded to the curve's native digest and signed with the pre-hashed algorithm
 * iOS Keychain:
-    * Add `IosKeychainOperationsProvider.generateOpaqueKey` for keys that are no `SecKey`, and `preAuthenticateOpaque`
+    * Add `IosKeychainOperationsProvider.generateOpaqueKey` for keys that are no `SecKey`, and
+      `IosSigner.preAuthenticateOpaque`
     * Add `IosSigner.authenticationTimeout`
     * Add `IosSigner.isSecureEnclaveBacked()`, which asks the Keychain or CryptoKit about the stored key
     * Roll back persisted items when key creation fails
@@ -62,21 +65,24 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       instead of `kSecAttrAccessibleWhenUnlocked`. Keys created by Supreme 0.x keep the old class; re-create them
 * Android Keystore:
     * The unlock prompt offers the device lock if the key accepts it; `cancelText` is not shown then
-    * StrongBox `PREFERRED` uses StrongBox only for keys every StrongBox supports (EC P-256, RSA 2048 with F4, SHA-256);
-      use `REQUIRED` to force it
+    * StrongBox `PREFERRED` uses StrongBox only for keys every StrongBox supports (EC P-256, RSA 2048 with F4, SHA-256)
+      (**breaking**); use `REQUIRED` to force it
     * Roll back entries left by failed key creation
 * Rework `indispensable-josef` (**breaking**, see the migration guide):
     * `JwsHeader` is an interface
     * Remove `JwsSigned` (use `JwsCompact`), `JsonWebToken` and its JWT and attestation models (implement `JwtPayload`)
     * Add `JwtAudienceSerializer`; `JwtPayload.audience` is a `List<String>?`
     * Split the wire forms (`JwsRaw`, `.Raw`) from the typed views `JwsCompact<H, P>`, `JwsFlattened<H, P>` and
-      `JwsGeneral<H, P>`, which replace `JwsTyped` and its aliases
+      `JwsGeneral<H, P>`, which replace the `JwsTyped` data class and its aliases; `JwsTyped` is now their sealed base
     * Replace `JwsHeader.Part` and the `protectedHeader` parameters with `JwsHeaderWrapped<H>`, which validates `crit`
       and rejects a header model that drops a received `crit`
     * Add `.typed<H, P>()` and `JwsTypedSerializerTemplate`
     * Rename `toJwsCompact()` -> `toCompact()`, `toJwsFlattened()` -> `toFlattened()`, `toJwsGeneral()` -> `toGeneral()`
       (and the `…Typed` variants)
-    * Replace the signing factories with `JwsSigner`, which requires `processCritical`; typed constructors are internal
+    * Replace the signing factories with `JwsSigner`; a header with `crit` signs only if `processCritical` accepts
+      every label. Typed constructors are internal
+    * `ES256`, `ES384` and `ES512` map to `EcdsaAlgorithm`s bound to P-256, P-384 and P-521 (RFC 7518 Section 3.4);
+      compare algorithms with `equalsCryptographically`
     * Remove `JwsCompactStringSerializer` and `JwsProtectedHeaderSerializer`; add `JwsCompactRawStringSerializer`
     * Rename `getPayload(serialFormat)` -> `getPayload(payloadFormat)`
     * Remove `JwsHeader.publicKey`, `keyAttestationParsed` and `verifierAttestationParsed`
@@ -157,7 +163,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * COSE: add `CoseIdentifier` (`int / tstr`), `CoseAlgorithm.identifier` and `CoseKeyOperation.identifier`; deprecate
   `CoseKeyOperation.value` and the root `CoseAlgorithm.coseValue`
 * COSE: add `CoseKeySet` (RFC 9052 Section 7)
-* COSE: `CoseKeyTypeSerializer` throws `SerializationException` instead of `IllegalArgumentException`
+* COSE: `CoseKeyTypeSerializer` throws `SerializationException` instead of `IllegalArgumentException` (**breaking**)
 * COSE: make `CoseAlgorithm.HPKE`, `HPKE_KE` and their objects `@Serializable`
 * COSE header parameters:
     * Add `x5t` (`CoseHeader.certificateHash`, `CoseCertificateHash`, `CoseAlgorithm.Hash`,
@@ -183,9 +189,9 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       in `…indispensable.sign`; `Signature` is no longer serializable
     * Move `SignatureAlgorithm` to `…indispensable.sign`, `Digest` to `…digest`, `HMAC` and
       `MessageAuthenticationCode` to `…mac`
-    * Rename `SignatureAlgorithm.ECDSA` -> `EcdsaAlgorithm`, `SignatureAlgorithm.RSA` -> `RsaAlgorithm` and
-      `RSAPadding` (signatures) -> `RsaAlgorithm.Padding`, with deprecated type aliases and `ECDSAwithSHA*` and
-      `RSAwithSHA*` constants to ease migration
+    * Rename `SignatureAlgorithm.ECDSA` -> `EcdsaAlgorithm` and `SignatureAlgorithm.RSA` -> `RsaAlgorithm`, with
+      deprecated type aliases and `ECDSAwithSHA*` and `RSAwithSHA*` constants to ease migration
+    * Rename `RSAPadding` (signatures) -> `RsaAlgorithm.Padding`, without an alias
     * Add RSASSA-PSS parameters (`RsaAlgorithm.Parameters.PssPadded`: MGF, salt lengths up to 1024 bytes, trailer
       field 1); JOSE and COSE map only the defaults
     * Remove `X509SignatureAlgorithm`, `X509SignatureAlgorithmDescription` and `DataIntegrityAlgorithm`; use
@@ -194,14 +200,14 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       interface with `WellKnownDigest` for the built-ins
     * `ECCurve` is an interface; `PrimeFieldWeierstrassCurve.Point` replaces `ECPoint`
     * `ECCurve.cofactor` is a `BigInteger`, so that large cofactors (e.g. BLS12-381) fit
-    * `RFC9380.map_to_curve_simple_swu` returns `RFC9380.AffineCoordinates`, since its output need not lie in the
-      prime-order subgroup
+    * `RFC9380.map_to_curve_simple_swu` returns a function that yields `RFC9380.AffineCoordinates`, since its output
+      need not lie in the prime-order subgroup
     * `EcdsaAlgorithm` and `RsaAlgorithm` are no longer data classes; `RsaAlgorithm.padding` -> `parameters.type`
     * `AsymmetricEncryptionAlgorithm` is no longer sealed
     * Remove `CryptoPublicKey.fromIosEncoded` and `CryptoPrivateKey.attributes`; `iosEncoded` is an extension on
       `PublicKey`
-    * `SymmetricEncryptionAlgorithm`, `SymmetricKey` and `SealedBox` lose type parameters, and `KeyType` is removed,
-      from [#401](https://github.com/a-sit-plus/signum/pull/401) (thanks to [@kyay10](https://github.com/kyay10))
+    * `SymmetricEncryptionAlgorithm`, `SymmetricKey` and `SealedBox` have fewer type parameters, and `KeyType` is
+      removed, from [#401](https://github.com/a-sit-plus/signum/pull/401) (thanks to [@kyay10](https://github.com/kyay10))
     * `SymmetricEncryptionAlgorithm` has no `oid`; the built-in algorithms keep theirs
     * Remove `CryptoException`; `UnsupportedCryptoException` extends `UnsupportedOperationException`,
       `CryptoOperationFailed` extends `RuntimeException`
@@ -211,6 +217,8 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       (`SpecializedCryptoPublicKey` -> `SpecializedPublicKey`), and `toCryptoPrivateKey()` -> `toPrivateKey()` on JCA
       keys, with deprecated aliases to ease migration; remove `getJcaPublicKey()` and `fromJcaPublicKey(…)`
     * Rename `RsaPublicKey.Size.RSA_3027` -> `RSA_3072`, with a deprecated alias
+    * Remove `EncryptedPrivateKey`; use awesn1 `EncryptedPrivateKeyInfo`
+    * Make the JCA `Digest.jcaName` and related extensions internal; use `Digest.getJCAMessageDigestInstance(…)`
 * Certificates and CSRs (**breaking**):
     * Add the module `indispensable-pkix` with typed extensions, general names, attributes, trust anchors and
       validation interfaces (`@ExperimentalPkiApi`); call `Signum.installPkix()`
@@ -243,6 +251,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
       `SignatureResult`, `UserInitiatedCancellationReason` and `UnlockFailed`
     * Rename `Verifier` -> `SignatureVerifier`
     * `Signer.sign(ByteArray)` and `sign(Sequence<ByteArray>)` are extensions; remove the `SignatureResult` helpers
+      `isSuccess`, `signatureOrNull`, `asKmmResult`, `modify` and `FromException`
     * Remove `SignatureResult.Error`; rename `UserInitiatedCancellationReason` -> `UserInitiatedCancellation`
     * `exportPrivateKey()` is only on `Signer.WithExportableKey`
     * Remove `PlatformVerifier`, `KotlinVerifier` and `Signer.makePlatformVerifier`; deprecate `platformVerifierFor`
@@ -251,6 +260,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Make `Signer.Ephemeral`, `exportPrivateKey`, `verify`, `SignatureInput.convertTo`, `digest`, `mac`,
       `ECDH.Ephemeral`, HPKE and RFC 9380 hash-to-curve `suspend`
     * Move the DSL types to `at.asitplus.signum.dsl`, and import the accessors from there
+    * Rename `EphemeralSigningKeyConfiguration` -> `EphemeralSignerConfiguration`
     * Call `Signum.installSupreme()` before any _Supreme_ operation
     * `JKSProvider` records a key's digests in its certificate, and signers pick their default from them; keys without
       the record keep SHA-256
@@ -261,17 +271,17 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * ECDSA verifiers reject scalars of the wrong length for the curve with `InvalidSignature`
     * RSA verifiers reject signatures not as long as the modulus with `InvalidSignature`
 * Add the `@SignumInternals` opt-in
-* Remove `JsonWebKey.fromIosEncoded`, `CoseKey.fromIosEncoded` and the deprecated
-  `at.asitplus.signum.indispensable.josef.io.InstantLongSerializer`
+* Remove `JsonWebKey.fromIosEncoded` and `CoseKey.fromIosEncoded` (**breaking**; use `PublicKey.jsonWebKey` and
+  `PublicKey.coseKey`) and the deprecated `at.asitplus.signum.indispensable.josef.io.InstantLongSerializer`
 * Add the provider registry (`Signum`, `ServiceLoader`): providers are tried newest first, and a `null` result or a
   non-fatal failure hands the request to the next one; exhaustion reports every failure
     * Add provider contracts for custom curves, ECDH, verification and external encryption algorithms
     * Add `SignatureAlgorithm.equalsCryptographically` and `cryptographicHashCode`
-    * Keep unsupported PKCS#8 and SPKI as `PrivateKey.Unknown` and `PublicKey.Unknown` instead of throwing
-      (**breaking**)
+    * Keep unsupported PKCS#8 and SPKI as `PrivateKey.Unknown` and `PublicKey.Unknown` (both `@SignumInternals`)
+      instead of throwing (**breaking**)
     * Add `JavaKeyStoreOperationsProvider` for further key types in `JKSProvider`
     * The typed `signerFor` throws `UnsupportedCryptoException` instead of `ClassCastException` for a key of another
-      type
+      type (**breaking**)
     * Pass `UnsupportedCryptoException` unchanged through the ASN.1 conversion boundary instead of wrapping it in an
       `Asn1Exception` (**breaking**), and never wrap fatal errors
     * `TransformingSerializerTemplate` wraps parent failures too, and passes fatal errors and
@@ -317,7 +327,7 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * `DHKEM_P521_HKDF_SHA512` reports `Npk` and `Nenc` as 133 bytes (was 132)
     * The sequence number stays unchanged at the message limit
 * JOSE:
-    * Every decoding failure is a `SerializationException`; `UnsupportedCryptoException` passes unchanged
+    * Decoding failures are `SerializationException`s, except `UnsupportedCryptoException`, which passes unchanged
     * `JweHeader` models `crit` and `zip` (`compression`); `JweEncrypted.deserialize` validates `crit`
     * `JsonWebKey.toPublicKey()` throws if the `x5c` leaf holds another key (RFC 7517 Section 4.7)
     * `jwkThumbprint` and `toMinimalJsonWebKey()` use canonical members
@@ -342,6 +352,8 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
 * iOS: a cancelled or failed unlock during key agreement and `trySetupUninterruptedSigning` throws `UnlockFailed`
 * iOS: `SwiftException` and `CoreFoundationException` extend `RuntimeException`, so `catch (e: Exception)` covers failed
   decryption and attestation
+* iOS: `IosHomebrewAttestation.ClientData` writes version 2, with a DER-encoded public key, for keys the legacy form
+  cannot express (**breaking**); it still decodes the legacy form
 * `EcdsaPrivateKey.WithPublicKey(privateKey, curve)` derives the public key once
 * Redact secrets in `toString()` of `RsaPrivateKey.PrimeInfo`, `CoseKeyParams.SymmKeyParams` and `JsonWebKey.k`
 * Require `@OptIn(SecretExposure::class)` wherever private or secret key material leaves a key (`PrivateKey.asn1`,
@@ -373,8 +385,9 @@ See the [migration guide](https://a-sit-plus.github.io/signum/migration/) for ho
     * Decoding failures are `SerializationException`s with the cause attached; `UnsupportedCryptoException` passes
       unchanged; reject a COSE_Sign without signatures
     * Add `encodeToByteArray(tagged = true)` to write the COSE tag
-    * Add `CoseSigner` and `CoseMacCreator`, which require `processCritical`. Generic `ES256` accepts SHA-256 ECDSA
-      keys on any curve (RFC 9053 Section 2.1)
+    * Add `CoseSigner` and `CoseMacCreator`; a header with `crit` is signed or MACed only if `processCritical` accepts
+      every label. Generic `ES256` is not bound to P-256 (RFC 9053 Section 2.1 only suggests that pairing) and
+      accepts SHA-256 ECDSA keys on any curve
     * Authenticate the received protected header and payload bytes
     * Authenticate an empty protected header `h'A0'` as the empty byte string, and keep it on the wire
       ([#570](https://github.com/a-sit-plus/signum/issues/570))

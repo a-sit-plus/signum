@@ -71,7 +71,7 @@ value.
 --8<-- "at/asitplus/signum/examples/pkix/PkixExamples.kt:pkix-install"
 ```
 1. Registers all built-in typed extensions, names and attributes, before anything is parsed.
-2. `BasicConstraints` goes to DER and comes back as a generic `CertificateExtension`. With PKIX installed, what comes back is a `BasicConstraints`.
+2. `BasicConstraints` goes to DER and comes back as a `BasicConstraints`, because PKIX is installed. Without it, _Indispensable_ has no provider for typed extensions, and encoding `BasicConstraints` throws `UnsupportedCryptoException`.
 
 Your own providers register afterwards. If your program also signs certificates with _Supreme_, call
 `Signum.installSupreme()` as well. [Registration and Ordering](extensibility.md#registration-and-ordering) covers the

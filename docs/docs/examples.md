@@ -695,7 +695,7 @@ carries its own source storage.
 ```
 
 1. The scheme implements `SignatureAlgorithm`, which gives it an identity in _Signum_. There is nothing to configure, so an `object` suffices.
-2. Each semantic class carries its own source storage, which remembers the representation an instance was parsed from.
+2. Semantic classes carry source storage. As an `object`, the scheme is a singleton that must not retain a source, so this getter hands out a fresh, empty storage on every read and opts out of source retention.
 3. A fresh OID from the UUID arc (2.25), which needs no registration. Use one you own for a real scheme.
 4. The scheme's X.509 algorithm identifier, without parameters. There is nothing to parameterize here, which is about the only thing this scheme has in common with a one-time pad.
 5. Signatures are semantic classes, too. This one carries a single bit: an attacker who guesses it is right half of the time, without any effort. That is not a bug, it is the security level.
