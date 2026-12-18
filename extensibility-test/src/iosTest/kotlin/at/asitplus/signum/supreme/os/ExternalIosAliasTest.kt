@@ -14,6 +14,8 @@ import at.asitplus.signum.supreme.installSupreme
 import at.asitplus.signum.supreme.sign.SupremeCCVerifier
 import at.asitplus.signum.supreme.sign.SupremeCCVerifierProvider
 import at.asitplus.signum.indispensable.sign.InvalidSignature
+import at.asitplus.testballoon.matrix.ExecutionMode
+import at.asitplus.testballoon.matrix.matrixConfig
 import at.asitplus.testballoon.matrix.matrixSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -219,7 +221,9 @@ private fun retagAsLegacy(alias: String) {
     }
 }
 
-val ExternalIosAliasTest by matrixSuite {
+// Sequential, like the other Keychain suites: the simulator's Keychain has failed a concurrent run of this suite with
+// errSecMissingEntitlement (-34018) in the middle of it.
+val ExternalIosAliasTest by matrixSuite(matrixConfig { execution = ExecutionMode.Sequential }) {
     Signum.installSupreme()
     ServiceLoader.register<IosKeychainOperationsProvider>(ExternalSha224Provider)
     ServiceLoader.register<IosMappingProvider>(ExternalSha224Provider)

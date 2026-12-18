@@ -78,6 +78,10 @@ val androidDeviceExamplesVerified =
 // CI only: Test Everything already runs every example (they are ordinary tests) on all targets for the same commit,
 // so the docs check skips them and only builds the manual. The legacy migration build still runs.
 val examplesVerified = providers.gradleProperty("signum.docs.examplesVerified").orNull == "true"
+// CI only, ticked by hand in Publish Pages: skips the iOS simulator example run, whose test binaries take long to link.
+// Test Everything runs the same examples on the iOS simulator for every PR.
+val skipIosSimulatorExamples =
+    providers.gradleProperty("signum.docs.skipIosSimulatorExamples").orNull == "true"
 // Strict by default: any verbatim code or dangling region fails the docs build. `-Psignum.docs.strictSnippets=false`
 // only reports violations (useful while restructuring pages locally; never in CI).
 val strictSnippets = providers.gradleProperty("signum.docs.strictSnippets").orNull != "false"
@@ -95,13 +99,18 @@ val docsExamples by tasks.registering {
     subprojects.forEach { p ->
         dependsOn(p.tasks.matching {
             it.name.startsWith("docsExamples") &&
-                !(androidDeviceExamplesVerified && it.name == "docsExamplesPixelAVDAndroidDeviceTest")
+                !(androidDeviceExamplesVerified && it.name == "docsExamplesPixelAVDAndroidDeviceTest") &&
+                !(skipIosSimulatorExamples && it.name == "docsExamplesIosSimulatorArm64Test")
         })
     }
     doFirst {
         if (androidDeviceExamplesVerified) logger.lifecycle(
             "  > Skipping pixelAVD example run: signum.docs.androidDeviceExamplesVerified=true " +
                 "(CI only, the android-examples job already ran them for this commit)"
+        )
+        if (skipIosSimulatorExamples) logger.lifecycle(
+            "  > Skipping iOS simulator example run: signum.docs.skipIosSimulatorExamples=true " +
+                "(CI only, Test Everything runs them for every PR)"
         )
     }
 }

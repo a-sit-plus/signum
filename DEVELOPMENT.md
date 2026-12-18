@@ -320,9 +320,10 @@ Examples are ordinary tests, so Test Everything (`.github/workflows/test-everyth
 for every PR. The docs check (`.github/workflows/docs-check.yml`) therefore runs `mkDocsBuild` on macOS with
 `-Psignum.docs.examplesVerified=true`, which skips the example runs (but not `migrationLegacyExamples`) and only builds
 the manual. Publishing the pages (`publish-pages-only.yml`) runs the pixelAVD examples on Linux first, then builds on
-macOS with
-`-Psignum.docs.androidDeviceExamplesVerified=true`, which skips only the already-verified device run. Don't pass
-either flag locally.
+macOS with `-Psignum.docs.androidDeviceExamplesVerified=true`, which skips only the already-verified device run. Its
+checkbox "Skip the iOS simulator examples" adds `-Psignum.docs.skipIosSimulatorExamples=true`, which also skips the
+iOS simulator run: linking the iOS test binaries is the slowest part of the build, and Test Everything has run the same
+examples for the PR. Don't pass any of these flags locally.
 
 ### Building the Manual Locally
 
@@ -471,7 +472,8 @@ hosted API docs, so publishing never runs Dokka.
 
 None of them publishes the manual. Run "Publish Pages" by hand afterwards: it asks for the documentation version
 (for example `4.0.0-alpha`) and whether that version becomes `latest`, the version the site opens with. Leave
-`latest` unticked for a version that should not replace the current one, such as a pre-release.
+`latest` unticked for a version that should not replace the current one, such as a pre-release. Tick "Skip the iOS
+simulator examples" to save the long iOS link when Test Everything has passed for the commit.
 
 `gradle.properties` holds three versions: `indispensableVersion` for the data modules, `supremeVersion` for
 `supreme`, and `mldsaVersion` for `indispensable-mldsa`, `supreme-mldsa`, `josef-mldsa` and `cosef-mldsa`. A module selects its version
